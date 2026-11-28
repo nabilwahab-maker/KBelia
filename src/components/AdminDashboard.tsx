@@ -631,7 +631,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const handleDeleteBusiness = async (id: string, name?: string) => {
     try {
       await deleteBusinessListing(id);
-      setMessage({ type: 'success', text: `Penyenaraian perniagaan ${name ? `"${name}"` : ''} telah berjaya dipadam.` });
+      setMessage({ type: 'success', text: `Penyenaraian perniagaan ${name ? `“${name}”` : ''} telah berjaya dipadam.` });
       onRefresh();
     } catch (err) {
       console.error(err);
@@ -2076,7 +2076,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
                       {selectedBooking.pitchNotes && (
                         <div className={`p-4 rounded-xl border space-y-1.5 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
-                          <span className="text-[11px] font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 block">
+                          <span className="text-[11px] kbelia-small-caps text-stone-500 dark:text-stone-400 block">
                             Cadangan Pitching Usahawan
                           </span>
                           <p className="text-sm text-stone-800 dark:text-stone-200 leading-relaxed whitespace-pre-line">
@@ -2088,7 +2088,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       {selectedBooking.status === 'pending' && (
                         <div className={`p-4 rounded-xl border space-y-3 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
                           <div>
-                            <label className="block text-xs font-bold uppercase tracking-wider text-stone-600 dark:text-stone-300 mb-1.5">
+                            <label className="block text-xs kbelia-small-caps text-stone-600 dark:text-stone-300 mb-1.5">
                               Catatan Pentadbir
                             </label>
                             <input
@@ -2125,7 +2125,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
                       {selectedBooking.adminNotes && selectedBooking.status !== 'pending' && (
                         <div className={`p-4 rounded-xl border space-y-1 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
-                          <span className="text-[11px] font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 block">
+                          <span className="text-[11px] kbelia-small-caps text-stone-500 dark:text-stone-400 block">
                             Catatan Pentadbir
                           </span>
                           <p className="text-sm text-stone-800 dark:text-stone-200 leading-relaxed">
@@ -2957,7 +2957,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
                       {selectedSlot.amenities && selectedSlot.amenities.length > 0 && (
                         <div className={`p-4 rounded-xl border space-y-2 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
-                          <span className="text-[11px] font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 block">
+                          <span className="text-[11px] kbelia-small-caps text-stone-500 dark:text-stone-400 block">
                             Kemudahan Disediakan
                           </span>
                           <div className="flex flex-wrap gap-1.5">
@@ -3252,7 +3252,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     </div>
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex items-start justify-between gap-2">
-                        <p className="text-sm font-bold text-stone-900 dark:text-[#F5F2EC] leading-snug line-clamp-2 kbelia-trim">
+                        <p className="text-sm font-bold text-stone-900 dark:text-[#F5F2EC] leading-snug kbelia-clamp-2 kbelia-trim">
                           {p.title}
                         </p>
                         <span className={`text-[11px] font-bold shrink-0 ${adminTheme.accentTextClass}`}>
@@ -3350,7 +3350,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
                       {selectedProgram.description && (
                         <div className={`p-4 rounded-xl border space-y-1.5 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
-                          <span className="text-[11px] font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 block">
+                          <span className="text-[11px] kbelia-small-caps text-stone-500 dark:text-stone-400 block">
                             Keterangan Program
                           </span>
                           <p className="text-sm text-stone-800 dark:text-stone-200 leading-relaxed whitespace-pre-line">
@@ -3378,7 +3378,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         <div key="mentors" className="space-y-5 animate-dashboard-tab">
           <div className={`p-5 rounded-2xl shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4 border ${adminTheme.surfaceClass}`}>
             <div className="space-y-1">
-              <div className={`inline-flex items-center gap-1.5 text-[0.8125rem] font-bold uppercase tracking-wider ${adminTheme.accentTextClass}`}>
+              <div className={`inline-flex items-center gap-1.5 text-[0.8125rem] kbelia-small-caps ${adminTheme.accentTextClass}`}>
                 <GraduationCap className="w-3.5 h-3.5" />
                 <span>Hab Bimbingan Mentor KBelia</span>
               </div>
@@ -3567,7 +3567,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             />
 
                             <div className={`p-4 rounded-xl border space-y-1 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
-                              <span className="text-[11px] font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 block">
+                              <span className="text-[11px] kbelia-small-caps text-stone-500 dark:text-stone-400 block">
                                 Alamat E-mel Rasmi
                               </span>
                               <p className="text-sm font-mono text-stone-800 dark:text-stone-200">
@@ -3888,7 +3888,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         />
 
                         <div className={`p-4 rounded-xl border space-y-1.5 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
-                          <span className="text-[11px] font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 block">
+                          <span className="text-[11px] kbelia-small-caps text-stone-500 dark:text-stone-400 block">
                             Topik Bimbingan
                           </span>
                           <p className="text-sm text-stone-800 dark:text-stone-200 leading-relaxed">
@@ -3948,7 +3948,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           {/* Header Banner */}
           <div className={`p-5 rounded-2xl shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4 border ${adminTheme.surfaceClass}`}>
             <div className="space-y-1">
-              <div className={`inline-flex items-center gap-1.5 text-[0.8125rem] font-bold uppercase tracking-wider ${adminTheme.accentTextClass}`}>
+              <div className={`inline-flex items-center gap-1.5 text-[0.8125rem] kbelia-small-caps ${adminTheme.accentTextClass}`}>
                 <Shield className="w-3.5 h-3.5" />
                 <span>Pengurusan Sistem Pentadbir</span>
               </div>

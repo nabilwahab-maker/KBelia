@@ -22,7 +22,7 @@ import { downloadHtmlAsPdf } from '../utils/pdfGenerator';
 import { useAuth } from '../context/AuthContext';
 import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { useConfirmDelete } from '../context/ConfirmDeleteContext';
-import { MiddleTruncate } from './TypographyPrimitives';
+import { FileNameDisplay, MiddleTruncate } from './TypographyPrimitives';
 
 interface DigitalTenancyAgreementModalProps {
   isOpen: boolean;
@@ -181,7 +181,7 @@ export const DigitalTenancyAgreementModal: React.FC<DigitalTenancyAgreementModal
         {/* Agreement Document Content */}
         <div ref={agreementRef} className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-sm text-black dark:text-white space-y-4 max-h-64 overflow-y-auto font-serif leading-relaxed kbelia-prose">
           <div className="text-center pb-2 border-b border-slate-300 dark:border-slate-600">
-            <h4 className="font-bold text-sm text-black dark:text-white uppercase font-sans kbelia-trim">
+            <h4 className="font-bold text-sm text-black dark:text-white kbelia-small-caps font-sans kbelia-trim">
               PERJANJIAN PENYEWAAN KIOSK KAPSUL USAHAWAN BELIA
             </h4>
             <span className="text-[0.8125rem] text-black/70 dark:text-white/75 font-sans">
@@ -266,6 +266,12 @@ export const DigitalTenancyAgreementModal: React.FC<DigitalTenancyAgreementModal
               <p className="text-[0.9375rem] text-black dark:text-white mt-0.5">
                 Salinan digital telah disahkan dan disimpan di dalam Vault Dokumen Digital anda.
               </p>
+              <div className="mt-2.5 px-3 py-1.5 rounded-lg bg-white/80 dark:bg-slate-900/70 border border-emerald-200 dark:border-emerald-800/60 max-w-full mx-auto">
+                <FileNameDisplay
+                  fileName={`Perjanjian_Sewa_Kiosk_${booking.slotCode}_${agreementRefCode}.pdf`}
+                  className="text-xs font-semibold text-black dark:text-white justify-center"
+                />
+              </div>
               <div className="flex flex-wrap justify-center gap-2.5 mt-4">
                 <button
                   type="button"

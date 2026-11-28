@@ -443,7 +443,7 @@ export const PublicVerificationModal: React.FC<PublicVerificationModalProps> = (
             <div className="flex flex-wrap items-center justify-between gap-2 text-black dark:text-white">
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="w-5 h-5 text-emerald-700 dark:text-emerald-400 shrink-0" />
-                <span className="text-[0.8125rem] font-extrabold uppercase tracking-wider">
+                <span className="text-[0.8125rem] kbelia-small-caps">
                   Dokumen Rasmi Diiktiraf &amp; Sah
                 </span>
               </div>
@@ -551,7 +551,7 @@ export const PublicVerificationModal: React.FC<PublicVerificationModalProps> = (
             <div className="flex items-start gap-2.5 flex-1">
               <AlertTriangle className="w-5 h-5 text-rose-700 dark:text-rose-400 shrink-0 mt-0.5" />
               <div className="text-[0.8125rem] space-y-1">
-                <div className="font-extrabold uppercase tracking-wider text-black dark:text-white">
+                <div className="kbelia-small-caps text-black dark:text-white">
                   Rekod Tidak Dijumpai (<MiddleTruncate text={verifiedRecord.refCode} startChars={10} endChars={5} />)
                 </div>
                 <p className="text-black dark:text-white leading-relaxed kbelia-prose">

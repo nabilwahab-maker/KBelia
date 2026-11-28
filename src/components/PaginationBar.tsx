@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { Tooltip } from './MotionPrimitives';
 
 export const usePagination = <T,>(
   items: T[],
@@ -90,16 +91,17 @@ export const PaginationBar: React.FC<PaginationBarProps> = ({
     return (
       <div className="px-4 py-3.5 border-t border-slate-200/75 dark:border-white/10 flex flex-wrap items-center justify-end gap-3 rounded-b-2xl">
         <nav className="flex flex-wrap items-center gap-1.5" aria-label="Navigasi halaman">
-          <button
-            type="button"
-            onClick={() => onPageChange(Math.max(1, safePage - 1))}
-            disabled={safePage <= 1}
-            aria-label="Halaman sebelumnya"
-            title="Halaman sebelumnya"
-            className="w-9 h-9 rounded-xl border border-slate-200/80 dark:border-white/12 bg-white/60 dark:bg-white/5 text-slate-800 dark:text-[#F5F3EE] hover:bg-slate-100/80 dark:hover:bg-white/10 disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center justify-center cursor-pointer transition-colors"
-          >
-            <ChevronLeft className="w-4 h-4" />
-          </button>
+          <Tooltip side="top" content="Halaman sebelumnya" disabled={safePage <= 1}>
+            <button
+              type="button"
+              onClick={() => onPageChange(Math.max(1, safePage - 1))}
+              disabled={safePage <= 1}
+              aria-label="Halaman sebelumnya"
+              className="w-9 h-9 rounded-xl border border-slate-200/80 dark:border-white/12 bg-white/60 dark:bg-white/5 text-slate-800 dark:text-[#F5F3EE] hover:bg-slate-100/80 dark:hover:bg-white/10 disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center justify-center cursor-pointer transition-colors"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+          </Tooltip>
 
           {getPageNumbers().map((page, idx) =>
             page === 'ellipsis' ? (
@@ -126,16 +128,17 @@ export const PaginationBar: React.FC<PaginationBarProps> = ({
             )
           )}
 
-          <button
-            type="button"
-            onClick={() => onPageChange(Math.min(totalPages, safePage + 1))}
-            disabled={safePage >= totalPages}
-            aria-label="Halaman seterusnya"
-            title="Halaman seterusnya"
-            className="w-9 h-9 rounded-xl border border-slate-200/80 dark:border-white/12 bg-white/60 dark:bg-white/5 text-slate-800 dark:text-[#F5F3EE] hover:bg-slate-100/80 dark:hover:bg-white/10 disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center justify-center cursor-pointer transition-colors"
-          >
-            <ChevronRight className="w-4 h-4" />
-          </button>
+          <Tooltip side="top" content="Halaman seterusnya" disabled={safePage >= totalPages}>
+            <button
+              type="button"
+              onClick={() => onPageChange(Math.min(totalPages, safePage + 1))}
+              disabled={safePage >= totalPages}
+              aria-label="Halaman seterusnya"
+              className="w-9 h-9 rounded-xl border border-slate-200/80 dark:border-white/12 bg-white/60 dark:bg-white/5 text-slate-800 dark:text-[#F5F3EE] hover:bg-slate-100/80 dark:hover:bg-white/10 disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center justify-center cursor-pointer transition-colors"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </Tooltip>
         </nav>
       </div>
     );

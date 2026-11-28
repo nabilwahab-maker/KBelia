@@ -28,7 +28,7 @@ import { ModernDatePicker, ModernTimePicker, toLocalIsoDate } from './ModernDate
 import { PaginationBar, usePagination } from './PaginationBar';
 import { ReferenceTableToolbar } from './ReferenceTableKit';
 import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
-import { AcronymText } from './TypographyPrimitives';
+import { AcronymText, TabLabel } from './TypographyPrimitives';
 
 interface MentorshipPageProps {
   mentors: MentorProfile[];
@@ -494,18 +494,13 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
                 role="tab"
                 aria-selected={appointmentTab === 'active'}
                 onClick={() => setAppointmentTab('active')}
-                className={`px-3 py-2.5 text-sm font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer flex items-center gap-1.5 ${
+                className={`px-3 py-2.5 text-sm border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer flex items-center gap-1.5 ${
                   appointmentTab === 'active'
-                    ? roleTheme.tabActiveUnderlineClass
-                    : roleTheme.tabIdleUnderlineClass
+                    ? `${roleTheme.tabActiveUnderlineClass} font-bold`
+                    : `${roleTheme.tabIdleUnderlineClass} font-semibold`
                 }`}
               >
-                <span
-                  className="kbelia-reserved-bold kbelia-trim"
-                  data-reserved-text={isEn ? 'Active Appointment' : 'Temu Janji Aktif'}
-                >
-                  {isEn ? 'Active Appointment' : 'Temu Janji Aktif'}
-                </span>
+                <TabLabel text={isEn ? 'Active Appointment' : 'Temu Janji Aktif'} />
                 <span className="text-xs tabular-nums opacity-75">
                   {activeSession ? '1' : '0'}
                 </span>
@@ -516,19 +511,14 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
                 role="tab"
                 aria-selected={appointmentTab === 'history'}
                 onClick={() => setAppointmentTab('history')}
-                className={`px-3 py-2.5 text-sm font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer flex items-center gap-1.5 ${
+                className={`px-3 py-2.5 text-sm border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer flex items-center gap-1.5 ${
                   appointmentTab === 'history'
-                    ? roleTheme.tabActiveUnderlineClass
-                    : roleTheme.tabIdleUnderlineClass
+                    ? `${roleTheme.tabActiveUnderlineClass} font-bold`
+                    : `${roleTheme.tabIdleUnderlineClass} font-semibold`
                 }`}
               >
                 <History className="w-3.5 h-3.5 shrink-0" />
-                <span
-                  className="kbelia-reserved-bold kbelia-trim"
-                  data-reserved-text={isEn ? 'Session History' : 'Sejarah Sesi'}
-                >
-                  {isEn ? 'Session History' : 'Sejarah Sesi'}
-                </span>
+                <TabLabel text={isEn ? 'Session History' : 'Sejarah Sesi'} />
                 <span className="text-xs tabular-nums opacity-75">
                   {sessionHistory.length}
                 </span>
@@ -552,7 +542,7 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
               <div className="p-4 sm:p-5 space-y-4">
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
                   <div className="lg:col-span-5 min-w-0">
-                    <span className={`text-xs font-bold uppercase tracking-wider block ${roleTheme.accentTextClass}`}>
+                    <span className={`text-xs kbelia-small-caps block ${roleTheme.accentTextClass}`}>
                       {isEn ? 'Assigned Mentor' : 'Mentor Pilihan'}
                     </span>
                     <h2 className="text-base sm:text-lg font-extrabold text-black dark:text-white truncate mt-0.5">
@@ -825,7 +815,7 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
 
               <div className="lg:col-span-8 p-5 sm:p-6 lg:p-7 flex flex-col justify-between gap-5">
                 <div className="space-y-2.5" aria-live="polite">
-                  <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold uppercase tracking-wider">
+                  <div className="flex flex-wrap items-center gap-1.5 text-xs kbelia-small-caps">
                     <span id="mentor-spotlight-heading" className={`inline-flex items-center gap-1.5 ${roleTheme.accentTextClass}`}>
                       <GraduationCap className="w-3.5 h-3.5 shrink-0" />
                       <span>{isEn ? 'Mentor Spotlight' : 'Tumpuan Mentor'}</span>
@@ -1297,7 +1287,7 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
 
                       <div className="p-4 sm:p-5 pb-3">
                         <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
-                          <span className={`uppercase tracking-wider font-bold truncate ${roleTheme.accentTextClass}`}>
+                          <span className={`kbelia-small-caps truncate ${roleTheme.accentTextClass}`}>
                             {mentor.agency}
                           </span>
                           <span className="text-black/30 dark:text-white/30">·</span>
@@ -1316,7 +1306,7 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
                           </span>
                         </div>
 
-                        <h3 className="text-base sm:text-lg font-bold text-black dark:text-white leading-snug line-clamp-1 mt-1.5 group-hover:opacity-80 transition-opacity">
+                        <h3 className="text-base sm:text-lg font-bold text-black dark:text-white leading-snug kbelia-clamp-2 kbelia-trim mt-1.5 group-hover:opacity-80 transition-opacity">
                           {mentor.name}
                         </h3>
 
@@ -1439,7 +1429,7 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
 
             <div className="p-5 sm:p-6 space-y-5">
               <div>
-                <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold uppercase tracking-wider">
+                <div className="flex flex-wrap items-center gap-1.5 text-xs kbelia-small-caps">
                   <span className={roleTheme.accentTextClass}>
                     {detailMentor.agency}
                   </span>
@@ -1466,7 +1456,7 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
                 <div className="flex items-start gap-2.5">
                   <Building2 className="w-4 h-4 text-black/55 dark:text-white/60 shrink-0 mt-0.5" />
                   <div>
-                    <span className="text-xs font-semibold uppercase tracking-wider text-black/55 dark:text-white/60 block">
+                    <span className="text-xs kbelia-small-caps text-black/55 dark:text-white/60 block">
                       {isEn ? 'Agency' : 'Agensi'}
                     </span>
                     <span className="font-semibold text-black dark:text-white">
@@ -1478,7 +1468,7 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
                 <div className="flex items-start gap-2.5">
                   <Users className="w-4 h-4 text-black/55 dark:text-white/60 shrink-0 mt-0.5" />
                   <div>
-                    <span className="text-xs font-semibold uppercase tracking-wider text-black/55 dark:text-white/60 block">
+                    <span className="text-xs kbelia-small-caps text-black/55 dark:text-white/60 block">
                       {isEn ? 'Active Youth' : 'Belia Dibimbing'}
                     </span>
                     <span className="font-semibold text-black dark:text-white tabular-nums">
@@ -1491,16 +1481,16 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
               </div>
 
               <div className="space-y-2">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-black/55 dark:text-white/60">
+                <h3 className="text-xs kbelia-small-caps text-black/55 dark:text-white/60">
                   {isEn ? 'Advisor Background & Bio' : 'Latar Belakang & Pengalaman'}
                 </h3>
-                <p className="text-sm sm:text-base text-black/75 dark:text-white/80 leading-relaxed whitespace-pre-line">
+                <p className="text-sm sm:text-base text-black/75 dark:text-white/80 leading-relaxed whitespace-pre-line kbelia-prose">
                   {detailMentor.bio}
                 </p>
               </div>
 
               <div className="space-y-1.5">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-black/55 dark:text-white/60">
+                <h3 className="text-xs kbelia-small-caps text-black/55 dark:text-white/60">
                   {isEn ? 'Areas of Expertise' : 'Bidang Kepakaran'}
                 </h3>
                 <p className="text-sm font-medium text-black dark:text-white leading-relaxed">

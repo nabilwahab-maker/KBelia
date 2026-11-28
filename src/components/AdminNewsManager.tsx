@@ -797,7 +797,7 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
                   />
 
                   <div className={`p-3.5 rounded-xl border ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-stone-400 block mb-1">
+                    <span className="text-[11px] kbelia-small-caps text-slate-500 dark:text-stone-400 block mb-1">
                       Ringkasan Berita
                     </span>
                     <p className="text-sm font-medium text-black/85 dark:text-white/90 leading-relaxed kbelia-prose">
@@ -806,7 +806,7 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
                   </div>
 
                   <div className={`p-4 rounded-xl border ${adminTheme.surfaceClass} ${adminTheme.dividerClass}`}>
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-stone-400 block mb-2">
+                    <span className="text-[11px] kbelia-small-caps text-slate-500 dark:text-stone-400 block mb-2">
                       Kandungan Penuh
                     </span>
                     <div className="text-sm text-black/85 dark:text-white/90 leading-relaxed whitespace-pre-line kbelia-prose">

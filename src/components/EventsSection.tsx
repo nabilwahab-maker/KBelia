@@ -27,6 +27,7 @@ import { PaginationBar, usePagination } from './PaginationBar';
 import { DEFAULT_SORT_VALUE, buildStandardSortOptions, sortRecords } from '../utils/sortUtils';
 import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { AcronymText } from './TypographyPrimitives';
+import { Tooltip } from './MotionPrimitives';
 
 const MONTH_MAP: Record<string, number> = {
   januari: 0, january: 0, jan: 0,
@@ -328,7 +329,7 @@ export const EventsSection: React.FC = () => {
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent pointer-events-none" />
                   <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5 text-white">
-                    <div className="text-[0.8125rem] font-semibold uppercase tracking-wider text-blue-200">
+                    <div className="text-[0.8125rem] kbelia-small-caps text-blue-200">
                       {isEn ? 'Featured Upcoming Event' : 'Sorotan Acara Utama'} · {featuredEvent.district}
                     </div>
                     <div className="text-sm font-medium text-white/90 mt-0.5 truncate">
@@ -754,7 +755,7 @@ export const EventsSection: React.FC = () => {
                         <div className="flex items-center gap-2 min-w-0">
                           <h3
                             title={evt.title}
-                            className="text-sm sm:text-base font-bold text-black dark:text-white kbelia-clamp-1 kbelia-trim"
+                            className="text-sm sm:text-base font-bold text-black dark:text-white kbelia-clamp-2 kbelia-trim"
                           >
                             <AcronymText text={evt.title} />
                           </h3>
@@ -823,26 +824,29 @@ export const EventsSection: React.FC = () => {
                       </button>
 
                       {isBooked && !ended && (
-                        <button
-                          type="button"
-                          onClick={() => setEventToCancel(evt)}
-                          className={`py-2 px-3 text-sm ${roleTheme.dangerOutlineButtonClass}`}
-                          title={isEn ? 'Cancel event registration' : 'Batal pendaftaran acara ini'}
-                        >
-                          <XCircle className="w-3.5 h-3.5" />
-                          <span>{isEn ? 'Cancel' : 'Batal'}</span>
-                        </button>
+                        <Tooltip side="top" content={isEn ? 'Cancel event registration' : 'Batal pendaftaran acara ini'}>
+                          <button
+                            type="button"
+                            onClick={() => setEventToCancel(evt)}
+                            className={`py-2 px-3 text-sm ${roleTheme.dangerOutlineButtonClass}`}
+                          >
+                            <XCircle className="w-3.5 h-3.5" />
+                            <span>{isEn ? 'Cancel' : 'Batal'}</span>
+                          </button>
+                        </Tooltip>
                       )}
 
-                      <a
-                        href={`https://wa.me/${evt.whatsappContact}?text=Salam%20Penganjur,%20saya%20berminat%20dengan%20${encodeURIComponent(evt.title)}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className={roleTheme.iconButtonClass}
-                        title="WhatsApp Penganjur"
-                      >
-                        <MessageCircle className="w-4 h-4" />
-                      </a>
+                      <Tooltip side="top" content="WhatsApp Penganjur">
+                        <a
+                          href={`https://wa.me/${evt.whatsappContact}?text=Salam%20Penganjur,%20saya%20berminat%20dengan%20${encodeURIComponent(evt.title)}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className={roleTheme.iconButtonClass}
+                          aria-label="WhatsApp Penganjur"
+                        >
+                          <MessageCircle className="w-4 h-4" />
+                        </a>
+                      </Tooltip>
                     </div>
                   </div>
                 );
@@ -862,9 +866,9 @@ export const EventsSection: React.FC = () => {
 
       {/* Confirmation Modal for Cancelling Event Registration */}
       {eventToCancel && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-200">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-fade-in">
           <div 
-            className="w-full max-w-md bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-2xl border border-slate-300 dark:border-slate-600 space-y-4 animate-in zoom-in-95 duration-200"
+            className="w-full max-w-md bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-2xl border border-slate-300 dark:border-slate-600 space-y-4 animate-in"
             role="dialog"
             aria-modal="true"
           >
@@ -878,8 +882,8 @@ export const EventsSection: React.FC = () => {
                 </h3>
                 <p className="text-[0.9375rem] text-black dark:text-white mt-1 leading-relaxed">
                   {isEn
-                    ? `Are you sure you want to cancel your registration for "${eventToCancel.title}"? Your booth reservation will be released to other youth entrepreneurs.`
-                    : `Adakah anda pasti mahu membatalkan pendaftaran acara bagi "${eventToCancel.title}"? Slot ini akan dilepaskan semula untuk usahawan belia lain.`}
+                    ? `Are you sure you want to cancel your registration for “${eventToCancel.title}”? Your booth reservation will be released to other youth entrepreneurs.`
+                    : `Adakah anda pasti mahu membatalkan pendaftaran acara bagi “${eventToCancel.title}”? Slot ini akan dilepaskan semula untuk usahawan belia lain.`}
                 </p>
               </div>
             </div>

@@ -18,6 +18,7 @@ import {
 import { useAuth, ADMIN_EMAIL } from '../context/AuthContext';
 import { KelantanDistrict } from '../types';
 import { getRoleTheme } from '../utils/roleTheme';
+import { DirectionalStepPanel, usePasswordErrorShake } from './MotionPrimitives';
 
 const DISTRICT_LIST: KelantanDistrict[] = [
   'Kota Bharu', 'Bachok', 'Pasir Mas', 'Tumpat', 'Pasir Puteh',
@@ -59,6 +60,10 @@ export const LoginModal: React.FC = () => {
   const [regPassword, setRegPassword] = useState('');
   const [regBusiness, setRegBusiness] = useState('');
 
+  // Wrong password shake controllers
+  const loginPassShake = usePasswordErrorShake();
+  const regPassShake = usePasswordErrorShake();
+
   // Status
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [successNotice, setSuccessNotice] = useState<string | null>(null);
@@ -68,6 +73,8 @@ export const LoginModal: React.FC = () => {
       setActiveRoleTab(loginInitialTab || 'user');
       setSuccessNotice(null);
       clearAuthError();
+      loginPassShake.clearError();
+      regPassShake.clearError();
     }
   }, [isLoginModalOpen, loginInitialTab]);
 
@@ -76,28 +83,41 @@ export const LoginModal: React.FC = () => {
   // Handle Login
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSubmitting(true);
     setSuccessNotice(null);
     clearAuthError();
 
+    if (!password.trim()) {
+      loginPassShake.triggerError();
+      return;
+    }
+
+    setIsSubmitting(true);
     const res = await loginWithCredentials(email.trim(), password.trim(), activeRoleTab);
     setIsSubmitting(false);
 
     if (res.success) {
+      loginPassShake.clearError();
       setSuccessNotice('Log masuk berjaya! Membuka papan pemuka...');
       setTimeout(() => {
         closeLoginModal();
       }, 500);
+    } else {
+      loginPassShake.triggerError();
     }
   };
 
   // Handle Register
   const handleRegisterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSubmitting(true);
     setSuccessNotice(null);
     clearAuthError();
 
+    if (!regPassword.trim() || regPassword.trim().length < 6) {
+      regPassShake.triggerError();
+      return;
+    }
+
+    setIsSubmitting(true);
     const res = await registerNewUser(
       regName.trim(),
       regEmail.trim(),
@@ -109,10 +129,13 @@ export const LoginModal: React.FC = () => {
     setIsSubmitting(false);
 
     if (res.success) {
+      regPassShake.clearError();
       setSuccessNotice('Pendaftaran berjaya! Sesi aktif dicipta terus.');
       setTimeout(() => {
         closeLoginModal();
       }, 700);
+    } else if ((res.error || '').toLowerCase().includes('kata laluan') || (res.error || '').toLowerCase().includes('password')) {
+      regPassShake.triggerError();
     }
   };
 
@@ -131,11 +154,11 @@ export const LoginModal: React.FC = () => {
   return (
     <div 
       id="kbelia-login-modal-overlay"
-      className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 animate-fade-in"
     >
       <div 
         id="kbelia-login-card"
-        className="relative w-full max-w-md bg-white dark:bg-slate-800 rounded-3xl shadow-2xl border border-slate-300 dark:border-slate-600 overflow-hidden flex flex-col transition-colors"
+        className="relative w-full max-w-md bg-white dark:bg-slate-800 rounded-3xl shadow-2xl border border-slate-300 dark:border-slate-600 overflow-hidden flex flex-col transition-colors animate-in"
       >
         {/* Header */}
         <div className={`p-4 ${modalRoleTheme.surfaceMutedClass} text-black dark:text-white flex items-center justify-between border-b ${modalRoleTheme.dividerClass}`}>
@@ -251,6 +274,7 @@ export const LoginModal: React.FC = () => {
             </div>
           )}
 
+          <DirectionalStepPanel stepKey={userMode} orderIndex={userMode === 'login' ? 0 : 1}>
           {userMode === 'login' && (
             <form onSubmit={handleLoginSubmit} className="space-y-3.5">
               <div>
@@ -283,15 +307,26 @@ export const LoginModal: React.FC = () => {
                     {showPassword ? 'Sembunyi' : 'Papar'}
                   </button>
                 </div>
-                <div className="relative">
-                  <Lock className="w-4 h-4 text-black/70 dark:text-white/75 absolute left-3 top-1/2 -translate-y-1/2" />
+                <div
+                  key={loginPassShake.shakeTick}
+                  className={`relative ${loginPassShake.isShaking ? 'animate-password-shake' : ''}`}
+                >
+                  <Lock className={`w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 ${loginPassShake.hasError ? 'text-rose-600 dark:text-rose-400' : 'text-black/70 dark:text-white/75'}`} />
                   <input
                     type={showPassword ? 'text' : 'password'}
                     required
+                    aria-invalid={loginPassShake.hasError}
                     value={password}
-                    onChange={(e) => setPassword(e.target.value)}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      if (loginPassShake.hasError) loginPassShake.clearError();
+                    }}
                     placeholder={activeRoleTab === 'mentor' ? 'Masukkan kata laluan mentor' : 'Masukkan kata laluan'}
-                    className="w-full pl-9 pr-10 py-2.5 text-sm bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-xl text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600 dark:focus:border-blue-500"
+                    className={`w-full pl-9 pr-10 py-2.5 text-sm rounded-xl text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:outline-none focus:ring-2 border transition-colors ${
+                      loginPassShake.hasError
+                        ? 'bg-rose-50/75 dark:bg-rose-950/35 border-rose-500 dark:border-rose-500 ring-2 ring-rose-500/25 focus:border-rose-600 focus:ring-rose-500/35'
+                        : 'bg-slate-50 dark:bg-slate-900 border-slate-300 dark:border-slate-600 focus:bg-white dark:focus:bg-slate-900 focus:ring-blue-500/30 focus:border-blue-600 dark:focus:border-blue-500'
+                    }`}
                   />
                 </div>
               </div>
@@ -394,14 +429,27 @@ export const LoginModal: React.FC = () => {
                 <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">
                   Kata Laluan *
                 </label>
-                <input
-                  type="password"
-                  required
-                  value={regPassword}
-                  onChange={(e) => setRegPassword(e.target.value)}
-                  placeholder="Masukkan kata laluan"
-                  className="w-full px-3.5 py-2 text-sm bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-xl text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600 dark:focus:border-blue-500"
-                />
+                <div
+                  key={regPassShake.shakeTick}
+                  className={regPassShake.isShaking ? 'animate-password-shake' : ''}
+                >
+                  <input
+                    type="password"
+                    required
+                    aria-invalid={regPassShake.hasError}
+                    value={regPassword}
+                    onChange={(e) => {
+                      setRegPassword(e.target.value);
+                      if (regPassShake.hasError) regPassShake.clearError();
+                    }}
+                    placeholder="Masukkan kata laluan"
+                    className={`w-full px-3.5 py-2 text-sm rounded-xl text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:outline-none focus:ring-2 border transition-colors ${
+                      regPassShake.hasError
+                        ? 'bg-rose-50/75 dark:bg-rose-950/35 border-rose-500 dark:border-rose-500 ring-2 ring-rose-500/25 focus:border-rose-600 focus:ring-rose-500/35'
+                        : 'bg-slate-50 dark:bg-slate-900 border-slate-300 dark:border-slate-600 focus:bg-white dark:focus:bg-slate-900 focus:ring-blue-500/30 focus:border-blue-600 dark:focus:border-blue-500'
+                    }`}
+                  />
+                </div>
               </div>
 
               <button
@@ -414,10 +462,11 @@ export const LoginModal: React.FC = () => {
               </button>
             </form>
           )}
+          </DirectionalStepPanel>
 
           {/* Isolated Development Demo Mode Buttons */}
           <div className="pt-3 border-t border-slate-300 dark:border-slate-600 space-y-2">
-            <div className="text-[0.8125rem] font-bold text-black/70 dark:text-white/75 uppercase tracking-wider text-center">
+            <div className="text-[0.8125rem] text-black/70 dark:text-white/75 kbelia-small-caps text-center">
               Mod Demo Pembangunan (Terasing)
             </div>
             <div className="grid grid-cols-3 gap-2">

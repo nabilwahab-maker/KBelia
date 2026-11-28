@@ -608,7 +608,7 @@ export const ModernDatePicker: React.FC<ModernDatePickerProps> = ({
           <div
             ref={panelRef}
             style={{ top: coords.top, left: coords.left, width: coords.width }}
-            className="fixed z-[9999] bg-white/95 dark:bg-[#171615]/95 backdrop-blur-md rounded-2xl border border-stone-200 dark:border-stone-700/80 shadow-2xl p-3.5 space-y-3 animate-in fade-in zoom-in-95 duration-150"
+            className="fixed z-[9999] bg-white/95 dark:bg-[#171615]/95 backdrop-blur-md rounded-2xl border border-stone-200 dark:border-stone-700/80 shadow-2xl p-3.5 space-y-3 animate-popover-enter"
             role="dialog"
             aria-label={isEn ? 'Date picker' : 'Pemilih Tarikh'}
           >
@@ -750,7 +750,7 @@ export const ModernDatePicker: React.FC<ModernDatePickerProps> = ({
               {weekdayHeaders.map((w) => (
                 <div
                   key={w}
-                  className="py-1 text-[0.8125rem] font-bold text-black/55 dark:text-white/60 uppercase"
+                  className="py-1 text-[0.8125rem] text-black/55 dark:text-white/60 kbelia-small-caps"
                 >
                   {w}
                 </div>
@@ -1153,7 +1153,7 @@ export const ModernTimePicker: React.FC<ModernTimePickerProps> = ({
           <div
             ref={panelRef}
             style={{ top: coords.top, left: coords.left, width: coords.width }}
-            className="fixed z-[9999] bg-white/95 dark:bg-[#171615]/95 backdrop-blur-md rounded-2xl border border-stone-200 dark:border-stone-700/80 shadow-2xl p-3.5 space-y-3 animate-in fade-in zoom-in-95 duration-150"
+            className="fixed z-[9999] bg-white/95 dark:bg-[#171615]/95 backdrop-blur-md rounded-2xl border border-stone-200 dark:border-stone-700/80 shadow-2xl p-3.5 space-y-3 animate-popover-enter"
             role="dialog"
             aria-label={isEn ? 'Time picker' : 'Pemilih Masa'}
           >
@@ -1233,7 +1233,7 @@ export const ModernTimePicker: React.FC<ModernTimePickerProps> = ({
                       : 'bg-stone-50 dark:bg-stone-800 border-stone-200 dark:border-stone-700'
                   }`}
                 >
-                  <div className="text-[0.8125rem] font-bold text-black/60 dark:text-white/65 uppercase">
+                  <div className="text-[0.8125rem] text-black/60 dark:text-white/65 kbelia-small-caps">
                     {isEn ? 'Start' : 'Masa Mula'}
                   </div>
                   <div className="text-[0.8125rem] font-extrabold tabular-nums text-black dark:text-white mt-0.5">
@@ -1249,7 +1249,7 @@ export const ModernTimePicker: React.FC<ModernTimePickerProps> = ({
                       : 'bg-stone-50 dark:bg-stone-800 border-stone-200 dark:border-stone-700'
                   }`}
                 >
-                  <div className="text-[0.8125rem] font-bold text-black/60 dark:text-white/65 uppercase">
+                  <div className="text-[0.8125rem] text-black/60 dark:text-white/65 kbelia-small-caps">
                     {isEn ? 'End' : 'Masa Tamat'}
                   </div>
                   <div className="text-[0.8125rem] font-extrabold tabular-nums text-black dark:text-white mt-0.5">

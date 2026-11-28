@@ -24,7 +24,8 @@ import { useLanguage } from '../context/LanguageContext';
 import { useScrollReveal } from '../hooks/useMotion';
 import { showToast } from './ToastNotification';
 import { KBeliaLogo } from './KBeliaLogo';
-import { AcronymText } from './TypographyPrimitives';
+import { AcronymText, CurlyQuoteText, Sup } from './TypographyPrimitives';
+import { ElasticCarousel, Tooltip } from './MotionPrimitives';
 import heroArtisanImg from '../assets/images/kbelia_hero_kiosk_artisan_1795363091257.jpg';
 import communityHubImg from '../assets/images/kbelia_community_hub_1795363091755.jpg';
 
@@ -81,6 +82,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   });
 
   const toggleEditorialTone = () => {
+    const landingRoot = document.getElementById('kbelia-landing-root');
+    if (landingRoot) {
+      landingRoot.classList.add('theme-switching');
+      void landingRoot.offsetHeight;
+    }
+
     setIsEditorialDark(prev => {
       const next = !prev;
       try {
@@ -90,6 +97,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       }
       return next;
     });
+
+    if (landingRoot) {
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => {
+          landingRoot.classList.remove('theme-switching');
+        });
+      });
+    }
   };
 
   const [currentSlide, setCurrentSlide] = useState(0);
@@ -325,6 +340,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   return (
     <div
       id="kbelia-landing-root"
+      lang={isBM ? 'ms' : 'en'}
       className={`min-h-screen flex flex-col font-editorial antialiased transition-colors duration-300 ${
         isEditorialDark ? 'kbelia-editorial-dark' : 'kbelia-editorial-light'
       } selection:bg-emerald-600 selection:text-white`}
@@ -390,16 +406,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
           {/* Zone 3: Theme Switcher, Language Switch & Primary Action */}
           <div className="flex items-center justify-self-end gap-2.5 shrink-0">
-            <button
-              id="landing-darkmode-toggle"
-              type="button"
-              onClick={toggleEditorialTone}
-              className={`w-10 h-10 rounded-xl flex items-center justify-center border transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
-                isEditorialDark
-                  ? 'bg-[#18221F] border-[#E5B85C]/20 text-[#E5B85C] hover:bg-[#1F2C28]'
-                  : 'bg-white border-[#0B6E52]/20 text-[#0B6E52] hover:bg-[#EDF5F1]'
-              }`}
-              title={
+            <Tooltip
+              side="bottom"
+              content={
                 isEditorialDark
                   ? isBM
                     ? 'Tukar ke Suasana Cerah Hangat'
@@ -408,10 +417,21 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     ? 'Tukar ke Suasana Gelap Lembut'
                     : 'Switch to Soft Charcoal'
               }
-              aria-label={isBM ? 'Tukar suasana warna' : 'Switch color mood'}
             >
-              {isEditorialDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-            </button>
+              <button
+                id="landing-darkmode-toggle"
+                type="button"
+                onClick={toggleEditorialTone}
+                className={`w-10 h-10 rounded-xl flex items-center justify-center border transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
+                  isEditorialDark
+                    ? 'bg-[#18221F] border-[#E5B85C]/20 text-[#E5B85C] hover:bg-[#1F2C28]'
+                    : 'bg-white border-[#0B6E52]/20 text-[#0B6E52] hover:bg-[#EDF5F1]'
+                }`}
+                aria-label={isBM ? 'Tukar suasana warna' : 'Switch color mood'}
+              >
+                {isEditorialDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+              </button>
+            </Tooltip>
 
             <div
               className={`flex items-center p-0.5 rounded-xl border text-xs font-semibold shrink-0 ${
@@ -423,7 +443,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <button
                 type="button"
                 onClick={() => setLanguage('ms')}
-                className={`px-2.5 py-1.5 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                className={`px-2.5 py-1.5 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 kbelia-small-caps ${
                   isBM
                     ? 'bg-emerald-700 text-white'
                     : `${surfaceTextMuted} ${isEditorialDark ? 'hover:text-white' : 'hover:text-slate-900'}`
@@ -434,7 +454,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <button
                 type="button"
                 onClick={() => setLanguage('en')}
-                className={`px-2.5 py-1.5 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                className={`px-2.5 py-1.5 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 kbelia-small-caps ${
                   !isBM
                     ? 'bg-emerald-700 text-white'
                     : `${surfaceTextMuted} ${isEditorialDark ? 'hover:text-white' : 'hover:text-slate-900'}`
@@ -487,8 +507,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <AcronymText
                   text={
                     isBM
-                      ? 'Mohon tapak kiosk belia, dapatkan bantuan modal dan terima bimbingan terus daripada mentor.'
-                      : 'Apply for youth kiosks, get startup grants, and receive practical advice from mentors.'
+                      ? 'Mohon tapak kiosk belia, dapatkan bantuan modal dan terima bimbingan terus daripada mentor — “Mula kecil, berkembang mampan.”'
+                      : 'Apply for youth kiosks, get startup grants, and receive practical advice from mentors — “Start lean, grow sustainably.”'
                   }
                 />
               </p>
@@ -513,7 +533,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <div className={`pt-5 border-t ${hairlineBorder} w-full flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs sm:text-sm ${surfaceTextMuted}`}>
                 <span>{isBM ? 'Seluruh Negeri Kelantan' : 'Across Kelantan'}</span>
                 <span aria-hidden="true">·</span>
-                <span>{isBM ? 'Sewa Kiosk Berpatutan' : 'Affordable Kiosks'}</span>
+                <span>
+                  {isBM ? 'Sewa Kiosk Bersubsidi' : 'Subsidized Kiosks'}
+                  <Sup>1</Sup>
+                </span>
                 <span aria-hidden="true">·</span>
                 <span>{isBM ? 'Bantuan Modal & Mentor' : 'Grants & Mentoring'}</span>
               </div>
@@ -529,37 +552,46 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 className={`relative rounded-2xl overflow-hidden border ${hairlineBorderStrong} shadow-2xl group`}
               >
                 <div className="relative aspect-[16/9] sm:aspect-[21/9] lg:max-h-[440px] w-full overflow-hidden bg-[#15201C]">
-                  {heroSlides.map((slide, index) => (
+                  <ElasticCarousel
+                    currentIndex={currentSlide}
+                    totalSlides={heroSlides.length}
+                    onIndexChange={setCurrentSlide}
+                    className="w-full h-full"
+                  >
                     <div
-                      key={slide.id}
-                      className={`absolute inset-0 transition-opacity duration-700 ease-out ${
-                        index === currentSlide
-                          ? 'opacity-100 z-10'
-                          : 'opacity-0 z-0 pointer-events-none'
-                      }`}
+                      className="flex h-full w-full transition-transform duration-500 ease-out will-change-transform"
+                      style={{ transform: `translate3d(-${currentSlide * 100}%, 0, 0)` }}
                     >
-                      {!failedImages[`hero-${slide.id}`] ? (
-                        <img
-                          src={slide.imageUrl}
-                          alt={slide.title}
-                          referrerPolicy="no-referrer"
-                          onError={() => markImageFailed(`hero-${slide.id}`)}
-                          className={`w-full h-full object-cover object-center ${
-                            index === currentSlide ? 'animate-hero-ken-burns' : ''
-                          }`}
-                        />
-                      ) : (
-                        <div className="w-full h-full bg-gradient-to-br from-[#14362B] via-[#1C2A24] to-[#3B2E17] flex items-center justify-center p-8 text-[#F4F1EA]">
-                          <div className="text-center space-y-2">
-                            <KBeliaLogo size="xl" tone="onDark" />
-                            <p className="text-sm text-[#C2BDB2]">{slide.title}</p>
-                          </div>
+                      {heroSlides.map((slide, index) => (
+                        <div
+                          key={slide.id}
+                          className="relative w-full h-full shrink-0 overflow-hidden"
+                        >
+                          {!failedImages[`hero-${slide.id}`] ? (
+                            <img
+                              src={slide.imageUrl}
+                              alt={slide.title}
+                              draggable={false}
+                              referrerPolicy="no-referrer"
+                              onError={() => markImageFailed(`hero-${slide.id}`)}
+                              className={`w-full h-full object-cover object-center ${
+                                index === currentSlide ? 'animate-hero-ken-burns' : ''
+                              }`}
+                            />
+                          ) : (
+                            <div className="w-full h-full bg-gradient-to-br from-[#14362B] via-[#1C2A24] to-[#3B2E17] flex items-center justify-center p-8 text-[#F4F1EA]">
+                              <div className="text-center space-y-2">
+                                <KBeliaLogo size="xl" tone="onDark" />
+                                <p className="text-sm text-[#C2BDB2]">{slide.title}</p>
+                              </div>
+                            </div>
+                          )}
+                          {/* Measured contrast scrim */}
+                          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B100E]/92 via-[#0B100E]/35 to-transparent" />
                         </div>
-                      )}
-                      {/* Measured contrast scrim */}
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#0B100E]/92 via-[#0B100E]/35 to-transparent" />
+                      ))}
                     </div>
-                  ))}
+                  </ElasticCarousel>
                 </div>
 
                 {/* Prev / Next Clean Controls */}
@@ -677,9 +709,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   <div className={`text-xs ${surfaceTextMuted}`}>{item.meta}</div>
                   <div
                     title={item.title}
-                    className={`text-sm font-semibold kbelia-clamp-1 ${surfaceTextPrimary} group-hover:underline`}
+                    className={`text-sm font-semibold kbelia-clamp-2 ${surfaceTextPrimary} group-hover:underline`}
                   >
-                    {item.title}
+                    <CurlyQuoteText text={item.title} />
                   </div>
                 </div>
               </button>
@@ -835,10 +867,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   </div>
 
                   <div>
-                    <h3 className={`font-display text-2xl font-bold ${surfaceTextPrimary}`}>
+                    <h3
+                      title={leadSlot.name}
+                      className={`font-display text-2xl font-bold kbelia-clamp-2 kbelia-trim ${surfaceTextPrimary}`}
+                    >
                       {leadSlot.name}
                     </h3>
-                    <p className={`text-sm sm:text-[0.95rem] mt-1.5 leading-relaxed ${surfaceTextMuted}`}>
+                    <p className={`text-sm sm:text-[0.95rem] mt-1.5 leading-relaxed kbelia-prose ${surfaceTextMuted}`}>
                       {leadSlot.hubLocation}
                     </p>
                   </div>
@@ -847,6 +882,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     <div>
                       <span className={`text-xs block ${surfaceTextMuted}`}>
                         {isBM ? 'Kadar sewa bermula' : 'Rent starts at'}
+                        <Sup>1</Sup>
                       </span>
                       <span className={`font-display text-lg font-bold tabular-nums ${surfaceTextPrimary}`}>
                         RM{leadSlot.dailyRate}{' '}
@@ -933,6 +969,15 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               ))}
             </div>
           </RevealBlock>
+
+          <p className={`text-xs leading-relaxed kbelia-prose ${surfaceTextMuted}`}>
+            <Sup>1</Sup>{' '}
+            {isBM
+              ? 'Kadar tertakluk kepada subsidi belia negeri serta kelulusan pendaftaran perniagaan '
+              : 'Rates reflect state youth subsidy subject to valid '}
+            <span className="kbelia-acro">SSM</span>
+            {isBM ? ' yang sah.' : ' business registration.'}
+          </p>
         </div>
       </section>
 
@@ -1086,31 +1131,31 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
             {/* Clean 3-Moment Journey Strip */}
             <div className={`pt-8 border-t ${hairlineBorder} grid grid-cols-1 md:grid-cols-3 gap-6`}>
-              <div className="space-y-1.5">
+              <div className="space-y-1.5 kbelia-narrow-col">
                 <div className={`text-xs font-semibold ${isEditorialDark ? 'text-emerald-400' : 'text-[#0B6E52]'}`}>
                   01 · {isBM ? 'Daftar Akaun Percuma' : 'Create Free Account'}
                 </div>
-                <p className={`text-sm leading-relaxed ${surfaceTextMuted}`}>
+                <p className={`text-sm leading-relaxed kbelia-prose ${surfaceTextMuted}`}>
                   {isBM
                     ? 'Isi maklumat asas anda dalam 1 minit untuk membuka akaun portal.'
                     : 'Enter your basic details in one minute to open your portal account.'}
                 </p>
               </div>
-              <div className="space-y-1.5">
+              <div className="space-y-1.5 kbelia-narrow-col">
                 <div className={`text-xs font-semibold ${isEditorialDark ? 'text-emerald-400' : 'text-[#0B6E52]'}`}>
                   02 · {isBM ? 'Mohon Kiosk & Isi Profil Kedai' : 'Apply for Kiosk & Set Up Shop'}
                 </div>
-                <p className={`text-sm leading-relaxed ${surfaceTextMuted}`}>
+                <p className={`text-sm leading-relaxed kbelia-prose ${surfaceTextMuted}`}>
                   {isBM
                     ? 'Pilih lokasi kiosk yang sesuai dan senaraikan produk anda.'
                     : 'Choose a suitable kiosk location and list your business products.'}
                 </p>
               </div>
-              <div className="space-y-1.5">
+              <div className="space-y-1.5 kbelia-narrow-col">
                 <div className={`text-xs font-semibold ${isEditorialDark ? 'text-emerald-400' : 'text-[#0B6E52]'}`}>
                   03 · {isBM ? 'Rekod Jualan & Jumpa Mentor' : 'Track Sales & Meet Your Mentor'}
                 </div>
-                <p className={`text-sm leading-relaxed ${surfaceTextMuted}`}>
+                <p className={`text-sm leading-relaxed kbelia-prose ${surfaceTextMuted}`}>
                   {isBM
                     ? 'Pantau jualan harian, mohon bantuan modal dan tempah sesi mentor.'
                     : 'Track daily sales, apply for grants, and book mentor sessions.'}
@@ -1126,14 +1171,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       {/* ================================================================= */}
       <footer className={`text-sm transition-colors ${isEditorialDark ? 'bg-[#0C110F]' : 'bg-[#EFECE4]'}`}>
         <div className="max-w-[1380px] w-full mx-auto px-4 sm:px-8 lg:px-12 py-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-          <div className="space-y-3">
+          <div className="space-y-3 kbelia-narrow-col">
             <KBeliaLogo size="md" tone={isEditorialDark ? 'onDark' : 'onLight'} />
-            <p className={`text-sm leading-relaxed ${surfaceTextMuted}`}>
+            <p className={`text-sm leading-relaxed kbelia-prose ${surfaceTextMuted}`}>
               {isBM
                 ? 'Portal tapak kiosk, bantuan modal dan sokongan usahawan belia di seluruh negeri Kelantan.'
                 : 'Portal for youth kiosks, startup grants, and business support across Kelantan.'}
             </p>
-            <p className={`text-xs ${surfaceTextMuted}`}>
+            <p className={`text-xs kbelia-prose ${surfaceTextMuted}`}>
               Kompleks Kota Darulnaim, 15503 Kota Bharu, Kelantan Darul Naim.
             </p>
           </div>

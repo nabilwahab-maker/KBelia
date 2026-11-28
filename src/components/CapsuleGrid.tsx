@@ -441,7 +441,7 @@ export const CapsuleGrid: React.FC<CapsuleGridProps> = ({
                         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 min-w-0">
                           <h3
                             title={`${slot.code} · ${slot.name}`}
-                            className="font-bold text-black dark:text-white text-sm sm:text-base kbelia-clamp-1 kbelia-trim"
+                            className="font-bold text-black dark:text-white text-sm sm:text-base kbelia-clamp-2 kbelia-trim"
                           >
                             {slot.code} · {slot.name}
                           </h3>

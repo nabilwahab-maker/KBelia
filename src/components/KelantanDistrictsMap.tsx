@@ -729,7 +729,7 @@ export const KelantanDistrictsMap: React.FC<KelantanDistrictsMapProps> = ({
               className="animate-popover-enter absolute right-0 mt-2 w-56 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 shadow-xl p-2 z-40 text-left space-y-2"
             >
               <div>
-                <div className="px-2.5 py-1 text-[0.75rem] font-bold uppercase tracking-wider text-black/45 dark:text-white/50">
+                <div className="px-2.5 py-1 text-[0.75rem] kbelia-small-caps text-black/45 dark:text-white/50">
                   {isEn ? 'Display Mode' : 'Mod Paparan'}
                 </div>
                 <button
@@ -769,7 +769,7 @@ export const KelantanDistrictsMap: React.FC<KelantanDistrictsMapProps> = ({
               </div>
 
               <div className="pt-2 border-t border-slate-200 dark:border-zinc-700">
-                <div className="px-2.5 py-1 text-[0.75rem] font-bold uppercase tracking-wider text-black/45 dark:text-white/50">
+                <div className="px-2.5 py-1 text-[0.75rem] kbelia-small-caps text-black/45 dark:text-white/50">
                   {isEn ? 'Map Layer' : 'Lapisan Peta'}
                 </div>
                 {mapLayerOptions.map((layer) => {

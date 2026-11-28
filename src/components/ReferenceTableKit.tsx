@@ -4,6 +4,7 @@ import { Search, SlidersHorizontal, MoreHorizontal, X, ArrowUpDown } from 'lucid
 import { ToolbarSortOption } from '../utils/sortUtils';
 import { useAuth } from '../context/AuthContext';
 import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
+import { Tooltip } from './MotionPrimitives';
 
 type ToolbarAccent = 'blue' | 'indigo' | 'teal' | 'amber' | 'emerald';
 
@@ -145,20 +146,25 @@ export const ReferenceTableToolbar: React.FC<ReferenceTableToolbarProps> = ({
 
         {hasPopoverBody && (
           <div className="relative" ref={filterRef}>
-            <button
-              type="button"
-              onClick={() => setIsFilterOpen((prev) => !prev)}
-              aria-expanded={isFilterOpen}
-              aria-label={filterCount > 0 ? `Penapis (${filterCount} aktif)` : 'Penapis'}
-              title={filterCount > 0 ? `Penapis (${filterCount} aktif)` : 'Penapis'}
-              className={`min-h-[38px] w-[38px] rounded-xl border inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors ${
-                filterCount > 0
-                  ? theme.activeFilter
-                  : 'bg-white/75 dark:bg-white/5 border-slate-200/80 dark:border-white/12 text-slate-700 dark:text-stone-200 hover:bg-slate-100/80 dark:hover:bg-white/10'
-              }`}
+            <Tooltip
+              side="bottom"
+              disabled={isFilterOpen}
+              content={filterCount > 0 ? `Penapis (${filterCount} aktif)` : 'Penapis'}
             >
-              <SlidersHorizontal className="w-4 h-4 shrink-0" />
-            </button>
+              <button
+                type="button"
+                onClick={() => setIsFilterOpen((prev) => !prev)}
+                aria-expanded={isFilterOpen}
+                aria-label={filterCount > 0 ? `Penapis (${filterCount} aktif)` : 'Penapis'}
+                className={`min-h-[38px] w-[38px] rounded-xl border inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors ${
+                  filterCount > 0
+                    ? theme.activeFilter
+                    : 'bg-white/75 dark:bg-white/5 border-slate-200/80 dark:border-white/12 text-slate-700 dark:text-stone-200 hover:bg-slate-100/80 dark:hover:bg-white/10'
+                }`}
+              >
+                <SlidersHorizontal className="w-4 h-4 shrink-0" />
+              </button>
+            </Tooltip>
 
             {isFilterOpen && (
               <div className="animate-popover-enter absolute right-0 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-2xl bg-white dark:bg-[#171817] border border-slate-200 dark:border-white/12 shadow-xl p-4 z-40 space-y-3.5 text-left">

@@ -94,12 +94,16 @@ export const Accordion: React.FC<AccordionProps> = ({
               </div>
             </button>
 
-            {/* Collapsible Content */}
-            {isOpen && (
-              <div className="px-4 pb-4 pt-2.5 text-[0.9375rem] text-black dark:text-white leading-relaxed border-t border-slate-300 dark:border-slate-600 animate-in fade-in duration-150">
+            {/* Collapsible Content (height: 0 <-> auto via interpolate-size: allow-keywords) */}
+            <div
+              className="kbelia-accordion-panel"
+              data-open={isOpen ? 'true' : 'false'}
+              aria-hidden={!isOpen}
+            >
+              <div className="px-4 pb-4 pt-2.5 text-[0.9375rem] text-black dark:text-white leading-relaxed border-t border-slate-300 dark:border-slate-600">
                 {item.content}
               </div>
-            )}
+            </div>
           </div>
         );
       })}

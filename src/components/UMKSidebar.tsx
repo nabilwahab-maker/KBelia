@@ -40,6 +40,8 @@ import {
   loadSeenSidebarIds,
   markSidebarMenusSeen
 } from '../utils/sidebarNotifications';
+import { TabLabel } from './TypographyPrimitives';
+import { DraggableDrawerPanel, Tooltip } from './MotionPrimitives';
 
 interface UMKSidebarProps {
   activeTab: UMKTab;
@@ -583,17 +585,21 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
                 {cat.items.map((item) => {
                   const Icon = item.icon;
                   return (
-                    <button
+                    <Tooltip
                       key={item.key}
-                      type="button"
-                      onClick={item.onClick}
-                      title={item.hint ? `${item.label} — ${item.hint}` : item.label}
-                      aria-label={item.label}
-                      className={`${miniBtnBase} ${item.isActive ? miniBtnActive : miniBtnIdle}`}
+                      side="right"
+                      content={item.hint ? `${item.label} — ${item.hint}` : item.label}
                     >
-                      <Icon className="w-5 h-5" />
-                      {renderMiniBadge(getCount(item.key))}
-                    </button>
+                      <button
+                        type="button"
+                        onClick={item.onClick}
+                        aria-label={item.label}
+                        className={`${miniBtnBase} ${item.isActive ? miniBtnActive : miniBtnIdle}`}
+                      >
+                        <Icon className="w-5 h-5" />
+                        {renderMiniBadge(getCount(item.key))}
+                      </button>
+                    </Tooltip>
                   );
                 })}
               </React.Fragment>
@@ -601,16 +607,17 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
           </div>
 
           <div className={`flex flex-col items-center w-full px-2 pt-3 border-t ${roleTheme.dividerClass}`}>
-            <button
-              id="kbelia-sidebar-settings-mini-btn"
-              type="button"
-              onClick={() => navigateAndClose(() => setActiveTab('settings'))}
-              title={isMs ? 'Tetapan Akaun' : 'Account Settings'}
-              aria-label={isMs ? 'Tetapan Akaun' : 'Account Settings'}
-              className={`${miniBtnBase} ${activeTab === 'settings' ? miniBtnActive : miniBtnIdle}`}
-            >
-              <Settings className="w-5 h-5" />
-            </button>
+            <Tooltip side="right" content={isMs ? 'Tetapan Akaun' : 'Account Settings'}>
+              <button
+                id="kbelia-sidebar-settings-mini-btn"
+                type="button"
+                onClick={() => navigateAndClose(() => setActiveTab('settings'))}
+                aria-label={isMs ? 'Tetapan Akaun' : 'Account Settings'}
+                className={`${miniBtnBase} ${activeTab === 'settings' ? miniBtnActive : miniBtnIdle}`}
+              >
+                <Settings className="w-5 h-5" />
+              </button>
+            </Tooltip>
           </div>
         </aside>
       </>
@@ -715,12 +722,11 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
                               : 'text-black/70 dark:text-white/75 group-hover:text-black dark:group-hover:text-white'
                           }`}
                         />
-                        <span
-                          data-reserved-text={item.label}
-                          className="kbelia-reserved-bold kbelia-reserved-bold-start kbelia-trim min-w-0 max-w-full truncate whitespace-nowrap"
-                        >
-                          {item.label}
-                        </span>
+                        <TabLabel
+                          text={item.label}
+                          alignStart={true}
+                          className="min-w-0 max-w-full truncate whitespace-nowrap"
+                        />
                       </div>
                       {renderCountBadge(getCount(item.key))}
                     </button>
@@ -748,12 +754,11 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
                   : 'text-black/70 dark:text-white/75 group-hover:text-black dark:group-hover:text-white'
               }`}
             />
-            <span
-              data-reserved-text={isMs ? 'Tetapan Akaun' : 'Account Settings'}
-              className="kbelia-reserved-bold kbelia-reserved-bold-start kbelia-trim min-w-0 max-w-full truncate whitespace-nowrap"
-            >
-              {isMs ? 'Tetapan Akaun' : 'Account Settings'}
-            </span>
+            <TabLabel
+              text={isMs ? 'Tetapan Akaun' : 'Account Settings'}
+              alignStart={true}
+              className="min-w-0 max-w-full truncate whitespace-nowrap"
+            />
           </div>
         </button>
       </div>
@@ -765,8 +770,14 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
       <div className="hidden md:flex h-full shrink-0">{sidebarBody}</div>
       {isMobileOpen && (
         <div className="fixed inset-0 z-50 md:hidden flex">
-          <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs" onClick={onCloseMobile} />
-          <div className="relative z-10 h-full shadow-2xl">{sidebarBody}</div>
+          <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs animate-fade-in" onClick={onCloseMobile} />
+          <DraggableDrawerPanel
+            dismissDirection="left"
+            onDismiss={() => onCloseMobile?.()}
+            className="relative z-10 h-full shadow-2xl"
+          >
+            {sidebarBody}
+          </DraggableDrawerPanel>
         </div>
       )}
     </>

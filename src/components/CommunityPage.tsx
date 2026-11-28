@@ -360,7 +360,7 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
       if (canNotifyAuthor) {
         emitAdminOrMentorNotification({
           title: `Balasan Baharu di Komuniti`,
-          message: `${currentUserName} membalas topik "${selectedPost.title.slice(0, 70)}".`,
+          message: `${currentUserName} membalas topik “${selectedPost.title.slice(0, 70)}”.`,
           sender: currentUserName,
           senderRole: currentUserRole,
           targetRole:
@@ -470,7 +470,7 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
             <div className="p-5 sm:p-6 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.8125rem] font-semibold tabular-nums">
-                  <span className={`uppercase tracking-wider font-bold ${featuredPost.isPinned ? 'text-amber-700 dark:text-amber-400' : roleTheme.accentTextClass}`}>
+                  <span className={`kbelia-small-caps ${featuredPost.isPinned ? 'text-amber-700 dark:text-amber-400' : roleTheme.accentTextClass}`}>
                     {featuredPost.isPinned ? 'Topik Dipin Utama' : 'Topik Utama Komuniti'}
                   </span>
                   <span className="text-slate-400 dark:text-zinc-500" aria-hidden="true">·</span>

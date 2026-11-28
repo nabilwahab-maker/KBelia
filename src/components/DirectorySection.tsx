@@ -231,7 +231,7 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
                         <div className="flex items-center gap-2 min-w-0">
                           <h3
                             title={biz.businessName}
-                            className="font-bold text-black dark:text-white text-sm sm:text-base kbelia-clamp-1 kbelia-trim"
+                            className="font-bold text-black dark:text-white text-sm sm:text-base kbelia-clamp-2 kbelia-trim"
                           >
                             {biz.businessName}
                           </h3>

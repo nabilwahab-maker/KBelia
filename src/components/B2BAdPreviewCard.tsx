@@ -123,7 +123,7 @@ export const B2BAdPreviewCard: React.FC<B2BAdPreviewCardProps> = ({
 
       {/* Concise Visual Ad Tips */}
       <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700 space-y-2">
-        <div className="text-[0.8125rem] font-bold uppercase tracking-wider text-black dark:text-white/85">
+        <div className="text-[0.8125rem] kbelia-small-caps text-black dark:text-white/85">
           {isEn ? 'Quick Guide to an Effective Ad' : 'Panduan Ringkas Iklan Berkesan'}
         </div>
         <ul className="space-y-1.5 text-[0.8125rem] text-black/75 dark:text-white/75">

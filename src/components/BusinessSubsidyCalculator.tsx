@@ -62,7 +62,7 @@ export const BusinessSubsidyCalculator: React.FC<BusinessSubsidyCalculatorProps>
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-6 border-b border-slate-300 dark:border-slate-600">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="inline-flex items-center gap-1.5 text-[0.8125rem] font-semibold tracking-wider uppercase text-black dark:text-white/75">
+            <span className="inline-flex items-center gap-1.5 text-[0.8125rem] kbelia-small-caps text-black dark:text-white/75">
               <Calculator className="w-3.5 h-3.5 text-black dark:text-white/75" />
               {t('calc_badge')}
             </span>
@@ -232,7 +232,7 @@ export const BusinessSubsidyCalculator: React.FC<BusinessSubsidyCalculatorProps>
         {/* Right Results Spotlight */}
         <div className="xl:col-span-5 flex flex-col gap-4 w-full min-w-0">
           <div className="rounded-2xl bg-slate-50 dark:bg-slate-900 p-6 shadow-xs border border-emerald-200 dark:border-emerald-800/70 relative overflow-hidden">
-            <span className="text-[0.8125rem] font-bold text-black dark:text-white/75 uppercase tracking-wider block mb-1">
+            <span className="text-[0.8125rem] text-black dark:text-white/75 kbelia-small-caps block mb-1">
               {t('monthly_projection_title')}
             </span>
             <div className="flex items-baseline gap-2 mb-4">

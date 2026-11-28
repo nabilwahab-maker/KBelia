@@ -220,7 +220,7 @@ export const NewsPage: React.FC<NewsPageProps> = ({
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent pointer-events-none" />
                 <div className="absolute bottom-4 left-4 right-4 text-white">
-                  <div className="text-[0.8125rem] font-semibold uppercase tracking-wider text-blue-200">
+                  <div className="text-[0.8125rem] kbelia-small-caps text-blue-200">
                     {featuredArticle.isPinned ? 'Berita Dipin Utama' : 'Berita Utama'} · {featuredArticle.category}
                   </div>
                   <div className="text-sm font-medium text-white/90 mt-0.5 tabular-nums">
@@ -462,7 +462,7 @@ export const NewsPage: React.FC<NewsPageProps> = ({
                       <div className="flex items-center gap-2 min-w-0">
                         <h3
                           title={article.title}
-                          className="text-sm sm:text-base font-bold text-black dark:text-white kbelia-clamp-1 kbelia-trim"
+                          className="text-sm sm:text-base font-bold text-black dark:text-white kbelia-clamp-2 kbelia-trim"
                         >
                           <AcronymText text={article.title} />
                         </h3>
@@ -628,7 +628,7 @@ export const NewsPage: React.FC<NewsPageProps> = ({
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between mb-4">
-              <span className="text-[0.8125rem] font-bold uppercase tracking-wider text-black/70 dark:text-white/75">
+              <span className="text-[0.8125rem] kbelia-small-caps text-black/70 dark:text-white/75">
                 Pengurusan Berita Langsung (Admin)
               </span>
               <button

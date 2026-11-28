@@ -10,7 +10,7 @@ export const INITIAL_B2B_LISTINGS: B2BListing[] = [
     id: 'b2b-1',
     ownerId: 'demo-tenant-1',
     authorName: 'Ahmad Faizul',
-    authorBusiness: "D'Kelate Artisan Coffee & Akok Tart",
+    authorBusiness: 'D’Kelate Artisan Coffee & Akok Tart',
     district: 'Bachok',
     type: 'demand',
     title: 'Mencari Pembekal Biji Kopi Sangai Tempatan',

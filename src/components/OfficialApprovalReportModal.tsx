@@ -286,9 +286,9 @@ export const OfficialApprovalReportModal: React.FC<OfficialApprovalReportModalPr
               {/* Letterhead */}
               <div className="border-b-2 border-[#1E3A8A] pb-4 mb-5 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                 <div>
-                  <div className="flex items-center gap-2 text-[0.8125rem] font-extrabold uppercase tracking-widest text-black">
+                  <div className="flex items-center gap-2 text-[0.8125rem] kbelia-small-caps text-black">
                     <ShieldCheck className="w-4 h-4 text-black shrink-0" />
-                    <span>HAB USAHAWAN BELIA KELANTAN · PORTAL KBELIA</span>
+                    <span>Hab Usahawan Belia Kelantan · Portal KBelia</span>
                   </div>
                   <h1 className="text-xl sm:text-2xl font-black text-black mt-1 tracking-tight">
                     RINGKASAN RASMI KELULUSAN PERMOHONAN
@@ -311,19 +311,19 @@ export const OfficialApprovalReportModal: React.FC<OfficialApprovalReportModalPr
               {/* Metric Overview KPI Cards */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-5">
                 <div className="p-3 bg-slate-50 rounded-xl border border-slate-300">
-                  <span className="text-[0.8125rem] font-bold text-black/75 uppercase block">Kiosk Diluluskan</span>
+                  <span className="text-[0.8125rem] text-black/75 kbelia-small-caps block">Kiosk Diluluskan</span>
                   <span className="text-lg sm:text-xl font-black text-black tabular-nums">{approvedBookings.length} Unit</span>
                 </div>
                 <div className="p-3 bg-slate-50 rounded-xl border border-slate-300">
-                  <span className="text-[0.8125rem] font-bold text-black/75 uppercase block">Jumlah Sewaan Kiosk</span>
+                  <span className="text-[0.8125rem] text-black/75 kbelia-small-caps block">Jumlah Sewaan Kiosk</span>
                   <span className="text-lg sm:text-xl font-black text-black tabular-nums">RM{totalKioskSubsidy.toLocaleString()}/bulan</span>
                 </div>
                 <div className="p-3 bg-slate-50 rounded-xl border border-slate-300">
-                  <span className="text-[0.8125rem] font-bold text-black/75 uppercase block">Geran Diluluskan</span>
+                  <span className="text-[0.8125rem] text-black/75 kbelia-small-caps block">Geran Diluluskan</span>
                   <span className="text-lg sm:text-xl font-black text-black tabular-nums">{approvedGrants.length} Penerima</span>
                 </div>
                 <div className="p-3 bg-slate-50 rounded-xl border border-slate-300">
-                  <span className="text-[0.8125rem] font-bold text-black/75 uppercase block">Peruntukan Geran</span>
+                  <span className="text-[0.8125rem] text-black/75 kbelia-small-caps block">Peruntukan Geran</span>
                   <span className="text-lg sm:text-xl font-black text-black tabular-nums">RM{totalGrantAmount.toLocaleString()}</span>
                 </div>
               </div>
@@ -332,7 +332,7 @@ export const OfficialApprovalReportModal: React.FC<OfficialApprovalReportModalPr
               <div className="mb-6">
                 <div className="flex items-center gap-2 mb-2.5">
                   <Store className="w-4 h-4 text-black" />
-                  <h2 className="text-[0.8125rem] font-bold uppercase tracking-wider text-black">
+                  <h2 className="text-[0.8125rem] kbelia-small-caps text-black">
                     1. Senarai Permohonan Kiosk Kapsul Niaga Yang Telah Diluluskan ({approvedBookings.length})
                   </h2>
                 </div>
@@ -384,7 +384,7 @@ export const OfficialApprovalReportModal: React.FC<OfficialApprovalReportModalPr
               <div className="mb-6">
                 <div className="flex items-center gap-2 mb-2.5">
                   <Award className="w-4 h-4 text-black" />
-                  <h2 className="text-sm font-bold uppercase tracking-wider text-black">
+                  <h2 className="text-sm kbelia-small-caps text-black">
                     2. Senarai Permohonan Geran Pemula Belia Yang Telah Diluluskan ({approvedGrants.length})
                   </h2>
                 </div>
@@ -451,7 +451,7 @@ export const OfficialApprovalReportModal: React.FC<OfficialApprovalReportModalPr
                   </div>
 
                   <div className="text-left sm:text-right border-t sm:border-t-0 sm:border-l sm:pl-4 border-slate-300 pt-2 sm:pt-0">
-                    <div className="text-[0.8125rem] text-black/70 uppercase tracking-wider font-semibold">Tandatangan Pegawai Audit</div>
+                    <div className="text-[0.8125rem] text-black/70 kbelia-small-caps">Tandatangan Pegawai Audit</div>
                     <div className="font-serif italic text-base text-black font-bold my-0.5">
                       Pentadbir Urusetia Belia
                     </div>

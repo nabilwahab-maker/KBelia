@@ -1,5 +1,5 @@
 import React from 'react';
-import { middleTruncate, splitAcronymTokens, toCurlyQuotes } from '../utils/typographyUtils';
+import { middleTruncate, splitAcronymTokens, splitFileNameParts, toCurlyQuotes } from '../utils/typographyUtils';
 
 interface MiddleTruncateProps {
   text: string;
@@ -30,6 +30,54 @@ export const MiddleTruncate: React.FC<MiddleTruncateProps> = ({
   );
 };
 
+interface FileNameDisplayProps {
+  fileName: string;
+  className?: string;
+}
+
+/**
+ * Renders a filename inside a flex row where the stem truncates smoothly with
+ * ellipsis (.name) while the file extension (.ext) remains permanently visible.
+ */
+export const FileNameDisplay: React.FC<FileNameDisplayProps> = ({
+  fileName,
+  className = ''
+}) => {
+  const { name, ext } = splitFileNameParts(fileName);
+  return (
+    <span
+      title={fileName}
+      className={`kbelia-file-row font-mono tabular-nums ${className}`}
+    >
+      <span className="name">{name}</span>
+      {ext && <span className="ext">{ext}</span>}
+    </span>
+  );
+};
+
+interface TabLabelProps {
+  text: string;
+  alignStart?: boolean;
+  className?: string;
+}
+
+/**
+ * Reserves bold width via inline-grid stacking in grid-area 1 / 1 so
+ * switching tabs between regular/semibold and bold never shifts layout.
+ */
+export const TabLabel: React.FC<TabLabelProps> = ({
+  text,
+  alignStart = false,
+  className = ''
+}) => (
+  <span
+    data-text={text}
+    className={`tab kbelia-trim ${alignStart ? 'kbelia-reserved-bold-start' : ''} ${className}`}
+  >
+    <span>{text}</span>
+  </span>
+);
+
 interface AcronymTextProps {
   text: string;
   className?: string;
@@ -37,7 +85,7 @@ interface AcronymTextProps {
 
 /**
  * Formats visible prose with typographic curly quotes and renders recognized
- * official acronyms (SSM, MARA, TEKUN, B2B, F&B, PDF, QR, etc.) in subtle small caps.
+ * official acronyms (SSM, MARA, TEKUN, B2B, F&B, PDF, QR, FPX, etc.) in subtle small caps.
  */
 export const AcronymText: React.FC<AcronymTextProps> = ({ text, className = '' }) => {
   const tokens = splitAcronymTokens(text);

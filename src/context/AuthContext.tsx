@@ -585,7 +585,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         );
 
         if (!matchedMentor && !matchedMentorUser) {
-          const msg = `Emel "${cleanEmail}" tidak didaftarkan sebagai Mentor. Sila hubungi Pentadbir KBelia untuk pendaftaran akaun mentor.`;
+          const msg = `Emel “${cleanEmail}” tidak didaftarkan sebagai Mentor. Sila hubungi Pentadbir KBelia untuk pendaftaran akaun mentor.`;
           setAuthError(msg);
           return { success: false, error: msg };
         }
@@ -764,7 +764,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         );
 
         if (!matchedLocalUser) {
-          const notFoundMsg = `Akaun emel "${cleanEmail}" tidak dijumpai atau kata laluan tidak sah. Sila daftar akaun baharu atau log masuk dengan Google.`;
+          const notFoundMsg = `Akaun emel “${cleanEmail}” tidak dijumpai atau kata laluan tidak sah. Sila daftar akaun baharu atau log masuk dengan Google.`;
           setAuthError(notFoundMsg);
           return { success: false, error: notFoundMsg };
         }
@@ -999,7 +999,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         role: 'user',
         phone: '+601123456789',
         district: 'Bachok',
-        businessName: "D'Kelate Artisan Coffee & Pastry",
+        businessName: 'D’Kelate Artisan Coffee & Pastry',
         ssmNumber: '202303123456 (TR0234123-X)',
         avatarUrl: '/assets/generated/avatar_youth_male_1793924250192.jpg',
         createdAt: new Date().toISOString(),

@@ -46,6 +46,8 @@ import { Accordion } from './Accordion';
 import { showToast } from './ToastNotification';
 import { useConfirmDelete } from '../context/ConfirmDeleteContext';
 import { getRoleTheme, DashboardRole } from '../utils/roleTheme';
+import { TabLabel } from './TypographyPrimitives';
+import { Tooltip, usePasswordErrorShake } from './MotionPrimitives';
 
 interface SettingsPageProps {
   myBusiness: BusinessListing | null;
@@ -154,6 +156,9 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [isChangingPassword, setIsChangingPassword] = useState(false);
   const [passwordNotice, setPasswordNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const currentPassShake = usePasswordErrorShake();
+  const newPassShake = usePasswordErrorShake();
+  const confirmPassShake = usePasswordErrorShake();
 
   // Status & Feedback
   const [savingSettings, setSavingSettings] = useState(false);
@@ -258,12 +263,12 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
       setSettingsAvatarUrl(user.photoURL);
       setSettingsMessage({
         type: 'success',
-        text: 'Gambar profil berjaya diselaraskan dengan gambar akaun Google anda! Klik "Simpan Semua Tetapan" untuk kekalkan.'
+        text: 'Gambar profil berjaya diselaraskan dengan gambar akaun Google anda! Klik “Simpan Semua Tetapan” untuk kekalkan.'
       });
     } else {
       setSettingsMessage({
         type: 'error',
-        text: 'Akaun semasa tiada pautan foto profil Google. Sila gunakan pilihan "Muat Naik Gambar Peribadi".'
+        text: 'Akaun semasa tiada pautan foto profil Google. Sila gunakan pilihan “Muat Naik Gambar Peribadi”.'
       });
     }
   };
@@ -291,7 +296,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
           } catch (err) {
             setSettingsMessage({
               type: 'success',
-              text: 'Gambar profil berjaya dipilih! Klik "Simpan Perubahan" untuk mengesahkan.'
+              text: 'Gambar profil berjaya dipilih! Klik “Simpan Perubahan” untuk mengesahkan.'
             });
           }
         }
@@ -314,7 +319,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
           setSettingsLogoUrl(reader.result);
           setSettingsMessage({
             type: 'success',
-            text: 'Logo perniagaan berjaya dimuat naik! Klik "Simpan Semua Tetapan" untuk menyimpan.'
+            text: 'Logo perniagaan berjaya dimuat naik! Klik “Simpan Semua Tetapan” untuk menyimpan.'
           });
         }
       };
@@ -328,6 +333,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
     setPasswordNotice(null);
 
     if (!currentPassword.trim()) {
+      currentPassShake.triggerError();
       setPasswordNotice({ 
         type: 'error', 
         text: language === 'ms' 
@@ -337,6 +343,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
       return;
     }
     if (newPassword.length < 6) {
+      newPassShake.triggerError();
       setPasswordNotice({ 
         type: 'error', 
         text: language === 'ms' 
@@ -346,6 +353,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
       return;
     }
     if (newPassword !== confirmPassword) {
+      newPassShake.triggerError();
+      confirmPassShake.triggerError();
       setPasswordNotice({ 
         type: 'error', 
         text: language === 'ms' 
@@ -359,6 +368,9 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
       setIsChangingPassword(true);
       const res = await changeUserPassword(newPassword, currentPassword);
       if (res.success) {
+        currentPassShake.clearError();
+        newPassShake.clearError();
+        confirmPassShake.clearError();
         setPasswordNotice({ 
           type: 'success', 
           text: language === 'ms' 
@@ -369,9 +381,11 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
         setNewPassword('');
         setConfirmPassword('');
       } else {
+        currentPassShake.triggerError();
         setPasswordNotice({ type: 'error', text: res.error || (language === 'ms' ? 'Gagal menukar kata laluan.' : 'Failed to change password.') });
       }
     } catch (err: any) {
+      currentPassShake.triggerError();
       setPasswordNotice({ type: 'error', text: err?.message || (language === 'ms' ? 'Ralat semasa menukar kata laluan.' : 'Error changing password.') });
     } finally {
       setIsChangingPassword(false);
@@ -570,8 +584,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
           {completeness.nextItem ? (
             <p className="text-[0.875rem] text-black/80 dark:text-white/80">
               {language === 'en' 
-                ? `Tip: Complete your "${completeness.nextItem.label}" to achieve 100% eligibility for State Youth Grants.` 
-                : `Tip: Lengkapkan "${completeness.nextItem.label}" anda untuk capai 100% kelayakan Geran Belia Negeri.`}
+                ? `Tip: Complete your “${completeness.nextItem.label}” to achieve 100% eligibility for State Youth Grants.` 
+                : `Tip: Lengkapkan “${completeness.nextItem.label}” anda untuk capai 100% kelayakan Geran Belia Negeri.`}
             </p>
           ) : (
             <p className={`text-[0.875rem] font-semibold flex items-center gap-1 ${roleTheme.accentTextClass}`}>
@@ -583,118 +597,136 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
       )}
 
       {/* 2. Interactive Navigation Filter Tabs */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none text-sm font-bold">
+      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none text-sm" role="tablist" aria-label={language === 'en' ? 'Settings sections' : 'Bahagian tetapan'}>
         <button
           type="button"
+          role="tab"
+          aria-selected={activeSection === 'all'}
           onClick={() => setActiveSection('all')}
           className={`px-3.5 py-2 rounded-xl transition-all shrink-0 cursor-pointer ${
             activeSection === 'all'
-              ? roleTheme.segmentedActiveClass
-              : roleTheme.secondaryButtonClass
+              ? `${roleTheme.segmentedActiveClass} font-bold`
+              : `${roleTheme.secondaryButtonClass} font-semibold`
           }`}
         >
-          {t('tab_all')}
+          <TabLabel text={t('tab_all')} />
         </button>
         <button
           type="button"
+          role="tab"
+          aria-selected={activeSection === 'theme'}
           onClick={() => setActiveSection('theme')}
           className={`px-3.5 py-2 rounded-xl transition-all shrink-0 flex items-center gap-1.5 cursor-pointer ${
             activeSection === 'theme'
-              ? roleTheme.segmentedActiveClass
-              : roleTheme.secondaryButtonClass
+              ? `${roleTheme.segmentedActiveClass} font-bold`
+              : `${roleTheme.secondaryButtonClass} font-semibold`
           }`}
         >
           {isDark ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
-          <span>{t('tab_theme')}</span>
+          <TabLabel text={t('tab_theme')} />
         </button>
         <button
           type="button"
+          role="tab"
+          aria-selected={activeSection === 'language'}
           onClick={() => setActiveSection('language')}
           className={`px-3.5 py-2 rounded-xl transition-all shrink-0 flex items-center gap-1.5 cursor-pointer ${
             activeSection === 'language'
-              ? roleTheme.segmentedActiveClass
-              : roleTheme.secondaryButtonClass
+              ? `${roleTheme.segmentedActiveClass} font-bold`
+              : `${roleTheme.secondaryButtonClass} font-semibold`
           }`}
         >
           <Globe className="w-3.5 h-3.5" />
-          <span>{t('tab_language')}</span>
+          <TabLabel text={t('tab_language')} />
         </button>
         <button
           type="button"
+          role="tab"
+          aria-selected={activeSection === 'profile'}
           onClick={() => setActiveSection('profile')}
           className={`px-3.5 py-2 rounded-xl transition-all shrink-0 flex items-center gap-1.5 cursor-pointer ${
             activeSection === 'profile'
-              ? roleTheme.segmentedActiveClass
-              : roleTheme.secondaryButtonClass
+              ? `${roleTheme.segmentedActiveClass} font-bold`
+              : `${roleTheme.secondaryButtonClass} font-semibold`
           }`}
         >
           <User className="w-3.5 h-3.5" />
-          <span>{t('tab_profile')}</span>
+          <TabLabel text={t('tab_profile')} />
         </button>
         {isYouth && (
           <button
             type="button"
+            role="tab"
+            aria-selected={activeSection === 'business'}
             onClick={() => setActiveSection('business')}
             className={`px-3.5 py-2 rounded-xl transition-all shrink-0 flex items-center gap-1.5 cursor-pointer ${
               activeSection === 'business'
-                ? roleTheme.segmentedActiveClass
-                : roleTheme.secondaryButtonClass
+                ? `${roleTheme.segmentedActiveClass} font-bold`
+                : `${roleTheme.secondaryButtonClass} font-semibold`
             }`}
           >
             <Store className="w-3.5 h-3.5" />
-            <span>{t('tab_business')}</span>
+            <TabLabel text={t('tab_business')} />
           </button>
         )}
         {isYouth && (
           <button
             type="button"
+            role="tab"
+            aria-selected={activeSection === 'banking'}
             onClick={() => setActiveSection('banking')}
             className={`px-3.5 py-2 rounded-xl transition-all shrink-0 flex items-center gap-1.5 cursor-pointer ${
               activeSection === 'banking'
-                ? roleTheme.segmentedActiveClass
-                : roleTheme.secondaryButtonClass
+                ? `${roleTheme.segmentedActiveClass} font-bold`
+                : `${roleTheme.secondaryButtonClass} font-semibold`
             }`}
           >
             <Landmark className="w-3.5 h-3.5" />
-            <span>{t('tab_banking')}</span>
+            <TabLabel text={t('tab_banking')} />
           </button>
         )}
         <button
           type="button"
+          role="tab"
+          aria-selected={activeSection === 'notifications'}
           onClick={() => setActiveSection('notifications')}
           className={`px-3.5 py-2 rounded-xl transition-all shrink-0 flex items-center gap-1.5 cursor-pointer ${
             activeSection === 'notifications'
-              ? roleTheme.segmentedActiveClass
-              : roleTheme.secondaryButtonClass
+              ? `${roleTheme.segmentedActiveClass} font-bold`
+              : `${roleTheme.secondaryButtonClass} font-semibold`
           }`}
         >
           <Bell className="w-3.5 h-3.5" />
-          <span>{t('tab_notifications')}</span>
+          <TabLabel text={t('tab_notifications')} />
         </button>
         <button
           type="button"
+          role="tab"
+          aria-selected={activeSection === 'security'}
           onClick={() => setActiveSection('security')}
           className={`px-3.5 py-2 rounded-xl transition-all shrink-0 flex items-center gap-1.5 cursor-pointer ${
             activeSection === 'security'
-              ? roleTheme.segmentedActiveClass
-              : roleTheme.secondaryButtonClass
+              ? `${roleTheme.segmentedActiveClass} font-bold`
+              : `${roleTheme.secondaryButtonClass} font-semibold`
           }`}
         >
           <Lock className="w-3.5 h-3.5" />
-          <span>{t('tab_security')}</span>
+          <TabLabel text={t('tab_security')} />
         </button>
         {isAdmin && (
           <button
             type="button"
+            role="tab"
+            aria-selected={activeSection === 'admin'}
             onClick={() => setActiveSection('admin')}
             className={`px-3.5 py-2 rounded-xl transition-all shrink-0 flex items-center gap-1.5 cursor-pointer ${
               activeSection === 'admin'
-                ? roleTheme.segmentedActiveClass
-                : roleTheme.secondaryButtonClass
+                ? `${roleTheme.segmentedActiveClass} font-bold`
+                : `${roleTheme.secondaryButtonClass} font-semibold`
             }`}
           >
             <Sliders className="w-3.5 h-3.5" />
-            <span>{t('tab_admin')}</span>
+            <TabLabel text={t('tab_admin')} />
           </button>
         )}
       </div>
@@ -873,14 +905,20 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
                   )}
                 </div>
                 {/* Floating camera icon */}
-                <button
-                  type="button"
-                  onClick={() => avatarFileInputRef.current?.click()}
-                  className={`absolute -bottom-2 -right-2 p-2 rounded-xl shadow-md border-2 border-white dark:border-stone-900 transition-all hover:scale-105 cursor-pointer ${roleTheme.primaryButtonClass}`}
-                  title={language === 'ms' ? "Tukar foto profil" : "Change profile photo"}
+                <Tooltip
+                  side="top"
+                  content={language === 'ms' ? 'Tukar foto profil' : 'Change profile photo'}
+                  className="!absolute -bottom-2 -right-2"
                 >
-                  <Camera className="w-3.5 h-3.5" />
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => avatarFileInputRef.current?.click()}
+                    aria-label={language === 'ms' ? 'Tukar foto profil' : 'Change profile photo'}
+                    className={`p-2 rounded-xl shadow-md border-2 border-white dark:border-stone-900 transition-all hover:scale-105 cursor-pointer ${roleTheme.primaryButtonClass}`}
+                  >
+                    <Camera className="w-3.5 h-3.5" />
+                  </button>
+                </Tooltip>
               </div>
 
               {/* Avatar Controls & Google Sync Actions */}
@@ -1033,7 +1071,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
               <div className={`pt-4 border-t ${roleTheme.dividerClass} space-y-4`}>
                 <div className="flex items-center gap-2">
                   <GraduationCap className={`w-4 h-4 ${roleTheme.accentTextClass}`} />
-                  <h5 className="text-sm font-bold text-black dark:text-white uppercase tracking-wider">
+                  <h5 className="text-sm text-black dark:text-white kbelia-small-caps">
                     {language === 'en' ? 'Mentor Unit & Mentoring Focus' : 'Maklumat Pengkhususan & Unit Mentor KBelia'}
                   </h5>
                 </div>
@@ -1107,21 +1145,22 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
                   <span>{t('settings_choose_logo_btn')}</span>
                 </button>
                 {settingsLogoUrl && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      confirmDelete({
-                        itemName: settingsBusinessName ? `Logo ${settingsBusinessName}` : 'Logo Perniagaan',
-                        itemType: 'Logo Perniagaan',
-                        onConfirm: () => setSettingsLogoUrl('')
-                      })
-                    }
-                    className={roleTheme.iconButtonClass}
-                    title={t('settings_delete_logo_btn')}
-                    aria-label={t('settings_delete_logo_btn')}
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                  <Tooltip side="top" content={t('settings_delete_logo_btn')}>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        confirmDelete({
+                          itemName: settingsBusinessName ? `Logo ${settingsBusinessName}` : 'Logo Perniagaan',
+                          itemType: 'Logo Perniagaan',
+                          onConfirm: () => setSettingsLogoUrl('')
+                        })
+                      }
+                      className={roleTheme.iconButtonClass}
+                      aria-label={t('settings_delete_logo_btn')}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </Tooltip>
                 )}
               </div>
             </div>
@@ -1234,7 +1273,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
             <div className={`pt-3 border-t ${roleTheme.dividerClass} space-y-3`}>
               <div className="flex items-center gap-2">
                 <Share2 className={`w-4 h-4 ${roleTheme.accentTextClass}`} />
-                <h5 className="text-sm font-bold text-black dark:text-white uppercase tracking-wider">
+                <h5 className="text-sm text-black dark:text-white kbelia-small-caps">
                   {t('settings_social_media_title')}
                 </h5>
               </div>
@@ -1453,18 +1492,30 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
                 <label className="block text-sm font-bold text-black dark:text-white mb-1.5">
                   {t('settings_current_password_label')} <span className="text-black dark:text-white/75">*</span>
                 </label>
-                <div className="relative">
-                  <Lock className="w-4 h-4 text-black/60 dark:text-white/65 absolute left-3 top-3" />
+                <div
+                  key={currentPassShake.shakeTick}
+                  className={`relative ${currentPassShake.isShaking ? 'animate-password-shake' : ''}`}
+                >
+                  <Lock className={`w-4 h-4 absolute left-3 top-3 ${currentPassShake.hasError ? 'text-rose-600 dark:text-rose-400' : 'text-black/60 dark:text-white/65'}`} />
                   <input
                     type={showCurrentPassword ? 'text' : 'password'}
+                    aria-invalid={currentPassShake.hasError}
                     value={currentPassword}
-                    onChange={(e) => setCurrentPassword(e.target.value)}
+                    onChange={(e) => {
+                      setCurrentPassword(e.target.value);
+                      if (currentPassShake.hasError) currentPassShake.clearError();
+                    }}
                     placeholder={t('settings_current_password_ph')}
-                    className={`w-full pl-9 pr-10 py-2.5 rounded-xl text-sm font-medium focus:outline-hidden transition-all ${roleTheme.inputClass}`}
+                    className={`w-full pl-9 pr-10 py-2.5 rounded-xl text-sm font-medium focus:outline-hidden transition-all border ${
+                      currentPassShake.hasError
+                        ? 'bg-rose-50/75 dark:bg-rose-950/35 border-rose-500 dark:border-rose-500 ring-2 ring-rose-500/25 text-black dark:text-white'
+                        : roleTheme.inputClass
+                    }`}
                   />
                   <button
                     type="button"
                     onClick={() => setShowCurrentPassword(!showCurrentPassword)}
+                    aria-label={showCurrentPassword ? 'Sembunyi kata laluan' : 'Papar kata laluan'}
                     className="absolute right-3 top-3 text-black/70 dark:text-white/75 hover:text-black dark:hover:text-white cursor-pointer"
                   >
                     {showCurrentPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -1477,18 +1528,30 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
                   <label className="block text-sm font-bold text-black dark:text-white mb-1.5">
                     {t('settings_new_password_label')}
                   </label>
-                  <div className="relative">
-                    <Lock className="w-4 h-4 text-black/60 dark:text-white/65 absolute left-3 top-3" />
+                  <div
+                    key={newPassShake.shakeTick}
+                    className={`relative ${newPassShake.isShaking ? 'animate-password-shake' : ''}`}
+                  >
+                    <Lock className={`w-4 h-4 absolute left-3 top-3 ${newPassShake.hasError ? 'text-rose-600 dark:text-rose-400' : 'text-black/60 dark:text-white/65'}`} />
                     <input
                       type={showPassword ? 'text' : 'password'}
+                      aria-invalid={newPassShake.hasError}
                       value={newPassword}
-                      onChange={(e) => setNewPassword(e.target.value)}
+                      onChange={(e) => {
+                        setNewPassword(e.target.value);
+                        if (newPassShake.hasError) newPassShake.clearError();
+                      }}
                       placeholder={language === 'en' ? 'Enter new password' : 'Masukkan kata laluan baharu'}
-                      className={`w-full pl-9 pr-10 py-2.5 rounded-xl text-sm font-medium focus:outline-hidden transition-all ${roleTheme.inputClass}`}
+                      className={`w-full pl-9 pr-10 py-2.5 rounded-xl text-sm font-medium focus:outline-hidden transition-all border ${
+                        newPassShake.hasError
+                          ? 'bg-rose-50/75 dark:bg-rose-950/35 border-rose-500 dark:border-rose-500 ring-2 ring-rose-500/25 text-black dark:text-white'
+                          : roleTheme.inputClass
+                      }`}
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
+                      aria-label={showPassword ? 'Sembunyi kata laluan' : 'Papar kata laluan'}
                       className="absolute right-3 top-3 text-black/70 dark:text-white/75 hover:text-black dark:hover:text-white cursor-pointer"
                     >
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -1500,14 +1563,25 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
                   <label className="block text-sm font-bold text-black dark:text-white mb-1.5">
                     {t('settings_confirm_new_password_label')}
                   </label>
-                  <div className="relative">
-                    <Lock className="w-4 h-4 text-black/60 dark:text-white/65 absolute left-3 top-3" />
+                  <div
+                    key={confirmPassShake.shakeTick}
+                    className={`relative ${confirmPassShake.isShaking ? 'animate-password-shake' : ''}`}
+                  >
+                    <Lock className={`w-4 h-4 absolute left-3 top-3 ${confirmPassShake.hasError ? 'text-rose-600 dark:text-rose-400' : 'text-black/60 dark:text-white/65'}`} />
                     <input
                       type={showPassword ? 'text' : 'password'}
+                      aria-invalid={confirmPassShake.hasError}
                       value={confirmPassword}
-                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      onChange={(e) => {
+                        setConfirmPassword(e.target.value);
+                        if (confirmPassShake.hasError) confirmPassShake.clearError();
+                      }}
                       placeholder={language === 'en' ? 'Re-enter new password' : 'Masukkan semula kata laluan baharu'}
-                      className={`w-full pl-9 pr-3 py-2.5 rounded-xl text-sm font-medium focus:outline-hidden transition-all ${roleTheme.inputClass}`}
+                      className={`w-full pl-9 pr-3 py-2.5 rounded-xl text-sm font-medium focus:outline-hidden transition-all border ${
+                        confirmPassShake.hasError
+                          ? 'bg-rose-50/75 dark:bg-rose-950/35 border-rose-500 dark:border-rose-500 ring-2 ring-rose-500/25 text-black dark:text-white'
+                          : roleTheme.inputClass
+                      }`}
                     />
                   </div>
                 </div>
@@ -1668,7 +1742,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
             <button
               type="submit"
               disabled={savingSettings}
-              className={`w-full sm:w-auto px-6 py-3 rounded-xl font-bold text-sm sm:text-[0.9375rem] shadow-sm transition-all flex items-center justify-center gap-2 active:scale-[0.99] disabled:opacity-60 cursor-pointer ${roleTheme.primaryButtonClass}`}
+              className={`w-full sm:w-auto px-6 py-3 rounded-xl font-bold text-sm sm:text-[0.9375rem] shadow-sm transition-all flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer ${roleTheme.primaryButtonClass}`}
             >
               {savingSettings ? (
                 <>

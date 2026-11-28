@@ -101,7 +101,7 @@ export const CommunityAnalyticsWidget: React.FC<CommunityAnalyticsWidgetProps> =
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-300 dark:border-slate-600">
         <div>
           <div className="flex flex-wrap items-center gap-2 mb-1.5">
-            <span className="inline-flex items-center gap-1.5 text-[0.8125rem] sm:text-sm font-semibold tracking-wide uppercase text-black dark:text-white/85">
+            <span className="inline-flex items-center gap-1.5 text-[0.8125rem] sm:text-sm kbelia-small-caps text-black dark:text-white/85">
               <TrendingUp className="w-4 h-4 text-black dark:text-white/80" />
               Impak Ekonomi Belia Negeri Kelantan
             </span>
@@ -395,7 +395,7 @@ export const CommunityAnalyticsWidget: React.FC<CommunityAnalyticsWidgetProps> =
           {/* Active Sector Highlight Spotlight (Preserved & Tidied Full-Width Card) */}
           <div className="rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5 w-full min-w-0">
             <div className="max-w-2xl">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-[0.8125rem] font-bold uppercase tracking-wider text-black dark:text-white bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/70 mb-2.5">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-[0.8125rem] kbelia-small-caps text-black dark:text-white bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/70 mb-2.5">
                 <PieChartIcon className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
                 Sorotan Sektor Terpilih
               </div>
@@ -403,14 +403,14 @@ export const CommunityAnalyticsWidget: React.FC<CommunityAnalyticsWidgetProps> =
               <h4 className="text-lg sm:text-xl font-bold text-black dark:text-white mb-1.5">
                 {activeSector.name}
               </h4>
-              <p className="text-[0.9375rem] text-black/85 dark:text-white/90 leading-relaxed">
+              <p className="text-[0.9375rem] text-black/85 dark:text-white/90 leading-relaxed kbelia-prose">
                 Sektor ini menyumbang sebanyak {activeSector.percentage}% daripada keseluruhan usahawan belia aktif di Kelantan dengan sokongan pembiayaan geran permulaan dan bimbingan pensijilan Halal.
               </p>
             </div>
 
             <div className="flex items-center gap-6 sm:gap-8 pt-4 lg:pt-0 border-t lg:border-t-0 lg:border-l border-slate-300 dark:border-slate-600 lg:pl-8 shrink-0">
               <div>
-                <span className="text-[0.8125rem] uppercase font-bold text-black/75 dark:text-white/80 block">
+                <span className="text-[0.8125rem] kbelia-small-caps text-black/75 dark:text-white/80 block">
                   Jumlah Usahawan
                 </span>
                 <span className="text-2xl font-extrabold font-mono text-black dark:text-white tabular-nums mt-0.5 block">
@@ -418,7 +418,7 @@ export const CommunityAnalyticsWidget: React.FC<CommunityAnalyticsWidgetProps> =
                 </span>
               </div>
               <div>
-                <span className="text-[0.8125rem] uppercase font-bold text-black/75 dark:text-white/80 block">
+                <span className="text-[0.8125rem] kbelia-small-caps text-black/75 dark:text-white/80 block">
                   Sumbangan Pasaran
                 </span>
                 <span className="text-2xl font-extrabold font-mono text-black dark:text-white tabular-nums mt-0.5 block">

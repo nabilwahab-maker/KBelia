@@ -12,6 +12,8 @@ import {
 } from 'lucide-react';
 import { CapsuleBooking, KioskPaymentMethod } from '../types';
 import { QrCodeGraphic } from './QrCodeGraphic';
+import { AcronymText, TabLabel } from './TypographyPrimitives';
+import { DirectionalStepPanel, usePasswordErrorShake } from './MotionPrimitives';
 
 export interface OnlinePaymentResult {
   paymentMethod: KioskPaymentMethod;
@@ -101,6 +103,7 @@ export const KioskOnlinePaymentPanel: React.FC<KioskOnlinePaymentPanelProps> = (
 
   const [isProcessingGateway, setIsProcessingGateway] = useState(false);
   const [validationError, setValidationError] = useState<string | null>(null);
+  const cvvShake = usePasswordErrorShake();
 
   const qrDraftRef = useMemo(() => {
     const cleanCode = (slotCode || 'KB').replace(/[^A-Za-z0-9]/g, '').toUpperCase() || 'KB';
@@ -183,6 +186,7 @@ export const KioskOnlinePaymentPanel: React.FC<KioskOnlinePaymentPanelProps> = (
         return;
       }
       if (!/^\d{3,4}$/.test(cardCvv)) {
+        cvvShake.triggerError();
         setValidationError('Sila masukkan kod keselamatan CVV 3 atau 4 digit.');
         return;
       }
@@ -285,26 +289,33 @@ export const KioskOnlinePaymentPanel: React.FC<KioskOnlinePaymentPanelProps> = (
               onClick={() => {
                 setMethod(tab.id);
                 setValidationError(null);
+                cvvShake.clearError();
               }}
-              className={`px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-all cursor-pointer ${
+              className={`px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer ${
                 active
-                  ? `${primaryButtonClass} border-transparent shadow-xs`
-                  : 'bg-slate-50 dark:bg-zinc-950 border-slate-200 dark:border-zinc-700 text-black/80 dark:text-white/80 hover:border-slate-400'
+                  ? `${primaryButtonClass} border-transparent font-bold shadow-xs`
+                  : 'bg-slate-50 dark:bg-zinc-950 border-slate-200 dark:border-zinc-700 font-semibold text-black/80 dark:text-white/80 hover:border-slate-400'
               }`}
             >
               <Icon className="w-4 h-4 shrink-0" />
-              <span className="truncate">{tab.label}</span>
+              <TabLabel text={tab.label} />
             </button>
           );
         })}
       </div>
 
+      <DirectionalStepPanel
+        stepKey={method}
+        orderIndex={method === 'fpx' ? 0 : method === 'duitnow_qr' ? 1 : 2}
+      >
       {/* Panel 1: FPX */}
       {method === 'fpx' && (
         <div className="space-y-3.5">
           <div className="flex items-center justify-between text-xs text-black/65 dark:text-white/70">
             <span className="font-semibold">Pilih bank perbankan internet anda</span>
-            <span className="font-mono font-bold text-black/80 dark:text-white/80">FPX B2C</span>
+            <span className="font-mono font-bold text-black/80 dark:text-white/80">
+              <AcronymText text="FPX B2C" />
+            </span>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
@@ -364,7 +375,7 @@ export const KioskOnlinePaymentPanel: React.FC<KioskOnlinePaymentPanelProps> = (
 
             <div className="flex-1 min-w-0 w-full space-y-2.5 text-sm">
               <div>
-                <span className="text-xs font-bold uppercase tracking-wider text-black/55 dark:text-white/60 block">
+                <span className="text-xs kbelia-small-caps text-black/55 dark:text-white/60 block">
                   Penerima Rasmi
                 </span>
                 <span className="font-extrabold text-black dark:text-white">
@@ -379,14 +390,18 @@ export const KioskOnlinePaymentPanel: React.FC<KioskOnlinePaymentPanelProps> = (
                   </span>
                 </div>
                 <div>
-                  <span className="text-xs text-black/60 dark:text-white/65 block">Rujukan QR</span>
+                  <span className="text-xs text-black/60 dark:text-white/65 block">
+                    <AcronymText text="Rujukan QR" />
+                  </span>
                   <span className="font-mono text-xs font-bold text-black dark:text-white">
                     {qrDraftRef}
                   </span>
                 </div>
               </div>
-              <p className="text-xs text-black/65 dark:text-white/70 leading-relaxed">
-                Imbas kod menggunakan mana-mana aplikasi perbankan Malaysia atau e-dompet yang menyokong DuitNow QR ({slotName}).
+              <p className="text-xs text-black/65 dark:text-white/70 leading-relaxed kbelia-prose">
+                <AcronymText
+                  text={`Imbas kod menggunakan mana-mana aplikasi perbankan Malaysia atau e-dompet yang menyokong DuitNow QR (${slotName}).`}
+                />
               </p>
             </div>
           </div>
@@ -413,7 +428,7 @@ export const KioskOnlinePaymentPanel: React.FC<KioskOnlinePaymentPanelProps> = (
         <div className="rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50/60 dark:bg-zinc-950/60 p-4 space-y-3.5">
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label className="text-xs font-bold uppercase tracking-wider text-black/65 dark:text-white/70">
+              <label className="text-xs kbelia-small-caps text-black/65 dark:text-white/70">
                 Nombor Kad *
               </label>
               <span className="text-xs font-mono font-semibold text-black/65 dark:text-white/70">
@@ -432,7 +447,7 @@ export const KioskOnlinePaymentPanel: React.FC<KioskOnlinePaymentPanelProps> = (
           </div>
 
           <div>
-            <label className="text-xs font-bold uppercase tracking-wider text-black/65 dark:text-white/70 block mb-1.5">
+            <label className="text-xs kbelia-small-caps text-black/65 dark:text-white/70 block mb-1.5">
               Nama Pemegang Kad *
             </label>
             <input
@@ -450,7 +465,7 @@ export const KioskOnlinePaymentPanel: React.FC<KioskOnlinePaymentPanelProps> = (
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-xs font-bold uppercase tracking-wider text-black/65 dark:text-white/70 block mb-1.5">
+              <label className="text-xs kbelia-small-caps text-black/65 dark:text-white/70 block mb-1.5">
                 Tarikh Luput (MM/YY) *
               </label>
               <input
@@ -465,32 +480,46 @@ export const KioskOnlinePaymentPanel: React.FC<KioskOnlinePaymentPanelProps> = (
               />
             </div>
             <div>
-              <label className="text-xs font-bold uppercase tracking-wider text-black/65 dark:text-white/70 block mb-1.5">
-                Kod CVV *
+              <label className="text-xs kbelia-small-caps text-black/65 dark:text-white/70 block mb-1.5">
+                <AcronymText text="Kod CVV *" />
               </label>
-              <input
-                type="password"
-                inputMode="numeric"
-                autoComplete="cc-csc"
-                placeholder="123"
-                maxLength={4}
-                value={cardCvv}
-                onChange={(e) => {
-                  setCardCvv(e.target.value.replace(/\D/g, '').slice(0, 4));
-                  if (validationError) setValidationError(null);
-                }}
-                className="w-full px-3.5 py-2.5 rounded-xl text-sm font-mono tabular-nums bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 text-black dark:text-white placeholder:text-black/40 dark:placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-blue-500/25 focus:border-blue-600"
-              />
+              <div
+                key={cvvShake.shakeTick}
+                className={cvvShake.isShaking ? 'animate-password-shake' : ''}
+              >
+                <input
+                  type="password"
+                  inputMode="numeric"
+                  autoComplete="cc-csc"
+                  aria-invalid={cvvShake.hasError}
+                  placeholder="123"
+                  maxLength={4}
+                  value={cardCvv}
+                  onChange={(e) => {
+                    setCardCvv(e.target.value.replace(/\D/g, '').slice(0, 4));
+                    if (cvvShake.hasError) cvvShake.clearError();
+                    if (validationError) setValidationError(null);
+                  }}
+                  className={`w-full px-3.5 py-2.5 rounded-xl text-sm font-mono tabular-nums text-black dark:text-white placeholder:text-black/40 dark:placeholder:text-white/40 focus:outline-none focus:ring-2 border transition-colors ${
+                    cvvShake.hasError
+                      ? 'bg-rose-50/75 dark:bg-rose-950/35 border-rose-500 dark:border-rose-500 ring-2 ring-rose-500/25 focus:border-rose-600 focus:ring-rose-500/35'
+                      : 'bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-700 focus:ring-blue-500/25 focus:border-blue-600'
+                  }`}
+                />
+              </div>
             </div>
           </div>
         </div>
       )}
+      </DirectionalStepPanel>
 
       {/* Security Verification Note */}
       <div className="flex items-center gap-2 text-xs text-black/65 dark:text-white/70 pt-0.5">
         <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-        <span>
-          Transaksi dilindungi penyulitan SSL. Hanya komitmen bulan pertama (RM {formattedAmount}) dicaj sekarang.
+        <span className="kbelia-prose">
+          <AcronymText
+            text={`Transaksi dilindungi penyulitan SSL. Hanya komitmen bulan pertama (RM ${formattedAmount}) dicaj sekarang.`}
+          />
         </span>
       </div>
 

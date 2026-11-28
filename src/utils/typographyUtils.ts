@@ -3,9 +3,11 @@ export const KBELIA_ACRONYMS = new Set([
   'MARA',
   'TEKUN',
   'B2B',
+  'B2C',
   'F&B',
   'PDF',
   'QR',
+  'FPX',
   'KPI',
   'SOP',
   'SME',
@@ -17,7 +19,6 @@ export const KBELIA_ACRONYMS = new Set([
   'POS',
   'ROI',
   'SST',
-  'ROI',
   'FAQ',
   'MYR',
   'ATM',
@@ -25,10 +26,29 @@ export const KBELIA_ACRONYMS = new Set([
   'JKM',
   'PUNB',
   'MDEC',
-  'MPKB'
+  'MPKB',
+  'PDPA',
+  'SSL',
+  'CVV',
+  'CSV',
+  'XLSX',
+  'PNG',
+  'JPG',
+  'API',
+  'LHDN',
+  'KWSP',
+  'MYKAD',
+  'PBT',
+  'JBSN',
+  'KBS',
+  'PKS',
+  'PMKS',
+  'OK',
+  'BM',
+  'EN'
 ]);
 
-const ACRONYM_SPLIT_REGEX = /(\b(?:F&B|[A-Z0-9]{2,8})\b)/g;
+const ACRONYM_SPLIT_REGEX = /(\b(?:F&B|B2B|B2C|[A-Z0-9]{2,8})\b)/g;
 
 /**
  * Splits prose into plain text and recognized official acronyms so
@@ -52,6 +72,28 @@ export function splitAcronymTokens(input: string): Array<{ text: string; isAcron
 }
 
 /**
+ * Splits a filename into stem and extension (e.g. "Perjanjian_Sewaan.pdf" ->
+ * { name: "Perjanjian_Sewaan", ext: ".pdf" }) so CSS flex truncation keeps
+ * the extension permanently visible while truncating the stem.
+ */
+export function splitFileNameParts(fileName: string): { name: string; ext: string } {
+  if (!fileName) return { name: '', ext: '' };
+  const trimmed = fileName.trim();
+  const lastDot = trimmed.lastIndexOf('.');
+  if (lastDot <= 0 || lastDot === trimmed.length - 1) {
+    return { name: trimmed, ext: '' };
+  }
+  const ext = trimmed.slice(lastDot);
+  if (ext.length > 8 || /\s/.test(ext)) {
+    return { name: trimmed, ext: '' };
+  }
+  return {
+    name: trimmed.slice(0, lastDot),
+    ext
+  };
+}
+
+/**
  * Middle-truncates long reference codes, SSM numbers, and filenames while keeping
  * both the identifying prefix and unique trailing characters intact.
  */
@@ -69,16 +111,14 @@ export function middleTruncate(
 }
 
 /**
- * Converts straight ASCII quotes into typographic curly quotes in editorial copy
- * while preserving ordinary Malay/English apostrophes inside words (e.g. Jum'at, don't).
+ * Converts all straight ASCII quotes and apostrophes into typographic curly quotes
+ * and apostrophes (“ ” ‘ ’).
  */
 export function toCurlyQuotes(input: string): string {
   if (!input) return '';
   return input
-    // Double quotes: opening at start or after whitespace/punctuation, closing elsewhere
     .replace(/(^|[\s(\[{—–-])"([^\s"])/g, '$1“$2')
     .replace(/"/g, '”')
-    // Single quotes around phrases (avoid breaking Dato' or in-word apostrophes)
     .replace(/(^|[\s(\[{—–-])'([^\s'])/g, '$1‘$2')
-    .replace(/([^\s'])'(?=([\s).,!?;:\]}]|$))/g, '$1’');
+    .replace(/'/g, '’');
 }

@@ -3,6 +3,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
+  interpolate-size: allow-keywords;
   --kbelia-canvas: #F8FAFC;
   --kbelia-surface: #FFFFFF;
   --kbelia-surface-soft: #F8FAFC;
@@ -94,19 +95,47 @@
     -webkit-hyphens: none;
   }
 
-  /* 3. Clean Links: remove default underlines on links across the site */
-  a {
-    text-decoration-line: none;
+  /* 2. Optical vertical centering & tactile 150ms scale press on buttons */
+  button,
+  label {
+    text-box-trim: trim-both;
+    text-box-edge: cap alphabetic;
   }
 
+  button {
+    transition: scale 150ms ease-out;
+  }
+
+  button:active:not(:disabled) {
+    scale: 0.97;
+  }
+
+  @supports (text-box: trim-both cap alphabetic) {
+    button,
+    label {
+      text-box: trim-both cap alphabetic;
+    }
+  }
+
+  /* 3. Clean Links with 0.2em underline offset clearing descenders (g, y, p, q) */
+  a {
+    text-decoration-line: none;
+    text-underline-offset: 0.2em;
+    text-decoration-skip-ink: auto;
+  }
+
+  a.underline,
+  a.hover\:underline:hover,
   button.underline,
-  .hover\:underline {
-    text-underline-offset: 0.22em;
+  .underline,
+  .hover\:underline:hover,
+  .group:hover .group-hover\:underline {
+    text-underline-offset: 0.2em;
     text-decoration-thickness: 1.5px;
     text-decoration-skip-ink: auto;
   }
 
-  /* 4. Superscript Spacing: zero line-height prevents vertical line-box gaps */
+  /* 4. Superscript Spacing: zero line-height and top -0.5em prevents pushing lines apart */
   sup,
   sub {
     font-size: 0.72em;
@@ -117,8 +146,8 @@
   }
 
   sup {
-    top: -0.45em;
-    padding-inline: 0.08em;
+    top: -0.5em;
+    padding-inline: 0.06em;
   }
 
   sub {
@@ -137,9 +166,59 @@ html.dark {
   color-scheme: dark;
 }
 
-/* 5. Fluid Type Tokens (smooth clamp scaling from mobile 320px to 1440px+ desktop) */
+/* 7. Instant Theme Switch: disable all transitions during theme flip */
+.theme-switching,
+.theme-switching *,
+.theme-switching *::before,
+.theme-switching *::after {
+  transition: none !important;
+}
+
+/* 2b. Preserve tactile button scale 0.97 across Tailwind transition-* utilities */
+button:not(.no-scale-press) {
+  transition-property: scale, color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform;
+  transition-duration: 150ms;
+  transition-timing-function: ease-out;
+}
+
+button:active:not(:disabled):not(.no-scale-press) {
+  scale: 0.97;
+}
+
+/* 5. Smooth height: auto Accordion transition powered by interpolate-size: allow-keywords */
+.kbelia-accordion-panel {
+  overflow: hidden;
+  height: 0;
+  opacity: 0;
+  visibility: hidden;
+  transition: height 280ms cubic-bezier(0.16, 1, 0.3, 1), opacity 220ms ease, visibility 280ms ease;
+}
+
+.kbelia-accordion-panel[data-open="true"] {
+  height: auto;
+  opacity: 1;
+  visibility: visible;
+}
+
+/* 3. Wrong Password Horizontal Shake (0, -10, 10, -6, 6, -3, 0px over 360ms) */
+@keyframes kbeliaPasswordShake {
+  0% { transform: translateX(0); }
+  16.6% { transform: translateX(-10px); }
+  33.3% { transform: translateX(10px); }
+  50% { transform: translateX(-6px); }
+  66.6% { transform: translateX(6px); }
+  83.3% { transform: translateX(-3px); }
+  100% { transform: translateX(0); }
+}
+
+.animate-password-shake {
+  animation: kbeliaPasswordShake 360ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+  will-change: transform;
+}
+
+/* 5. Fluid Type Tokens: exact clamp(2rem, 1rem + 5vw, 4rem) on hero headlines */
 :root {
-  --text-fluid-hero: clamp(2.15rem, 3.6vw + 0.65rem, 3.65rem);
+  --text-fluid-hero: clamp(2rem, 1rem + 5vw, 4rem);
   --text-fluid-title: clamp(1.5rem, 2.2vw + 0.6rem, 2.35rem);
   --text-fluid-portal: clamp(1.375rem, 1.5vw + 0.82rem, 1.875rem);
   --text-fluid-card: clamp(1.0625rem, 0.65vw + 0.88rem, 1.25rem);
@@ -148,7 +227,7 @@ html.dark {
 
 .text-fluid-hero {
   font-size: var(--text-fluid-hero);
-  line-height: 1.18;
+  line-height: 1.14;
 }
 
 .text-fluid-title {
@@ -185,82 +264,125 @@ html.dark {
   font-family: 'Plus Jakarta Sans', 'Public Sans', system-ui, sans-serif;
 }
 
-/* 1. Reserved Bold Width: prevents layout jitter when toggling medium -> bold */
+/* 1. Tabs: inline-grid + stacked label & hidden bold copy in grid-area 1 / 1 */
+.tab,
 .kbelia-reserved-bold {
-  display: inline-flex;
-  flex-direction: column;
+  display: inline-grid;
   align-items: center;
-  justify-content: center;
+  justify-items: center;
+}
+
+.tab > *,
+.tab::after,
+.kbelia-reserved-bold > *,
+.kbelia-reserved-bold::after {
+  grid-area: 1 / 1;
+}
+
+.tab::after,
+.kbelia-reserved-bold::after {
+  content: attr(data-text);
+  font-weight: 700;
+  visibility: hidden;
+  user-select: none;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.kbelia-reserved-bold:not([data-text])::after {
+  content: attr(data-reserved-text);
 }
 
 .kbelia-reserved-bold-start {
-  align-items: flex-start;
+  justify-items: start;
 }
 
-.kbelia-reserved-bold::after {
-  content: attr(data-reserved-text);
-  height: 0;
-  visibility: hidden;
-  overflow: hidden;
-  user-select: none;
-  pointer-events: none;
-  font-weight: 700;
-}
-
-/* 2. Text-Box Trim: optical top cap alignment while ALWAYS preserving full bottom descenders (g, j, p, q, y) */
-@supports (text-box: trim-start cap) {
-  .kbelia-trim {
-    text-box: trim-start cap;
-  }
+/* 2. Text-Box Trim: cap alphabetic vertical centering on labels & buttons */
+.kbelia-trim,
+.kbelia-trim-numeric,
+.kbelia-label-trim {
+  text-box-trim: trim-both;
+  text-box-edge: cap alphabetic;
 }
 
 @supports (text-box: trim-both cap alphabetic) {
-  .kbelia-trim-numeric {
+  .kbelia-trim,
+  .kbelia-trim-numeric,
+  .kbelia-label-trim {
     text-box: trim-both cap alphabetic;
   }
 }
 
-/* 3. Explicit Editorial Link Utility (clean color transition without underline) */
+/* 3. Editorial Link Utility with 0.2em underline offset clearing g and y */
 .kbelia-link {
   text-decoration-line: none;
-  transition: color 0.16s ease, opacity 0.16s ease;
+  text-underline-offset: 0.2em;
+  text-decoration-skip-ink: auto;
+  transition: color 0.16s ease, opacity 0.16s ease, text-decoration-color 0.16s ease;
 }
 
 .kbelia-link:hover {
-  text-decoration-line: none;
+  text-decoration-line: underline;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1.5px;
 }
 
-/* 4. Superscript optical helper */
+/* 4. Superscript optical helper matching top: -0.5em & line-height: 0 */
 .kbelia-sup {
   font-size: 0.72em;
   line-height: 0;
   position: relative;
-  top: -0.45em;
+  top: -0.5em;
   vertical-align: baseline;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.01em;
-  padding-inline-start: 0.08em;
+  padding-inline-start: 0.06em;
 }
 
-/* 6. Small Caps Acronyms: tames screaming ALL-CAPS abbreviations inside prose */
-.kbelia-acro {
+/* 6. Small Caps Acronyms & Labels: all-small-caps instead of screaming all-caps */
+.kbelia-acro,
+.kbelia-small-caps {
   font-variant-caps: all-small-caps;
   font-feature-settings: "c2sc" 1, "smcp" 1;
   font-synthesis-small-caps: auto;
   letter-spacing: 0.045em;
-  font-size: 1.04em;
   font-weight: 600;
 }
 
-/* 9. Auto Hyphenation for prose paragraphs & narrow column descriptions */
-.kbelia-prose {
+.kbelia-acro {
+  font-size: 1.04em;
+}
+
+/* 8. File Names: flex-row truncation keeping file extension visible */
+.kbelia-file-row {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.kbelia-file-row .name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.kbelia-file-row .ext {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+/* 9. Narrow Columns & Prose: automatic hyphenation aligned with element lang */
+.kbelia-prose,
+.kbelia-narrow-col {
   hyphens: auto;
   -webkit-hyphens: auto;
   hyphenate-limit-chars: 6 3 2;
   overflow-wrap: break-word;
 }
 
-/* 10. Line-Clamped & Truncated Titles: safe descender clearance prevents bottom tail of g/j/p/q/y from clipping */
+/* 10. Card Titles: capped cleanly at 2 lines */
 .kbelia-clamp-1 {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -445,7 +567,7 @@ html.dark .kbelia-panel-surface {
   transform: translateY(-2px);
 }
 .interactive-press:active {
-  transform: scale(0.98);
+  scale: 0.97;
 }
 
 /* Unslop radius standard: nested child radius = parent radius - padding */
@@ -480,24 +602,41 @@ html.dark ::-webkit-scrollbar-thumb {
   background: #2563EB;
 }
 
-/* Subtle, purposeful fade-in */
+/* 1. Entrances: always start from scale(0.97) with opacity 0, never scale(0) */
+@keyframes kbeliaEntrance {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
 @keyframes fadeInSubtle {
-  from { opacity: 0; transform: translateY(4px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; transform: translate3d(0, 4px, 0) scale(0.97); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 
 .animate-fade-in {
   animation: fadeInSubtle 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+.animate-in,
+.animate-fade-slide-up {
+  animation: kbeliaEntrance 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
 @keyframes kbeliaCardReveal {
   from {
     opacity: 0;
-    transform: translate3d(0, 10px, 0);
+    transform: translate3d(0, 10px, 0) scale(0.97);
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
@@ -511,23 +650,23 @@ html.dark ::-webkit-scrollbar-thumb {
 @keyframes kbeliaTabEnter {
   from {
     opacity: 0;
-    transform: translate3d(0, 8px, 0);
+    transform: translate3d(0, 6px, 0) scale(0.97);
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
 .animate-dashboard-tab {
-  animation: kbeliaTabEnter 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: kbeliaTabEnter 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
   will-change: transform, opacity;
 }
 
 @keyframes kbeliaPopoverEnter {
   from {
     opacity: 0;
-    transform: translate3d(0, -4px, 0) scale(0.98);
+    transform: translate3d(0, -4px, 0) scale(0.97);
   }
   to {
     opacity: 1;
@@ -1047,7 +1186,7 @@ html.dark .kbelia-live-dot::after {
 @keyframes kbeliaSelectionReveal {
   from {
     opacity: 0;
-    transform: translate3d(-6px, 0, 0) scale(0.92);
+    transform: translate3d(-4px, 0, 0) scale(0.97);
   }
   to {
     opacity: 1;
@@ -1071,6 +1210,9 @@ html.dark .kbelia-live-dot::after {
   .animate-login-halo-breathe,
   .animate-login-node-glow,
   .animate-fade-in,
+  .animate-in,
+  .animate-fade-slide-up,
+  .animate-password-shake,
   .animate-ambient-orb-a,
   .animate-ambient-orb-b,
   .animate-ambient-grid,
@@ -1079,15 +1221,29 @@ html.dark .kbelia-live-dot::after {
   .animate-hero-ken-burns,
   .animate-marquee-left,
   .animate-rope-flow {
-    animation: none;
+    animation: none !important;
   }
 
   .animate-dashboard-card,
   .animate-dashboard-tab,
   .animate-popover-enter,
   .animate-selection-checkbox {
-    animation: none;
+    animation: none !important;
     opacity: 1;
+    transform: none;
+  }
+
+  .kbelia-accordion-panel {
+    transition: none !important;
+  }
+
+  button,
+  button:active:not(:disabled) {
+    transition: none !important;
+    scale: 1 !important;
+  }
+
+  .interactive-card:hover {
     transform: none;
   }
 

@@ -84,7 +84,7 @@ export const INITIAL_MENTORSHIP_REGISTRATIONS: MentorshipRegistration[] = [
     entrepreneurName: 'Ahmad Faizul Bin Razak',
     entrepreneurPhone: '601123456789',
     entrepreneurEmail: 'faizul.artisan@gmail.com',
-    businessName: "D'Kelate Artisan Coffee & Pastry",
+    businessName: 'D’Kelate Artisan Coffee & Pastry',
     district: 'Bachok',
     businessCategory: 'Makanan & Minuman (F&B)',
     topic: 'Strategi Pemasaran Digital & Video Promosi Menu Tempatan',

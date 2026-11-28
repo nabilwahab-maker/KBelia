@@ -187,10 +187,10 @@ export const MicroLearningAcademyModal: React.FC<MicroLearningAcademyModalProps>
                   }`}
                 >
                   <div>
-                    <span className="text-[0.8125rem] font-bold uppercase tracking-wider text-black dark:text-white/75 block mb-0.5">
+                    <span className="text-[0.8125rem] kbelia-small-caps text-black dark:text-white/75 block mb-0.5">
                       {course.category} · {course.duration}
                     </span>
-                    <h5 className="text-sm font-bold text-black dark:text-white line-clamp-2">
+                    <h5 className="text-sm font-bold text-black dark:text-white kbelia-clamp-2 kbelia-trim">
                       {course.title}
                     </h5>
                   </div>

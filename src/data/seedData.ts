@@ -80,7 +80,7 @@ export const INITIAL_CAPSULE_SLOTS: CapsuleSlot[] = [
     dailyRate: 15,
     status: 'occupied',
     amenities: ['Palam Elektrik 13A', 'Bekalan Air Bersih', 'WiFi 500Mbps', 'Rak Paparan Kaca', 'Sistem POS Berpusat'],
-    currentTenantBusinessName: "D'Kelate Artisan Coffee & Pastry",
+    currentTenantBusinessName: 'D’Kelate Artisan Coffee & Pastry',
     currentTenantId: 'demo-tenant-1',
     imageUrl: '/assets/generated/kiosk_modular_kbelia.jpg',
     createdAt: '2026-03-01T08:00:00.000Z'
@@ -169,7 +169,7 @@ export const INITIAL_BUSINESSES: BusinessListing[] = [
     ownerName: 'Ahmad Faizul Bin Razak',
     ownerEmail: 'faizul.artisan@gmail.com',
     ownerPhone: '+601123456789',
-    businessName: "D'Kelate Artisan Coffee & Pastry",
+    businessName: 'D’Kelate Artisan Coffee & Pastry',
     tagline: 'Kopi bancuhan moden citarasa tempatan & pastry akok leleh',
     category: 'Makanan & Minuman (F&B)',
     district: 'Bachok',

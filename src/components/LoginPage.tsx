@@ -28,6 +28,8 @@ import { UMKTab } from './UMKHeader';
 import { KBeliaLogo } from './KBeliaLogo';
 import { KelantanDistrict } from '../types';
 import { getRoleTheme } from '../utils/roleTheme';
+import { TabLabel } from './TypographyPrimitives';
+import { DirectionalStepPanel, Tooltip, usePasswordErrorShake } from './MotionPrimitives';
 
 interface LoginPageProps {
   setActiveTab: (tab: UMKTab) => void;
@@ -106,6 +108,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
   const [showRegPassword, setShowRegPassword] = useState(false);
   const [regAgreeTerms, setRegAgreeTerms] = useState(true);
 
+  // Password wrong-input shake controllers (Rule 3)
+  const loginPassShake = usePasswordErrorShake();
+  const regPassShake = usePasswordErrorShake();
+
   // States
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
@@ -122,46 +128,59 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
       setActiveRole(loginInitialTab);
     }
     clearAuthError();
+    loginPassShake.clearError();
+    regPassShake.clearError();
     setSuccessMsg(null);
   }, [loginInitialTab]);
 
   // Handle Login Submit
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSubmitting(true);
     setSuccessMsg(null);
     clearAuthError();
 
     const cleanEmail = email.trim();
     const cleanPass = password.trim();
 
+    if (!cleanPass) {
+      loginPassShake.triggerError();
+      return;
+    }
+
+    setIsSubmitting(true);
     const result = await loginWithCredentials(cleanEmail, cleanPass, activeRole);
     setIsSubmitting(false);
 
     if (result.success) {
+      loginPassShake.clearError();
       setSuccessMsg(isEn ? 'Sign in successful! Loading dashboard...' : 'Log masuk berjaya! Membuka papan pemuka...');
       setTimeout(() => {
         if (activeRole === 'admin') setActiveTab('admin');
         else if (activeRole === 'mentor') setActiveTab('mentor');
         else setActiveTab('merchant');
       }, 500);
+    } else {
+      loginPassShake.triggerError();
     }
   };
 
   // Handle Register Submit (Session Method - Direct to Dashboard)
   const handleRegisterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSubmitting(true);
     setSuccessMsg(null);
     clearAuthError();
 
     const fullName = `${regFirstName.trim()} ${regLastName.trim()}`.trim() || regFirstName.trim() || regLastName.trim();
 
     if (!fullName || !regEmail.trim()) {
-      setIsSubmitting(false);
+      return;
+    }
+    if (!regPassword.trim() || regPassword.trim().length < 6) {
+      regPassShake.triggerError();
       return;
     }
 
+    setIsSubmitting(true);
     const res = await registerNewUser(
       fullName,
       regEmail.trim(),
@@ -173,10 +192,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
     setIsSubmitting(false);
 
     if (res.success) {
+      regPassShake.clearError();
       setSuccessMsg(isEn ? 'Registration successful! Launching your entrepreneur dashboard...' : 'Pendaftaran berjaya! Sesi aktif dicipta. Membuka papan pemuka usahawan...');
       setTimeout(() => {
         setActiveTab('merchant');
       }, 700);
+    } else if ((res.error || '').toLowerCase().includes('kata laluan') || (res.error || '').toLowerCase().includes('password')) {
+      regPassShake.triggerError();
     }
   };
 
@@ -315,58 +337,68 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
               </div>
             )}
 
+            <DirectionalStepPanel stepKey={authMode} orderIndex={authMode === 'login' ? 0 : 1}>
             {/* FORM 1: LOGIN MODE */}
             {authMode === 'login' ? (
               <form onSubmit={handleLoginSubmit} className="space-y-4">
                 
                 {/* ROLE PILLS (Usahawan / Mentor / Pentadbir) */}
-                <div className="p-1 bg-slate-50 dark:bg-slate-800 rounded-xl flex items-center gap-1 border border-slate-300 dark:border-slate-600">
+                <div className="p-1 bg-slate-50 dark:bg-slate-800 rounded-xl flex items-center gap-1 border border-slate-300 dark:border-slate-600" role="tablist" aria-label={isEn ? 'Portal role' : 'Peranan portal'}>
                   <button
                     type="button"
+                    role="tab"
+                    aria-selected={activeRole === 'user'}
                     onClick={() => {
                       setActiveRole('user');
                       clearAuthError();
+                      loginPassShake.clearError();
                     }}
-                    className={`flex-1 py-2 px-2 rounded-xl text-[0.8125rem] font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                    className={`flex-1 py-2 px-2 rounded-xl text-[0.8125rem] transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
                       activeRole === 'user'
-                        ? `${getRoleTheme('belia').segmentedActiveClass} shadow-xs`
-                        : 'text-black dark:text-white hover:text-black dark:hover:text-white'
+                        ? `${getRoleTheme('belia').segmentedActiveClass} font-bold shadow-xs`
+                        : 'font-semibold text-black dark:text-white hover:text-black dark:hover:text-white'
                     }`}
                   >
                     <Store className="w-3.5 h-3.5 shrink-0" />
-                    <span>{isEn ? 'Merchant' : 'Usahawan'}</span>
+                    <TabLabel text={isEn ? 'Merchant' : 'Usahawan'} />
                   </button>
 
                   <button
                     type="button"
+                    role="tab"
+                    aria-selected={activeRole === 'mentor'}
                     onClick={() => {
                       setActiveRole('mentor');
                       clearAuthError();
+                      loginPassShake.clearError();
                     }}
-                    className={`flex-1 py-2 px-2 rounded-xl text-[0.8125rem] font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                    className={`flex-1 py-2 px-2 rounded-xl text-[0.8125rem] transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
                       activeRole === 'mentor'
-                        ? `${getRoleTheme('mentor').segmentedActiveClass} shadow-xs`
-                        : 'text-black dark:text-white hover:text-black dark:hover:text-white'
+                        ? `${getRoleTheme('mentor').segmentedActiveClass} font-bold shadow-xs`
+                        : 'font-semibold text-black dark:text-white hover:text-black dark:hover:text-white'
                     }`}
                   >
                     <GraduationCap className="w-3.5 h-3.5 shrink-0" />
-                    <span>Mentor</span>
+                    <TabLabel text="Mentor" />
                   </button>
 
                   <button
                     type="button"
+                    role="tab"
+                    aria-selected={activeRole === 'admin'}
                     onClick={() => {
                       setActiveRole('admin');
                       clearAuthError();
+                      loginPassShake.clearError();
                     }}
-                    className={`flex-1 py-2 px-2 rounded-xl text-[0.8125rem] font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                    className={`flex-1 py-2 px-2 rounded-xl text-[0.8125rem] transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
                       activeRole === 'admin'
-                        ? `${getRoleTheme('admin').segmentedActiveClass} shadow-xs`
-                        : 'text-black dark:text-white hover:text-black dark:hover:text-white'
+                        ? `${getRoleTheme('admin').segmentedActiveClass} font-bold shadow-xs`
+                        : 'font-semibold text-black dark:text-white hover:text-black dark:hover:text-white'
                     }`}
                   >
                     <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-                    <span>{isEn ? 'Admin' : 'Pentadbir'}</span>
+                    <TabLabel text={isEn ? 'Admin' : 'Pentadbir'} />
                   </button>
                 </div>
 
@@ -387,28 +419,45 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
                   </div>
                 </div>
 
-                {/* PASSWORD INPUT WITH SHOW/HIDE EYE */}
+                {/* PASSWORD INPUT WITH SHOW/HIDE EYE & WRONG PASSWORD SHAKE */}
                 <div>
                   <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">
                     {isEn ? 'Password *' : 'Kata Laluan *'}
                   </label>
-                  <div className="relative">
+                  <div
+                    key={loginPassShake.shakeTick}
+                    className={`relative ${loginPassShake.isShaking ? 'animate-password-shake' : ''}`}
+                  >
                     <input
                       type={showPassword ? 'text' : 'password'}
                       required
+                      aria-invalid={loginPassShake.hasError}
                       value={password}
-                      onChange={(e) => setPassword(e.target.value)}
+                      onChange={(e) => {
+                        setPassword(e.target.value);
+                        if (loginPassShake.hasError) loginPassShake.clearError();
+                      }}
                       placeholder={isEn ? 'Enter password' : 'Masukkan kata laluan'}
-                      className="w-full pl-4 pr-11 py-3 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-xl text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600 transition-all font-medium dark:focus:border-blue-500"
+                      className={`w-full pl-4 pr-11 py-3 text-sm rounded-xl text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:outline-none focus:ring-2 transition-all font-medium border ${
+                        loginPassShake.hasError
+                          ? 'bg-rose-50/75 dark:bg-rose-950/35 border-rose-500 dark:border-rose-500 ring-2 ring-rose-500/25 focus:border-rose-600 focus:ring-rose-500/35'
+                          : 'bg-slate-50 dark:bg-slate-800 border-slate-300 dark:border-slate-600 focus:bg-white dark:focus:bg-slate-800 focus:ring-blue-500/30 focus:border-blue-600 dark:focus:border-blue-500'
+                      }`}
                     />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-black/70 dark:text-white/75 hover:text-black dark:hover:text-white transition-colors cursor-pointer"
-                      title={showPassword ? 'Sembunyi kata laluan' : 'Papar kata laluan'}
+                    <Tooltip
+                      side="left"
+                      content={showPassword ? (isEn ? 'Hide password' : 'Sembunyi kata laluan') : (isEn ? 'Show password' : 'Papar kata laluan')}
+                      className="!absolute right-3.5 top-1/2 -translate-y-1/2"
                     >
-                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        aria-label={showPassword ? (isEn ? 'Hide password' : 'Sembunyi kata laluan') : (isEn ? 'Show password' : 'Papar kata laluan')}
+                        className="text-black/70 dark:text-white/75 hover:text-black dark:hover:text-white transition-colors cursor-pointer flex items-center justify-center"
+                      >
+                        {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </Tooltip>
                   </div>
                 </div>
 
@@ -471,7 +520,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
                 {/* BOTTOM TOGGLE TO SIGN UP */}
                 {activeRole === 'user' ? (
                   <div className="pt-2 text-center text-sm text-black/70 dark:text-white/75">
-                    <span>{isEn ? "Don't have an account? " : "Belum ada akaun? "}</span>
+                    <span>{isEn ? 'Don’t have an account? ' : 'Belum ada akaun? '}</span>
                     <button
                       type="button"
                       onClick={() => {
@@ -552,23 +601,40 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
                   <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">
                     {isEn ? 'Password *' : 'Kata Laluan *'}
                   </label>
-                  <div className="relative">
+                  <div
+                    key={regPassShake.shakeTick}
+                    className={`relative ${regPassShake.isShaking ? 'animate-password-shake' : ''}`}
+                  >
                     <input
                       type={showRegPassword ? 'text' : 'password'}
                       required
+                      aria-invalid={regPassShake.hasError}
                       value={regPassword}
-                      onChange={(e) => setRegPassword(e.target.value)}
+                      onChange={(e) => {
+                        setRegPassword(e.target.value);
+                        if (regPassShake.hasError) regPassShake.clearError();
+                      }}
                       placeholder={isEn ? 'Enter password' : 'Masukkan kata laluan'}
-                      className="w-full pl-3.5 pr-11 py-2.5 text-sm sm:text-[0.9375rem] bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-xl text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600 transition-all dark:focus:border-blue-500"
+                      className={`w-full pl-3.5 pr-11 py-2.5 text-sm sm:text-[0.9375rem] rounded-xl text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:outline-none focus:ring-2 transition-all border ${
+                        regPassShake.hasError
+                          ? 'bg-rose-50/75 dark:bg-rose-950/35 border-rose-500 dark:border-rose-500 ring-2 ring-rose-500/25 focus:border-rose-600 focus:ring-rose-500/35'
+                          : 'bg-slate-50 dark:bg-slate-800 border-slate-300 dark:border-slate-600 focus:bg-white dark:focus:bg-slate-800 focus:ring-blue-500/30 focus:border-blue-600 dark:focus:border-blue-500'
+                      }`}
                     />
-                    <button
-                      type="button"
-                      onClick={() => setShowRegPassword(!showRegPassword)}
-                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-black/70 dark:text-white/75 hover:text-black dark:hover:text-white transition-colors cursor-pointer"
-                      title={showRegPassword ? 'Sembunyi kata laluan' : 'Papar kata laluan'}
+                    <Tooltip
+                      side="left"
+                      content={showRegPassword ? (isEn ? 'Hide password' : 'Sembunyi kata laluan') : (isEn ? 'Show password' : 'Papar kata laluan')}
+                      className="!absolute right-3.5 top-1/2 -translate-y-1/2"
                     >
-                      {showRegPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() => setShowRegPassword(!showRegPassword)}
+                        aria-label={showRegPassword ? (isEn ? 'Hide password' : 'Sembunyi kata laluan') : (isEn ? 'Show password' : 'Papar kata laluan')}
+                        className="text-black/70 dark:text-white/75 hover:text-black dark:hover:text-white transition-colors cursor-pointer flex items-center justify-center"
+                      >
+                        {showRegPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </Tooltip>
                   </div>
                 </div>
 
@@ -689,6 +755,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
 
               </form>
             )}
+            </DirectionalStepPanel>
 
           </div>
 
@@ -852,19 +919,24 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
           </div>
 
           {/* FLOATING DARK / LIGHT THEME TOGGLE (BOTTOM LEFT CORNER) */}
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label={isEn ? 'Toggle Light/Dark Mode' : 'Tukar Mod Cerah/Gelap'}
-            title={theme === 'dark' ? (isEn ? 'Switch to Light Mode' : 'Tukar ke Mod Cerah') : (isEn ? 'Switch to Dark Mode' : 'Tukar ke Mod Gelap')}
-            className="absolute bottom-6 left-6 w-11 h-11 rounded-full bg-slate-900/85 hover:bg-slate-800 active:scale-95 text-slate-200 border border-slate-700/80 hover:border-blue-400/50 flex items-center justify-center shadow-lg shadow-slate-950/50 backdrop-blur-md transition-all cursor-pointer z-30"
+          <Tooltip
+            side="right"
+            content={theme === 'dark' ? (isEn ? 'Switch to Light Mode' : 'Tukar ke Mod Cerah') : (isEn ? 'Switch to Dark Mode' : 'Tukar ke Mod Gelap')}
+            className="!absolute bottom-6 left-6 z-30"
           >
-            {theme === 'dark' ? (
-              <Sun className="w-5 h-5 text-amber-300" />
-            ) : (
-              <Moon className="w-5 h-5 text-blue-300" />
-            )}
-          </button>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={isEn ? 'Toggle Light/Dark Mode' : 'Tukar Mod Cerah/Gelap'}
+              className="w-11 h-11 rounded-full bg-slate-900/85 hover:bg-slate-800 text-slate-200 border border-slate-700/80 hover:border-blue-400/50 flex items-center justify-center shadow-lg shadow-slate-950/50 backdrop-blur-md transition-colors cursor-pointer"
+            >
+              {theme === 'dark' ? (
+                <Sun className="w-5 h-5 text-amber-300" />
+              ) : (
+                <Moon className="w-5 h-5 text-blue-300" />
+              )}
+            </button>
+          </Tooltip>
         </div>
 
       </main>

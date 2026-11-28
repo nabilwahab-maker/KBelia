@@ -28,6 +28,7 @@ import { UMKTab } from './UMKHeader';
 import { KBeliaLogo } from './KBeliaLogo';
 import { KelantanDistrict } from '../types';
 import { getRoleTheme } from '../utils/roleTheme';
+import { Tooltip, usePasswordErrorShake } from './MotionPrimitives';
 
 interface RegisterPageProps {
   setActiveTab: (tab: UMKTab) => void;
@@ -89,6 +90,9 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ setActiveTab }) => {
   const [district, setDistrict] = useState<KelantanDistrict>('Kota Bharu');
   const [agreeTerms, setAgreeTerms] = useState(true);
 
+  // Wrong password shake
+  const passShake = usePasswordErrorShake();
+
   // States
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -112,6 +116,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ setActiveTab }) => {
       return;
     }
     if (!password || password.length < 6) {
+      passShake.triggerError();
       setErrorMessage(isEn ? 'Password must be at least 6 characters.' : 'Kata laluan mestilah sekurang-kurangnya 6 aksara.');
       return;
     }
@@ -133,11 +138,15 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ setActiveTab }) => {
       );
 
       if (res.success) {
+        passShake.clearError();
         setSuccessMessage(isEn ? 'Registration successful! Launching your entrepreneur dashboard...' : 'Pendaftaran berjaya! Membuka papan pemuka usahawan belia anda...');
         setTimeout(() => {
           setActiveTab('merchant');
         }, 800);
       } else {
+        if ((res.error || '').toLowerCase().includes('kata laluan') || (res.error || '').toLowerCase().includes('password')) {
+          passShake.triggerError();
+        }
         setErrorMessage(res.error || (isEn ? 'Registration failed. Please try again.' : 'Pendaftaran gagal. Sila cuba lagi.'));
       }
     } catch (err: any) {
@@ -328,23 +337,40 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ setActiveTab }) => {
                 <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">
                   {isEn ? 'Password *' : 'Kata Laluan *'}
                 </label>
-                <div className="relative">
+                <div
+                  key={passShake.shakeTick}
+                  className={`relative ${passShake.isShaking ? 'animate-password-shake' : ''}`}
+                >
                   <input
                     type={showPassword ? 'text' : 'password'}
                     required
+                    aria-invalid={passShake.hasError}
                     value={password}
-                    onChange={(e) => setPassword(e.target.value)}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      if (passShake.hasError) passShake.clearError();
+                    }}
                     placeholder={isEn ? 'Enter password' : 'Masukkan kata laluan'}
-                    className="w-full pl-3.5 pr-11 py-2.5 text-sm sm:text-[0.9375rem] bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-xl text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600 transition-all dark:focus:border-blue-500"
+                    className={`w-full pl-3.5 pr-11 py-2.5 text-sm sm:text-[0.9375rem] rounded-xl text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:outline-none focus:ring-2 transition-all border ${
+                      passShake.hasError
+                        ? 'bg-rose-50/75 dark:bg-rose-950/35 border-rose-500 dark:border-rose-500 ring-2 ring-rose-500/25 focus:border-rose-600 focus:ring-rose-500/35'
+                        : 'bg-slate-50 dark:bg-slate-800 border-slate-300 dark:border-slate-600 focus:bg-white dark:focus:bg-slate-800 focus:ring-blue-500/30 focus:border-blue-600 dark:focus:border-blue-500'
+                    }`}
                   />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-black/70 dark:text-white/75 hover:text-black dark:hover:text-white transition-colors cursor-pointer"
-                    title={showPassword ? 'Sembunyi kata laluan' : 'Papar kata laluan'}
+                  <Tooltip
+                    side="left"
+                    content={showPassword ? (isEn ? 'Hide password' : 'Sembunyi kata laluan') : (isEn ? 'Show password' : 'Papar kata laluan')}
+                    className="!absolute right-3.5 top-1/2 -translate-y-1/2"
                   >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      aria-label={showPassword ? (isEn ? 'Hide password' : 'Sembunyi kata laluan') : (isEn ? 'Show password' : 'Papar kata laluan')}
+                      className="text-black/70 dark:text-white/75 hover:text-black dark:hover:text-white transition-colors cursor-pointer flex items-center justify-center"
+                    >
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </Tooltip>
                 </div>
               </div>
 
@@ -541,19 +567,24 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ setActiveTab }) => {
           </div>
 
           {/* FLOATING DARK / LIGHT THEME TOGGLE (BOTTOM LEFT CORNER) */}
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label="Tukar Mod Cerah/Gelap"
-            title={theme === 'dark' ? 'Tukar ke Mod Cerah' : 'Tukar ke Mod Gelap'}
-            className="absolute bottom-6 left-6 w-11 h-11 rounded-full bg-white hover:bg-amber-50 active:scale-95 text-black border border-slate-300 flex items-center justify-center shadow-sm transition-all cursor-pointer z-30 interactive-lift"
+          <Tooltip
+            side="right"
+            content={theme === 'dark' ? 'Tukar ke Mod Cerah' : 'Tukar ke Mod Gelap'}
+            className="!absolute bottom-6 left-6 z-30"
           >
-            {theme === 'dark' ? (
-              <Sun className="w-5 h-5 text-black/70 dark:text-white/75" />
-            ) : (
-              <Moon className="w-5 h-5 text-black dark:text-white" />
-            )}
-          </button>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label="Tukar Mod Cerah/Gelap"
+              className="w-11 h-11 rounded-full bg-white hover:bg-amber-50 text-black border border-slate-300 flex items-center justify-center shadow-sm transition-colors cursor-pointer interactive-lift"
+            >
+              {theme === 'dark' ? (
+                <Sun className="w-5 h-5 text-black/70 dark:text-white/75" />
+              ) : (
+                <Moon className="w-5 h-5 text-black dark:text-white" />
+              )}
+            </button>
+          </Tooltip>
 
         </div>
 

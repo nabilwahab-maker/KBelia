@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { MotionConfig } from 'motion/react';
+import { TooltipGroupProvider } from './components/MotionPrimitives';
 import { 
   collection, 
   doc,
@@ -1734,7 +1736,7 @@ function MainApp() {
   // 1b. STANDALONE REGISTER PAGE (Dedicated Laman Pendaftaran Usahawan Belia)
   if (activeTab === 'register') {
     return (
-      <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-black dark:text-white font-sans antialiased transition-colors duration-200">
+      <div lang={language === 'en' ? 'en' : 'ms'} className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-black dark:text-white font-sans antialiased transition-colors duration-200">
         <RegisterPage 
           setActiveTab={setActiveTab} 
           onOpenBooking={handleOpenNewBooking} 
@@ -1755,7 +1757,7 @@ function MainApp() {
   // Hard Auth Guard: Prevent any unauthenticated access to internal portal/dashboard modules
   if (!user) {
     return (
-      <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-black dark:text-white font-sans antialiased transition-colors duration-200">
+      <div lang={language === 'en' ? 'en' : 'ms'} className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-black dark:text-white font-sans antialiased transition-colors duration-200">
         <LoginPage
           setActiveTab={setActiveTab}
           onOpenBooking={handleOpenNewBooking}
@@ -1766,7 +1768,7 @@ function MainApp() {
   }
 
   return (
-    <div className="h-screen bg-slate-50 dark:bg-zinc-950 flex flex-col text-black dark:text-white font-sans antialiased transition-colors duration-200 overflow-hidden">
+    <div lang={language === 'en' ? 'en' : 'ms'} className="h-screen bg-slate-50 dark:bg-zinc-950 flex flex-col text-black dark:text-white font-sans antialiased transition-colors duration-200 overflow-hidden">
       <TopProgressBar />
       {/* 1. TOP HEADER BAR */}
       <UMKHeader
@@ -2630,39 +2632,43 @@ export function App() {
   }, []);
 
   return (
-    <AuthProvider>
-      <LanguageProvider>
-        <ConfirmDeleteProvider>
-          {quotaExceeded && (
-            <div className="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2.5 text-[0.8125rem] md:text-sm text-center sticky top-0 z-50 shadow-sm flex items-center justify-center gap-3">
-              <span>
-                Google Maps Platform quota reached. If you are the app owner, visit{' '}
-                <a
-                  href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-semibold text-amber-950 hover:text-amber-700 transition-colors"
-                >
-                  maps developer site
-                </a>{' '}
-                for instructions to update your account.
-              </span>
-              <button
-                type="button"
-                onClick={() => setQuotaExceeded(false)}
-                className="text-[0.8125rem] font-bold px-2 py-0.5 rounded border border-amber-300 hover:bg-amber-100 cursor-pointer shrink-0"
-              >
-                Tutup
-              </button>
-            </div>
-          )}
-          <MainApp />
-          <PrintFallbackModal />
-          <SessionTimeoutModal />
-          <ToastContainer />
-        </ConfirmDeleteProvider>
-      </LanguageProvider>
-    </AuthProvider>
+    <MotionConfig reducedMotion="user">
+      <TooltipGroupProvider>
+        <AuthProvider>
+          <LanguageProvider>
+            <ConfirmDeleteProvider>
+              {quotaExceeded && (
+                <div className="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2.5 text-[0.8125rem] md:text-sm text-center sticky top-0 z-50 shadow-sm flex items-center justify-center gap-3">
+                  <span>
+                    Google Maps Platform quota reached. If you are the app owner, visit{' '}
+                    <a
+                      href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-semibold text-amber-950 hover:text-amber-700 transition-colors"
+                    >
+                      maps developer site
+                    </a>{' '}
+                    for instructions to update your account.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setQuotaExceeded(false)}
+                    className="text-[0.8125rem] font-bold px-2 py-0.5 rounded border border-amber-300 hover:bg-amber-100 cursor-pointer shrink-0"
+                  >
+                    Tutup
+                  </button>
+                </div>
+              )}
+              <MainApp />
+              <PrintFallbackModal />
+              <SessionTimeoutModal />
+              <ToastContainer />
+            </ConfirmDeleteProvider>
+          </LanguageProvider>
+        </AuthProvider>
+      </TooltipGroupProvider>
+    </MotionConfig>
   );
 }
 

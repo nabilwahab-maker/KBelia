@@ -295,7 +295,7 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
   const handleDeleteEvent = async (evt: YouthEvent) => {
     try {
       await deleteYouthEventRecord(evt.id);
-      showToast(`Acara "${evt.title}" berjaya dipadam.`, 'info');
+      showToast(`Acara “${evt.title}” berjaya dipadam.`, 'info');
       onRefresh?.();
     } catch {
       showToast('Gagal memadam acara.', 'error');
@@ -608,10 +608,10 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
                   </div>
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex items-start justify-between gap-2">
-                      <p className="text-sm font-bold text-black dark:text-white leading-snug line-clamp-2 kbelia-trim">
+                      <p className="text-sm font-bold text-black dark:text-white leading-snug kbelia-clamp-2 kbelia-trim">
                         {evt.title}
                       </p>
-                      <span className={`text-[11px] font-bold uppercase shrink-0 ${adminTheme.accentTextClass}`}>
+                      <span className={`text-[11px] kbelia-small-caps shrink-0 ${adminTheme.accentTextClass}`}>
                         {evt.category}
                       </span>
                     </div>
@@ -639,7 +639,7 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
                     role="admin"
                     title={selectedEvent.title}
                     status={
-                      <span className={`px-2.5 py-0.5 rounded-lg text-[11px] font-bold uppercase ${adminTheme.activeNavClass}`}>
+                      <span className={`px-2.5 py-0.5 rounded-lg text-[11px] kbelia-small-caps ${adminTheme.activeNavClass}`}>
                         {selectedEvent.category}
                       </span>
                     }
@@ -711,7 +711,7 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
                     />
 
                     <div className={`p-4 rounded-xl border space-y-2 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
-                      <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-stone-400 block">
+                      <span className="text-[11px] kbelia-small-caps text-slate-500 dark:text-stone-400 block">
                         Keterangan Acara
                       </span>
                       <p className="text-sm text-black/85 dark:text-white/90 leading-relaxed whitespace-pre-line kbelia-prose">
@@ -922,7 +922,7 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
                   />
 
                   <div className={`p-4 rounded-xl border ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-stone-400 block mb-1">
+                    <span className="text-[11px] kbelia-small-caps text-slate-500 dark:text-stone-400 block mb-1">
                       Acara Ditempah
                     </span>
                     <p className="text-sm font-semibold text-black dark:text-white kbelia-trim">

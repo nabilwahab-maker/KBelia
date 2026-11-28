@@ -51,7 +51,8 @@ import { KBeliaLogo } from './KBeliaLogo';
 import { showToast } from './ToastNotification';
 import { DashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { CapsuleSlot, BusinessListing, YouthProgram, MerchantSubTab, AdminSubTab, MentorSubTab, formatBusinessCategory } from '../types';
-import { AcronymText, MiddleTruncate } from './TypographyPrimitives';
+import { AcronymText, MiddleTruncate, TabLabel } from './TypographyPrimitives';
+import { Tooltip } from './MotionPrimitives';
 
 export type UMKTab = 
   | 'home' 
@@ -327,55 +328,64 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
           
           {/* Mobile Drawer Hamburger */}
           {onToggleMobileSidebar && (
-            <button
-              type="button"
-              onClick={onToggleMobileSidebar}
-              className="md:hidden p-2 rounded-xl text-black dark:text-white hover:text-black dark:hover:text-white hover:bg-amber-50 dark:hover:bg-slate-800 transition-colors cursor-pointer mr-1"
-              title="Buka Menu"
-              aria-label="Buka menu sisi"
-            >
-              <Menu className="w-5 h-5" />
-            </button>
+            <Tooltip side="bottom" content="Buka Menu">
+              <button
+                type="button"
+                onClick={onToggleMobileSidebar}
+                className="md:hidden p-2 rounded-xl text-black dark:text-white hover:text-black dark:hover:text-white hover:bg-amber-50 dark:hover:bg-slate-800 transition-colors cursor-pointer mr-1"
+                aria-label="Buka menu sisi"
+              >
+                <Menu className="w-5 h-5" />
+              </button>
+            </Tooltip>
           )}
 
           {/* KBelia Brand Wordmark -> Navigate Home cleanly */}
-          <button
-            id="kbelia-logo-btn"
-            type="button"
-            onClick={() => setActiveTab(user ? 'home' : 'landing')}
-            className={`flex items-center gap-2.5 hover:opacity-95 transition-opacity text-left shrink-0 cursor-pointer ${isSidebarCollapsed ? 'justify-center' : ''}`}
-            title="KBelia - Kembali ke Laman Utama"
-          >
-            <KBeliaLogo size="sm" showWordmark={false} />
+          <Tooltip side="bottom" content="KBelia — Kembali ke Laman Utama">
+            <button
+              id="kbelia-logo-btn"
+              type="button"
+              onClick={() => setActiveTab(user ? 'home' : 'landing')}
+              className={`flex items-center gap-2.5 hover:opacity-95 transition-opacity text-left shrink-0 cursor-pointer ${isSidebarCollapsed ? 'justify-center' : ''}`}
+              aria-label="KBelia — Kembali ke Laman Utama"
+            >
+              <KBeliaLogo size="sm" showWordmark={false} />
 
-            {!isSidebarCollapsed && (
-              <div className="leading-tight">
-                <div className="flex items-center gap-2">
-                  <span className="font-display text-base font-bold tracking-tight text-black dark:text-white">
-                    KBelia
-                  </span>
+              {!isSidebarCollapsed && (
+                <div className="leading-tight">
+                  <div className="flex items-center gap-2">
+                    <span className="font-display text-base font-bold tracking-tight text-black dark:text-white">
+                      KBelia
+                    </span>
+                  </div>
+                  <p className="text-[0.8125rem] text-black/75 dark:text-white/80 font-medium">
+                    {isAdmin ? 'Panel Pentadbir' : userProfile?.role === 'mentor' ? 'Portal Mentor' : 'Portal Usahawan Belia'}
+                  </p>
                 </div>
-                <p className="text-[0.8125rem] text-black/75 dark:text-white/80 font-medium">
-                  {isAdmin ? 'Panel Pentadbir' : userProfile?.role === 'mentor' ? 'Portal Mentor' : 'Portal Usahawan Belia'}
-                </p>
-              </div>
-            )}
-          </button>
+              )}
+            </button>
+          </Tooltip>
 
           {/* Toggle Desktop Sidebar Collapse Button */}
-          <button
-            id="toggle-sidebar-collapse-btn"
-            type="button"
-            onClick={() => setIsSidebarCollapsed(prev => !prev)}
-            title={isSidebarCollapsed ? t('nav_expand_sidebar') : t('nav_collapse_sidebar')}
-            className="hidden md:flex p-1.5 rounded-xl text-black/70 dark:text-white/75 hover:text-black dark:hover:text-white hover:bg-amber-50 dark:hover:bg-slate-800 transition-all cursor-pointer"
+          <Tooltip
+            side="bottom"
+            content={isSidebarCollapsed ? t('nav_expand_sidebar') : t('nav_collapse_sidebar')}
+            className="hidden md:inline-flex"
           >
-            {isSidebarCollapsed ? (
-              <ChevronsRight className="w-4 h-4" />
-            ) : (
-              <ChevronsLeft className="w-4 h-4" />
-            )}
-          </button>
+            <button
+              id="toggle-sidebar-collapse-btn"
+              type="button"
+              onClick={() => setIsSidebarCollapsed(prev => !prev)}
+              aria-label={isSidebarCollapsed ? t('nav_expand_sidebar') : t('nav_collapse_sidebar')}
+              className="flex p-1.5 rounded-xl text-black/70 dark:text-white/75 hover:text-black dark:hover:text-white hover:bg-amber-50 dark:hover:bg-slate-800 transition-all cursor-pointer"
+            >
+              {isSidebarCollapsed ? (
+                <ChevronsRight className="w-4 h-4" />
+              ) : (
+                <ChevronsLeft className="w-4 h-4" />
+              )}
+            </button>
+          </Tooltip>
         </div>
 
         {/* Right Section */}
@@ -385,41 +395,39 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
               aria-label="Navigasi Pantas Header"
               className="inline-flex items-center gap-2 sm:gap-2.5 shrink-0"
             >
-              <button
-                id="kbelia-header-news-btn"
-                type="button"
-                onClick={() => setActiveTab('news')}
-                aria-current={activeTab === 'news' ? 'page' : undefined}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-semibold transition-all duration-150 cursor-pointer whitespace-nowrap shrink-0 ${
-                  activeTab === 'news'
-                    ? roleTheme.primaryButtonClass
-                    : roleTheme.secondaryButtonClass
-                }`}
-                title="Berita & Pengumuman Rasmi"
-              >
-                <Newspaper className="w-4 h-4 shrink-0 opacity-85" />
-                <span data-reserved-text="News" className="kbelia-reserved-bold kbelia-trim">
-                  News
-                </span>
-              </button>
+              <Tooltip side="bottom" content="Berita & Pengumuman Rasmi">
+                <button
+                  id="kbelia-header-news-btn"
+                  type="button"
+                  onClick={() => setActiveTab('news')}
+                  aria-current={activeTab === 'news' ? 'page' : undefined}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-semibold transition-all duration-150 cursor-pointer whitespace-nowrap shrink-0 ${
+                    activeTab === 'news'
+                      ? roleTheme.primaryButtonClass
+                      : roleTheme.secondaryButtonClass
+                  }`}
+                >
+                  <Newspaper className="w-4 h-4 shrink-0 opacity-85" />
+                  <TabLabel text="News" />
+                </button>
+              </Tooltip>
 
-              <button
-                id="kbelia-header-community-btn"
-                type="button"
-                onClick={() => setActiveTab('community')}
-                aria-current={activeTab === 'community' ? 'page' : undefined}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-semibold transition-all duration-150 cursor-pointer whitespace-nowrap shrink-0 ${
-                  activeTab === 'community'
-                    ? roleTheme.primaryButtonClass
-                    : roleTheme.secondaryButtonClass
-                }`}
-                title="Komuniti: Forum & Soal Jawab Usahawan"
-              >
-                <MessagesSquare className="w-4 h-4 shrink-0 opacity-85" />
-                <span data-reserved-text="Komuniti" className="kbelia-reserved-bold kbelia-trim">
-                  Komuniti
-                </span>
-              </button>
+              <Tooltip side="bottom" content="Komuniti: Forum & Soal Jawab Usahawan">
+                <button
+                  id="kbelia-header-community-btn"
+                  type="button"
+                  onClick={() => setActiveTab('community')}
+                  aria-current={activeTab === 'community' ? 'page' : undefined}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-semibold transition-all duration-150 cursor-pointer whitespace-nowrap shrink-0 ${
+                    activeTab === 'community'
+                      ? roleTheme.primaryButtonClass
+                      : roleTheme.secondaryButtonClass
+                  }`}
+                >
+                  <MessagesSquare className="w-4 h-4 shrink-0 opacity-85" />
+                  <TabLabel text="Komuniti" />
+                </button>
+              </Tooltip>
             </nav>
           ) : (
             <div />
@@ -429,22 +437,23 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
 
           {/* Global Search Button & Popover */}
           <div ref={searchContainerRef} className="relative">
-            <button
-              type="button"
-              onClick={() => setIsSearchOpen(prev => !prev)}
-              className={`relative w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center border transition-all duration-200 cursor-pointer shadow-2xs focus:outline-none ${
-                isSearchOpen
-                  ? 'bg-amber-50 text-black border-amber-300 dark:bg-slate-800 dark:text-white/75 dark:border-amber-400'
-                  : 'bg-slate-50 hover:bg-slate-100 text-black border-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-white dark:border-slate-600'
-              }`}
-              title="Carian Sistem"
-              aria-label="Buka carian"
-            >
-              <Search className="w-4 h-4" />
-            </button>
+            <Tooltip side="bottom" content="Carian Sistem" disabled={isSearchOpen}>
+              <button
+                type="button"
+                onClick={() => setIsSearchOpen(prev => !prev)}
+                className={`relative w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center border transition-all duration-200 cursor-pointer shadow-2xs focus:outline-none ${
+                  isSearchOpen
+                    ? 'bg-amber-50 text-black border-amber-300 dark:bg-slate-800 dark:text-white/75 dark:border-amber-400'
+                    : 'bg-slate-50 hover:bg-slate-100 text-black border-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-white dark:border-slate-600'
+                }`}
+                aria-label="Buka carian"
+              >
+                <Search className="w-4 h-4" />
+              </button>
+            </Tooltip>
 
             {isSearchOpen && (
-              <div className="absolute right-0 mt-2 w-80 sm:w-96 max-w-[calc(100vw-1.5rem)] bg-white dark:bg-slate-800 rounded-2xl shadow-xl border border-slate-300 dark:border-slate-600 p-3 z-50 animate-in fade-in zoom-in-95 duration-150">
+              <div className="absolute right-0 mt-2 w-80 sm:w-96 max-w-[calc(100vw-1.5rem)] bg-white dark:bg-slate-800 rounded-2xl shadow-xl border border-slate-300 dark:border-slate-600 p-3 z-50 animate-popover-enter">
                 <div className="relative flex items-center mb-2">
                   <input
                     ref={searchInputRef}
@@ -481,7 +490,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                         {/* Mentor Quick Navigation Results */}
                         {searchResults.mentorQuickLinks.length > 0 && (
                           <div>
-                            <div className="text-[0.8125rem] font-extrabold uppercase tracking-wider text-black dark:text-white/80 px-2 mb-1 flex items-center gap-1.5">
+                            <div className="text-[0.8125rem] kbelia-small-caps text-black dark:text-white/80 px-2 mb-1 flex items-center gap-1.5">
                               <GraduationCap className="w-3.5 h-3.5" />
                               <span>Modul Portal Mentor</span>
                             </div>
@@ -515,7 +524,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                         {/* Kiosks results (Admin monitoring or Youth booking) */}
                         {searchResults.matchedSlots.length > 0 && (
                           <div>
-                            <div className="text-[0.8125rem] font-extrabold uppercase tracking-wider text-black dark:text-white/80 px-2 mb-1 flex items-center gap-1.5">
+                            <div className="text-[0.8125rem] kbelia-small-caps text-black dark:text-white/80 px-2 mb-1 flex items-center gap-1.5">
                               <Building2 className="w-3.5 h-3.5" />
                               <span>{t('search_results_kiosks')}</span>
                             </div>
@@ -556,7 +565,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                         {/* Merchants results */}
                         {searchResults.matchedBiz.length > 0 && (
                           <div className="pt-2 border-t border-slate-300 dark:border-slate-600">
-                            <div className="text-[0.8125rem] font-extrabold uppercase tracking-wider text-black dark:text-white/80 px-2 mb-1 flex items-center gap-1.5">
+                            <div className="text-[0.8125rem] kbelia-small-caps text-black dark:text-white/80 px-2 mb-1 flex items-center gap-1.5">
                               <Store className="w-3.5 h-3.5" />
                               <span>{t('search_results_merchants')}</span>
                             </div>
@@ -593,7 +602,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                         {/* Programs results (Youth can open grant modal; Admin views grant monitoring) */}
                         {searchResults.matchedProg.length > 0 && (
                           <div className="pt-2 border-t border-slate-300 dark:border-slate-600">
-                            <div className="text-[0.8125rem] font-extrabold uppercase tracking-wider text-black dark:text-white/80 px-2 mb-1 flex items-center gap-1.5">
+                            <div className="text-[0.8125rem] kbelia-small-caps text-black dark:text-white/80 px-2 mb-1 flex items-center gap-1.5">
                               <Award className="w-3.5 h-3.5" />
                               <span>{t('search_results_grants')}</span>
                             </div>
@@ -642,29 +651,30 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
 
           {/* Theme Mode Selector Dropdown (Mod Cerah / Mod Malam) */}
           <div ref={themeDropdownRef} className="relative">
-            <button
-              id="kbelia-darkmode-toggle"
-              type="button"
-              onClick={() => setThemeDropdownOpen(prev => !prev)}
-              className={`relative w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center border transition-all duration-200 cursor-pointer shadow-2xs group focus:outline-none interactive-press hover:scale-105 active:scale-95 ${
-                themeDropdownOpen
-                  ? 'bg-amber-50 text-black border-amber-300 dark:bg-slate-700 dark:text-white dark:border-amber-500/50'
-                  : 'bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-black dark:text-white/75 border-slate-300 dark:border-slate-600'
-              }`}
-              title="Pilih Mod Tema (Cerah / Malam)"
-              aria-label="Pilih mod tema"
-            >
-              {isDark ? (
-                <Moon className="w-4 h-4 text-black/70 dark:text-white/75 transition-transform duration-300 group-hover:rotate-12" />
-              ) : (
-                <Sun className="w-4 h-4 text-black/70 dark:text-white/75 transition-transform duration-300 group-hover:rotate-45" />
-              )}
-            </button>
+            <Tooltip side="bottom" content="Pilih Mod Tema (Cerah / Malam)" disabled={themeDropdownOpen}>
+              <button
+                id="kbelia-darkmode-toggle"
+                type="button"
+                onClick={() => setThemeDropdownOpen(prev => !prev)}
+                className={`relative w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center border transition-all duration-200 cursor-pointer shadow-2xs group focus:outline-none interactive-press hover:scale-105 ${
+                  themeDropdownOpen
+                    ? 'bg-amber-50 text-black border-amber-300 dark:bg-slate-700 dark:text-white dark:border-amber-500/50'
+                    : 'bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-black dark:text-white/75 border-slate-300 dark:border-slate-600'
+                }`}
+                aria-label="Pilih mod tema"
+              >
+                {isDark ? (
+                  <Moon className="w-4 h-4 text-black/70 dark:text-white/75 transition-transform duration-300 group-hover:rotate-12" />
+                ) : (
+                  <Sun className="w-4 h-4 text-black/70 dark:text-white/75 transition-transform duration-300 group-hover:rotate-45" />
+                )}
+              </button>
+            </Tooltip>
 
             {/* Dropdown Menu below Theme Button */}
             {themeDropdownOpen && (
-              <div className="absolute right-0 mt-2 w-48 bg-white dark:bg-slate-800 rounded-2xl shadow-xl border border-slate-300 dark:border-slate-600 p-1.5 z-50 animate-in fade-in zoom-in-95 duration-100">
-                <div className="text-[0.8125rem] font-extrabold text-black/75 dark:text-white/80 uppercase tracking-wider px-2.5 py-1 mb-1">
+              <div className="absolute right-0 mt-2 w-48 bg-white dark:bg-slate-800 rounded-2xl shadow-xl border border-slate-300 dark:border-slate-600 p-1.5 z-50 animate-popover-enter">
+                <div className="text-[0.8125rem] kbelia-small-caps text-black/75 dark:text-white/80 px-2.5 py-1 mb-1">
                   Pilihan Tema
                 </div>
 
@@ -716,23 +726,24 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
 
             {/* Small Screen 3-Dots Overflow Menu */}
             <div className="relative md:hidden">
-              <button
-                type="button"
-                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className={`p-2 rounded-xl border transition-colors cursor-pointer ${
-                  mobileMenuOpen 
-                    ? 'bg-amber-50 text-black border-amber-300 dark:bg-slate-800 dark:text-white/75 dark:border-amber-400' 
-                    : 'text-black dark:text-white hover:text-black hover:bg-amber-50 dark:hover:bg-slate-800 border-slate-300 dark:border-slate-600 dark:hover:text-white'
-                }`}
-                title="Pilihan Navigasi Lanjut"
-                aria-label="Menu navigasi skrin kecil"
-              >
-                <MoreVertical className="w-4 h-4" />
-              </button>
+              <Tooltip side="bottom" content="Pilihan Navigasi Lanjut" disabled={mobileMenuOpen}>
+                <button
+                  type="button"
+                  onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                  className={`p-2 rounded-xl border transition-colors cursor-pointer ${
+                    mobileMenuOpen 
+                      ? 'bg-amber-50 text-black border-amber-300 dark:bg-slate-800 dark:text-white/75 dark:border-amber-400' 
+                      : 'text-black dark:text-white hover:text-black hover:bg-amber-50 dark:hover:bg-slate-800 border-slate-300 dark:border-slate-600 dark:hover:text-white'
+                  }`}
+                  aria-label="Menu navigasi skrin kecil"
+                >
+                  <MoreVertical className="w-4 h-4" />
+                </button>
+              </Tooltip>
 
               {mobileMenuOpen && (
-                <div className="absolute right-0 mt-2 w-60 max-w-[calc(100vw-1.5rem)] bg-white dark:bg-slate-800 rounded-2xl shadow-xl border border-slate-300 dark:border-slate-600 p-2.5 z-50 animate-in fade-in zoom-in-95 duration-100">
-                  <div className="text-[0.8125rem] font-extrabold text-black/75 dark:text-white/80 uppercase tracking-wider px-2.5 py-1 mb-1">
+                <div className="absolute right-0 mt-2 w-60 max-w-[calc(100vw-1.5rem)] bg-white dark:bg-slate-800 rounded-2xl shadow-xl border border-slate-300 dark:border-slate-600 p-2.5 z-50 animate-popover-enter">
+                  <div className="text-[0.8125rem] kbelia-small-caps text-black/75 dark:text-white/80 px-2.5 py-1 mb-1">
                     {t('nav_quick_nav')}
                   </div>
                   <div className="space-y-1">
@@ -1077,15 +1088,15 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
             {/* User Profile Dropdown */}
             {user ? (
               <div ref={profileDropdownRef} className="relative">
-              <button
-                id="kbelia-user-profile-btn"
-                type="button"
-                onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
-                aria-label={`${displayName} - ${roleLabel}`}
-                aria-expanded={profileDropdownOpen}
-                title={`${displayName} - ${roleLabel}`}
-                className={`relative inline-flex items-center justify-center w-10 h-10 p-1 sm:w-auto sm:h-11 sm:pl-2 sm:pr-2.5 sm:py-1 sm:gap-2.5 rounded-xl bg-white dark:bg-slate-800/95 hover:bg-slate-50/90 dark:hover:bg-slate-800 focus:outline-none focus:ring-2 transition-all border border-slate-300/90 dark:border-slate-600/90 cursor-pointer shadow-2xs shrink-0 group ${profileTriggerTone.buttonHover}`}
-              >
+              <Tooltip side="bottom" content={`${displayName} — ${roleLabel}`} disabled={profileDropdownOpen}>
+                <button
+                  id="kbelia-user-profile-btn"
+                  type="button"
+                  onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
+                  aria-label={`${displayName} - ${roleLabel}`}
+                  aria-expanded={profileDropdownOpen}
+                  className={`relative inline-flex items-center justify-center w-10 h-10 p-1 sm:w-auto sm:h-11 sm:pl-2 sm:pr-2.5 sm:py-1 sm:gap-2.5 rounded-xl bg-white dark:bg-slate-800/95 hover:bg-slate-50/90 dark:hover:bg-slate-800 focus:outline-none focus:ring-2 transition-all border border-slate-300/90 dark:border-slate-600/90 cursor-pointer shadow-2xs shrink-0 group ${profileTriggerTone.buttonHover}`}
+                >
                 <span className="relative shrink-0 inline-flex items-center justify-center">
                   <span
                     className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full overflow-hidden ring-2 ring-offset-1 ring-offset-white dark:ring-offset-slate-800 flex items-center justify-center transition-transform duration-150 group-hover:scale-[1.03] ${profileTriggerTone.ring}`}
@@ -1125,10 +1136,11 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                   }`}
                 />
               </button>
+              </Tooltip>
 
               {/* Profile Dropdown Menu */}
               {profileDropdownOpen && (
-                <div className="absolute right-0 mt-2 w-76 sm:w-80 max-w-[calc(100vw-1.5rem)] max-h-[calc(100vh-5rem)] overflow-y-auto bg-white dark:bg-slate-800 rounded-2xl shadow-xl border border-slate-300 dark:border-slate-600 p-3 z-50 animate-in fade-in zoom-in-95 duration-100">
+                <div className="absolute right-0 mt-2 w-76 sm:w-80 max-w-[calc(100vw-1.5rem)] max-h-[calc(100vh-5rem)] overflow-y-auto bg-white dark:bg-slate-800 rounded-2xl shadow-xl border border-slate-300 dark:border-slate-600 p-3 z-50 animate-popover-enter">
                   {/* Kad Identiti Utama */}
                   <div className="p-3.5 bg-slate-50 dark:bg-slate-900 rounded-xl mb-2.5 border border-slate-300 dark:border-slate-600">
                     <div className="flex items-center gap-3.5">
@@ -1176,7 +1188,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
 
                   {/* Ringkasan Maklumat Khusus Mengikut Peranan */}
                   <div className="p-3 bg-slate-50 dark:bg-slate-900 rounded-xl mb-2.5 border border-slate-300 dark:border-slate-600">
-                    <div className="text-[0.8125rem] font-bold uppercase tracking-wider text-black/70 dark:text-white/75 mb-2">
+                    <div className="text-[0.8125rem] kbelia-small-caps text-black/70 dark:text-white/75 mb-2">
                       {roleDetails.sectionTitle}
                     </div>
                     <div className="space-y-2">
@@ -1278,7 +1290,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                     {/* QUICK ROLE SWITCHER STRICTLY RESTRICTED TO ISOLATED DEMO SESSIONS */}
                     {isDemoSession && (
                       <div className="pt-2 border-t border-slate-300 dark:border-slate-600 mt-1.5">
-                        <div className="text-[0.8125rem] font-bold uppercase tracking-wider text-black/75 dark:text-white/80 px-3 mb-1.5 flex items-center gap-1">
+                        <div className="text-[0.8125rem] kbelia-small-caps text-black/75 dark:text-white/80 px-3 mb-1.5 flex items-center gap-1">
                           <Sparkles className="w-3.5 h-3.5 text-black/75 dark:text-white/80" />
                           <span>Mod Demo Ujian</span>
                         </div>

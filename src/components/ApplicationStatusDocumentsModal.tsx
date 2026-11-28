@@ -33,7 +33,7 @@ import { downloadOfferLetterPdf, downloadHtmlAsPdf } from '../utils/pdfGenerator
 import { loadLocalPortalSettings } from '../services/dataService';
 import { useAuth } from '../context/AuthContext';
 import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
-import { MiddleTruncate } from './TypographyPrimitives';
+import { AcronymText, MiddleTruncate, TabLabel } from './TypographyPrimitives';
 import { QrCodeGraphic } from './QrCodeGraphic';
 import { buildVerificationQrPayload } from '../utils/qrUtils';
 
@@ -156,11 +156,11 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
               <ShieldCheck className="w-6 h-6" />
             </div>
             <div>
-              <div className={`text-[0.8125rem] font-extrabold uppercase tracking-widest ${roleTheme.accentTextClass}`}>
+              <div className={`text-[0.8125rem] font-extrabold kbelia-small-caps ${roleTheme.accentTextClass}`}>
                 Pusat Urusan Rasmi KBelia
               </div>
               <h3 className="font-black text-base sm:text-lg text-black dark:text-white">
-                Semakan Status Permohonan & Dokumen Tawaran
+                Semakan Status Permohonan &amp; Dokumen Tawaran
               </h3>
             </div>
           </div>
@@ -177,50 +177,62 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
         {/* Modal Sub-Tabs */}
         <div className={`flex items-center gap-2 px-5 sm:px-7 pt-4 border-b ${roleTheme.dividerClass} ${roleTheme.surfaceMutedClass} shrink-0 overflow-x-auto`}>
           <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'status'}
             onClick={() => setActiveTab('status')}
-            className={`pb-3 px-3 text-sm font-bold transition-all border-b-2 cursor-pointer whitespace-nowrap ${
+            className={`pb-3 px-3 text-sm transition-all border-b-2 cursor-pointer whitespace-nowrap ${
               activeTab === 'status'
-                ? roleTheme.tabActiveUnderlineClass
-                : roleTheme.tabIdleUnderlineClass
+                ? `${roleTheme.tabActiveUnderlineClass} font-bold`
+                : `${roleTheme.tabIdleUnderlineClass} font-semibold`
             }`}
           >
-            <span className="kbelia-reserved-bold kbelia-trim" data-reserved-text="Status Permohonan">Status Permohonan</span>
+            <TabLabel text="Status Permohonan" />
           </button>
 
           <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'offerLetter'}
             onClick={() => setActiveTab('offerLetter')}
-            className={`pb-3 px-3 text-sm font-bold transition-all border-b-2 cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
+            className={`pb-3 px-3 text-sm transition-all border-b-2 cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
               activeTab === 'offerLetter'
-                ? roleTheme.tabActiveUnderlineClass
-                : roleTheme.tabIdleUnderlineClass
+                ? `${roleTheme.tabActiveUnderlineClass} font-bold`
+                : `${roleTheme.tabIdleUnderlineClass} font-semibold`
             }`}
           >
             <FileText className="w-3.5 h-3.5" />
-            <span className="kbelia-reserved-bold kbelia-trim" data-reserved-text="Surat Tawaran">Surat Tawaran</span>
+            <TabLabel text="Surat Tawaran" />
           </button>
 
           <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'tenancy'}
             onClick={() => setActiveTab('tenancy')}
-            className={`pb-3 px-3 text-sm font-bold transition-all border-b-2 cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
+            className={`pb-3 px-3 text-sm transition-all border-b-2 cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
               activeTab === 'tenancy'
-                ? roleTheme.tabActiveUnderlineClass
-                : roleTheme.tabIdleUnderlineClass
+                ? `${roleTheme.tabActiveUnderlineClass} font-bold`
+                : `${roleTheme.tabIdleUnderlineClass} font-semibold`
             }`}
           >
             <Award className="w-3.5 h-3.5" />
-            <span className="kbelia-reserved-bold kbelia-trim" data-reserved-text="Perjanjian Sewa">Perjanjian Sewa</span>
+            <TabLabel text="Perjanjian Sewa" />
           </button>
 
           <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'verify'}
             onClick={() => setActiveTab('verify')}
-            className={`pb-3 px-3 text-sm font-bold transition-all border-b-2 cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
+            className={`pb-3 px-3 text-sm transition-all border-b-2 cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
               activeTab === 'verify'
-                ? roleTheme.tabActiveUnderlineClass
-                : roleTheme.tabIdleUnderlineClass
+                ? `${roleTheme.tabActiveUnderlineClass} font-bold`
+                : `${roleTheme.tabIdleUnderlineClass} font-semibold`
             }`}
           >
             <QrCode className="w-3.5 h-3.5" />
-            <span className="kbelia-reserved-bold kbelia-trim" data-reserved-text="Sahkan Kod">Sahkan Kod</span>
+            <TabLabel text="Sahkan Kod" />
           </button>
         </div>
 
@@ -240,7 +252,7 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
                         <Building2 className="w-5 h-5" />
                       </div>
                       <div>
-                        <span className="text-[0.8125rem] font-bold uppercase tracking-wider text-black dark:text-white/75">
+                        <span className="text-[0.8125rem] kbelia-small-caps text-black dark:text-white/75">
                           Skim Kiosk Modular Pintar
                         </span>
                         <h4 className="font-extrabold text-sm sm:text-base text-black dark:text-white">
@@ -327,7 +339,7 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
                         <Award className="w-5 h-5" />
                       </div>
                       <div>
-                        <span className="text-[0.8125rem] font-bold uppercase tracking-wider text-black/70 dark:text-white/75">
+                        <span className="text-[0.8125rem] kbelia-small-caps text-black/70 dark:text-white/75">
                           Skim Bantuan Modal
                         </span>
                         <h4 className="font-bold text-sm sm:text-base text-black dark:text-white">
@@ -394,7 +406,7 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
                         <GraduationCap className="w-5 h-5" />
                       </div>
                       <div>
-                        <span className="text-[0.8125rem] font-bold uppercase tracking-wider text-black dark:text-white/75">
+                        <span className="text-[0.8125rem] kbelia-small-caps text-black dark:text-white/75">
                           Bimbingan Mentor KBelia
                         </span>
                         <h4 className="font-bold text-sm sm:text-base text-black dark:text-white">
@@ -537,8 +549,8 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
             <div className="space-y-4 animate-in fade-in duration-200">
               
               <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-300 dark:border-slate-600">
-                <span className="text-sm text-black dark:text-white/75">
-                  Surat tawaran rasmi boleh dicetak atau disimpan sebagai rujukan pihak berkuasa tempatan (PBT).
+                <span className="text-sm text-black dark:text-white/75 kbelia-prose">
+                  <AcronymText text="Surat tawaran rasmi boleh dicetak atau disimpan sebagai rujukan pihak berkuasa tempatan (PBT)." />
                 </span>
                 <div className="flex items-center gap-2 shrink-0">
                   <button
@@ -572,8 +584,8 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
                       KB
                     </div>
                     <div>
-                      <h4 className="font-black text-base tracking-tight text-black uppercase">
-                        PUSAT PEMBANGUNAN USAHAWAN BELIA KELANTAN (KBelia)
+                      <h4 className="font-bold text-base tracking-tight text-black kbelia-small-caps">
+                        Pusat Pembangunan Usahawan Belia Kelantan (KBelia)
                       </h4>
                       <div className="text-[0.8125rem] font-semibold text-black">
                         Inisiatif Hab Usahawan Belia Negeri Kelantan
@@ -594,13 +606,13 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
                 <div className="text-sm space-y-1">
                   <div><strong>Kepada:</strong> {applicantName}</div>
                   <div><strong>Nama Perniagaan:</strong> {businessName}</div>
-                  <div><strong>Status Permohonan:</strong> <span className="text-black font-bold uppercase">DILULUSKAN (TAWARAN PENEMPATAN)</span></div>
+                  <div><strong>Status Permohonan:</strong> <span className="text-black font-bold kbelia-small-caps">Diluluskan (Tawaran Penempatan)</span></div>
                 </div>
 
                 {/* Letter Content */}
-                <div className="text-sm leading-relaxed space-y-3 text-black">
-                  <p className="font-bold underline uppercase">
-                    TAWARAN PENEMPATAN & SEWAAN BERSUBSIDI KIOSK MODULAR PINTAR KBelia SESI {new Date(userBooking.createdAt || Date.now()).getFullYear()}
+                <div className="text-sm leading-relaxed space-y-3 text-black kbelia-prose">
+                  <p className="font-bold underline kbelia-small-caps">
+                    Tawaran Penempatan &amp; Sewaan Bersubsidi Kiosk Modular Pintar KBelia Sesi {new Date(userBooking.createdAt || Date.now()).getFullYear()}
                   </p>
                   <p>
                     Sukacita dimaklumkan bahawa Jawatankuasa Pemilihan Usahawan Belia Negeri Kelantan telah meluluskan permohonan anda bagi penempatan kiosk modular pintar di bawah program inisiatif keusahawanan belia negeri.
@@ -678,7 +690,7 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
               <div className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 space-y-4 text-sm leading-relaxed text-black dark:text-white">
                 <div className="flex items-center justify-between pb-3 border-b border-slate-300 dark:border-slate-600">
                   <div>
-                    <h4 className="font-bold text-sm text-black dark:text-white uppercase">
+                    <h4 className="font-bold text-sm text-black dark:text-white kbelia-small-caps">
                       Ringkasan Terma Perjanjian Sewaan Kiosk Modular
                     </h4>
                     <span className="text-[0.8125rem] text-black/70">Antara KBelia/PBT dan Penyewa Kiosk {applicantName}</span>

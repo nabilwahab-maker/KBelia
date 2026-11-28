@@ -937,7 +937,7 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
                   />
 
                   <div className="space-y-1.5">
-                    <h5 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-stone-400">
+                    <h5 className="text-xs kbelia-small-caps text-slate-500 dark:text-stone-400">
                       Catatan Harian
                     </h5>
                     <div className={`p-3.5 rounded-xl border text-sm text-slate-800 dark:text-stone-200 leading-relaxed whitespace-pre-line ${beliaTheme.surfaceMutedClass} ${beliaTheme.dividerClass}`}>

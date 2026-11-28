@@ -91,6 +91,8 @@ import {
   clearFormDraft
 } from '../utils/securityUtils';
 import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
+import { AcronymText, FileNameDisplay } from './TypographyPrimitives';
+import { DirectionalStepPanel, ElasticCarousel, Tooltip } from './MotionPrimitives';
 
 export type KioskPageView = 'browse' | 'book' | 'manage';
 
@@ -867,7 +869,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-3.5 border-b border-slate-200 dark:border-zinc-700">
                   <div className="flex items-center gap-2 text-xs font-bold text-black/60 dark:text-white/65">
-                    <span className="uppercase tracking-wider">Kiosk Ditempah</span>
+                    <span className="kbelia-small-caps">Kiosk Ditempah</span>
                     <span aria-hidden="true">·</span>
                     <span className="font-mono text-black dark:text-white tabular-nums">
                       KBN-{activeBooking.slotCode}
@@ -923,7 +925,10 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
 
                     <div className="min-w-0 flex-1 space-y-2.5">
                       <div>
-                        <h2 className="text-base sm:text-lg font-extrabold text-black dark:text-white tracking-tight truncate">
+                        <h2
+                          title={`${activeBooking.slotCode} · ${activeBooking.slotName}`}
+                          className="text-base sm:text-lg font-extrabold text-black dark:text-white tracking-tight kbelia-clamp-2 kbelia-trim"
+                        >
                           {activeBooking.slotCode} · {activeBooking.slotName}
                         </h2>
                         <p className="text-sm text-black/65 dark:text-white/70 truncate mt-0.5">
@@ -1275,6 +1280,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                     </div>
                   )}
 
+                  <DirectionalStepPanel stepKey={step} orderIndex={step} className="space-y-5">
                   {step === 1 && (
                     <>
                       {/* Kad Unit Dipilih dari Peta Hab (Dikunci Tanpa Pilihan Lokasi Lain) */}
@@ -1346,19 +1352,26 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                           <h3 className="text-sm font-extrabold text-black dark:text-white">
                             Maklumat Penting
                           </h3>
-                          <ul className="space-y-1.5 text-[0.8125rem] sm:text-sm text-black/75 dark:text-white/75 leading-relaxed">
-                            <li>Terhad kepada satu (1) permohonan atau sewaan aktif bagi setiap akaun.</li>
-                            <li>Pembatalan tempahan dibenarkan secara terus pada halaman Urus Tempahan.</li>
-                            {isGoodToKnowExpanded && (
-                              <>
+                          <div className="space-y-1.5 text-[0.8125rem] sm:text-sm text-black/75 dark:text-white/75 leading-relaxed">
+                            <ul className="space-y-1.5">
+                              <li>Terhad kepada satu (1) permohonan atau sewaan aktif bagi setiap akaun.</li>
+                              <li>Pembatalan tempahan dibenarkan secara terus pada halaman Urus Tempahan.</li>
+                            </ul>
+                            <div
+                              className="kbelia-accordion-panel"
+                              data-open={isGoodToKnowExpanded ? 'true' : 'false'}
+                              aria-hidden={!isGoodToKnowExpanded}
+                            >
+                              <ul className="space-y-1.5 pt-1">
                                 <li>Sewaan termasuk bekalan elektrik 13A, lampu asas, dan kawalan keselamatan hab.</li>
                                 <li>Surat Tawaran Digital berkod QR tersedia sebaik sahaja diluluskan urusetia.</li>
-                              </>
-                            )}
-                          </ul>
+                              </ul>
+                            </div>
+                          </div>
                           <div className="pt-1">
                             <button
                               type="button"
+                              aria-expanded={isGoodToKnowExpanded}
                               onClick={() => setIsGoodToKnowExpanded((prev) => !prev)}
                               className={roleTheme.compactSecondaryButtonClass}
                             >
@@ -1469,7 +1482,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                          <label className="text-xs font-bold uppercase tracking-wider text-black/65 dark:text-white/70 block mb-1.5">
+                          <label className="text-xs kbelia-small-caps text-black/65 dark:text-white/70 block mb-1.5">
                             Nama Perniagaan *
                           </label>
                           <div className="relative">
@@ -1502,7 +1515,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                         </div>
 
                         <div>
-                          <label className="text-xs font-bold uppercase tracking-wider text-black/65 dark:text-white/70 block mb-1.5">
+                          <label className="text-xs kbelia-small-caps text-black/65 dark:text-white/70 block mb-1.5">
                             Kategori *
                           </label>
                           <select
@@ -1519,7 +1532,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                         </div>
 
                         <div>
-                          <label className="text-xs font-bold uppercase tracking-wider text-black/65 dark:text-white/70 block mb-1.5">
+                          <label className="text-xs kbelia-small-caps text-black/65 dark:text-white/70 block mb-1.5">
                             Nombor Telefon *
                           </label>
                           <div className="relative">
@@ -1551,7 +1564,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                         </div>
 
                         <div>
-                          <label className="text-xs font-bold uppercase tracking-wider text-black/65 dark:text-white/70 block mb-1.5">
+                          <label className="text-xs kbelia-small-caps text-black/65 dark:text-white/70 block mb-1.5">
                             No. Kad Pengenalan
                           </label>
                           <div className="relative">
@@ -1585,7 +1598,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                       </div>
 
                       <div>
-                        <label className="text-xs font-bold uppercase tracking-wider text-black/65 dark:text-white/70 block mb-1.5">
+                        <label className="text-xs kbelia-small-caps text-black/65 dark:text-white/70 block mb-1.5">
                           Penerangan Produk &amp; Operasi
                         </label>
                         <textarea
@@ -1683,6 +1696,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                       />
                     </div>
                   )}
+                  </DirectionalStepPanel>
                 </div>
 
                 {/* LAJUR KANAN MELEKIT (4/12): RINGKASAN PERMOHONAN & SEWAAN */}
@@ -1695,7 +1709,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                     <div className="rounded-xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-700 p-4 space-y-3.5">
                       <div className="grid grid-cols-2 gap-3 pb-3 border-b border-slate-200 dark:border-zinc-700">
                         <div>
-                          <span className="text-[11px] font-bold uppercase tracking-wider text-black/55 dark:text-white/60 block">
+                          <span className="text-[11px] kbelia-small-caps text-black/55 dark:text-white/60 block">
                             Tarikh Mula
                           </span>
                           <span className="text-sm font-extrabold text-black dark:text-white tabular-nums mt-0.5 block">
@@ -1703,7 +1717,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                           </span>
                         </div>
                         <div className="border-l border-slate-200 dark:border-zinc-700 pl-3">
-                          <span className="text-[11px] font-bold uppercase tracking-wider text-black/55 dark:text-white/60 block">
+                          <span className="text-[11px] kbelia-small-caps text-black/55 dark:text-white/60 block">
                             Tarikh Tamat
                           </span>
                           <span className="text-sm font-extrabold text-black dark:text-white tabular-nums mt-0.5 block">
@@ -1718,7 +1732,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                       </div>
 
                       <div className="space-y-1">
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-black/55 dark:text-white/60 block">
+                        <span className="text-[11px] kbelia-small-caps text-black/55 dark:text-white/60 block">
                           Unit Dipilih
                         </span>
                         <div className="text-sm font-extrabold text-black dark:text-white leading-snug">
@@ -2068,13 +2082,29 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
               <div className="lg:col-span-6 flex flex-col gap-3">
                 <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200 dark:border-zinc-700 p-2 shadow-2xs">
                   <div className="relative aspect-[16/10] w-full rounded-xl overflow-hidden bg-slate-100 dark:bg-zinc-800">
-                    <PortalImage
-                      src={activePhotoSrc}
-                      alt={activeBooking ? activeBooking.slotName : 'Kiosk Belia Kelantan'}
-                      fallbackType="kiosk"
-                      fallbackLabel={activeBooking?.slotCode || 'KBN'}
-                      className="w-full h-full object-cover"
-                    />
+                    <ElasticCarousel
+                      currentIndex={safeCarouselIdx}
+                      totalSlides={galleryImages.length}
+                      onIndexChange={setCarouselIdx}
+                      className="w-full h-full"
+                    >
+                      <div
+                        className="flex h-full w-full transition-transform duration-500 ease-out will-change-transform"
+                        style={{ transform: `translate3d(-${safeCarouselIdx * 100}%, 0, 0)` }}
+                      >
+                        {galleryImages.map((imgSrc, idx) => (
+                          <div key={`${imgSrc}-${idx}`} className="w-full h-full shrink-0">
+                            <PortalImage
+                              src={imgSrc}
+                              alt={activeBooking ? `${activeBooking.slotName} (${idx + 1})` : `Kiosk Belia Kelantan (${idx + 1})`}
+                              fallbackType="kiosk"
+                              fallbackLabel={activeBooking?.slotCode || 'KBN'}
+                              className="w-full h-full object-cover"
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    </ElasticCarousel>
 
                     {galleryImages.length > 1 && (
                       <>
@@ -2084,7 +2114,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                           onClick={() =>
                             setCarouselIdx((prev) => (prev - 1 + galleryImages.length) % galleryImages.length)
                           }
-                          className="w-9 h-9 rounded-full bg-white/95 dark:bg-zinc-900/90 text-black dark:text-white border border-slate-200/70 dark:border-zinc-700 shadow-md inline-flex items-center justify-center absolute left-3 top-1/2 -translate-y-1/2 hover:scale-105 transition-transform cursor-pointer"
+                          className="w-9 h-9 rounded-full bg-white/95 dark:bg-zinc-900/90 text-black dark:text-white border border-slate-200/70 dark:border-zinc-700 shadow-md inline-flex items-center justify-center absolute left-3 top-1/2 -translate-y-1/2 hover:scale-105 transition-transform cursor-pointer z-10"
                         >
                           <ChevronLeft className="w-4 h-4" />
                         </button>
@@ -2092,11 +2122,11 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                           type="button"
                           aria-label="Gambar seterusnya"
                           onClick={() => setCarouselIdx((prev) => (prev + 1) % galleryImages.length)}
-                          className="w-9 h-9 rounded-full bg-white/95 dark:bg-zinc-900/90 text-black dark:text-white border border-slate-200/70 dark:border-zinc-700 shadow-md inline-flex items-center justify-center absolute right-3 top-1/2 -translate-y-1/2 hover:scale-105 transition-transform cursor-pointer"
+                          className="w-9 h-9 rounded-full bg-white/95 dark:bg-zinc-900/90 text-black dark:text-white border border-slate-200/70 dark:border-zinc-700 shadow-md inline-flex items-center justify-center absolute right-3 top-1/2 -translate-y-1/2 hover:scale-105 transition-transform cursor-pointer z-10"
                         >
                           <ChevronRight className="w-4 h-4" />
                         </button>
-                        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/30 backdrop-blur-xs">
+                        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/30 backdrop-blur-xs z-10">
                           {galleryImages.map((_, idx) => (
                             <button
                               key={idx}
@@ -2131,7 +2161,11 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                       }`}
                     />
                   </button>
-                  {openAccordion === 'about' && (
+                  <div
+                    className="kbelia-accordion-panel"
+                    data-open={openAccordion === 'about' ? 'true' : 'false'}
+                    aria-hidden={openAccordion !== 'about'}
+                  >
                     <div className="px-5 pb-4 pt-2 border-t border-slate-200 dark:border-zinc-700 text-sm text-black/80 dark:text-white/80 space-y-2.5">
                       <p className="leading-relaxed">
                         {activeBooking
@@ -2155,7 +2189,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                         </div>
                       )}
                     </div>
-                  )}
+                  </div>
                 </div>
 
                 {/* Akordion 2: Soalan Lazim */}
@@ -2173,7 +2207,11 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                       }`}
                     />
                   </button>
-                  {openAccordion === 'faq' && (
+                  <div
+                    className="kbelia-accordion-panel"
+                    data-open={openAccordion === 'faq' ? 'true' : 'false'}
+                    aria-hidden={openAccordion !== 'faq'}
+                  >
                     <div className="px-5 pb-4 pt-2 border-t border-slate-200 dark:border-zinc-700 space-y-2.5 text-sm">
                       <div>
                         <p className="font-bold text-black dark:text-white">Bagaimana buat aduan kerosakan?</p>
@@ -2194,7 +2232,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                         </p>
                       </div>
                     </div>
-                  )}
+                  </div>
                 </div>
               </div>
 
@@ -2436,23 +2474,28 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
 
                 {/* Satu butang penapis di kanan */}
                 <div className="relative ml-auto shrink-0" ref={filterPopoverRef}>
-                  <button
-                    type="button"
-                    aria-expanded={isFilterPopoverOpen}
-                    aria-label={activeFilterCount > 0 ? `Penapis (${activeFilterCount} aktif)` : 'Penapis'}
-                    title={activeFilterCount > 0 ? `Penapis (${activeFilterCount} aktif)` : 'Penapis'}
-                    onClick={() => setIsFilterPopoverOpen((prev) => !prev)}
-                    className={`min-h-[38px] px-3 rounded-xl border inline-flex items-center justify-center gap-1.5 text-sm font-semibold transition-colors cursor-pointer ${
-                      activeFilterCount > 0
-                        ? roleTheme.activeMiniBtnClass
-                        : 'bg-white dark:bg-zinc-950 border-slate-200 dark:border-zinc-700 text-black dark:text-white hover:bg-slate-50 dark:hover:bg-zinc-800'
-                    }`}
+                  <Tooltip
+                    side="bottom"
+                    disabled={isFilterPopoverOpen}
+                    content={activeFilterCount > 0 ? `Penapis (${activeFilterCount} aktif)` : 'Penapis'}
                   >
-                    <SlidersHorizontal className="w-4 h-4 shrink-0" />
-                    {activeFilterCount > 0 && (
-                      <span className="text-xs font-bold tabular-nums">{activeFilterCount}</span>
-                    )}
-                  </button>
+                    <button
+                      type="button"
+                      aria-expanded={isFilterPopoverOpen}
+                      aria-label={activeFilterCount > 0 ? `Penapis (${activeFilterCount} aktif)` : 'Penapis'}
+                      onClick={() => setIsFilterPopoverOpen((prev) => !prev)}
+                      className={`min-h-[38px] px-3 rounded-xl border inline-flex items-center justify-center gap-1.5 text-sm font-semibold transition-colors cursor-pointer ${
+                        activeFilterCount > 0
+                          ? roleTheme.activeMiniBtnClass
+                          : 'bg-white dark:bg-zinc-950 border-slate-200 dark:border-zinc-700 text-black dark:text-white hover:bg-slate-50 dark:hover:bg-zinc-800'
+                      }`}
+                    >
+                      <SlidersHorizontal className="w-4 h-4 shrink-0" />
+                      {activeFilterCount > 0 && (
+                        <span className="text-xs font-bold tabular-nums">{activeFilterCount}</span>
+                      )}
+                    </button>
+                  </Tooltip>
 
                   {isFilterPopoverOpen && (
                     <div className="animate-popover-enter absolute right-0 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 shadow-2xl p-4 z-40 space-y-3.5 text-left">
@@ -2787,7 +2830,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                   <KBeliaLogo size="sm" showWordmark={false} />
                 </div>
                 <div>
-                  <h4 className="font-black text-sm uppercase tracking-wide text-black dark:text-white">
+                  <h4 className="font-black text-sm kbelia-small-caps text-black dark:text-white">
                     Resit Rasmi Bayaran Subsidi Kiosk
                   </h4>
                   <p className="text-[0.875rem] text-black/75 dark:text-white/75 font-semibold">
@@ -2808,7 +2851,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
             <div className="p-6 space-y-4 text-sm">
               <div className="flex justify-between items-start pb-3 border-b border-slate-300 dark:border-zinc-600">
                 <div>
-                  <span className="text-black/70 dark:text-white/75 text-[0.8125rem] uppercase font-bold block">
+                  <span className="text-black/70 dark:text-white/75 text-[0.8125rem] kbelia-small-caps font-bold block">
                     Nombor Rujukan Resit
                   </span>
                   <span className="font-mono font-extrabold text-sm text-black dark:text-white tabular-nums">
@@ -2816,7 +2859,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                   </span>
                 </div>
                 <div className="text-right">
-                  <span className="text-black/70 dark:text-white/75 text-[0.8125rem] uppercase font-bold block">
+                  <span className="text-black/70 dark:text-white/75 text-[0.8125rem] kbelia-small-caps font-bold block">
                     Tarikh Permohonan
                   </span>
                   <span className="font-semibold text-black dark:text-white tabular-nums">
@@ -2940,6 +2983,17 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                 </div>
               )}
 
+              {/* Nama Fail Resit PDF */}
+              <div className="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 flex items-center justify-between gap-3">
+                <span className="text-xs font-semibold text-black/65 dark:text-white/70 shrink-0">
+                  Fail Resit:
+                </span>
+                <FileNameDisplay
+                  fileName={`Resit_Rasmi_${selectedReceiptBooking.slotCode}_REC-${selectedReceiptBooking.id.substring(0, 8).toUpperCase()}.pdf`}
+                  className="text-xs font-semibold text-black dark:text-white"
+                />
+              </div>
+
               {/* Actions */}
               <div className="pt-2 flex flex-wrap items-center justify-end gap-2.5">
                 <button
@@ -2971,7 +3025,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                   className={`px-4 py-2.5 text-sm flex items-center gap-2 ${roleTheme.primaryButtonClass}`}
                 >
                   <Download className="w-4 h-4" />
-                  <span>Muat Turun PDF</span>
+                  <span><AcronymText text="Muat Turun PDF" /></span>
                 </button>
                 <button
                   type="button"
@@ -3055,10 +3109,10 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                         issueCategory: categoryMap[complaintType] || 'Lain-lain',
                         description: `[${complaintType}] ${complaintNotes.trim()}`
                       });
-                      setComplaintSuccess(`Tiket aduan ${created.id} didaftarkan bagi kategori "${complaintType}".`);
+                      setComplaintSuccess(`Tiket aduan ${created.id} didaftarkan bagi kategori “${complaintType}”.`);
                       emitAdminOrMentorNotification({
                         title: `Tiket Aduan Fasiliti: ${maintenanceComplaintBooking.slotCode}`,
-                        message: `${userProfile?.fullName || user.displayName || maintenanceComplaintBooking.applicantName} melaporkan isu "${complaintType}" di ${maintenanceComplaintBooking.slotName}.`,
+                        message: `${userProfile?.fullName || user.displayName || maintenanceComplaintBooking.applicantName} melaporkan isu “${complaintType}” di ${maintenanceComplaintBooking.slotName}.`,
                         senderRole: 'user',
                         targetRole: 'admin',
                         targetUserId: '',

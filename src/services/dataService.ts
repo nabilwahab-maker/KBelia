@@ -2740,7 +2740,7 @@ export const INITIAL_DEMO_USERS: UserProfile[] = [
     role: 'user',
     phone: '+601123456789',
     district: 'Bachok',
-    businessName: "D'Kelate Artisan Coffee & Pastry",
+    businessName: 'D’Kelate Artisan Coffee & Pastry',
     ssmNumber: '202303123456 (TR0234123-X)',
     avatarUrl: '/assets/generated/avatar_youth_male_1793924250192.jpg',
     createdAt: '2026-03-01T08:00:00.000Z',

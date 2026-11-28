@@ -600,7 +600,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
         imageUrl: prod.imageUrl || DEFAULT_PRODUCT_IMAGE,
         inStock: prod.inStock !== false
       });
-      showToast(`"${prod.name}" berjaya diduplikasi.`, 'success');
+      showToast(`“${prod.name}” berjaya diduplikasi.`, 'success');
       onRefresh();
     } catch (err) {
       console.error(err);
@@ -928,7 +928,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
             officer: 'Profil',
             status: hasBusiness ? 'completed' : 'current',
             desc: hasBusiness
-              ? `Kedai "${myBusiness?.businessName || userProfile?.businessName}" sudah tersenarai di direktori.`
+              ? `Kedai “${myBusiness?.businessName || userProfile?.businessName}” sudah tersenarai di direktori.`
               : 'Isi nama kedai dan maklumat asas perniagaan anda.'
           },
           {
@@ -2440,7 +2440,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                             />
 
                             <div className="space-y-1.5">
-                              <h5 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-stone-400">
+                              <h5 className="text-xs kbelia-small-caps text-slate-500 dark:text-stone-400">
                                 Penerangan Produk
                               </h5>
                               <div className={`p-3.5 rounded-xl border text-sm text-slate-800 dark:text-stone-200 leading-relaxed whitespace-pre-line ${beliaTheme.surfaceMutedClass} ${beliaTheme.dividerClass}`}>
@@ -2627,8 +2627,8 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
         onClose={() => setEditingProduct(null)}
         onSaved={(updated) => {
           setEditingProduct(null);
-          setMessage({ type: 'success', text: `Maklumat produk "${updated.name}" berjaya dikemaskini.` });
-          showToast(`Produk "${updated.name}" berjaya dikemaskini.`, 'success');
+          setMessage({ type: 'success', text: `Maklumat produk “${updated.name}” berjaya dikemaskini.` });
+          showToast(`Produk “${updated.name}” berjaya dikemaskini.`, 'success');
           onRefresh();
         }}
       />

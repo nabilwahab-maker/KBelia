@@ -33,7 +33,7 @@ import { loadLocalPortalSettings } from '../services/dataService';
 import { useAuth } from '../context/AuthContext';
 import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { showToast } from './ToastNotification';
-import { MiddleTruncate } from './TypographyPrimitives';
+import { FileNameDisplay, MiddleTruncate } from './TypographyPrimitives';
 import { QrCodeGraphic } from './QrCodeGraphic';
 import { buildVerificationQrPayload } from '../utils/qrUtils';
 
@@ -136,7 +136,7 @@ export const OfferLetterModal: React.FC<OfferLetterModalProps> = ({
               <ShieldCheck className="w-6 h-6 text-black dark:text-white/75" />
             </div>
             <div>
-              <div className="text-[0.8125rem] uppercase tracking-widest text-black dark:text-white/75 font-bold">Dokumen Sah Rasmi</div>
+              <div className="text-[0.8125rem] kbelia-small-caps text-black dark:text-white/75 font-bold">Dokumen Sah Rasmi</div>
               <h3 className="font-extrabold text-sm sm:text-base text-black dark:text-white leading-tight">Surat Tawaran Penempatan Kiosk Belia</h3>
             </div>
           </div>
@@ -196,7 +196,7 @@ export const OfferLetterModal: React.FC<OfferLetterModalProps> = ({
 
             {/* Applicant Intro */}
             <div className="space-y-1 text-sm sm:text-[0.9375rem]">
-              <div className="text-black/70 text-[0.8125rem] uppercase tracking-wider font-semibold">Kepada Usahawan:</div>
+              <div className="text-black/70 text-[0.8125rem] kbelia-small-caps font-semibold">Kepada Usahawan:</div>
               <div className="font-bold text-black dark:text-white text-base">{booking.applicantName}</div>
               <div className="text-black dark:text-white font-medium">
                 {booking.businessName} <span className="text-black/70 dark:text-white/75">({booking.businessCategory === 'Makanan & Minuman (F&B)' ? 'Makanan & Minuman' : booking.businessCategory})</span>
@@ -216,7 +216,7 @@ export const OfferLetterModal: React.FC<OfferLetterModalProps> = ({
 
             {/* Placement Terms Box */}
             <div className="bg-slate-50 dark:bg-slate-800 p-5 rounded-2xl border border-slate-300 dark:border-slate-600 space-y-3">
-              <div className="text-[0.8125rem] font-bold uppercase tracking-wider text-black dark:text-white/75 flex items-center gap-1.5">
+              <div className="text-[0.8125rem] kbelia-small-caps text-black dark:text-white/75 flex items-center gap-1.5">
                 <Building2 className="w-4 h-4" />
                 <span>Butiran Penempatan Kiosk Bersubsidi</span>
               </div>
@@ -292,8 +292,16 @@ export const OfferLetterModal: React.FC<OfferLetterModalProps> = ({
         </div>
 
         {/* Footer Actions */}
-        <div className="p-4 sm:p-5 bg-slate-50 dark:bg-slate-900 border-t border-slate-300 dark:border-slate-600 flex flex-wrap items-center justify-between gap-3 shrink-0">
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="p-4 sm:p-5 bg-slate-50 dark:bg-slate-900 border-t border-slate-300 dark:border-slate-600 space-y-2.5 shrink-0">
+          <div className="flex items-center justify-between gap-2 text-xs text-black/65 dark:text-white/70">
+            <span className="shrink-0 font-semibold">Fail:</span>
+            <FileNameDisplay
+              fileName={`Surat_Tawaran_Kiosk_${booking.slotCode || 'KB'}_${refNumber}.pdf`}
+              className="text-xs font-semibold text-black dark:text-white"
+            />
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={handleCopyRef}
@@ -361,6 +369,7 @@ export const OfferLetterModal: React.FC<OfferLetterModalProps> = ({
             >
               Tutup
             </button>
+          </div>
           </div>
         </div>
 

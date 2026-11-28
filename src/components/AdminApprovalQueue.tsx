@@ -56,7 +56,7 @@ import { useConfirmDelete } from '../context/ConfirmDeleteContext';
 import { EditSlotModal } from './EditSlotModal';
 import { EditBookingModal, EditGrantModal, EditMaintenanceTicketModal } from './AdminEditModals';
 import { getRoleTheme } from '../utils/roleTheme';
-import { AcronymText, MiddleTruncate } from './TypographyPrimitives';
+import { AcronymText, MiddleTruncate, TabLabel } from './TypographyPrimitives';
 import {
   GoogleWorkspaceSplitPane,
   SidePreviewEmptyState,
@@ -660,70 +660,80 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
 
       {/* Main Tab Segmented Controls + Quick Actions */}
       <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
-        <div className="flex items-center gap-2 overflow-x-auto pb-1">
+        <div className="flex items-center gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Kategori semakan pentadbir">
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === 'overview'}
             onClick={() => setActiveTab('overview')}
-            className={`px-4 py-2 rounded-xl text-sm font-bold transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${
+            className={`px-4 py-2 rounded-xl text-sm transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${
               activeTab === 'overview'
-                ? adminTheme.segmentedActiveClass
-                : adminTheme.secondaryButtonClass
+                ? `${adminTheme.segmentedActiveClass} font-bold`
+                : `${adminTheme.secondaryButtonClass} font-semibold`
             }`}
           >
             <LayoutDashboard className="w-3.5 h-3.5" />
-            <span>Ringkasan 3-Kolum</span>
+            <TabLabel text="Ringkasan 3-Kolum" />
           </button>
 
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === 'kiosks'}
             onClick={() => setActiveTab('kiosks')}
-            className={`px-4 py-2 rounded-xl text-sm font-bold transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${
+            className={`px-4 py-2 rounded-xl text-sm transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${
               activeTab === 'kiosks'
-                ? adminTheme.segmentedActiveClass
-                : adminTheme.secondaryButtonClass
+                ? `${adminTheme.segmentedActiveClass} font-bold`
+                : `${adminTheme.secondaryButtonClass} font-semibold`
             }`}
           >
             <Store className="w-3.5 h-3.5" />
-            <span>Kiosk</span>
+            <TabLabel text="Kiosk" />
           </button>
 
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === 'grants'}
             onClick={() => setActiveTab('grants')}
-            className={`px-4 py-2 rounded-xl text-sm font-bold transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${
+            className={`px-4 py-2 rounded-xl text-sm transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${
               activeTab === 'grants'
-                ? adminTheme.segmentedActiveClass
-                : adminTheme.secondaryButtonClass
+                ? `${adminTheme.segmentedActiveClass} font-bold`
+                : `${adminTheme.secondaryButtonClass} font-semibold`
             }`}
           >
             <Coins className="w-3.5 h-3.5" />
-            <span>Geran</span>
+            <TabLabel text="Geran" />
           </button>
 
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === 'facility'}
             onClick={() => setActiveTab('facility')}
-            className={`px-4 py-2 rounded-xl text-sm font-bold transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${
+            className={`px-4 py-2 rounded-xl text-sm transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${
               activeTab === 'facility'
-                ? adminTheme.segmentedActiveClass
-                : adminTheme.secondaryButtonClass
+                ? `${adminTheme.segmentedActiveClass} font-bold`
+                : `${adminTheme.secondaryButtonClass} font-semibold`
             }`}
           >
             <Wrench className="w-3.5 h-3.5" />
-            <span>Fasiliti</span>
+            <TabLabel text="Fasiliti" />
           </button>
 
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === 'audit'}
             onClick={() => setActiveTab('audit')}
-            className={`px-4 py-2 rounded-xl text-sm font-bold transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${
+            className={`px-4 py-2 rounded-xl text-sm transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${
               activeTab === 'audit'
-                ? adminTheme.segmentedActiveClass
-                : adminTheme.secondaryButtonClass
+                ? `${adminTheme.segmentedActiveClass} font-bold`
+                : `${adminTheme.secondaryButtonClass} font-semibold`
             }`}
           >
             <TrendingUp className="w-3.5 h-3.5" />
-            <span>Peta Audit</span>
+            <TabLabel text="Peta Audit" />
           </button>
         </div>
 
@@ -1004,7 +1014,7 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
 
               {/* Recent Slots snippet */}
               <div className={`divide-y max-h-[180px] overflow-y-auto pr-1 ${adminTheme.dividerClass}`}>
-                <span className="text-[0.8125rem] font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wider block pb-1.5">Kiosk Diurus:</span>
+                <span className="text-[0.8125rem] font-bold text-stone-500 dark:text-stone-400 kbelia-small-caps block pb-1.5">Kiosk Diurus:</span>
                 {slots.slice(0, 4).map(slot => (
                   <div key={slot.id} className="flex items-center justify-between text-sm py-2">
                     <span className="font-semibold text-stone-900 dark:text-[#F5F2EC] truncate pr-2">{slot.name} ({slot.code})</span>
@@ -1329,7 +1339,7 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
 
                       {selectedBooking.pitchNotes && (
                         <div className={`p-3.5 rounded-xl border ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
-                          <span className="text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400 block mb-1">
+                          <span className="text-[11px] font-semibold kbelia-small-caps text-stone-500 dark:text-stone-400 block mb-1">
                             Penerangan Perniagaan &amp; Cadangan Jualan
                           </span>
                           <p className="text-sm text-stone-900 dark:text-[#F5F2EC] leading-relaxed kbelia-prose">
@@ -1339,7 +1349,7 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                       )}
 
                       <div className={`p-3.5 rounded-xl border space-y-2.5 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
-                        <label className="text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400 block">
+                        <label className="text-[11px] font-semibold kbelia-small-caps text-stone-500 dark:text-stone-400 block">
                           Catatan Pegawai
                         </label>
                         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
@@ -1755,7 +1765,7 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
 
                       {selectedGrant.fundPurpose && (
                         <div className={`p-3.5 rounded-xl border ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
-                          <span className="text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400 block mb-1">
+                          <span className="text-[11px] font-semibold kbelia-small-caps text-stone-500 dark:text-stone-400 block mb-1">
                             Cadangan Penggunaan Dana
                           </span>
                           <p className="text-sm text-stone-900 dark:text-[#F5F2EC] leading-relaxed kbelia-prose">
@@ -1765,7 +1775,7 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                       )}
 
                       <div className={`p-3.5 rounded-xl border space-y-2.5 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
-                        <label className="text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400 block">
+                        <label className="text-[11px] font-semibold kbelia-small-caps text-stone-500 dark:text-stone-400 block">
                           Catatan Pegawai
                         </label>
                         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
@@ -2109,7 +2119,7 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
 
                         {selectedSlot.amenities && selectedSlot.amenities.length > 0 && (
                           <div className={`p-3.5 rounded-xl border ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
-                            <span className="text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400 block mb-2">
+                            <span className="text-[11px] font-semibold kbelia-small-caps text-stone-500 dark:text-stone-400 block mb-2">
                               Kemudahan Disediakan
                             </span>
                             <div className="flex flex-wrap gap-1.5">
@@ -2445,7 +2455,7 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                         />
 
                         <div className={`p-4 rounded-xl border ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
-                          <span className="text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400 block mb-1.5">
+                          <span className="text-[11px] font-semibold kbelia-small-caps text-stone-500 dark:text-stone-400 block mb-1.5">
                             Butiran Kerosakan / Aduan
                           </span>
                           <p className="text-sm text-stone-900 dark:text-[#F5F2EC] leading-relaxed whitespace-pre-line kbelia-prose">

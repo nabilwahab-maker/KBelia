@@ -86,7 +86,7 @@ export const QrCodeGraphic: React.FC<QrCodeGraphicProps> = ({
       {(caption || subcaption) && (
         <div className="text-center leading-snug">
           {caption && (
-            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-900 dark:text-white">
+            <div className="text-[11px] kbelia-small-caps text-slate-900 dark:text-white">
               {caption}
             </div>
           )}

@@ -311,7 +311,7 @@ export const YouthB2BNetworkModal: React.FC<YouthB2BNetworkModalProps> = ({
             >
               <div>
                 <div className="flex items-center justify-between gap-2 mb-1.5">
-                  <span className={`px-2 py-0.5 rounded-md text-[0.8125rem] font-bold uppercase tracking-wider ${
+                  <span className={`px-2 py-0.5 rounded-md text-[0.8125rem] kbelia-small-caps ${
                     item.type === 'supply'
                       ? 'bg-emerald-100 text-black dark:bg-emerald-950/80 dark:text-white'
                       : 'bg-amber-100 text-black dark:bg-amber-950/80 dark:text-white'
@@ -341,8 +341,8 @@ export const YouthB2BNetworkModal: React.FC<YouthB2BNetworkModalProps> = ({
                 <a
                   href={item.whatsapp ? `https://wa.me/${item.whatsapp.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(
                     language === 'en'
-                      ? `Hi ${item.authorName}, I saw your B2B supplier listing "${item.title}" on the KBelia Portal.`
-                      : `Salam ${item.authorName}, saya melihat iklan pembekal B2B anda "${item.title}" di Portal KBelia.`
+                      ? `Hi ${item.authorName}, I saw your B2B supplier listing “${item.title}” on the KBelia Portal.`
+                      : `Salam ${item.authorName}, saya melihat iklan pembekal B2B anda “${item.title}” di Portal KBelia.`
                   )}` : '#'}
                   target={item.whatsapp ? '_blank' : undefined}
                   rel={item.whatsapp ? 'noopener noreferrer' : undefined}

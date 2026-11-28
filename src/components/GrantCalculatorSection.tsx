@@ -367,7 +367,7 @@ export const GrantCalculatorSection: React.FC<GrantCalculatorProps> = ({
         <div className="lg:col-span-5 space-y-4">
           {/* Score Badge Card */}
           <div className="bg-white dark:bg-slate-800 rounded-3xl p-6 border border-slate-300 dark:border-slate-600 shadow-xs text-center space-y-3">
-            <span className="text-[0.8125rem] font-extrabold uppercase tracking-wider text-black/70 dark:text-white/75">
+            <span className="text-[0.8125rem] kbelia-small-caps text-black/70 dark:text-white/75">
               {isEn ? 'Estimated Grant Eligibility' : 'Anggaran Kelayakan Geran'}
             </span>
 
@@ -398,7 +398,7 @@ export const GrantCalculatorSection: React.FC<GrantCalculatorProps> = ({
 
           {/* Matched Schemes List */}
           <div className="bg-white dark:bg-slate-800 rounded-3xl p-5 border border-slate-300 dark:border-slate-600 shadow-xs space-y-3">
-            <div className="text-[0.8125rem] font-extrabold text-black dark:text-white uppercase tracking-wider flex items-center justify-between">
+            <div className="text-[0.8125rem] text-black dark:text-white kbelia-small-caps flex items-center justify-between">
               <span>{isEn ? 'Recommended Schemes' : 'Skim Paling Sesuai'}</span>
               <span className="text-black dark:text-white/75 text-[0.8125rem] font-bold">
                 {isEn ? 'Ready to Apply' : 'Sedia Dipohon'}

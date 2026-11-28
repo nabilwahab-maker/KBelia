@@ -141,7 +141,7 @@ export const MentorshipClinicModal: React.FC<MentorshipClinicModalProps> = ({
         <div className="p-6 overflow-y-auto">
           {/* View 1: Success Screen */}
           {isSubmitted ? (
-            <div className="py-6 text-center space-y-4 animate-in zoom-in-95 duration-200">
+            <div className="py-6 text-center space-y-4 animate-in">
               <div className="w-16 h-16 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-black dark:text-white/75 flex items-center justify-center mx-auto border border-emerald-300">
                 <CheckCircle2 className="w-9 h-9" />
               </div>

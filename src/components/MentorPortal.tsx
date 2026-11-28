@@ -1543,7 +1543,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
           </div>
 
           <div className="max-w-xl mx-auto space-y-2">
-            <p className={`text-xs font-semibold tracking-wide uppercase ${mentorTheme.accentTextClass}`}>
+            <p className={`text-xs font-semibold kbelia-small-caps ${mentorTheme.accentTextClass}`}>
               Akses Eksklusif Peranan Mentor
             </p>
             <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-[#F1F6FA] tracking-tight">
@@ -1749,7 +1749,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
         <div className="space-y-4 animate-in fade-in duration-200">
           {/* Quick Actions Bar */}
           <div className={`rounded-2xl border backdrop-blur-xs p-3.5 sm:px-5 flex flex-wrap items-center justify-start gap-3 ${mentorTheme.surfaceClass}`}>
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <span className="text-xs font-semibold kbelia-small-caps text-slate-500 dark:text-slate-400">
               {!isEn ? 'Tindakan Pantas' : 'Quick Actions'}
             </span>
             <div className="flex flex-wrap items-center gap-2">
@@ -2684,7 +2684,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                       {/* Schedule & Channel Box */}
                       <div className={`grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 rounded-xl border ${mentorTheme.surfaceMutedClass} ${mentorTheme.dividerClass}`}>
                         <div>
-                          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
+                          <span className="text-[11px] font-semibold kbelia-small-caps text-slate-500 dark:text-slate-400 block">
                             Topik Utama
                           </span>
                           <span className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9] mt-0.5 block">
@@ -2692,7 +2692,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                           </span>
                         </div>
                         <div>
-                          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
+                          <span className="text-[11px] font-semibold kbelia-small-caps text-slate-500 dark:text-slate-400 block">
                             Tarikh &amp; Masa
                           </span>
                           <span className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9] mt-0.5 block tabular-nums">
@@ -2700,7 +2700,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                           </span>
                         </div>
                         <div>
-                          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
+                          <span className="text-[11px] font-semibold kbelia-small-caps text-slate-500 dark:text-slate-400 block">
                             Mod Bimbingan
                           </span>
                           <span className={`text-sm font-semibold mt-0.5 inline-flex items-center gap-1.5 ${mentorTheme.accentTextClass}`}>
@@ -2749,13 +2749,13 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
 
                       {/* Entrepreneur Challenge Message */}
                       <div className="space-y-1.5">
-                        <h5 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                        <h5 className="text-xs font-semibold kbelia-small-caps text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
                           <MessageSquare className={`w-3.5 h-3.5 ${mentorTheme.accentTextClass}`} />
                           <span>Mesej Permohonan &amp; Cabaran Usahawan</span>
                         </h5>
-                        <div className={`p-3.5 rounded-xl border text-sm text-slate-800 dark:text-slate-200 leading-relaxed whitespace-pre-line ${mentorTheme.surfaceMutedClass} ${mentorTheme.dividerClass}`}>
+                        <div className={`p-3.5 rounded-xl border text-sm text-slate-800 dark:text-slate-200 leading-relaxed whitespace-pre-line kbelia-prose ${mentorTheme.surfaceMutedClass} ${mentorTheme.dividerClass}`}>
                           {activeSession.challenges
-                            ? `"${activeSession.challenges}"`
+                            ? `“${activeSession.challenges}”`
                             : 'Usahawan memohon sesi bimbingan khusus bagi strategi pemasaran, pengurusan kos operasi, dan persediaan dokumentasi permohonan geran belia.'}
                         </div>
                       </div>
@@ -2763,7 +2763,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                       {/* Saved Action Plan & Notes */}
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between gap-2">
-                          <h5 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                          <h5 className="text-xs font-semibold kbelia-small-caps text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
                             <FileText className={`w-3.5 h-3.5 ${mentorTheme.accentTextClass}`} />
                             <span>Nota Bimbingan &amp; Pelan Tindakan</span>
                           </h5>
@@ -3231,7 +3231,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                       {/* Recent Session Logbook History */}
                       <div className="space-y-2">
                         <div className="flex items-center justify-between">
-                          <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                          <span className="text-xs font-semibold kbelia-small-caps text-slate-500 dark:text-slate-400">
                             Rekod Sesi Terkini ({activeMenteeLogs.length})
                           </span>
                           <button
@@ -4214,11 +4214,11 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                     <div className={`p-4 sm:p-5 ${mentorTheme.surfaceMutedClass}`}>
                       <div className="max-w-xl mx-auto bg-white text-slate-900 rounded-xl border border-slate-200 p-5 sm:p-6 space-y-4 shadow-2xs">
                         <div className="text-center pb-3 border-b-2 border-slate-900 space-y-1">
-                          <p className="text-[11px] font-bold uppercase tracking-widest text-[#1D4ED8]">
-                            HAB PEMBANGUNAN USAHAWAN BELIA KELANTAN (<span className="kbelia-acro">KBELIA</span>)
+                          <p className="text-[11px] font-bold kbelia-small-caps text-[#1D4ED8]">
+                            Hab Pembangunan Usahawan Belia Kelantan (<span className="kbelia-acro">KBelia</span>)
                           </p>
-                          <h4 className="font-display text-sm sm:text-base font-black uppercase tracking-tight text-slate-900">
-                            SURAT PERAKUAN SOKONGAN MENTOR
+                          <h4 className="font-display text-sm sm:text-base font-black kbelia-small-caps tracking-tight text-slate-900">
+                            Surat Perakuan Sokongan Mentor
                           </h4>
                           <p className="text-xs text-slate-600">
                             Panel Bimbingan Mentor &amp; Keusahawanan Negeri Kelantan
@@ -4231,7 +4231,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                         </div>
 
                         <div className="p-3 rounded-lg bg-[#EFF6FF] border border-[#1D4ED8]/20 text-center">
-                          <p className="text-xs font-bold uppercase text-[#1D4ED8]">
+                          <p className="text-xs font-bold kbelia-small-caps text-[#1D4ED8]">
                             {activeEndorsement.grantProgramTitle}
                           </p>
                           <p className="font-display text-base font-black text-slate-900 mt-0.5 tabular-nums">
@@ -4293,8 +4293,8 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                               size={74}
                             />
                             <div>
-                              <span className="font-bold uppercase tracking-wide block text-[11px] text-[#1E3A8A]">
-                                SAH DIPERAKUKAN
+                              <span className="font-bold kbelia-small-caps block text-[11px] text-[#1E3A8A]">
+                                Sah Diperakukan
                               </span>
                               <MiddleTruncate
                                 text={activeEndorsement.endorsementCode}
@@ -4379,7 +4379,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
             {/* Quick Template Chips Bar */}
             <div className={`p-3.5 sm:px-5 rounded-2xl border backdrop-blur-xs flex flex-wrap items-center justify-between gap-3 ${mentorTheme.surfaceClass}`}>
               <div className="flex flex-wrap items-center gap-2 min-w-0">
-                <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mr-1">
+                <span className="text-xs font-semibold kbelia-small-caps text-slate-500 dark:text-slate-400 mr-1">
                   Templat Pantas:
                 </span>
                 {LOGBOOK_QUICK_TEMPLATES.map((tpl) => (
@@ -4662,10 +4662,10 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                       {/* Discussion Minutes */}
                       <div className="p-4 sm:p-5 space-y-5">
                         <div className="space-y-1.5">
-                          <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
+                          <span className="text-xs font-semibold kbelia-small-caps text-slate-500 dark:text-slate-400 block">
                             Ringkasan Perbincangan Sesi
                           </span>
-                          <p className="text-[0.9375rem] text-slate-900 dark:text-[#F1F5F9] leading-relaxed font-sans whitespace-pre-line">
+                          <p className="text-[0.9375rem] text-slate-900 dark:text-[#F1F5F9] leading-relaxed font-sans whitespace-pre-line kbelia-prose">
                             {activeLog.minutes}
                           </p>
                         </div>
@@ -5426,7 +5426,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                     Pratonton Kad Pandangan Usahawan
                   </h4>
                 </div>
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <span className="text-[11px] font-semibold kbelia-small-caps text-slate-500 dark:text-slate-400">
                   Paparan Awam
                 </span>
               </div>
@@ -5639,7 +5639,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                         : mentorTheme.secondaryButtonClass
                     }`}
                   >
-                    <div className="text-[0.8125rem] uppercase font-semibold">Geran Permulaan</div>
+                    <div className="text-[0.8125rem] kbelia-small-caps font-semibold">Geran Permulaan</div>
                     <div className="text-sm font-black">RM3,000</div>
                   </button>
 
@@ -5652,7 +5652,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                         : mentorTheme.secondaryButtonClass
                     }`}
                   >
-                    <div className="text-[0.8125rem] uppercase font-semibold">Geran Pemangkin</div>
+                    <div className="text-[0.8125rem] kbelia-small-caps font-semibold">Geran Pemangkin</div>
                     <div className="text-sm font-black">RM5,000</div>
                   </button>
 
@@ -5665,7 +5665,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                         : mentorTheme.secondaryButtonClass
                     }`}
                   >
-                    <div className="text-[0.8125rem] uppercase font-semibold">Dana Pertumbuhan</div>
+                    <div className="text-[0.8125rem] kbelia-small-caps font-semibold">Dana Pertumbuhan</div>
                     <div className="text-sm font-black">RM10,000</div>
                   </button>
                 </div>
@@ -5768,7 +5768,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
             
             {/* Action Bar */}
             <div className="flex items-center justify-between pb-3 border-b border-slate-300">
-              <span className="text-[0.8125rem] font-bold text-black uppercase tracking-wider flex items-center gap-1.5">
+              <span className="text-[0.8125rem] font-bold text-black kbelia-small-caps flex items-center gap-1.5">
                 <Award className="w-4 h-4 text-black" />
                 Dokumen Rasmi Sokongan Geran Belia
               </span>
@@ -5814,14 +5814,14 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
             <div className="text-center space-y-1 pb-4 border-b-2 border-slate-900">
               <div className="flex items-center justify-center gap-3">
                 <div className="px-2.5 h-10 rounded-xl bg-emerald-800 text-white flex items-center justify-center font-black text-[0.8125rem] shrink-0">
-                  KBELIA
+                  <span className="kbelia-acro">KBelia</span>
                 </div>
                 <div className="text-left">
-                  <h3 className="font-black text-base tracking-tight text-black uppercase">
-                    HAB PEMBANGUNAN USAHAWAN BELIA KELANTAN
+                  <h3 className="font-black text-base tracking-tight text-black kbelia-small-caps">
+                    Hab Pembangunan Usahawan Belia Kelantan
                   </h3>
-                  <p className="text-[0.875rem] font-semibold text-black uppercase tracking-wider">
-                    PANEL BIMBINGAN MENTOR &amp; KEUSAHAWANAN &bull; PORTAL KBELIA
+                  <p className="text-[0.875rem] font-semibold text-black kbelia-small-caps">
+                    Panel Bimbingan Mentor &amp; Keusahawanan &bull; Portal <span className="kbelia-acro">KBelia</span>
                   </p>
                 </div>
               </div>
@@ -5846,13 +5846,13 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
             <div className="text-sm space-y-1">
               <p className="font-semibold text-black">Kepada:</p>
               <p className="font-bold text-black">Urus Setia Jawatankuasa Penilaian Geran Usahawan Belia Kelantan</p>
-              <p className="text-black">Pusat Pembangunan Usahawan Belia & Majlis Tindakan Ekonomi Negeri</p>
+              <p className="text-black">Pusat Pembangunan Usahawan Belia &amp; Majlis Tindakan Ekonomi Negeri</p>
             </div>
 
             {/* Title */}
             <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-200 text-center">
-              <h4 className="font-bold text-sm text-black uppercase">
-                SURAT PERAKUAN SOKONGAN MENTOR
+              <h4 className="font-bold text-sm text-black kbelia-small-caps">
+                Surat Perakuan Sokongan Mentor
               </h4>
               <p className="text-[0.9375rem] font-semibold text-black mt-0.5">
                 {selectedEndorsementForView.grantProgramTitle} ({selectedEndorsementForView.recommendedAmount})
@@ -6419,7 +6419,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                     onUpdateMentor?.(updatedMentor);
                     setNewSlotDate('');
                     setIsNewSlotModalOpen(false);
-                    showToast(`Slot bimbingan "${newSlot.date} (${newSlot.time})" berjaya diterbitkan!`);
+                    showToast(`Slot bimbingan “${newSlot.date} (${newSlot.time})” berjaya diterbitkan!`);
                   }}
                   className={`px-4 py-2 rounded-xl text-sm font-bold shadow-xs cursor-pointer ${mentorTheme.primaryButtonClass}`}
                 >

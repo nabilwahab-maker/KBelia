@@ -810,7 +810,7 @@ export const AdminB2BManager: React.FC = () => {
                   />
 
                   <div className={`p-4 rounded-xl border ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-stone-400 block mb-1.5">
+                    <span className="text-[11px] kbelia-small-caps text-slate-500 dark:text-stone-400 block mb-1.5">
                       Keterangan Iklan
                     </span>
                     <p className="text-sm text-black/85 dark:text-white/90 leading-relaxed whitespace-pre-line kbelia-prose">

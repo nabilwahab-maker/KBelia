@@ -26,6 +26,28 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const isDark = theme === 'dark';
 
+  const applyThemeClass = (nextTheme: Theme) => {
+    const root = document.documentElement;
+    root.classList.add('theme-switching');
+    if (nextTheme === 'dark') {
+      root.classList.add('dark');
+    } else {
+      root.classList.remove('dark');
+    }
+    // Force style recalculation while transitions are disabled, then restore on next frame
+    void root.offsetHeight;
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        root.classList.remove('theme-switching');
+      });
+    });
+    try {
+      localStorage.setItem('kbelia_theme_mode', nextTheme);
+    } catch {
+      // ignore
+    }
+  };
+
   useEffect(() => {
     const root = document.documentElement;
     if (theme === 'dark') {
@@ -41,10 +63,15 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, [theme]);
 
   const toggleTheme = () => {
-    setThemeState(prev => (prev === 'dark' ? 'light' : 'dark'));
+    setThemeState((prev) => {
+      const next = prev === 'dark' ? 'light' : 'dark';
+      applyThemeClass(next);
+      return next;
+    });
   };
 
   const setTheme = (newTheme: Theme) => {
+    applyThemeClass(newTheme);
     setThemeState(newTheme);
   };
 

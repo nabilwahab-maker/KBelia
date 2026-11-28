@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowUpDown, Search, SlidersHorizontal, X } from 'lucide-react';
 import { DashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { ToolbarSortOption } from '../utils/sortUtils';
+import { DraggableDrawerPanel, Tooltip } from './MotionPrimitives';
 
 export interface WorkspaceSplitPaneProps {
   role: Extract<DashboardRole, 'admin' | 'belia'>;
@@ -67,17 +68,23 @@ export const GoogleWorkspaceSplitPane: React.FC<WorkspaceSplitPaneProps> = ({
         {leftFooter}
       </div>
 
-      {/* Right Pane: 55% Live Preview (Desktop) / Full-Screen Slide-Over (Mobile < lg) */}
+      {/* Right Pane: 55% Live Preview (Desktop lg+) */}
       <div
-        className={
-          mobileOpen
-            ? `fixed inset-0 z-50 flex flex-col overflow-y-auto ${mobileBgClass} lg:static lg:z-auto lg:block lg:overflow-hidden lg:rounded-2xl lg:border lg:backdrop-blur-xs ${theme.surfaceClass} animate-dashboard-tab`
-            : `hidden lg:block rounded-2xl border backdrop-blur-xs overflow-hidden ${theme.surfaceClass}`
-        }
+        className={`hidden lg:block rounded-2xl border backdrop-blur-xs overflow-hidden ${theme.surfaceClass}`}
       >
-        {/* Mobile Slide-Over Top Bar */}
-        {mobileOpen && (
-          <div className={`lg:hidden sticky top-0 z-20 px-4 py-3 border-b flex items-center justify-between gap-3 backdrop-blur-md ${theme.topbarBgClass} ${theme.dividerClass}`}>
+        <div className="flex-1">
+          {rightContent}
+        </div>
+      </div>
+
+      {/* Right Pane Mobile Slide-Over (< lg) with Velocity-Preserving Spring Drag Dismiss */}
+      {mobileOpen && (
+        <DraggableDrawerPanel
+          dismissDirection="right"
+          onDismiss={onMobileClose}
+          className={`lg:hidden fixed inset-0 z-50 flex flex-col overflow-y-auto ${mobileBgClass}`}
+        >
+          <div className={`sticky top-0 z-20 px-4 py-3 border-b flex items-center justify-between gap-3 backdrop-blur-md ${theme.topbarBgClass} ${theme.dividerClass}`}>
             <button
               type="button"
               onClick={onMobileClose}
@@ -92,12 +99,11 @@ export const GoogleWorkspaceSplitPane: React.FC<WorkspaceSplitPaneProps> = ({
               </span>
             )}
           </div>
-        )}
-
-        <div className="flex-1">
-          {rightContent}
-        </div>
-      </div>
+          <div className="flex-1">
+            {rightContent}
+          </div>
+        </DraggableDrawerPanel>
+      )}
     </div>
   );
 };
@@ -175,7 +181,7 @@ export const SidePreviewMetricsStrip: React.FC<{
     <div className={`grid grid-cols-1 ${gridCols} gap-3 p-3.5 rounded-xl border ${theme.surfaceMutedClass} ${theme.dividerClass}`}>
       {items.map((item, idx) => (
         <div key={idx} className="min-w-0">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-stone-400 block">
+          <span className="text-[11px] kbelia-small-caps text-slate-500 dark:text-stone-400 block">
             {item.label}
           </span>
           <span
@@ -405,23 +411,28 @@ export const WorkspaceHeaderCard: React.FC<WorkspaceHeaderCardProps> = ({
 
               {hasPopoverBody && (
                 <div className="relative" ref={filterRef}>
-                  <button
-                    type="button"
-                    onClick={() => setIsFilterOpen((prev) => !prev)}
-                    aria-expanded={isFilterOpen}
-                    aria-label={filterCount > 0 ? `Penapis (${filterCount} aktif)` : 'Penapis'}
-                    title={filterCount > 0 ? `Penapis (${filterCount} aktif)` : 'Penapis'}
-                    className={`min-h-[38px] px-2.5 rounded-xl border inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer transition-colors ${
-                      filterCount > 0
-                        ? theme.activeMiniBtnClass
-                        : theme.secondaryButtonClass
-                    }`}
+                  <Tooltip
+                    side="bottom"
+                    disabled={isFilterOpen}
+                    content={filterCount > 0 ? `Penapis (${filterCount} aktif)` : 'Penapis'}
                   >
-                    <SlidersHorizontal className="w-4 h-4 shrink-0" />
-                    {filterCount > 0 && (
-                      <span className="text-xs font-bold tabular-nums">{filterCount}</span>
-                    )}
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => setIsFilterOpen((prev) => !prev)}
+                      aria-expanded={isFilterOpen}
+                      aria-label={filterCount > 0 ? `Penapis (${filterCount} aktif)` : 'Penapis'}
+                      className={`min-h-[38px] px-2.5 rounded-xl border inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer transition-colors ${
+                        filterCount > 0
+                          ? theme.activeMiniBtnClass
+                          : theme.secondaryButtonClass
+                      }`}
+                    >
+                      <SlidersHorizontal className="w-4 h-4 shrink-0" />
+                      {filterCount > 0 && (
+                        <span className="text-xs font-bold tabular-nums">{filterCount}</span>
+                      )}
+                    </button>
+                  </Tooltip>
 
                   {isFilterOpen && (
                     <div

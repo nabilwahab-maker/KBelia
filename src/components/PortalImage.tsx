@@ -56,6 +56,7 @@ export const PortalImage: React.FC<PortalImageProps> = ({
     <img
       src={src}
       alt={alt}
+      draggable={false}
       referrerPolicy="no-referrer"
       onError={() => setHasError(true)}
       className={className}

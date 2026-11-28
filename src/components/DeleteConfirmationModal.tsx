@@ -97,7 +97,7 @@ export const DeleteConfirmationModal: React.FC<DeleteConfirmationModalProps> = (
         {/* Highlighted Item Name */}
         <div className="mt-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800/70 px-4 py-3">
           {itemType && (
-            <div className="text-[0.8125rem] font-semibold uppercase tracking-wider text-black/70 dark:text-white/75 mb-0.5">
+            <div className="text-[0.8125rem] kbelia-small-caps text-black/70 dark:text-white/75 mb-0.5">
               {itemType}
             </div>
           )}

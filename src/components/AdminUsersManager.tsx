@@ -590,7 +590,7 @@ export const AdminUsersManager: React.FC<AdminUsersManagerProps> = ({ onRefresh 
                   />
 
                   <div className={`p-4 rounded-xl border space-y-2.5 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-stone-400 block">
+                    <span className="text-[11px] kbelia-small-caps text-slate-500 dark:text-stone-400 block">
                       {selectedUser.role === 'mentor' ? 'Maklumat Mentor & Agensi' : 'Maklumat Perniagaan & SSM'}
                     </span>
                     {selectedUser.role === 'mentor' ? (

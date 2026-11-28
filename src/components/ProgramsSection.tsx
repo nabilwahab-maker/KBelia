@@ -257,8 +257,8 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
         type: 'info',
         title: isEn ? 'Already Registered' : 'Telah Didaftarkan',
         message: isEn
-          ? `Your registration for "${prog.title}" is already recorded.`
-          : `Penyertaan anda untuk "${prog.title}" telah pun direkodkan.`
+          ? `Your registration for “${prog.title}” is already recorded.`
+          : `Penyertaan anda untuk “${prog.title}” telah pun direkodkan.`
       });
       return;
     }
@@ -272,8 +272,8 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
     }
 
     const noticeMsg = isEn
-      ? `Registration for "${prog.title}" recorded. Secretariat will send confirmation details before the event date.`
-      : `Pendaftaran penyertaan "${prog.title}" berjaya direkodkan. Pihak Admin KBelia akan menghubungi anda sebelum tarikh program.`;
+      ? `Registration for “${prog.title}” recorded. Secretariat will send confirmation details before the event date.`
+      : `Pendaftaran penyertaan “${prog.title}” berjaya direkodkan. Pihak Admin KBelia akan menghubungi anda sebelum tarikh program.`;
     setActiveNotice(noticeMsg);
     showToast({
       type: 'success',
@@ -291,8 +291,8 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
       // ignore storage errors
     }
     const noticeMsg = isEn
-      ? `Your registration for "${prog.title}" has been cancelled.`
-      : `Penyertaan anda untuk "${prog.title}" telah dibatalkan.`;
+      ? `Your registration for “${prog.title}” has been cancelled.`
+      : `Penyertaan anda untuk “${prog.title}” telah dibatalkan.`;
     setActiveNotice(noticeMsg);
     showToast({
       type: 'info',
@@ -308,8 +308,8 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
       await onCancelGrant(grant);
       setActiveNotice(
         isEn
-          ? `Grant application "${grant.programTitle}" has been cancelled.`
-          : `Permohonan geran "${grant.programTitle}" telah berjaya dibatalkan.`
+          ? `Grant application “${grant.programTitle}” has been cancelled.`
+          : `Permohonan geran “${grant.programTitle}” telah berjaya dibatalkan.`
       );
     } finally {
       setCancellingGrantId(null);
@@ -519,7 +519,7 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
                     </div>
                     <div className="min-w-0 flex-1 space-y-0.5">
                       <div className="flex items-center gap-2 min-w-0">
-                        <span className="font-bold text-sm sm:text-base text-black dark:text-white truncate">
+                        <span className="font-bold text-sm sm:text-base text-black dark:text-white kbelia-clamp-2 kbelia-trim">
                           {grant.programTitle}
                         </span>
                         <span className="text-xs font-semibold text-black/40 dark:text-white/40">·</span>
@@ -590,7 +590,7 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
             <div className="lg:col-span-7 p-5 sm:p-6 lg:p-7 flex flex-col justify-between gap-5">
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <div className={`flex flex-wrap items-center gap-1.5 text-xs font-bold uppercase tracking-wider ${roleTheme.accentTextClass}`}>
+                  <div className={`flex flex-wrap items-center gap-1.5 text-xs font-bold kbelia-small-caps ${roleTheme.accentTextClass}`}>
                     <Star className="w-3.5 h-3.5 fill-current shrink-0" />
                     <span>{isEn ? 'Featured Spotlight' : 'Sorotan Pilihan Utama'}</span>
                     <span className="text-black/30 dark:text-white/30">·</span>
@@ -687,7 +687,7 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
           filterContent={
             <>
               <div>
-                <label className="block text-[0.8125rem] font-bold uppercase tracking-wider text-black/65 dark:text-white/70 mb-1.5">
+                <label className="block text-[0.8125rem] font-bold kbelia-small-caps text-black/65 dark:text-white/70 mb-1.5">
                   {isEn ? 'Program Category' : 'Kategori Program'}
                 </label>
                 <div className="grid grid-cols-1 gap-1.5">
@@ -709,7 +709,7 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
               </div>
 
               <div>
-                <label className="block text-[0.8125rem] font-bold uppercase tracking-wider text-black/65 dark:text-white/70 mb-1.5">
+                <label className="block text-[0.8125rem] font-bold kbelia-small-caps text-black/65 dark:text-white/70 mb-1.5">
                   {isEn ? 'Highlight Status' : 'Status Pilihan'}
                 </label>
                 <div className="grid grid-cols-2 gap-1.5">
@@ -781,7 +781,7 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
 
                     <div className="p-4 sm:p-5 pb-3">
                       <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
-                        <span className={`uppercase tracking-wider ${roleTheme.accentTextClass}`}>
+                        <span className={`kbelia-small-caps ${roleTheme.accentTextClass}`}>
                           {prog.category}
                         </span>
                         {prog.isFeatured && (
@@ -795,7 +795,7 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
                         )}
                       </div>
 
-                      <h3 className="font-bold text-black dark:text-white text-base sm:text-lg leading-snug line-clamp-2 mt-1.5 group-hover:opacity-85 transition-opacity">
+                      <h3 className="font-bold text-black dark:text-white text-base sm:text-lg leading-snug kbelia-clamp-2 mt-1.5 group-hover:opacity-85 transition-opacity">
                         {prog.title}
                       </h3>
 
@@ -891,7 +891,7 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
 
             <div className="p-5 sm:p-6 space-y-5">
               <div>
-                <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold uppercase tracking-wider">
+                <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold kbelia-small-caps">
                   <span className={roleTheme.accentTextClass}>
                     {detailProgram.category}
                   </span>
@@ -918,7 +918,7 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
                 <div className="flex items-start gap-2.5">
                   <Calendar className="w-4 h-4 text-black/55 dark:text-white/60 shrink-0 mt-0.5" />
                   <div>
-                    <span className="text-xs font-semibold uppercase tracking-wider text-black/55 dark:text-white/60 block">
+                    <span className="text-xs font-semibold kbelia-small-caps text-black/55 dark:text-white/60 block">
                       {isEn ? 'Schedule / Closing' : 'Tarikh / Tempoh'}
                     </span>
                     <span className="font-semibold text-black dark:text-white tabular-nums">
@@ -930,7 +930,7 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
                 <div className="flex items-start gap-2.5">
                   <MapPin className="w-4 h-4 text-black/55 dark:text-white/60 shrink-0 mt-0.5" />
                   <div>
-                    <span className="text-xs font-semibold uppercase tracking-wider text-black/55 dark:text-white/60 block">
+                    <span className="text-xs kbelia-small-caps text-black/55 dark:text-white/60 block">
                       {isEn ? 'Location' : 'Lokasi'}
                     </span>
                     <span className="font-semibold text-black dark:text-white">
@@ -942,7 +942,7 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
                 <div className="flex items-start gap-2.5">
                   <Building2 className="w-4 h-4 text-black/55 dark:text-white/60 shrink-0 mt-0.5" />
                   <div>
-                    <span className="text-xs font-semibold uppercase tracking-wider text-black/55 dark:text-white/60 block">
+                    <span className="text-xs kbelia-small-caps text-black/55 dark:text-white/60 block">
                       {isEn ? 'Organizer' : 'Penganjur'}
                     </span>
                     <span className="font-semibold text-black dark:text-white">
@@ -955,7 +955,7 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
                   <div className="flex items-start gap-2.5">
                     <Award className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                     <div>
-                      <span className="text-xs font-semibold uppercase tracking-wider text-black/55 dark:text-white/60 block">
+                      <span className="text-xs kbelia-small-caps text-black/55 dark:text-white/60 block">
                         {isEn ? 'Funding Value' : 'Nilai Bantuan'}
                       </span>
                       <span className="font-extrabold text-emerald-700 dark:text-emerald-400 tabular-nums">
@@ -967,10 +967,10 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
               </div>
 
               <div className="space-y-2">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-black/55 dark:text-white/60">
+                <h3 className="text-xs kbelia-small-caps text-black/55 dark:text-white/60">
                   {isEn ? 'Program Details & Eligibility' : 'Huraian & Maklumat Program'}
                 </h3>
-                <p className="text-sm sm:text-base text-black/75 dark:text-white/80 leading-relaxed whitespace-pre-line">
+                <p className="text-sm sm:text-base text-black/75 dark:text-white/80 leading-relaxed whitespace-pre-line kbelia-prose">
                   {detailProgram.description ||
                     (isEn
                       ? 'Open to registered Kelantan youth entrepreneurs. Submit your application to receive official secretariat review.'

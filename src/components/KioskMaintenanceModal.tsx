@@ -86,7 +86,7 @@ export const KioskMaintenanceModal: React.FC<KioskMaintenanceModalProps> = ({
       setSubmitted(true);
       emitAdminOrMentorNotification({
         title: `Tiket Penyelenggaraan Baharu: ${defaultSlotCode}`,
-        message: `${reporterName.trim()} melaporkan isu "${category}" di ${defaultKioskName}.`,
+        message: `${reporterName.trim()} melaporkan isu “${category}” di ${defaultKioskName}.`,
         senderRole: 'user',
         targetRole: 'admin',
         targetUserId: '',
@@ -153,7 +153,7 @@ export const KioskMaintenanceModal: React.FC<KioskMaintenanceModalProps> = ({
             <form onSubmit={handleSubmit} className="space-y-5">
               <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 flex items-center justify-between">
                 <div>
-                  <span className="text-black/70 dark:text-white/75 block text-[0.8125rem] font-medium uppercase tracking-wider">
+                  <span className="text-black/70 dark:text-white/75 block text-[0.8125rem] kbelia-small-caps">
                     {language === 'en' ? 'Kiosk Location:' : 'Lokasi Kiosk:'}
                   </span>
                   <span className="text-sm sm:text-[0.9375rem] font-bold text-black dark:text-white">{defaultKioskName}</span>

@@ -258,7 +258,7 @@ export const B2BMarketSection: React.FC = () => {
 
             <div className="lg:col-span-7 p-5 sm:p-6 lg:p-7 flex flex-col justify-between gap-5">
               <div className="space-y-3" aria-live="polite">
-                <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold uppercase tracking-wider">
+                <div className="flex flex-wrap items-center gap-1.5 text-xs kbelia-small-caps">
                   <span className={`inline-flex items-center gap-1 ${roleTheme.accentTextClass}`}>
                     <Sparkles className="w-3.5 h-3.5 shrink-0" />
                     <span>{isEn ? 'Featured Spotlight' : 'Sorotan Pilihan Utama'}</span>
@@ -474,7 +474,7 @@ export const B2BMarketSection: React.FC = () => {
                     <div className="p-4 sm:p-5 pb-3">
                       <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
                         <span
-                          className={`uppercase tracking-wider font-bold ${
+                          className={`kbelia-small-caps ${
                             item.type === 'supply'
                               ? 'text-emerald-700 dark:text-emerald-400'
                               : 'text-amber-700 dark:text-amber-400'
@@ -573,7 +573,7 @@ export const B2BMarketSection: React.FC = () => {
 
             <div className="p-5 sm:p-6 space-y-5">
               <div>
-                <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold uppercase tracking-wider">
+                <div className="flex flex-wrap items-center gap-1.5 text-xs kbelia-small-caps">
                   <span
                     className={
                       detailListing.type === 'supply'
@@ -603,7 +603,7 @@ export const B2BMarketSection: React.FC = () => {
                 <div className="flex items-start gap-2.5">
                   <Building2 className="w-4 h-4 text-black/55 dark:text-white/60 shrink-0 mt-0.5" />
                   <div>
-                    <span className="text-xs font-semibold uppercase tracking-wider text-black/55 dark:text-white/60 block">
+                    <span className="text-xs kbelia-small-caps text-black/55 dark:text-white/60 block">
                       {isEn ? 'Business Name' : 'Nama Perniagaan'}
                     </span>
                     <span className="font-semibold text-black dark:text-white">
@@ -615,7 +615,7 @@ export const B2BMarketSection: React.FC = () => {
                 <div className="flex items-start gap-2.5">
                   <User className="w-4 h-4 text-black/55 dark:text-white/60 shrink-0 mt-0.5" />
                   <div>
-                    <span className="text-xs font-semibold uppercase tracking-wider text-black/55 dark:text-white/60 block">
+                    <span className="text-xs kbelia-small-caps text-black/55 dark:text-white/60 block">
                       {isEn ? 'Contact Person' : 'Rakan Niaga'}
                     </span>
                     <span className="font-semibold text-black dark:text-white">
@@ -627,7 +627,7 @@ export const B2BMarketSection: React.FC = () => {
                 <div className="flex items-start gap-2.5">
                   <MapPin className="w-4 h-4 text-black/55 dark:text-white/60 shrink-0 mt-0.5" />
                   <div>
-                    <span className="text-xs font-semibold uppercase tracking-wider text-black/55 dark:text-white/60 block">
+                    <span className="text-xs kbelia-small-caps text-black/55 dark:text-white/60 block">
                       {isEn ? 'District' : 'Daerah Operasi'}
                     </span>
                     <span className="font-semibold text-black dark:text-white">
@@ -639,7 +639,7 @@ export const B2BMarketSection: React.FC = () => {
                 <div className="flex items-start gap-2.5">
                   <Calendar className="w-4 h-4 text-black/55 dark:text-white/60 shrink-0 mt-0.5" />
                   <div>
-                    <span className="text-xs font-semibold uppercase tracking-wider text-black/55 dark:text-white/60 block">
+                    <span className="text-xs kbelia-small-caps text-black/55 dark:text-white/60 block">
                       {isEn ? 'Posted' : 'Tarikh Siaran'}
                     </span>
                     <span className="font-semibold text-black dark:text-white tabular-nums">
@@ -650,10 +650,10 @@ export const B2BMarketSection: React.FC = () => {
               </div>
 
               <div className="space-y-2">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-black/55 dark:text-white/60">
+                <h3 className="text-xs kbelia-small-caps text-black/55 dark:text-white/60">
                   {isEn ? 'Supply & Trade Details' : 'Huraian Bekalan & Permintaan'}
                 </h3>
-                <p className="text-sm sm:text-base text-black/75 dark:text-white/80 leading-relaxed whitespace-pre-line">
+                <p className="text-sm sm:text-base text-black/75 dark:text-white/80 leading-relaxed whitespace-pre-line kbelia-prose">
                   {detailListing.description}
                 </p>
               </div>

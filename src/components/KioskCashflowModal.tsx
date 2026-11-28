@@ -32,6 +32,7 @@ import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { ModernDatePicker, addDaysIso, toLocalIsoDate } from './ModernDateTimePicker';
 import { QrCodeGraphic } from './QrCodeGraphic';
 import { buildBusinessQrPayload } from '../utils/qrUtils';
+import { TabLabel } from './TypographyPrimitives';
 
 interface KioskCashflowModalProps {
   isOpen: boolean;
@@ -249,7 +250,7 @@ export const KioskCashflowModal: React.FC<KioskCashflowModalProps> = ({
               <Coins className="w-6 h-6 text-black dark:text-white" />
             </div>
             <div>
-              <div className="text-[0.8125rem] font-extrabold uppercase tracking-widest text-black dark:text-white/75">
+              <div className="text-[0.8125rem] kbelia-small-caps text-black dark:text-white/75">
                 Sistem Pengurusan Kewangan Kiosk
               </div>
               <h3 className="font-black text-base sm:text-lg text-black dark:text-white">
@@ -268,9 +269,11 @@ export const KioskCashflowModal: React.FC<KioskCashflowModalProps> = ({
         </div>
 
         {/* Sub-tabs */}
-        <div className={`flex items-center gap-2 px-5 sm:px-7 pt-4 border-b ${roleTheme.dividerClass} ${roleTheme.surfaceMutedClass} shrink-0 print:hidden`}>
+        <div role="tablist" className={`flex items-center gap-2 px-5 sm:px-7 pt-4 border-b ${roleTheme.dividerClass} ${roleTheme.surfaceMutedClass} shrink-0 print:hidden`}>
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === 'sales'}
             onClick={() => setActiveTab('sales')}
             className={`pb-3 px-3 text-sm font-bold transition-all border-b-2 cursor-pointer flex items-center gap-1.5 ${
               activeTab === 'sales'
@@ -279,11 +282,13 @@ export const KioskCashflowModal: React.FC<KioskCashflowModalProps> = ({
             }`}
           >
             <Coins className="w-3.5 h-3.5" />
-            <span>Rekod Jualan Harian</span>
+            <TabLabel text="Rekod Jualan Harian" />
           </button>
 
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === 'qr'}
             onClick={() => setActiveTab('qr')}
             className={`pb-3 px-3 text-sm font-bold transition-all border-b-2 cursor-pointer flex items-center gap-1.5 ${
               activeTab === 'qr'
@@ -292,7 +297,7 @@ export const KioskCashflowModal: React.FC<KioskCashflowModalProps> = ({
             }`}
           >
             <QrCode className="w-3.5 h-3.5" />
-            <span>QR DuitNow</span>
+            <TabLabel text="QR DuitNow" />
           </button>
         </div>
 
@@ -335,7 +340,7 @@ export const KioskCashflowModal: React.FC<KioskCashflowModalProps> = ({
 
               {/* Form Tambah Rekod */}
               <div className="bg-slate-50 dark:bg-slate-900 p-4 sm:p-5 rounded-2xl border border-slate-300 dark:border-slate-600 print:hidden">
-                <h4 className="text-sm font-bold uppercase tracking-wider text-black dark:text-white mb-3 flex items-center justify-between">
+                <h4 className="text-sm kbelia-small-caps text-black dark:text-white mb-3 flex items-center justify-between">
                   <span className="flex items-center gap-1.5">
                     <Coins className="w-4 h-4 text-black dark:text-white/75" />
                     Tambah Rekod Jualan Hari Ini
@@ -527,7 +532,7 @@ export const KioskCashflowModal: React.FC<KioskCashflowModalProps> = ({
           ) : (
             <div className="space-y-6 text-center py-4 animate-in fade-in duration-200">
               <div className="max-w-sm mx-auto bg-white p-6 rounded-3xl border-2 border-slate-900 shadow-xl text-black space-y-4">
-                <div className="bg-rose-700 text-white p-3 rounded-2xl font-black text-sm tracking-wider uppercase flex items-center justify-center gap-2">
+                <div className="bg-rose-700 text-white p-3 rounded-2xl kbelia-small-caps text-sm flex items-center justify-center gap-2">
                   <span>DuitNow QR</span>
                 </div>
 
@@ -544,7 +549,7 @@ export const KioskCashflowModal: React.FC<KioskCashflowModalProps> = ({
                 </div>
 
                 <div>
-                  <div className="font-extrabold text-sm text-black uppercase">{businessName}</div>
+                  <div className="font-extrabold text-sm text-black kbelia-small-caps">{businessName}</div>
                   <div className="text-[0.8125rem] font-mono text-black font-semibold">{kioskName}</div>
                   <div className="text-[0.8125rem] text-black/70 mt-1">
                     Imbas kod QR untuk semakan dan pengesahan rasmi perniagaan kiosk di Portal KBelia.

@@ -35,6 +35,7 @@ import {
   maskMyKad 
 } from '../utils/securityUtils';
 import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
+import { DirectionalStepPanel, Tooltip } from './MotionPrimitives';
 
 interface BookingModalProps {
   slot?: CapsuleSlot | null;
@@ -281,9 +282,9 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-200 overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-900/50 backdrop-blur-xs animate-fade-in overflow-y-auto">
       <div 
-        className="w-full max-w-2xl bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-slate-300 dark:border-slate-600 scale-100 transition-all max-h-[90vh] flex flex-col overflow-hidden my-auto"
+        className="w-full max-w-2xl bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-slate-300 dark:border-slate-600 animate-in transition-all max-h-[90vh] flex flex-col overflow-hidden my-auto"
         role="dialog"
         aria-modal="true"
       >
@@ -303,14 +304,16 @@ export const BookingModal: React.FC<BookingModalProps> = ({
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={handleResetAndClose}
-            className={roleTheme.iconButtonClass}
-            title="Tutup"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <Tooltip side="bottom" content="Tutup">
+            <button
+              type="button"
+              onClick={handleResetAndClose}
+              className={roleTheme.iconButtonClass}
+              aria-label="Tutup"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </Tooltip>
         </div>
 
         {/* Interactive Stepper */}
@@ -457,7 +460,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
               </button>
             </div>
           ) : (
-            <div>
+            <DirectionalStepPanel stepKey={step} orderIndex={step}>
               {/* STEP 1: LOKASI & PILIHAN PAKEJ KIOSK */}
               {step === 1 && (
                 <div className="space-y-5">
@@ -878,7 +881,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   </div>
                 </div>
               )}
-            </div>
+            </DirectionalStepPanel>
           )}
         </div>
       </div>

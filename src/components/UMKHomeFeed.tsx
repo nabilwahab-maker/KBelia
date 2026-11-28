@@ -621,12 +621,12 @@ export const UMKHomeFeed: React.FC<UMKHomeFeedProps> = ({
         <div className="overflow-x-auto w-full min-w-0 scrollbar-thin">
           <table className="w-full text-left border-collapse min-w-[540px]">
             <thead>
-              <tr className="bg-slate-50 dark:bg-slate-900 text-[0.8125rem] font-bold text-black dark:text-white uppercase tracking-wider border-b border-slate-300 dark:border-slate-600">
-                <th className="py-3 px-4">{language === 'en' ? 'KIOSK CODE' : 'KOD KIOSK'}</th>
-                <th className="py-3 px-4">{language === 'en' ? 'LOCATION & DISTRICT' : 'LOKASI & JAJAHAN'}</th>
-                <th className="py-3 px-4">{language === 'en' ? 'MONTHLY RATE' : 'KADAR BULANAN'}</th>
-                <th className="py-3 px-4">{language === 'en' ? 'STATUS' : 'STATUS'}</th>
-                <th className="py-3 px-4 text-right">{language === 'en' ? 'ACTION' : 'TINDAKAN'}</th>
+              <tr className="bg-slate-50 dark:bg-slate-900 text-[0.8125rem] text-black dark:text-white kbelia-small-caps border-b border-slate-300 dark:border-slate-600">
+                <th className="py-3 px-4">{language === 'en' ? 'Kiosk Code' : 'Kod Kiosk'}</th>
+                <th className="py-3 px-4">{language === 'en' ? 'Location & District' : 'Lokasi & Jajahan'}</th>
+                <th className="py-3 px-4">{language === 'en' ? 'Monthly Rate' : 'Kadar Bulanan'}</th>
+                <th className="py-3 px-4">{language === 'en' ? 'Status' : 'Status'}</th>
+                <th className="py-3 px-4 text-right">{language === 'en' ? 'Action' : 'Tindakan'}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-300 dark:divide-slate-600 text-sm">

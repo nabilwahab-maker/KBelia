@@ -22,7 +22,7 @@ import {
 } from '../utils/printUtils';
 import { downloadHtmlAsPdf } from '../utils/pdfGenerator';
 import { getRoleTheme } from '../utils/roleTheme';
-import { AcronymText } from './TypographyPrimitives';
+import { AcronymText, FileNameDisplay, TabLabel } from './TypographyPrimitives';
 import { showToast } from './ToastNotification';
 import { QrCodeGraphic } from './QrCodeGraphic';
 import { buildVerificationQrPayload } from '../utils/qrUtils';
@@ -58,6 +58,7 @@ interface DocumentCardConfig {
   kicker: string;
   kickerColorClass: string;
   refCode: string;
+  fileName: string;
   title: string;
   description: string;
   locked?: boolean;
@@ -329,6 +330,7 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
     kicker: 'Keahlian Rasmi',
     kickerColorClass: 'text-emerald-700 dark:text-emerald-400',
     refCode: certCode,
+    fileName: `Sijil_Usahawan_Belia_${certCode}.pdf`,
     title: 'Sijil Pendaftaran Usahawan Belia',
     description: `${resolvedName}${resolvedBusiness ? ` · ${resolvedBusiness}` : ''} · Rekod rasmi penyertaan keusahawanan belia Kelantan.`,
     primaryLabel: 'Cetak Sijil',
@@ -373,6 +375,7 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
         kicker: 'Sewa Kiosk',
         kickerColorClass: 'text-[#0B6E52] dark:text-[#34D399]',
         refCode: `KBN-${b.slotCode}`,
+        fileName: `Surat_Tawaran_Kiosk_${b.slotCode}_${b.id.slice(0, 8).toUpperCase()}.pdf`,
         title: `Surat Tawaran Kiosk · ${b.slotCode}`,
         description: `${b.hubLocation || b.businessName} · RM${b.monthlyRate || 150}/bulan · ${formatDisplayDate(b.startDate)} hingga ${calculateOperationEndDate(b.startDate, b.durationMonths)}`,
         primaryLabel: 'Buka & Cetak',
@@ -397,6 +400,7 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
       kicker: 'Sewa Kiosk',
       kickerColorClass: 'text-slate-500 dark:text-stone-400',
       refCode: 'BELUM-SAH',
+      fileName: 'Surat_Tawaran_Kiosk_Belum_Tersedia.pdf',
       title: 'Surat Tawaran Kiosk',
       description: 'Tersedia selepas permohonan sewa kiosk anda diluluskan.',
       locked: true,
@@ -415,6 +419,7 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
         kicker: 'Perjanjian Kiosk',
         kickerColorClass: 'text-[#B47B1E] dark:text-[#E5B85C]',
         refCode: `PRJ-${b.slotCode}`,
+        fileName: `Perjanjian_Sewa_Kiosk_${b.slotCode}_PRJ-${b.id.slice(0, 6).toUpperCase()}.pdf`,
         title: `Perjanjian Sewa Kiosk · ${b.slotCode}`,
         description: `${b.businessName} · Tempoh sewaan ${b.durationMonths} bulan.`,
         primaryLabel: 'Buka Perjanjian',
@@ -430,6 +435,7 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
       kicker: 'Perjanjian Kiosk',
       kickerColorClass: 'text-slate-500 dark:text-stone-400',
       refCode: 'BELUM-SAH',
+      fileName: 'Perjanjian_Sewa_Kiosk_Belum_Tersedia.pdf',
       title: 'Perjanjian Sewa Kiosk',
       description: 'Tersedia bersama surat tawaran selepas permohonan diluluskan.',
       locked: true,
@@ -483,6 +489,7 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
         kicker: 'Sokongan Mentor',
         kickerColorClass: 'text-[#1D4ED8] dark:text-[#60A5FA]',
         refCode: end.endorsementCode,
+        fileName: `Surat_Sokongan_Mentor_${end.endorsementCode}.pdf`,
         title: `Surat Sokongan Geran Mentor · ${end.endorsementCode}`,
         description: `${end.grantProgramTitle} (${end.recommendedAmount}) · Disokong oleh ${end.mentorName}`,
         primaryLabel: 'Cetak Surat',
@@ -525,6 +532,7 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
       kicker: 'Sokongan Mentor',
       kickerColorClass: 'text-slate-500 dark:text-slate-400',
       refCode: 'MENUNGGU-MENTOR',
+      fileName: 'Surat_Sokongan_Mentor_Belum_Tersedia.pdf',
       title: 'Surat Sokongan Geran Mentor',
       description: 'Tersedia selepas Mentor menyemak dan mengesahkan sokongan bagi permohonan geran anda.',
       locked: true,
@@ -544,6 +552,7 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
         kicker: 'Geran Belia',
         kickerColorClass: 'text-[#0B6E52] dark:text-[#34D399]',
         refCode: `GRT-${refCode}`,
+        fileName: `Surat_Kelulusan_Geran_${refCode}.pdf`,
         title: `${g.programTitle} · ${refCode}`,
         description: `${g.grantAmount} · ${g.businessName}`,
         primaryLabel: 'Cetak Surat',
@@ -586,6 +595,7 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
       kicker: 'Dana & Geran',
       kickerColorClass: 'text-slate-500 dark:text-slate-400',
       refCode: 'BELUM-SAH',
+      fileName: 'Surat_Kelulusan_Geran_Belum_Tersedia.pdf',
       title: 'Surat Kelulusan Geran Perniagaan',
       description: 'Tersedia selepas permohonan geran disokong Mentor dan diluluskan oleh Pentadbir.',
       locked: true,
@@ -644,7 +654,7 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
             <span className="block text-xs font-semibold text-slate-700 dark:text-stone-300 mb-1.5">
               Status Dokumen
             </span>
-            <div className="grid grid-cols-3 gap-1.5">
+            <div className="grid grid-cols-3 gap-1.5" role="tablist" aria-label="Status Dokumen">
               {(
                 [
                   { id: 'all', label: 'Semua' },
@@ -655,14 +665,16 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
                 <button
                   key={opt.id}
                   type="button"
+                  role="tab"
+                  aria-selected={statusTab === opt.id}
                   onClick={() => setStatusTab(opt.id)}
-                  className={`px-2 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer transition-colors whitespace-nowrap ${
+                  className={`px-2 py-1.5 rounded-xl text-xs border cursor-pointer transition-colors whitespace-nowrap ${
                     statusTab === opt.id
-                      ? beliaTheme.activeMiniBtnClass
-                      : beliaTheme.secondaryButtonClass
+                      ? `${beliaTheme.activeMiniBtnClass} font-bold`
+                      : `${beliaTheme.secondaryButtonClass} font-semibold`
                   }`}
                 >
-                  {opt.label}
+                  <TabLabel text={opt.label} />
                 </button>
               ))}
             </div>
@@ -714,8 +726,8 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
                     <DocumentCoverArtwork category={card.category} locked={card.locked} compact />
                   </div>
                   <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className={`text-sm font-bold truncate kbelia-trim ${isSelected ? beliaTheme.accentTextClass : 'text-slate-900 dark:text-[#F4F1EA]'}`}>
+                    <div className="flex items-start justify-between gap-2">
+                      <span className={`text-sm font-bold kbelia-clamp-2 kbelia-trim ${isSelected ? beliaTheme.accentTextClass : 'text-slate-900 dark:text-[#F4F1EA]'}`}>
                         <AcronymText text={card.title} />
                       </span>
                       <span
@@ -728,10 +740,11 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
                         {card.locked ? 'Terkunci' : 'Tersedia'}
                       </span>
                     </div>
-                    <p className="text-xs font-medium text-slate-600 dark:text-stone-400 truncate">
-                      {card.coverTag} &middot; {card.kicker} &middot; <span className="font-mono">{card.refCode}</span>
-                    </p>
-                    <p className="text-xs text-slate-500 dark:text-stone-400 truncate">
+                    <FileNameDisplay
+                      fileName={card.fileName}
+                      className="text-xs text-slate-600 dark:text-stone-400"
+                    />
+                    <p className="text-xs text-slate-500 dark:text-stone-400 truncate kbelia-prose">
                       <AcronymText text={card.description} />
                     </p>
                   </div>
@@ -850,12 +863,28 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
                   ]}
                 />
 
+                {/* Nama Fail Dokumen */}
+                <div className="space-y-1.5">
+                  <h5 className="text-xs font-semibold kbelia-small-caps text-slate-500 dark:text-stone-400">
+                    Nama Fail Dokumen
+                  </h5>
+                  <div className={`px-3.5 py-2.5 rounded-xl border flex items-center justify-between gap-3 ${beliaTheme.surfaceMutedClass} ${beliaTheme.dividerClass}`}>
+                    <FileNameDisplay
+                      fileName={activeDoc.fileName}
+                      className="text-xs sm:text-sm font-semibold text-slate-800 dark:text-stone-100"
+                    />
+                    <span className="text-[11px] font-semibold shrink-0 text-slate-500 dark:text-stone-400 kbelia-acro">
+                      PDF
+                    </span>
+                  </div>
+                </div>
+
                 {/* Full Description */}
                 <div className="space-y-1.5">
-                  <h5 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-stone-400">
+                  <h5 className="text-xs font-semibold kbelia-small-caps text-slate-500 dark:text-stone-400">
                     Keterangan Dokumen
                   </h5>
-                  <div className={`p-3.5 rounded-xl border text-sm text-slate-800 dark:text-stone-200 leading-relaxed ${beliaTheme.surfaceMutedClass} ${beliaTheme.dividerClass}`}>
+                  <div className={`p-3.5 rounded-xl border text-sm text-slate-800 dark:text-stone-200 leading-relaxed kbelia-prose ${beliaTheme.surfaceMutedClass} ${beliaTheme.dividerClass}`}>
                     <AcronymText text={activeDoc.description} />
                   </div>
                 </div>

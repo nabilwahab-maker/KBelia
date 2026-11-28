@@ -17,6 +17,7 @@ import {
 } from '../services/notificationStore';
 import { useAuth } from '../context/AuthContext';
 import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
+import { Tooltip } from './MotionPrimitives';
 
 interface NotificationDropdownProps {
   onNavigateTab?: (tab: string) => void;
@@ -104,21 +105,22 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({
   return (
     <div className="relative">
       {/* Bell Button */}
-      <button
-        type="button"
-        id="kbelia-notifications-bell-btn"
-        onClick={() => setIsOpen(!isOpen)}
-        className="relative p-2 sm:p-2.5 rounded-xl text-black/70 hover:text-black hover:bg-slate-50 dark:text-white/75 dark:hover:text-white dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-600 transition-all duration-200 cursor-pointer shadow-2xs group interactive-press hover:border-blue-400/70"
-        title={`Pemberitahuan (${accountRoleLabel})`}
-        aria-label="Pusat Notifikasi"
-      >
-        <Bell className="w-4 h-4 transition-transform duration-200 group-hover:scale-110 hover-bell-icon" />
-        {unreadCount > 0 && (
-          <span className="absolute -top-1 -right-1 min-w-[1.25rem] h-5 px-1 rounded-full bg-rose-600 text-white text-[0.8125rem] font-extrabold flex items-center justify-center tabular-nums ring-2 ring-white dark:ring-slate-900 dark:bg-rose-600">
-            {unreadCount > 9 ? '9+' : unreadCount}
-          </span>
-        )}
-      </button>
+      <Tooltip side="bottom" content={`Pemberitahuan (${accountRoleLabel})`} disabled={isOpen}>
+        <button
+          type="button"
+          id="kbelia-notifications-bell-btn"
+          onClick={() => setIsOpen(!isOpen)}
+          className="relative p-2 sm:p-2.5 rounded-xl text-black/70 hover:text-black hover:bg-slate-50 dark:text-white/75 dark:hover:text-white dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-600 transition-all duration-200 cursor-pointer shadow-2xs group interactive-press hover:border-blue-400/70"
+          aria-label="Pusat Notifikasi"
+        >
+          <Bell className="w-4 h-4 transition-transform duration-200 group-hover:scale-110 hover-bell-icon" />
+          {unreadCount > 0 && (
+            <span className="absolute -top-1 -right-1 min-w-[1.25rem] h-5 px-1 rounded-full bg-rose-600 text-white text-[0.8125rem] font-extrabold flex items-center justify-center tabular-nums ring-2 ring-white dark:ring-slate-900 dark:bg-rose-600">
+              {unreadCount > 9 ? '9+' : unreadCount}
+            </span>
+          )}
+        </button>
+      </Tooltip>
 
       {/* Dropdown Menu */}
       {isOpen && (
@@ -127,7 +129,7 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({
             className="fixed inset-0 z-40"
             onClick={() => setIsOpen(false)}
           />
-          <div className="absolute right-0 mt-2 w-88 sm:w-[26rem] max-w-[calc(100vw-1.5rem)] rounded-2xl bg-white dark:bg-slate-800 shadow-2xl border border-slate-300 dark:border-slate-600 p-4 z-50 animate-in fade-in slide-in-from-top-2 duration-200">
+          <div className="absolute right-0 mt-2 w-88 sm:w-[26rem] max-w-[calc(100vw-1.5rem)] rounded-2xl bg-white dark:bg-slate-800 shadow-2xl border border-slate-300 dark:border-slate-600 p-4 z-50 animate-popover-enter">
             {/* Header: Displays notification title & active account badge */}
             <div className="flex items-center justify-between pb-3 border-b border-slate-300 dark:border-slate-600">
               <div className="flex items-center gap-2 flex-wrap">

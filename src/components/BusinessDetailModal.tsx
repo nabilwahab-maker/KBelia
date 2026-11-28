@@ -18,6 +18,7 @@ import { useAuth } from '../context/AuthContext';
 import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { showToast } from './ToastNotification';
 import { AcronymText } from './TypographyPrimitives';
+import { Tooltip } from './MotionPrimitives';
 
 interface BusinessDetailModalProps {
   business: BusinessListing | null;
@@ -72,8 +73,8 @@ export const BusinessDetailModal: React.FC<BusinessDetailModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6">
-      <div className="relative w-full max-w-3xl bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-slate-300 dark:border-slate-600 overflow-hidden animate-in fade-in zoom-in-95 duration-200 max-h-[90vh] flex flex-col transition-colors">
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 animate-fade-in">
+      <div className="relative w-full max-w-3xl bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-slate-300 dark:border-slate-600 overflow-hidden animate-in max-h-[90vh] flex flex-col transition-colors">
         
         {/* Banner with close button */}
         <div className="relative h-40 sm:h-48 bg-slate-100 dark:bg-slate-800 shrink-0 overflow-hidden">
@@ -84,14 +85,16 @@ export const BusinessDetailModal: React.FC<BusinessDetailModalProps> = ({
           />
           <div className="absolute inset-0 bg-gradient-to-t from-slate-900/60 via-slate-900/20 to-transparent"></div>
           
-          <button
-            onClick={onClose}
-            className="absolute top-4 right-4 p-2 rounded-xl bg-slate-900/70 hover:bg-slate-900 text-white backdrop-blur-sm transition-colors z-20 cursor-pointer"
-            title="Tutup"
-            aria-label="Tutup"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <Tooltip side="bottom" content="Tutup" className="absolute top-4 right-4 z-20">
+            <button
+              type="button"
+              onClick={onClose}
+              className="p-2 rounded-xl bg-slate-900/70 hover:bg-slate-900 text-white backdrop-blur-sm transition-colors cursor-pointer"
+              aria-label="Tutup"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </Tooltip>
 
           {/* District & Category pill */}
           <div className="absolute top-4 left-4 flex flex-wrap gap-2 z-20">
@@ -165,8 +168,8 @@ export const BusinessDetailModal: React.FC<BusinessDetailModalProps> = ({
 
           {/* Description */}
           <div>
-            <h4 className="text-sm font-bold text-black dark:text-white uppercase tracking-wider mb-2">
-              Tentang Perniagaan & Produk:
+            <h4 className="text-sm text-black dark:text-white kbelia-small-caps mb-2">
+              Tentang Perniagaan &amp; Produk:
             </h4>
             <p className="text-[0.9375rem] text-black dark:text-white leading-relaxed bg-slate-50 dark:bg-slate-900 p-4 rounded-xl border border-slate-300 dark:border-slate-600 kbelia-prose">
               <AcronymText text={business.description} />
