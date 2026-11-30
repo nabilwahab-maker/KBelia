@@ -1,27 +1,20 @@
 import React, { useState, useEffect } from 'react';
 import { 
   X, 
-  User, 
-  Building2, 
-  Phone, 
-  Mail, 
-  Clock, 
   Award, 
   KeyRound, 
   Check, 
   Tag, 
-  Trash2, 
-  Sparkles,
   Save,
   GraduationCap,
-  ShieldCheck,
   Eye,
   EyeOff,
-  AlertCircle
+  Loader2
 } from 'lucide-react';
 import { MentorProfile } from '../types';
 import { ImageDropzone } from './ImageDropzone';
 import { useConfirmDelete } from '../context/ConfirmDeleteContext';
+import { useLanguage } from '../context/LanguageContext';
 import { useRoleTheme } from '../hooks/useRoleTheme';
 import { getRoleTheme } from '../utils/roleTheme';
 import { generateRandomMentorPassword, hashPortalPassword } from '../utils/securityUtils';
@@ -30,6 +23,8 @@ import {
   saveMentorCredentialHash,
   savePortalUserRecord
 } from '../services/dataService';
+import { useFormValidation, bilingualRules } from '../hooks/useFormValidation';
+import { ErrorRetryPanel } from './ErrorRetryPanel';
 
 interface MentorProfileEditModalProps {
   isOpen: boolean;
@@ -63,9 +58,41 @@ export const MentorProfileEditModal: React.FC<MentorProfileEditModalProps> = ({
   const [isSaving, setIsSaving] = useState(false);
   const [successToast, setSuccessToast] = useState<string | null>(null);
   const { confirmDelete } = useConfirmDelete();
+  const { language } = useLanguage();
+  const isEn = language === 'en';
   const { theme } = useRoleTheme();
   const modalTheme = isAdminEditing ? getRoleTheme('admin') : theme;
   const fieldClass = `w-full px-4 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] focus:outline-none transition-all ${modalTheme.inputClass}`;
+
+  const mentorValidation = useFormValidation(
+    {
+      name: bilingualRules.required('Nama Penuh', 'Full Name'),
+      title: bilingualRules.required('Jawatan', 'Title'),
+      agency: bilingualRules.required('Agensi', 'Agency'),
+      phone: (val, _values, lang) =>
+        !val.trim()
+          ? lang === 'en'
+            ? 'Please enter a phone number.'
+            : 'Sila masukkan nombor telefon.'
+          : undefined,
+      email: bilingualRules.email(),
+      assignedPassword: (val, _values, lang) => {
+        const t = val.trim();
+        if (isAdminEditing && isCreating && t.length < 6) {
+          return lang === 'en'
+            ? 'Please set a mentor password of at least 6 characters.'
+            : 'Sila tetapkan kata laluan mentor sekurang-kurangnya 6 aksara.';
+        }
+        if (isAdminEditing && !isCreating && t.length > 0 && t.length < 6) {
+          return lang === 'en'
+            ? 'New password must be at least 6 characters.'
+            : 'Kata laluan baharu mestilah sekurang-kurangnya 6 aksara.';
+        }
+        return undefined;
+      }
+    },
+    language
+  );
 
   useEffect(() => {
     if (isOpen) {
@@ -82,6 +109,7 @@ export const MentorProfileEditModal: React.FC<MentorProfileEditModalProps> = ({
       setShowAssignedPassword(false);
       setFormError(null);
       setSuccessToast(null);
+      mentorValidation.resetValidation();
     }
   }, [isOpen, mentor]);
 
@@ -100,19 +128,27 @@ export const MentorProfileEditModal: React.FC<MentorProfileEditModalProps> = ({
     setExpertise(expertise.filter(tag => tag !== tagToRemove));
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const executeSave = async () => {
     setFormError(null);
-    const trimmedPass = assignedPassword.trim();
-    if (isAdminEditing && isCreating && trimmedPass.length < 6) {
-      setFormError('Sila tetapkan kata laluan mentor sekurang-kurangnya 6 aksara.');
-      return;
-    }
-    if (isAdminEditing && !isCreating && trimmedPass.length > 0 && trimmedPass.length < 6) {
-      setFormError('Kata laluan baharu mestilah sekurang-kurangnya 6 aksara.');
+
+    const nextErrors = mentorValidation.validateAll({
+      name,
+      title,
+      agency,
+      phone,
+      email,
+      assignedPassword
+    });
+    if (Object.keys(nextErrors).length > 0) {
+      setFormError(
+        isEn
+          ? 'Please correct the highlighted mentor profile fields before saving.'
+          : 'Sila betulkan medan profil mentor yang ditanda sebelum menyimpan.'
+      );
       return;
     }
 
+    const trimmedPass = assignedPassword.trim();
     setIsSaving(true);
     const mentorId = mentor?.id || `mentor-${Date.now()}-${Math.random().toString(36).substring(2, 5)}`;
     const cleanEmail = email.trim().toLowerCase();
@@ -171,14 +207,31 @@ export const MentorProfileEditModal: React.FC<MentorProfileEditModalProps> = ({
 
       onSave(updatedProfile);
       setIsSaving(false);
-      setSuccessToast(isCreating ? 'Mentor baharu berjaya didaftarkan!' : 'Profil mentor berjaya dikemas kini!');
+      setSuccessToast(
+        isCreating
+          ? isEn
+            ? 'New mentor registered successfully!'
+            : 'Mentor baharu berjaya didaftarkan!'
+          : isEn
+            ? 'Mentor profile updated successfully!'
+            : 'Profil mentor berjaya dikemas kini!'
+      );
       setTimeout(() => {
         onClose();
       }, 500);
     } catch {
       setIsSaving(false);
-      setFormError('Gagal menyimpan maklumat mentor. Sila cuba lagi.');
+      setFormError(
+        isEn
+          ? 'Could not save mentor profile. Please check your connection and try again.'
+          : 'Gagal menyimpan maklumat mentor. Sila semak sambungan dan cuba lagi.'
+      );
     }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await executeSave();
   };
 
   return (
@@ -193,17 +246,29 @@ export const MentorProfileEditModal: React.FC<MentorProfileEditModalProps> = ({
             </div>
             <div>
               <h3 className="text-base sm:text-lg font-bold text-black dark:text-white tracking-tight">
-                {isCreating ? 'Tambah Mentor Baharu' : isAdminEditing ? 'Edit Profil Mentor' : 'Edit Profil Saya'}
+                {isCreating
+                  ? isEn
+                    ? 'Add New Mentor'
+                    : 'Tambah Mentor Baharu'
+                  : isAdminEditing
+                  ? isEn
+                    ? 'Edit Mentor Profile'
+                    : 'Sunting Profil Mentor'
+                  : isEn
+                  ? 'Edit My Profile'
+                  : 'Sunting Profil Saya'}
               </h3>
               <p className="text-sm text-black/65 dark:text-white/70">
-                Maklumat bimbingan dan perhubungan rasmi mentor
+                {isEn
+                  ? 'Official mentor coaching and contact information'
+                  : 'Maklumat bimbingan dan perhubungan rasmi mentor'}
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Tutup"
+            aria-label={isEn ? 'Close' : 'Tutup'}
             className={modalTheme.iconButtonClass}
           >
             <X className="w-5 h-5" />
@@ -211,13 +276,17 @@ export const MentorProfileEditModal: React.FC<MentorProfileEditModalProps> = ({
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit} className="p-6 sm:p-7 overflow-y-auto space-y-5">
+        <form noValidate onSubmit={handleSubmit} className="p-6 sm:p-7 overflow-y-auto space-y-5">
           
           {formError && (
-            <div className="p-3.5 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-xl text-black dark:text-white text-sm flex items-start gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600 dark:text-rose-400" />
-              <span>{formError}</span>
-            </div>
+            <ErrorRetryPanel
+              compact
+              message={formError}
+              onRetry={() => {
+                void executeSave();
+              }}
+              isRetrying={isSaving}
+            />
           )}
 
           {successToast && (
@@ -232,7 +301,7 @@ export const MentorProfileEditModal: React.FC<MentorProfileEditModalProps> = ({
             <ImageDropzone
               value={avatarUrl}
               onChange={(val) => setAvatarUrl(val)}
-              label="Gambar Profil"
+              label={isEn ? 'Profile Photo' : 'Gambar Profil'}
               aspectRatio="1:1"
             />
           </div>
@@ -241,30 +310,46 @@ export const MentorProfileEditModal: React.FC<MentorProfileEditModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-black dark:text-white mb-1.5">
-                Nama Penuh <span className={modalTheme.accentTextClass}>*</span>
+                {isEn ? 'Full Name' : 'Nama Penuh'} <span className={modalTheme.accentTextClass}>*</span>
               </label>
               <input
                 type="text"
-                required
                 value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Masukkan nama penuh"
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setName(val);
+                  mentorValidation.handleFieldChange('name', val, { name: val, title, agency, phone, email, assignedPassword });
+                }}
+                onBlur={() => mentorValidation.handleFieldBlur('name', name, { name, title, agency, phone, email, assignedPassword })}
+                aria-invalid={Boolean(mentorValidation.errors.name)}
+                placeholder={isEn ? 'Enter full name' : 'Masukkan nama penuh'}
                 className={`${fieldClass} font-medium`}
               />
+              {mentorValidation.errors.name && (
+                <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">{mentorValidation.errors.name}</p>
+              )}
             </div>
 
             <div>
               <label className="block text-sm font-medium text-black dark:text-white mb-1.5">
-                Jawatan <span className={modalTheme.accentTextClass}>*</span>
+                {isEn ? 'Designation / Title' : 'Jawatan'} <span className={modalTheme.accentTextClass}>*</span>
               </label>
               <input
                 type="text"
-                required
                 value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="Masukkan jawatan"
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setTitle(val);
+                  mentorValidation.handleFieldChange('title', val, { name, title: val, agency, phone, email, assignedPassword });
+                }}
+                onBlur={() => mentorValidation.handleFieldBlur('title', title, { name, title, agency, phone, email, assignedPassword })}
+                aria-invalid={Boolean(mentorValidation.errors.title)}
+                placeholder={isEn ? 'Enter title' : 'Masukkan jawatan'}
                 className={`${fieldClass} font-medium`}
               />
+              {mentorValidation.errors.title && (
+                <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">{mentorValidation.errors.title}</p>
+              )}
             </div>
           </div>
 
@@ -272,30 +357,46 @@ export const MentorProfileEditModal: React.FC<MentorProfileEditModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-black dark:text-white mb-1.5">
-                Agensi <span className={modalTheme.accentTextClass}>*</span>
+                {isEn ? 'Agency / Organization' : 'Agensi'} <span className={modalTheme.accentTextClass}>*</span>
               </label>
               <input
                 type="text"
-                required
                 value={agency}
-                onChange={(e) => setAgency(e.target.value)}
-                placeholder="Masukkan agensi"
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setAgency(val);
+                  mentorValidation.handleFieldChange('agency', val, { name, title, agency: val, phone, email, assignedPassword });
+                }}
+                onBlur={() => mentorValidation.handleFieldBlur('agency', agency, { name, title, agency, phone, email, assignedPassword })}
+                aria-invalid={Boolean(mentorValidation.errors.agency)}
+                placeholder={isEn ? 'Enter agency' : 'Masukkan agensi'}
                 className={`${fieldClass} font-medium`}
               />
+              {mentorValidation.errors.agency && (
+                <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">{mentorValidation.errors.agency}</p>
+              )}
             </div>
 
             <div>
               <label className="block text-sm font-medium text-black dark:text-white mb-1.5">
-                Nombor Telefon <span className={modalTheme.accentTextClass}>*</span>
+                {isEn ? 'Phone Number' : 'Nombor Telefon'} <span className={modalTheme.accentTextClass}>*</span>
               </label>
               <input
                 type="tel"
-                required
                 value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="Masukkan nombor telefon"
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setPhone(val);
+                  mentorValidation.handleFieldChange('phone', val, { name, title, agency, phone: val, email, assignedPassword });
+                }}
+                onBlur={() => mentorValidation.handleFieldBlur('phone', phone, { name, title, agency, phone, email, assignedPassword })}
+                aria-invalid={Boolean(mentorValidation.errors.phone)}
+                placeholder={isEn ? 'Enter phone number' : 'Masukkan nombor telefon'}
                 className={`${fieldClass} font-mono`}
               />
+              {mentorValidation.errors.phone && (
+                <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">{mentorValidation.errors.phone}</p>
+              )}
             </div>
           </div>
 
@@ -305,7 +406,7 @@ export const MentorProfileEditModal: React.FC<MentorProfileEditModalProps> = ({
               <div className="flex items-center gap-2">
                 <KeyRound className={`w-4 h-4 shrink-0 ${modalTheme.accentTextClass}`} />
                 <span className="text-sm font-semibold text-black dark:text-white">
-                  Kredensial Log Masuk Mentor
+                  {isEn ? 'Mentor Login Credentials' : 'Kredensial Log Masuk Mentor'}
                 </span>
               </div>
               {isAdminEditing && (
@@ -317,7 +418,7 @@ export const MentorProfileEditModal: React.FC<MentorProfileEditModalProps> = ({
                   }}
                   className={`px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer ${modalTheme.secondaryButtonClass}`}
                 >
-                  Jana Kata Laluan
+                  {isEn ? 'Generate Password' : 'Jana Kata Laluan'}
                 </button>
               )}
             </div>
@@ -325,47 +426,88 @@ export const MentorProfileEditModal: React.FC<MentorProfileEditModalProps> = ({
             <div className={`grid grid-cols-1 ${isAdminEditing ? 'sm:grid-cols-2' : ''} gap-3.5`}>
               <div>
                 <label className="block text-sm font-medium text-black dark:text-white mb-1.5">
-                  Alamat Emel Rasmi <span className={modalTheme.accentTextClass}>*</span>
+                  {isEn ? 'Official Email Address' : 'Alamat Emel Rasmi'} <span className={modalTheme.accentTextClass}>*</span>
                 </label>
                 <input
                   type="email"
-                  required
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setEmail(val);
+                    mentorValidation.handleFieldChange('email', val, { name, title, agency, phone, email: val, assignedPassword });
+                  }}
+                  onBlur={() => mentorValidation.handleFieldBlur('email', email, { name, title, agency, phone, email, assignedPassword })}
+                  aria-invalid={Boolean(mentorValidation.errors.email)}
                   placeholder="mentor@kbelia.my"
                   className={fieldClass}
                 />
+                {mentorValidation.errors.email && (
+                  <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">{mentorValidation.errors.email}</p>
+                )}
               </div>
 
               {isAdminEditing && (
                 <div>
                   <label className="block text-sm font-medium text-black dark:text-white mb-1.5">
-                    Kata Laluan Mentor {isCreating ? <span className={modalTheme.accentTextClass}>*</span> : <span className="text-xs text-black/60 dark:text-white/60">(Pilihan)</span>}
+                    {isEn ? 'Mentor Password' : 'Kata Laluan Mentor'}{' '}
+                    {isCreating ? (
+                      <span className={modalTheme.accentTextClass}>*</span>
+                    ) : (
+                      <span className="text-xs text-black/60 dark:text-white/60">
+                        {isEn ? '(Optional)' : '(Pilihan)'}
+                      </span>
+                    )}
                   </label>
                   <div className="relative">
                     <input
                       type={showAssignedPassword ? 'text' : 'password'}
-                      required={isCreating}
                       value={assignedPassword}
-                      onChange={(e) => setAssignedPassword(e.target.value)}
-                      placeholder={isCreating ? 'Minimum 6 aksara' : 'Biarkan kosong jika kekal'}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setAssignedPassword(val);
+                        mentorValidation.handleFieldChange('assignedPassword', val, { name, title, agency, phone, email, assignedPassword: val });
+                      }}
+                      onBlur={() => mentorValidation.handleFieldBlur('assignedPassword', assignedPassword, { name, title, agency, phone, email, assignedPassword })}
+                      aria-invalid={Boolean(mentorValidation.errors.assignedPassword)}
+                      placeholder={
+                        isCreating
+                          ? isEn
+                            ? 'Minimum 6 characters'
+                            : 'Minimum 6 aksara'
+                          : isEn
+                          ? 'Leave blank to keep current'
+                          : 'Biarkan kosong jika kekal'
+                      }
                       className={`${fieldClass} pr-10 font-mono`}
                     />
                     <button
                       type="button"
                       onClick={() => setShowAssignedPassword((prev) => !prev)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-black/65 dark:text-white/70 hover:text-black dark:hover:text-white cursor-pointer"
-                      aria-label={showAssignedPassword ? 'Sembunyi kata laluan' : 'Papar kata laluan'}
+                      className="kbelia-hit-target absolute right-3 top-1/2 -translate-y-1/2 text-black/65 dark:text-white/70 hover:text-black dark:hover:text-white cursor-pointer"
+                      aria-label={
+                        showAssignedPassword
+                          ? isEn
+                            ? 'Hide password'
+                            : 'Sembunyi kata laluan'
+                          : isEn
+                          ? 'Show password'
+                          : 'Papar kata laluan'
+                      }
                     >
                       {showAssignedPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
                   </div>
+                  {mentorValidation.errors.assignedPassword && (
+                    <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">{mentorValidation.errors.assignedPassword}</p>
+                  )}
                 </div>
               )}
             </div>
             {isAdminEditing && (
               <p className="text-xs text-black/65 dark:text-white/65 leading-relaxed">
-                Mentor akan log masuk ke Portal Mentor menggunakan emel rasmi dan kata laluan yang ditetapkan di sini.
+                {isEn
+                  ? 'The mentor will sign in to the Mentor Portal using the official email and password set here.'
+                  : 'Mentor akan log masuk ke Portal Mentor menggunakan emel rasmi dan kata laluan yang ditetapkan di sini.'}
               </p>
             )}
           </div>
@@ -373,7 +515,7 @@ export const MentorProfileEditModal: React.FC<MentorProfileEditModalProps> = ({
           {/* Section: Bidang Pengkhususan */}
           <div>
             <label className="block text-sm font-medium text-black dark:text-white mb-1.5">
-              Bidang Kepakaran
+              {isEn ? 'Areas of Expertise' : 'Bidang Kepakaran'}
             </label>
             <div className="flex flex-wrap gap-2 mb-3">
               {expertise.map((tag, idx) => (
@@ -388,13 +530,13 @@ export const MentorProfileEditModal: React.FC<MentorProfileEditModalProps> = ({
                     onClick={() =>
                       confirmDelete({
                         itemName: tag,
-                        itemType: 'Bidang Pengkhususan Mentor',
+                        itemType: isEn ? 'Mentor Expertise Area' : 'Bidang Pengkhususan Mentor',
                         onConfirm: () => handleRemoveExpertise(tag)
                       })
                     }
-                    className="hover:text-black cursor-pointer ml-1 text-black/65 dark:text-white/70 dark:hover:text-white"
-                    title="Padam tag"
-                    aria-label={`Padam ${tag}`}
+                    className="kbelia-hit-target hover:text-black cursor-pointer ml-1 text-black/65 dark:text-white/70 dark:hover:text-white"
+                    title={isEn ? 'Remove tag' : 'Padam tag'}
+                    aria-label={`${isEn ? 'Remove' : 'Padam'} ${tag}`}
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -407,7 +549,7 @@ export const MentorProfileEditModal: React.FC<MentorProfileEditModalProps> = ({
                 type="text"
                 value={newExpertiseInput}
                 onChange={(e) => setNewExpertiseInput(e.target.value)}
-                placeholder="Masukkan bidang kepakaran"
+                placeholder={isEn ? 'Enter area of expertise' : 'Masukkan bidang kepakaran'}
                 className={`flex-1 px-4 py-2.5 text-sm sm:text-[0.9375rem] rounded-xl focus:outline-none transition-all ${modalTheme.inputClass}`}
               />
               <button
@@ -416,7 +558,7 @@ export const MentorProfileEditModal: React.FC<MentorProfileEditModalProps> = ({
                 className={`py-2.5 px-4 text-sm inline-flex items-center gap-1.5 ${modalTheme.secondaryButtonClass}`}
               >
                 <Tag className={`w-4 h-4 ${modalTheme.accentTextClass}`} />
-                <span>Tambah</span>
+                <span>{isEn ? 'Add' : 'Tambah'}</span>
               </button>
             </div>
           </div>
@@ -424,13 +566,13 @@ export const MentorProfileEditModal: React.FC<MentorProfileEditModalProps> = ({
           {/* Section: Bio / Latar Belakang */}
           <div>
             <label className="block text-sm font-medium text-black dark:text-white mb-1.5">
-              Ringkasan Profil
+              {isEn ? 'Profile Summary' : 'Ringkasan Profil'}
             </label>
             <textarea
               rows={3}
               value={bio}
               onChange={(e) => setBio(e.target.value)}
-              placeholder="Masukkan ringkasan profil"
+              placeholder={isEn ? 'Enter profile summary' : 'Masukkan ringkasan profil'}
               className={fieldClass}
             />
           </div>
@@ -442,15 +584,24 @@ export const MentorProfileEditModal: React.FC<MentorProfileEditModalProps> = ({
               onClick={onClose}
               className={`py-2.5 px-5 rounded-xl text-sm font-semibold transition-all cursor-pointer ${modalTheme.secondaryButtonClass}`}
             >
-              Batal
+              {isEn ? 'Cancel' : 'Batal'}
             </button>
             <button
               type="submit"
               disabled={isSaving}
               className={`py-2.5 px-6 rounded-xl text-sm font-semibold shadow-sm transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 ${modalTheme.primaryButtonClass}`}
             >
-              <Save className="w-4 h-4" />
-              <span>{isSaving ? 'Menyimpan...' : 'Simpan'}</span>
+              {isSaving ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                  <span>{isEn ? 'Saving mentor profile...' : 'Menyimpan profil mentor...'}</span>
+                </>
+              ) : (
+                <>
+                  <Save className="w-4 h-4 shrink-0" />
+                  <span>{isEn ? 'Save' : 'Simpan'}</span>
+                </>
+              )}
             </button>
           </div>
 

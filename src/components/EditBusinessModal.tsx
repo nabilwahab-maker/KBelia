@@ -1,8 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { X, Save, Loader2, Edit3, AlertCircle, CheckCircle2, Star } from 'lucide-react';
-import { BusinessCategory, BusinessListing, KelantanDistrict, formatBusinessCategory } from '../types';
+import { X, Save, Loader2, Edit3, CheckCircle2, Star } from 'lucide-react';
+import { BusinessCategory, BusinessListing, KelantanDistrict } from '../types';
 import { saveBusinessListing } from '../services/dataService';
 import { getRoleTheme } from '../utils/roleTheme';
+import { useLanguage } from '../context/LanguageContext';
+import { useFormValidation } from '../hooks/useFormValidation';
+import { ErrorRetryPanel } from './ErrorRetryPanel';
+import { localizeBusinessCategory } from '../utils/i18nHelpers';
 
 const adminTheme = getRoleTheme('admin');
 
@@ -43,6 +47,8 @@ export const EditBusinessModal: React.FC<EditBusinessModalProps> = ({
   onClose,
   onSaved
 }) => {
+  const { language } = useLanguage();
+  const isEn = language === 'en';
   const [businessName, setBusinessName] = useState('');
   const [ownerName, setOwnerName] = useState('');
   const [ownerPhone, setOwnerPhone] = useState('');
@@ -58,6 +64,18 @@ export const EditBusinessModal: React.FC<EditBusinessModalProps> = ({
   const [isFeatured, setIsFeatured] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const bizValidation = useFormValidation(
+    {
+      businessName: (val, _values, lang) =>
+        !val.trim()
+          ? lang === 'en'
+            ? 'Please enter the business name.'
+            : 'Sila masukkan nama perniagaan.'
+          : undefined
+    },
+    language
+  );
 
   useEffect(() => {
     if (!isOpen) return;
@@ -92,6 +110,7 @@ export const EditBusinessModal: React.FC<EditBusinessModalProps> = ({
     }
     setError(null);
     setIsSaving(false);
+    bizValidation.resetValidation();
   }, [isOpen, business, isCreating]);
 
   useEffect(() => {
@@ -105,15 +124,19 @@ export const EditBusinessModal: React.FC<EditBusinessModalProps> = ({
 
   if (!isOpen || (!business && !isCreating)) return null;
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const executeSave = async () => {
     setError(null);
 
-    const trimmedName = businessName.trim();
-    if (!trimmedName) {
-      setError('Sila masukkan nama perniagaan.');
+    if (Object.keys(bizValidation.validateAll({ businessName })).length > 0) {
+      setError(
+        isEn
+          ? 'Please enter the business name before saving.'
+          : 'Sila masukkan nama perniagaan sebelum menyimpan.'
+      );
       return;
     }
+
+    const trimmedName = businessName.trim();
 
     try {
       setIsSaving(true);
@@ -139,10 +162,19 @@ export const EditBusinessModal: React.FC<EditBusinessModalProps> = ({
       onSaved(updated);
     } catch (err) {
       console.error('Gagal mengemas kini perniagaan:', err);
-      setError('Gagal menyimpan perubahan. Sila cuba lagi.');
+      setError(
+        isEn
+          ? 'Failed to save business changes. Please try again.'
+          : 'Gagal menyimpan perubahan perniagaan. Sila cuba lagi.'
+      );
     } finally {
       setIsSaving(false);
     }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await executeSave();
   };
 
   return (
@@ -166,10 +198,14 @@ export const EditBusinessModal: React.FC<EditBusinessModalProps> = ({
             </div>
             <div className="min-w-0">
               <h3 id="edit-business-modal-title" className="text-sm sm:text-base font-bold text-stone-900 dark:text-[#F5F2EC] truncate">
-                {business ? 'Edit Maklumat Perniagaan' : 'Tambah Perniagaan Baharu'}
+                {business
+                  ? (isEn ? 'Edit Business Details' : 'Edit Maklumat Perniagaan')
+                  : (isEn ? 'Add New Business' : 'Tambah Perniagaan Baharu')}
               </h3>
               <p className="text-[0.875rem] text-stone-600 dark:text-stone-300 truncate">
-                Ubah suai nama kedai, kategori, lokasi, nombor telefon dan status paparan.
+                {isEn
+                  ? 'Update shop name, category, location, phone number, and display status.'
+                  : 'Ubah suai nama kedai, kategori, lokasi, nombor telefon dan status paparan.'}
               </p>
             </div>
           </div>
@@ -178,51 +214,67 @@ export const EditBusinessModal: React.FC<EditBusinessModalProps> = ({
             type="button"
             disabled={isSaving}
             onClick={onClose}
-            aria-label="Tutup tetingkap edit"
-            className="p-2 rounded-xl text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white hover:bg-stone-200/70 dark:hover:bg-stone-800 transition-colors cursor-pointer disabled:opacity-40 shrink-0"
+            aria-label={isEn ? 'Close edit dialog' : 'Tutup tetingkap edit'}
+            className="kbelia-hit-target p-2 rounded-xl text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white hover:bg-stone-200/70 dark:hover:bg-stone-800 transition-colors cursor-pointer disabled:opacity-40 shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        <form noValidate onSubmit={handleSubmit} className="p-6 space-y-4">
           {error && (
-            <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-sm font-medium text-black dark:text-white flex items-start gap-2.5">
-              <AlertCircle className="w-4 h-4 text-black dark:text-white shrink-0 mt-0.5" />
-              <span>{error}</span>
-            </div>
+            <ErrorRetryPanel
+              compact
+              message={error}
+              onRetry={() => {
+                void executeSave();
+              }}
+              isRetrying={isSaving}
+            />
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2">
               <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">
-                Nama Perniagaan <span className="text-black dark:text-white">*</span>
+                {isEn ? 'Business Name' : 'Nama Perniagaan'} <span className="text-black dark:text-white">*</span>
               </label>
               <input
                 type="text"
-                required
                 maxLength={150}
                 value={businessName}
-                onChange={(e) => setBusinessName(e.target.value)}
-                placeholder="Masukkan nama perniagaan"
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setBusinessName(val);
+                  bizValidation.handleFieldChange('businessName', val, { businessName: val });
+                }}
+                onBlur={() => bizValidation.handleFieldBlur('businessName', businessName, { businessName })}
+                aria-invalid={Boolean(bizValidation.errors.businessName)}
+                placeholder={isEn ? 'Enter business name' : 'Masukkan nama perniagaan'}
                 className={`w-full px-3.5 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] focus:outline-none ${adminTheme.inputClass}`}
               />
+              {bizValidation.errors.businessName && (
+                <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">{bizValidation.errors.businessName}</p>
+              )}
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Nama Pemilik</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">
+                {isEn ? 'Owner Name' : 'Nama Pemilik'}
+              </label>
               <input
                 type="text"
                 maxLength={120}
                 value={ownerName}
                 onChange={(e) => setOwnerName(e.target.value)}
-                placeholder="Masukkan nama pemilik"
+                placeholder={isEn ? 'Enter owner name' : 'Masukkan nama pemilik'}
                 className={`w-full px-3.5 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] focus:outline-none ${adminTheme.inputClass}`}
               />
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Nombor Telefon</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">
+                {isEn ? 'Phone Number' : 'Nombor Telefon'}
+              </label>
               <input
                 type="text"
                 maxLength={30}
@@ -231,26 +283,30 @@ export const EditBusinessModal: React.FC<EditBusinessModalProps> = ({
                   setWhatsapp(e.target.value);
                   setOwnerPhone(e.target.value);
                 }}
-                placeholder="Masukkan nombor telefon"
+                placeholder={isEn ? 'Enter phone number' : 'Masukkan nombor telefon'}
                 className={`w-full px-3.5 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] focus:outline-none ${adminTheme.inputClass}`}
               />
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Kategori Perniagaan</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">
+                {isEn ? 'Business Category' : 'Kategori Perniagaan'}
+              </label>
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value as BusinessCategory)}
                 className={`w-full px-3.5 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] focus:outline-none cursor-pointer ${adminTheme.inputClass}`}
               >
                 {CATEGORIES.map((c) => (
-                  <option key={c} value={c}>{formatBusinessCategory(c)}</option>
+                  <option key={c} value={c}>{localizeBusinessCategory(c, language)}</option>
                 ))}
               </select>
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Daerah</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">
+                {isEn ? 'District' : 'Jajahan'}
+              </label>
               <select
                 value={district}
                 onChange={(e) => setDistrict(e.target.value as KelantanDistrict)}
@@ -263,61 +319,71 @@ export const EditBusinessModal: React.FC<EditBusinessModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Nombor Pendaftaran SSM</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">
+                {isEn ? 'SSM Registration Number' : 'Nombor Pendaftaran SSM'}
+              </label>
               <input
                 type="text"
                 maxLength={50}
                 value={ssmNumber}
                 onChange={(e) => setSsmNumber(e.target.value)}
-                placeholder="Masukkan nombor pendaftaran SSM"
+                placeholder={isEn ? 'Enter SSM registration number' : 'Masukkan nombor pendaftaran SSM'}
                 className={`w-full px-3.5 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] font-mono focus:outline-none ${adminTheme.inputClass}`}
               />
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Waktu Operasi</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">
+                {isEn ? 'Operating Hours' : 'Waktu Operasi'}
+              </label>
               <input
                 type="text"
                 maxLength={150}
                 value={businessHours}
                 onChange={(e) => setBusinessHours(e.target.value)}
-                placeholder="Masukkan waktu operasi"
+                placeholder={isEn ? 'Enter operating hours' : 'Masukkan waktu operasi'}
                 className={`w-full px-3.5 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] focus:outline-none ${adminTheme.inputClass}`}
               />
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Alamat Premis</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">
+                {isEn ? 'Premises Address' : 'Alamat Premis'}
+              </label>
               <input
                 type="text"
                 maxLength={400}
                 value={businessAddress}
                 onChange={(e) => setBusinessAddress(e.target.value)}
-                placeholder="Masukkan alamat premis"
+                placeholder={isEn ? 'Enter premises address' : 'Masukkan alamat premis'}
                 className={`w-full px-3.5 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] focus:outline-none ${adminTheme.inputClass}`}
               />
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Slogan Perniagaan</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">
+                {isEn ? 'Business Tagline' : 'Slogan Perniagaan'}
+              </label>
               <input
                 type="text"
                 maxLength={200}
                 value={tagline}
                 onChange={(e) => setTagline(e.target.value)}
-                placeholder="Masukkan slogan perniagaan"
+                placeholder={isEn ? 'Enter business tagline' : 'Masukkan slogan perniagaan'}
                 className={`w-full px-3.5 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] focus:outline-none ${adminTheme.inputClass}`}
               />
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Keterangan Perniagaan</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">
+                {isEn ? 'Business Description' : 'Keterangan Perniagaan'}
+              </label>
               <textarea
                 rows={3}
                 maxLength={2000}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="Masukkan keterangan ringkas mengenai perniagaan"
+                placeholder={isEn ? 'Enter brief business description' : 'Masukkan keterangan ringkas mengenai perniagaan'}
                 className={`w-full px-3.5 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] focus:outline-none ${adminTheme.inputClass}`}
               />
             </div>
@@ -334,7 +400,11 @@ export const EditBusinessModal: React.FC<EditBusinessModalProps> = ({
               }`}
             >
               <CheckCircle2 className="w-4 h-4 shrink-0" />
-              <span>{isApproved ? 'Status: Aktif' : 'Status: Disembunyikan'}</span>
+              <span>
+                {isApproved
+                  ? (isEn ? 'Status: Active' : 'Status: Aktif')
+                  : (isEn ? 'Status: Hidden' : 'Status: Disembunyikan')}
+              </span>
             </button>
 
             <button
@@ -347,7 +417,11 @@ export const EditBusinessModal: React.FC<EditBusinessModalProps> = ({
               }`}
             >
               <Star className="w-4 h-4 shrink-0" />
-              <span>{isFeatured ? 'Pilihan Utama (Ya)' : 'Kedai Pilihan'}</span>
+              <span>
+                {isFeatured
+                  ? (isEn ? 'Featured Pick (Yes)' : 'Pilihan Utama (Ya)')
+                  : (isEn ? 'Featured Shop' : 'Kedai Pilihan')}
+              </span>
             </button>
           </div>
 
@@ -358,7 +432,7 @@ export const EditBusinessModal: React.FC<EditBusinessModalProps> = ({
               onClick={onClose}
               className={`w-full sm:w-auto min-h-[42px] px-5 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] font-semibold transition-colors cursor-pointer disabled:opacity-50 ${adminTheme.secondaryButtonClass}`}
             >
-              Batal
+              {isEn ? 'Cancel' : 'Batal'}
             </button>
             <button
               type="submit"
@@ -368,12 +442,12 @@ export const EditBusinessModal: React.FC<EditBusinessModalProps> = ({
               {isSaving ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin shrink-0" />
-                  <span>Menyimpan...</span>
+                  <span>{isEn ? 'Saving business...' : 'Menyimpan perniagaan...'}</span>
                 </>
               ) : (
                 <>
                   <Save className="w-4 h-4 shrink-0" />
-                  <span>Simpan Perubahan</span>
+                  <span>{isEn ? 'Save Changes' : 'Simpan Perubahan'}</span>
                 </>
               )}
             </button>

@@ -33,6 +33,8 @@ import { maskMyKad } from '../utils/securityUtils';
 import { AcronymText, MiddleTruncate } from './TypographyPrimitives';
 import { QrCodeGraphic } from './QrCodeGraphic';
 import { showToast } from './ToastNotification';
+import { useLanguage, type SupportedLanguage } from '../context/LanguageContext';
+import { localizeBusinessCategory, localizeDistrict } from '../utils/i18nHelpers';
 
 interface PublicVerificationModalProps {
   isOpen: boolean;
@@ -56,7 +58,8 @@ interface VerifiedRecordState {
   issuer: string;
 }
 
-const generateVerificationSlipHtml = (record: VerifiedRecordState): string => {
+const generateVerificationSlipHtml = (record: VerifiedRecordState, lang: SupportedLanguage = 'ms'): string => {
+  const isEn = lang === 'en';
   const qrPayload = buildVerificationQrPayload(record.refCode);
   const qrSvg = generateQrSvgString(qrPayload, {
     size: 86,
@@ -66,13 +69,13 @@ const generateVerificationSlipHtml = (record: VerifiedRecordState): string => {
     monogramText: 'KB'
   });
   const checksum = computeIntegrityChecksum(record.refCode);
-  const printedDate = formatDisplayDate(new Date().toISOString().split('T')[0]);
+  const printedDate = formatDisplayDate(new Date().toISOString().split('T')[0], lang);
 
   return `<!DOCTYPE html>
-  <html lang="ms">
+  <html lang="${isEn ? 'en' : 'ms'}">
     <head>
       <meta charset="utf-8" />
-      <title>Pengesahan Ketulenan Dokumen - ${escapeHtml(record.refCode)}</title>
+      <title>${isEn ? 'Document Authenticity Verification' : 'Pengesahan Ketulenan Dokumen'} - ${escapeHtml(record.refCode)}</title>
       <style>
         @page { size: A4 portrait; margin: 12mm; }
         *, *::before, *::after { box-sizing: border-box; }
@@ -107,49 +110,49 @@ const generateVerificationSlipHtml = (record: VerifiedRecordState): string => {
               <div style="display:flex;align-items:flex-start;gap:12px;">
                 ${buildKbeliaCrestSvg(46)}
                 <div>
-                  <div style="font-size:10px;font-weight:800;letter-spacing:1.3px;color:#B45309;text-transform:uppercase;">SISTEM SEMAKAN KETULENAN AWAM KBELIA</div>
-                  <div style="font-size:17px;font-weight:900;color:#0F172A;margin-top:2px;">PENYATA PENGESAHAN DOKUMEN RASMI</div>
-                  <div style="font-size:11.5px;color:#475569;margin-top:3px;">Hab Pembangunan Usahawan Belia Kelantan (KBelia)</div>
+                  <div style="font-size:10px;font-weight:800;letter-spacing:1.3px;color:#B45309;text-transform:uppercase;">${isEn ? 'KBELIA PUBLIC AUTHENTICITY VERIFICATION SYSTEM' : 'SISTEM SEMAKAN KETULENAN AWAM KBELIA'}</div>
+                  <div style="font-size:17px;font-weight:900;color:#0F172A;margin-top:2px;">${isEn ? 'OFFICIAL DOCUMENT VERIFICATION STATEMENT' : 'PENYATA PENGESAHAN DOKUMEN RASMI'}</div>
+                  <div style="font-size:11.5px;color:#475569;margin-top:3px;">${isEn ? 'Kelantan Youth Entrepreneur Development Hub (KBelia)' : 'Hab Pembangunan Usahawan Belia Kelantan (KBelia)'}</div>
                 </div>
               </div>
               <div style="background:#F8FAFC;border:1px solid #CBD5E1;border-top:3px solid #B45309;padding:8px 12px;text-align:right;font-size:11px;">
-                <div style="color:#64748B;font-size:9.5px;font-weight:800;">NO. RUJUKAN</div>
+                <div style="color:#64748B;font-size:9.5px;font-weight:800;">${isEn ? 'REFERENCE NO.' : 'NO. RUJUKAN'}</div>
                 <div style="font-family:monospace;font-weight:800;color:#0F172A;">${escapeHtml(record.refCode)}</div>
-                <div style="color:#64748B;font-size:9.5px;font-weight:800;margin-top:4px;">TARIKH SEMAKAN</div>
+                <div style="color:#64748B;font-size:9.5px;font-weight:800;margin-top:4px;">${isEn ? 'VERIFICATION DATE' : 'TARIKH SEMAKAN'}</div>
                 <div style="font-weight:700;color:#0F172A;">${escapeHtml(printedDate)}</div>
               </div>
             </div>
 
             <div style="border-left:4px solid #1E3A8A;background:#F8FAFC;padding:10px 14px;margin-bottom:14px;">
-              <div style="font-size:10px;font-weight:800;color:#1E3A8A;letter-spacing:0.8px;">KEPUTUSAN PENGESAHAN DIGITAL</div>
-              <div style="font-size:14px;font-weight:900;color:#0F172A;margin-top:2px;">DOKUMEN RASMI DIIKTIRAF &amp; SAH DALAM PANGKALAN DATA NEGERI</div>
+              <div style="font-size:10px;font-weight:800;color:#1E3A8A;letter-spacing:0.8px;">${isEn ? 'DIGITAL VERIFICATION RESULT' : 'KEPUTUSAN PENGESAHAN DIGITAL'}</div>
+              <div style="font-size:14px;font-weight:900;color:#0F172A;margin-top:2px;">${isEn ? 'OFFICIAL DOCUMENT RECOGNIZED & VALID IN STATE DATABASE' : 'DOKUMEN RASMI DIIKTIRAF & SAH DALAM PANGKALAN DATA NEGERI'}</div>
             </div>
 
             <table class="info-table">
-              <tr><th>Nombor Siri Rujukan</th><td><strong style="font-family:monospace;">${escapeHtml(record.refCode)}</strong></td></tr>
-              <tr><th>Nama Penerima / Pemilik</th><td><strong>${escapeHtml(record.recipient)}</strong></td></tr>
-              <tr><th>Premis / Program / Alamat</th><td>${escapeHtml(record.kioskLocation)}</td></tr>
-              <tr><th>Perniagaan / Daerah</th><td>${escapeHtml(record.district)}</td></tr>
-              <tr><th>Butiran / Peruntukan</th><td><strong>${escapeHtml(record.rate)}</strong></td></tr>
-              <tr><th>Tempoh Sah / Tarikh</th><td>${escapeHtml(record.issueDate)} hingga ${escapeHtml(record.expiryDate)}</td></tr>
-              <tr><th>Pihak Berkuasa Pengeluar</th><td>${escapeHtml(record.issuer)}</td></tr>
+              <tr><th>${isEn ? 'Reference Serial No.' : 'Nombor Siri Rujukan'}</th><td><strong style="font-family:monospace;">${escapeHtml(record.refCode)}</strong></td></tr>
+              <tr><th>${isEn ? 'Recipient / Owner Name' : 'Nama Penerima / Pemilik'}</th><td><strong>${escapeHtml(record.recipient)}</strong></td></tr>
+              <tr><th>${isEn ? 'Premises / Program / Address' : 'Premis / Program / Alamat'}</th><td>${escapeHtml(record.kioskLocation)}</td></tr>
+              <tr><th>${isEn ? 'Business / District' : 'Perniagaan / Daerah'}</th><td>${escapeHtml(record.district)}</td></tr>
+              <tr><th>${isEn ? 'Details / Allocation' : 'Butiran / Peruntukan'}</th><td><strong>${escapeHtml(record.rate)}</strong></td></tr>
+              <tr><th>${isEn ? 'Validity Period / Date' : 'Tempoh Sah / Tarikh'}</th><td>${escapeHtml(record.issueDate)} ${isEn ? 'to' : 'hingga'} ${escapeHtml(record.expiryDate)}</td></tr>
+              <tr><th>${isEn ? 'Issuing Authority' : 'Pihak Berkuasa Pengeluar'}</th><td>${escapeHtml(record.issuer)}</td></tr>
             </table>
 
             <div style="border-top:2px solid #CBD5E1;padding-top:14px;display:flex;justify-content:space-between;align-items:flex-end;gap:14px;">
               <div style="display:flex;align-items:center;gap:12px;background:#F8FAFC;border:1px solid #CBD5E1;padding:8px 12px;">
                 <div style="padding:3px;background:#FFFFFF;border:1px solid #CBD5E1;line-height:0;">${qrSvg}</div>
                 <div style="font-size:10.5px;color:#475569;line-height:1.4;">
-                  <div style="font-weight:800;color:#1E3A8A;text-transform:uppercase;">KOD QR SEMAKAN SEGERA</div>
-                  <div>Imbas untuk semakan dalam talian Portal KBelia.</div>
+                  <div style="font-weight:800;color:#1E3A8A;text-transform:uppercase;">${isEn ? 'INSTANT VERIFICATION QR CODE' : 'KOD QR SEMAKAN SEGERA'}</div>
+                  <div>${isEn ? 'Scan for online verification on the KBelia Portal.' : 'Imbas untuk semakan dalam talian Portal KBelia.'}</div>
                   <div style="font-family:monospace;font-weight:700;color:#0F172A;margin-top:3px;">DIGEST: ${checksum}</div>
                 </div>
               </div>
               <div style="display:flex;align-items:center;gap:14px;">
-                ${buildDigitalSealHtml('SAH BERAUDIT')}
+                ${buildDigitalSealHtml(isEn ? 'AUDITED & VALID' : 'SAH BERAUDIT')}
                 <div style="text-align:right;">
-                  <div style="font-size:10px;font-weight:700;color:#64748B;">UNIT PENGESAHAN DIGITAL</div>
-                  <div style="font-size:12px;font-weight:800;color:#0F172A;margin-top:4px;">PORTAL KBELIA KELANTAN</div>
-                  <div style="font-size:10px;color:#475569;">Mematuhi Piawaian PDPA 2010</div>
+                  <div style="font-size:10px;font-weight:700;color:#64748B;">${isEn ? 'DIGITAL VERIFICATION UNIT' : 'UNIT PENGESAHAN DIGITAL'}</div>
+                  <div style="font-size:12px;font-weight:800;color:#0F172A;margin-top:4px;">${isEn ? 'KBELIA KELANTAN PORTAL' : 'PORTAL KBELIA KELANTAN'}</div>
+                  <div style="font-size:10px;color:#475569;">${isEn ? 'Compliant with PDPA 2010' : 'Mematuhi Piawaian PDPA 2010'}</div>
                 </div>
               </div>
             </div>
@@ -169,6 +172,8 @@ export const PublicVerificationModal: React.FC<PublicVerificationModalProps> = (
   grantApplications = [],
   grantEndorsements = []
 }) => {
+  const { language } = useLanguage();
+  const isEn = language === 'en';
   const [inputRef, setInputRef] = useState(defaultRefCode);
   const [verifiedRecord, setVerifiedRecord] = useState<VerifiedRecordState | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
@@ -206,10 +211,10 @@ export const PublicVerificationModal: React.FC<PublicVerificationModalProps> = (
         recipient: `${matchedBooking.applicantName}${matchedBooking.applicantMyKad ? ` (${maskMyKad(matchedBooking.applicantMyKad)})` : ''}`,
         kioskLocation: `${matchedBooking.hubLocation} (${matchedBooking.slotCode})`,
         district: matchedBooking.businessName,
-        rate: `RM ${rateVal}/bulan (Subsidi KBelia)`,
-        issueDate: formatDisplayDate(matchedBooking.startDate),
-        expiryDate: calculateOperationEndDate(matchedBooking.startDate, matchedBooking.durationMonths),
-        issuer: 'Hab Pembangunan Usahawan Belia Kelantan (KBelia)'
+        rate: isEn ? `RM ${rateVal}/month (KBelia Subsidy)` : `RM ${rateVal}/bulan (Subsidi KBelia)`,
+        issueDate: formatDisplayDate(matchedBooking.startDate, language),
+        expiryDate: calculateOperationEndDate(matchedBooking.startDate, matchedBooking.durationMonths, language),
+        issuer: isEn ? 'Kelantan Youth Entrepreneur Development Hub (KBelia)' : 'Hab Pembangunan Usahawan Belia Kelantan (KBelia)'
       };
     }
 
@@ -231,11 +236,13 @@ export const PublicVerificationModal: React.FC<PublicVerificationModalProps> = (
         status: 'valid',
         recipient: `${matchedGrant.applicantName} (${matchedGrant.businessName})`,
         kioskLocation: matchedGrant.programTitle,
-        district: matchedGrant.businessCategory,
-        rate: `Peruntukan Diluluskan: ${matchedGrant.grantAmount || matchedGrant.amount || 'RM3,000'}`,
-        issueDate: formatDisplayDate(matchedGrant.createdAt),
-        expiryDate: 'Sah Disalurkan',
-        issuer: 'Jawatankuasa Geran Usahawan Belia Kelantan (KBelia)'
+        district: localizeBusinessCategory(matchedGrant.businessCategory, language),
+        rate: isEn
+          ? `Approved Allocation: ${matchedGrant.grantAmount || matchedGrant.amount || 'RM3,000'}`
+          : `Peruntukan Diluluskan: ${matchedGrant.grantAmount || matchedGrant.amount || 'RM3,000'}`,
+        issueDate: formatDisplayDate(matchedGrant.createdAt, language),
+        expiryDate: isEn ? 'Valid & Disbursed' : 'Sah Disalurkan',
+        issuer: isEn ? 'Kelantan Youth Entrepreneur Grant Committee (KBelia)' : 'Jawatankuasa Geran Usahawan Belia Kelantan (KBelia)'
       };
     }
 
@@ -259,12 +266,14 @@ export const PublicVerificationModal: React.FC<PublicVerificationModalProps> = (
         refCode: q,
         status: 'valid',
         recipient: `${matchedEndorsement.menteeName} (${matchedEndorsement.businessName})`,
-        kioskLocation: matchedEndorsement.grantProgramTitle || 'Surat Perakuan Mentor KBelia',
-        district: matchedEndorsement.district || 'Kelantan',
-        rate: `Syor Perakuan: ${matchedEndorsement.recommendedAmount || 'RM3,000'}`,
-        issueDate: formatDisplayDate(matchedEndorsement.issuedAt),
-        expiryDate: 'Sah Perakuan Mentor',
-        issuer: `${matchedEndorsement.mentorName} (${matchedEndorsement.mentorAgency || 'Hab Usahawan KBelia'})`
+        kioskLocation: matchedEndorsement.grantProgramTitle || (isEn ? 'KBelia Mentor Endorsement Letter' : 'Surat Perakuan Mentor KBelia'),
+        district: localizeDistrict(matchedEndorsement.district || 'Kelantan', language),
+        rate: isEn
+          ? `Recommended Allocation: ${matchedEndorsement.recommendedAmount || 'RM3,000'}`
+          : `Syor Perakuan: ${matchedEndorsement.recommendedAmount || 'RM3,000'}`,
+        issueDate: formatDisplayDate(matchedEndorsement.issuedAt, language),
+        expiryDate: isEn ? 'Valid Mentor Endorsement' : 'Sah Perakuan Mentor',
+        issuer: `${matchedEndorsement.mentorName} (${matchedEndorsement.mentorAgency || (isEn ? 'KBelia Entrepreneur Hub' : 'Hab Usahawan KBelia')})`
       };
     }
 
@@ -281,12 +290,12 @@ export const PublicVerificationModal: React.FC<PublicVerificationModalProps> = (
         refCode: q,
         status: 'valid',
         recipient: `${matchedBusiness.ownerName} (${matchedBusiness.businessName})`,
-        kioskLocation: matchedBusiness.businessAddress || matchedBusiness.district,
-        district: matchedBusiness.district,
-        rate: `Kategori: ${matchedBusiness.category}`,
-        issueDate: formatDisplayDate(matchedBusiness.createdAt),
-        expiryDate: 'Aktif Berdaftar',
-        issuer: 'Direktori Usahawan Belia Kelantan (KBelia)'
+        kioskLocation: matchedBusiness.businessAddress || localizeDistrict(matchedBusiness.district, language),
+        district: localizeDistrict(matchedBusiness.district, language),
+        rate: `${isEn ? 'Category' : 'Kategori'}: ${localizeBusinessCategory(matchedBusiness.category, language)}`,
+        issueDate: formatDisplayDate(matchedBusiness.createdAt, language),
+        expiryDate: isEn ? 'Active & Registered' : 'Aktif Berdaftar',
+        issuer: isEn ? 'Kelantan Youth Entrepreneur Directory (KBelia)' : 'Direktori Usahawan Belia Kelantan (KBelia)'
       };
     }
 
@@ -297,13 +306,13 @@ export const PublicVerificationModal: React.FC<PublicVerificationModalProps> = (
       return {
         refCode: q,
         status: 'valid',
-        recipient: 'Ahli Berdaftar Portal KBelia Kelantan',
-        kioskLocation: 'Rangkaian Seluruh Negeri Kelantan',
-        district: 'Negeri Kelantan',
-        rate: 'Sijil Keahlian Usahawan Belia Rasmi',
-        issueDate: `Januari ${yr}`,
-        expiryDate: `Disember ${yr}`,
-        issuer: 'Hab Pembangunan Usahawan Belia Kelantan (KBelia)'
+        recipient: isEn ? 'Registered Member of KBelia Kelantan Portal' : 'Ahli Berdaftar Portal KBelia Kelantan',
+        kioskLocation: isEn ? 'Statewide Kelantan Network' : 'Rangkaian Seluruh Negeri Kelantan',
+        district: isEn ? 'State of Kelantan' : 'Negeri Kelantan',
+        rate: isEn ? 'Official Youth Entrepreneur Membership Certificate' : 'Sijil Keahlian Usahawan Belia Rasmi',
+        issueDate: `${isEn ? 'January' : 'Januari'} ${yr}`,
+        expiryDate: `${isEn ? 'December' : 'Disember'} ${yr}`,
+        issuer: isEn ? 'Kelantan Youth Entrepreneur Development Hub (KBelia)' : 'Hab Pembangunan Usahawan Belia Kelantan (KBelia)'
       };
     }
 
@@ -326,7 +335,7 @@ export const PublicVerificationModal: React.FC<PublicVerificationModalProps> = (
       setInputRef(code);
       setVerifiedRecord(performLookup(code));
     }
-  }, [isOpen, defaultRefCode, bookings, businesses, grantApplications, grantEndorsements]);
+  }, [isOpen, defaultRefCode, bookings, businesses, grantApplications, grantEndorsements, language]);
 
   if (!isOpen) return null;
 
@@ -345,8 +354,8 @@ export const PublicVerificationModal: React.FC<PublicVerificationModalProps> = (
       setCopiedLink(true);
       showToast({
         type: 'success',
-        title: 'Pautan Pengesahan Disalin',
-        message: 'Pautan terus semakan Kod QR sedia dikongsi.'
+        title: isEn ? 'Verification Link Copied' : 'Pautan Pengesahan Disalin',
+        message: isEn ? 'Direct QR verification link is ready to share.' : 'Pautan terus semakan Kod QR sedia dikongsi.'
       });
       setTimeout(() => setCopiedLink(false), 2500);
     }
@@ -356,8 +365,8 @@ export const PublicVerificationModal: React.FC<PublicVerificationModalProps> = (
     if (!verifiedRecord || verifiedRecord.status !== 'valid') return;
     setIsPrinting(true);
     try {
-      const html = generateVerificationSlipHtml(verifiedRecord);
-      await openAndPrintDocument(html, `Pengesahan_Rasmi_${verifiedRecord.refCode}`);
+      const html = generateVerificationSlipHtml(verifiedRecord, language);
+      await openAndPrintDocument(html, `${isEn ? 'Official_Verification' : 'Pengesahan_Rasmi'}_${verifiedRecord.refCode}`);
     } finally {
       setTimeout(() => setIsPrinting(false), 600);
     }
@@ -367,13 +376,15 @@ export const PublicVerificationModal: React.FC<PublicVerificationModalProps> = (
     if (!verifiedRecord || verifiedRecord.status !== 'valid' || isDownloadingPdf) return;
     setIsDownloadingPdf(true);
     try {
-      const html = generateVerificationSlipHtml(verifiedRecord);
-      const ok = await downloadHtmlAsPdf(html, `Pengesahan_Rasmi_${verifiedRecord.refCode}.pdf`);
+      const html = generateVerificationSlipHtml(verifiedRecord, language);
+      const ok = await downloadHtmlAsPdf(html, `${isEn ? 'Official_Verification' : 'Pengesahan_Rasmi'}_${verifiedRecord.refCode}.pdf`);
       if (ok) {
         showToast({
           type: 'success',
-          title: 'PDF Pengesahan Disimpan',
-          message: `Penyata pengesahan ${verifiedRecord.refCode} berjaya dimuat turun.`
+          title: isEn ? 'Verification PDF Saved' : 'PDF Pengesahan Disimpan',
+          message: isEn
+            ? `Verification statement ${verifiedRecord.refCode} downloaded successfully.`
+            : `Penyata pengesahan ${verifiedRecord.refCode} berjaya dimuat turun.`
         });
       }
     } finally {
@@ -395,18 +406,20 @@ export const PublicVerificationModal: React.FC<PublicVerificationModalProps> = (
             </div>
             <div>
               <h3 className="text-base font-bold text-black dark:text-white">
-                Pengesahan Ketulenan &amp; Penjana Kod QR Rasmi
+                {isEn ? 'Document Authenticity & Official QR Generator' : 'Pengesahan Ketulenan & Penjana Kod QR Rasmi'}
               </h3>
               <span className="text-[0.8125rem] font-semibold text-black dark:text-white/75">
-                Sistem Semakan Surat Tawaran, Perakuan &amp; Sijil Portal KBelia
+                {isEn
+                  ? 'Verification System for KBelia Portal Offer Letters, Endorsements & Certificates'
+                  : 'Sistem Semakan Surat Tawaran, Perakuan & Sijil Portal KBelia'}
               </span>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Tutup"
-            className="p-1.5 rounded-xl text-black/70 dark:text-white/75 hover:text-black dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+            aria-label={isEn ? 'Close' : 'Tutup'}
+            className="kbelia-hit-target p-1.5 rounded-xl text-black/70 dark:text-white/75 hover:text-black dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -415,7 +428,7 @@ export const PublicVerificationModal: React.FC<PublicVerificationModalProps> = (
         {/* Search Ref Bar */}
         <form onSubmit={handleVerify} className="mb-5">
           <label className="text-sm font-semibold text-black dark:text-white block mb-1.5">
-            Nombor Rujukan Dokumen
+            {isEn ? 'Document Reference Number' : 'Nombor Rujukan Dokumen'}
           </label>
           <div className="flex gap-2">
             <div className="relative flex-1">
@@ -424,7 +437,7 @@ export const PublicVerificationModal: React.FC<PublicVerificationModalProps> = (
                 type="text"
                 value={inputRef}
                 onChange={(e) => setInputRef(e.target.value)}
-                placeholder="Masukkan nombor rujukan dokumen"
+                placeholder={isEn ? 'Enter document reference number' : 'Masukkan nombor rujukan dokumen'}
                 className="w-full pl-9 pr-3 py-2 rounded-xl text-[0.8125rem] font-mono font-bold bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-black dark:text-white focus:outline-none focus:ring-1 focus:ring-amber-500 uppercase"
               />
             </div>
@@ -432,7 +445,7 @@ export const PublicVerificationModal: React.FC<PublicVerificationModalProps> = (
               type="submit"
               className="px-4 py-2 rounded-xl text-sm font-bold text-white bg-amber-600 hover:bg-amber-700 transition-colors cursor-pointer"
             >
-              Sahkan
+              {isEn ? 'Verify' : 'Sahkan'}
             </button>
           </div>
         </form>
@@ -444,7 +457,7 @@ export const PublicVerificationModal: React.FC<PublicVerificationModalProps> = (
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="w-5 h-5 text-emerald-700 dark:text-emerald-400 shrink-0" />
                 <span className="text-[0.8125rem] kbelia-small-caps">
-                  Dokumen Rasmi Diiktiraf &amp; Sah
+                  {isEn ? 'Official Document Verified & Valid' : 'Dokumen Rasmi Diiktiraf & Sah'}
                 </span>
               </div>
               <button
@@ -453,7 +466,7 @@ export const PublicVerificationModal: React.FC<PublicVerificationModalProps> = (
                 className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-900 dark:text-white hover:bg-slate-50 cursor-pointer"
               >
                 {copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
-                <span>{copiedLink ? 'Pautan Disalin' : 'Salin Pautan QR'}</span>
+                <span>{copiedLink ? (isEn ? 'Link Copied' : 'Pautan Disalin') : (isEn ? 'Copy QR Link' : 'Salin Pautan QR')}</span>
               </button>
             </div>
 
@@ -463,17 +476,19 @@ export const PublicVerificationModal: React.FC<PublicVerificationModalProps> = (
                 <QrCodeGraphic
                   value={verificationUrl}
                   size={132}
-                  caption="KOD QR KETULENAN"
+                  caption={isEn ? 'AUTHENTICITY QR' : 'KOD QR KETULENAN'}
                   subcaption={verifiedRecord.refCode}
                   showDownloadButton
-                  downloadFileName={`QR_Pengesahan_${verifiedRecord.refCode}.png`}
-                  downloadLabelBottom="PENGESAHAN RASMI KBELIA"
+                  downloadFileName={`QR_${isEn ? 'Verification' : 'Pengesahan'}_${verifiedRecord.refCode}.png`}
+                  downloadLabelBottom={isEn ? 'OFFICIAL KBELIA VERIFICATION' : 'PENGESAHAN RASMI KBELIA'}
                 />
               </div>
 
               <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm w-full">
                 <div>
-                  <span className="text-black/70 dark:text-white/75 block text-[0.8125rem]">Nombor Siri Rujukan:</span>
+                  <span className="text-black/70 dark:text-white/75 block text-[0.8125rem]">
+                    {isEn ? 'Reference Serial Number:' : 'Nombor Siri Rujukan:'}
+                  </span>
                   <MiddleTruncate
                     text={verifiedRecord.refCode}
                     startChars={11}
@@ -482,25 +497,35 @@ export const PublicVerificationModal: React.FC<PublicVerificationModalProps> = (
                   />
                 </div>
                 <div>
-                  <span className="text-black/70 dark:text-white/75 block text-[0.8125rem]">Penerima Tawaran:</span>
+                  <span className="text-black/70 dark:text-white/75 block text-[0.8125rem]">
+                    {isEn ? 'Offer Recipient:' : 'Penerima Tawaran:'}
+                  </span>
                   <span className="font-bold text-black dark:text-white">{verifiedRecord.recipient}</span>
                 </div>
                 <div>
-                  <span className="text-black/70 dark:text-white/75 block text-[0.8125rem]">Lokasi / Premis:</span>
+                  <span className="text-black/70 dark:text-white/75 block text-[0.8125rem]">
+                    {isEn ? 'Location / Premises:' : 'Lokasi / Premis:'}
+                  </span>
                   <span className="font-semibold text-black dark:text-white">{verifiedRecord.kioskLocation}</span>
                 </div>
                 <div>
-                  <span className="text-black/70 dark:text-white/75 block text-[0.8125rem]">Butiran Kadar / Status:</span>
+                  <span className="text-black/70 dark:text-white/75 block text-[0.8125rem]">
+                    {isEn ? 'Rate / Status Details:' : 'Butiran Kadar / Status:'}
+                  </span>
                   <span className="font-semibold text-black dark:text-white">
                     <AcronymText text={verifiedRecord.rate} />
                   </span>
                 </div>
                 <div>
-                  <span className="text-black/70 dark:text-white/75 block text-[0.8125rem]">Tempoh Sah:</span>
-                  <span className="text-black dark:text-white">{verifiedRecord.issueDate} hingga {verifiedRecord.expiryDate}</span>
+                  <span className="text-black/70 dark:text-white/75 block text-[0.8125rem]">
+                    {isEn ? 'Validity Period:' : 'Tempoh Sah:'}
+                  </span>
+                  <span className="text-black dark:text-white">{verifiedRecord.issueDate} {isEn ? 'to' : 'hingga'} {verifiedRecord.expiryDate}</span>
                 </div>
                 <div>
-                  <span className="text-black/70 dark:text-white/75 block text-[0.8125rem]">Pihak Berkuasa Pengeluar:</span>
+                  <span className="text-black/70 dark:text-white/75 block text-[0.8125rem]">
+                    {isEn ? 'Issuing Authority:' : 'Pihak Berkuasa Pengeluar:'}
+                  </span>
                   <span className="text-black dark:text-white">{verifiedRecord.issuer}</span>
                 </div>
               </div>
@@ -510,7 +535,15 @@ export const PublicVerificationModal: React.FC<PublicVerificationModalProps> = (
               <div className="flex items-center gap-2 text-xs text-black/70 dark:text-white/75">
                 <Lock className="w-3.5 h-3.5 shrink-0" />
                 <span>
-                  Mematuhi Akta Perlindungan Data Peribadi 2010 (<span className="kbelia-acro">PDPA</span>) · Digest {computeIntegrityChecksum(verifiedRecord.refCode)}
+                  {isEn ? (
+                    <>
+                      Compliant with Personal Data Protection Act 2010 (<span className="kbelia-acro">PDPA</span>) · Digest {computeIntegrityChecksum(verifiedRecord.refCode)}
+                    </>
+                  ) : (
+                    <>
+                      Mematuhi Akta Perlindungan Data Peribadi 2010 (<span className="kbelia-acro">PDPA</span>) · Digest {computeIntegrityChecksum(verifiedRecord.refCode)}
+                    </>
+                  )}
                 </span>
               </div>
 
@@ -522,7 +555,7 @@ export const PublicVerificationModal: React.FC<PublicVerificationModalProps> = (
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-900 dark:text-white hover:bg-slate-50 cursor-pointer disabled:opacity-60"
                 >
                   {isDownloadingPdf ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
-                  <span>{isDownloadingPdf ? 'Menjana...' : 'PDF Pengesahan'}</span>
+                  <span>{isDownloadingPdf ? (isEn ? 'Generating...' : 'Menjana...') : (isEn ? 'Verification PDF' : 'PDF Pengesahan')}</span>
                 </button>
                 <button
                   type="button"
@@ -531,7 +564,7 @@ export const PublicVerificationModal: React.FC<PublicVerificationModalProps> = (
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-[#1E3A8A] hover:bg-[#1D4ED8] text-white cursor-pointer disabled:opacity-60"
                 >
                   <Printer className="w-3.5 h-3.5" />
-                  <span>{isPrinting ? 'Membuka...' : 'Cetak Penyata'}</span>
+                  <span>{isPrinting ? (isEn ? 'Opening...' : 'Membuka...') : (isEn ? 'Print Statement' : 'Cetak Penyata')}</span>
                 </button>
               </div>
             </div>
@@ -544,7 +577,7 @@ export const PublicVerificationModal: React.FC<PublicVerificationModalProps> = (
               <QrCodeGraphic
                 value={verificationUrl}
                 size={104}
-                caption="KOD QR RUJUKAN"
+                caption={isEn ? 'REFERENCE QR CODE' : 'KOD QR RUJUKAN'}
                 subcaption={verifiedRecord.refCode}
               />
             </div>
@@ -552,10 +585,12 @@ export const PublicVerificationModal: React.FC<PublicVerificationModalProps> = (
               <AlertTriangle className="w-5 h-5 text-rose-700 dark:text-rose-400 shrink-0 mt-0.5" />
               <div className="text-[0.8125rem] space-y-1">
                 <div className="kbelia-small-caps text-black dark:text-white">
-                  Rekod Tidak Dijumpai (<MiddleTruncate text={verifiedRecord.refCode} startChars={10} endChars={5} />)
+                  {isEn ? 'Record Not Found' : 'Rekod Tidak Dijumpai'} (<MiddleTruncate text={verifiedRecord.refCode} startChars={10} endChars={5} />)
                 </div>
                 <p className="text-black dark:text-white leading-relaxed kbelia-prose">
-                  Nombor rujukan ini tiada dalam senarai kelulusan aktif atau belum disahkan oleh pihak Pentadbir Portal KBelia. Sila semak semula ejaan nombor rujukan anda.
+                  {isEn
+                    ? 'This reference number is not in the active approval list or has not yet been verified by the KBelia Portal Administrator. Please check the spelling of your reference number.'
+                    : 'Nombor rujukan ini tiada dalam senarai kelulusan aktif atau belum disahkan oleh pihak Pentadbir Portal KBelia. Sila semak semula ejaan nombor rujukan anda.'}
                 </p>
               </div>
             </div>
@@ -568,7 +603,7 @@ export const PublicVerificationModal: React.FC<PublicVerificationModalProps> = (
             onClick={onClose}
             className="px-5 py-2 rounded-xl text-sm font-bold text-black dark:text-white bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition-colors cursor-pointer"
           >
-            Tutup
+            {isEn ? 'Close' : 'Tutup'}
           </button>
         </div>
       </div>

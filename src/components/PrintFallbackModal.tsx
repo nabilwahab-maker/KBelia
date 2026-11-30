@@ -16,6 +16,7 @@ import {
 } from '../utils/printUtils';
 import { downloadHtmlAsPdf } from '../utils/pdfGenerator';
 import { showToast } from './ToastNotification';
+import { useLanguage } from '../context/LanguageContext';
 
 const preparePreviewHtml = (rawHtml: string, title: string, orientation: 'portrait' | 'landscape' = 'portrait'): string => {
   const withoutScripts = rawHtml
@@ -45,6 +46,8 @@ const preparePreviewHtml = (rawHtml: string, title: string, orientation: 'portra
 };
 
 export const PrintFallbackModal: React.FC = () => {
+  const { language } = useLanguage();
+  const isEn = language === 'en';
   const [payload, setPayload] = useState<PrintFallbackPayload | null>(null);
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
   const [pdfSaved, setPdfSaved] = useState(false);
@@ -87,8 +90,10 @@ export const PrintFallbackModal: React.FC = () => {
     } catch {
       showToast({
         type: 'info',
-        title: 'Gunakan Muat Turun PDF',
-        message: 'Pelayar menyekat dialog cetakan terus. Klik Muat Turun PDF Rasmi untuk mencetak fail PDF dengan kemas.'
+        title: isEn ? 'Use PDF Download' : 'Gunakan Muat Turun PDF',
+        message: isEn
+          ? 'Your browser blocked direct print dialog. Click Download Official PDF to save and print cleanly.'
+          : 'Pelayar menyekat dialog cetakan terus. Klik Muat Turun PDF Rasmi untuk mencetak fail PDF dengan kemas.'
       });
     }
   };
@@ -102,15 +107,19 @@ export const PrintFallbackModal: React.FC = () => {
         setPdfSaved(true);
         showToast({
           type: 'success',
-          title: 'PDF Rasmi Dimuat Turun',
-          message: `Dokumen “${payload.documentTitle}” berjaya disimpan sebagai fail PDF A4.`
+          title: isEn ? 'Official PDF Downloaded' : 'PDF Rasmi Dimuat Turun',
+          message: isEn
+            ? `Document “${payload.documentTitle}” saved as an A4 PDF file.`
+            : `Dokumen “${payload.documentTitle}” berjaya disimpan sebagai fail PDF A4.`
         });
         setTimeout(() => setPdfSaved(false), 3000);
       } else {
         showToast({
           type: 'error',
-          title: 'Gagal Menjana PDF',
-          message: 'Sila cuba pilihan Simpan HTML sebagai alternatif.'
+          title: isEn ? 'PDF Generation Failed' : 'Gagal Menjana PDF',
+          message: isEn
+            ? 'Please try the Save HTML option as an alternative.'
+            : 'Sila cuba pilihan Simpan HTML sebagai alternatif.'
         });
       }
     } finally {
@@ -122,8 +131,10 @@ export const PrintFallbackModal: React.FC = () => {
     downloadHtmlDocument(payload.htmlContent, safeSlug, payload.documentTitle);
     showToast({
       type: 'success',
-      title: 'Fail HTML Disimpan',
-      message: 'Buka fail HTML tersebut di mana-mana pelayar untuk cetakan terus.'
+      title: isEn ? 'HTML File Saved' : 'Fail HTML Disimpan',
+      message: isEn
+        ? 'Open the HTML file in any browser for direct printing.'
+        : 'Buka fail HTML tersebut di mana-mana pelayar untuk cetakan terus.'
     });
   };
 
@@ -132,7 +143,7 @@ export const PrintFallbackModal: React.FC = () => {
       className="fixed inset-0 z-[10000] bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-2 sm:p-5"
       role="dialog"
       aria-modal="true"
-      aria-label={`Pratonton Cetakan: ${payload.documentTitle}`}
+      aria-label={`${isEn ? 'Print Preview' : 'Pratonton Cetakan'}: ${payload.documentTitle}`}
     >
       <div className="w-full max-w-4xl h-[92vh] bg-white dark:bg-slate-900 rounded-2xl border border-slate-300 dark:border-slate-700 shadow-2xl overflow-hidden flex flex-col">
         {/* Top Action Bar */}
@@ -143,10 +154,10 @@ export const PrintFallbackModal: React.FC = () => {
             </div>
             <div className="min-w-0">
               <h3 className="text-sm sm:text-base font-bold text-white truncate">
-                Pratonton Cetakan &amp; Dokumen Rasmi A4
+                {isEn ? 'Print Preview & Official A4 Document' : 'Pratonton Cetakan & Dokumen Rasmi A4'}
               </h3>
               <p className="text-xs text-slate-300 truncate">
-                {payload.documentTitle} · Format Sedia Cetak &amp; PDF
+                {payload.documentTitle} · {isEn ? 'Print-Ready & PDF Format' : 'Format Sedia Cetak & PDF'}
               </p>
             </div>
           </div>
@@ -158,7 +169,7 @@ export const PrintFallbackModal: React.FC = () => {
               className="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/20 inline-flex items-center gap-1.5 cursor-pointer transition-colors"
             >
               <Printer className="w-4 h-4" />
-              <span>Cetak Terus</span>
+              <span>{isEn ? 'Print Now' : 'Cetak Terus'}</span>
             </button>
 
             <button
@@ -170,17 +181,17 @@ export const PrintFallbackModal: React.FC = () => {
               {isDownloadingPdf ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Menjana PDF...</span>
+                  <span>{isEn ? 'Generating PDF...' : 'Menjana PDF...'}</span>
                 </>
               ) : pdfSaved ? (
                 <>
                   <Check className="w-4 h-4" />
-                  <span>PDF Disimpan</span>
+                  <span>{isEn ? 'PDF Saved' : 'PDF Disimpan'}</span>
                 </>
               ) : (
                 <>
                   <Download className="w-4 h-4" />
-                  <span>Muat Turun PDF Rasmi</span>
+                  <span>{isEn ? 'Download Official PDF' : 'Muat Turun PDF Rasmi'}</span>
                 </>
               )}
             </button>
@@ -189,7 +200,7 @@ export const PrintFallbackModal: React.FC = () => {
               type="button"
               onClick={handleDownloadHtml}
               className="px-3 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/20 text-slate-200 border border-white/15 hidden sm:inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-              title="Simpan fail HTML berdiri sendiri untuk cetakan"
+              title={isEn ? 'Save standalone HTML file for printing' : 'Simpan fail HTML berdiri sendiri untuk cetakan'}
             >
               <FileCode2 className="w-3.5 h-3.5" />
               <span>HTML</span>
@@ -198,7 +209,7 @@ export const PrintFallbackModal: React.FC = () => {
             <button
               type="button"
               onClick={() => setPayload(null)}
-              aria-label="Tutup Pratonton"
+              aria-label={isEn ? 'Close Preview' : 'Tutup Pratonton'}
               className="p-2 rounded-xl text-slate-300 hover:text-white hover:bg-white/10 cursor-pointer transition-colors"
             >
               <X className="w-5 h-5" />

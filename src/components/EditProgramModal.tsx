@@ -1,10 +1,14 @@
 import React, { useEffect, useState } from 'react';
-import { X, Save, Loader2, Edit3, AlertCircle, Star } from 'lucide-react';
+import { X, Save, Loader2, Edit3, Star } from 'lucide-react';
 import { YouthProgram } from '../types';
 import { saveProgram } from '../services/dataService';
 import { ImageDropzone } from './ImageDropzone';
 import { ModernDatePicker } from './ModernDateTimePicker';
 import { getRoleTheme } from '../utils/roleTheme';
+import { useLanguage } from '../context/LanguageContext';
+import { useFormValidation } from '../hooks/useFormValidation';
+import { ErrorRetryPanel } from './ErrorRetryPanel';
+import { localizeProgramCategory } from '../utils/i18nHelpers';
 
 const adminTheme = getRoleTheme('admin');
 
@@ -21,6 +25,8 @@ export const EditProgramModal: React.FC<EditProgramModalProps> = ({
   onClose,
   onSaved
 }) => {
+  const { language } = useLanguage();
+  const isEn = language === 'en';
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState<YouthProgram['category']>('Geran & Dana');
   const [date, setDate] = useState('');
@@ -33,6 +39,18 @@ export const EditProgramModal: React.FC<EditProgramModalProps> = ({
   const [isFeatured, setIsFeatured] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const programValidation = useFormValidation(
+    {
+      title: (val, _values, lang) =>
+        !val.trim()
+          ? lang === 'en'
+            ? 'Please enter the program or grant title.'
+            : 'Sila masukkan tajuk program atau geran.'
+          : undefined
+    },
+    language
+  );
 
   useEffect(() => {
     if (isOpen && program) {
@@ -48,6 +66,7 @@ export const EditProgramModal: React.FC<EditProgramModalProps> = ({
       setIsFeatured(Boolean(program.isFeatured));
       setError(null);
       setIsSaving(false);
+      programValidation.resetValidation();
     }
   }, [isOpen, program]);
 
@@ -62,15 +81,19 @@ export const EditProgramModal: React.FC<EditProgramModalProps> = ({
 
   if (!isOpen || !program) return null;
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const executeSave = async () => {
     setError(null);
 
-    const trimmedTitle = title.trim();
-    if (!trimmedTitle) {
-      setError('Sila masukkan tajuk program atau geran.');
+    if (Object.keys(programValidation.validateAll({ title })).length > 0) {
+      setError(
+        isEn
+          ? 'Please enter the program or grant title before saving.'
+          : 'Sila masukkan tajuk program atau geran sebelum menyimpan.'
+      );
       return;
     }
+
+    const trimmedTitle = title.trim();
 
     try {
       setIsSaving(true);
@@ -92,10 +115,19 @@ export const EditProgramModal: React.FC<EditProgramModalProps> = ({
       onSaved(updated);
     } catch (err) {
       console.error('Gagal mengemas kini program:', err);
-      setError('Gagal menyimpan perubahan program. Sila cuba lagi.');
+      setError(
+        isEn
+          ? 'Failed to save program changes. Please try again.'
+          : 'Gagal menyimpan perubahan program. Sila cuba lagi.'
+      );
     } finally {
       setIsSaving(false);
     }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await executeSave();
   };
 
   return (
@@ -119,10 +151,12 @@ export const EditProgramModal: React.FC<EditProgramModalProps> = ({
             </div>
             <div className="min-w-0">
               <h3 id="edit-program-modal-title" className="text-sm sm:text-base font-bold text-black dark:text-white truncate">
-                Edit Program &amp; Geran Belia
+                {isEn ? 'Edit Youth Program & Grant' : 'Edit Program & Geran Belia'}
               </h3>
               <p className="text-[0.875rem] text-black/70 dark:text-white/75 truncate">
-                Ubah suai tajuk, kategori, tarikh, lokasi, jumlah bantuan dan penerangan program.
+                {isEn
+                  ? 'Modify title, category, schedule, location, grant amount, and description.'
+                  : 'Ubah suai tajuk, kategori, tarikh, lokasi, jumlah bantuan dan penerangan program.'}
               </p>
             </div>
           </div>
@@ -131,119 +165,145 @@ export const EditProgramModal: React.FC<EditProgramModalProps> = ({
             type="button"
             disabled={isSaving}
             onClick={onClose}
-            aria-label="Tutup tetingkap edit"
+            aria-label={isEn ? 'Close edit dialog' : 'Tutup tetingkap edit'}
             className={`${adminTheme.iconButtonClass} disabled:opacity-40`}
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        <form noValidate onSubmit={handleSubmit} className="p-6 space-y-4">
           {error && (
-            <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-sm font-medium text-black dark:text-white flex items-start gap-2.5">
-              <AlertCircle className="w-4 h-4 text-black dark:text-white shrink-0 mt-0.5" />
-              <span>{error}</span>
-            </div>
+            <ErrorRetryPanel
+              compact
+              message={error}
+              onRetry={() => {
+                void executeSave();
+              }}
+              isRetrying={isSaving}
+            />
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2">
               <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">
-                Tajuk Program <span className="text-black dark:text-white">*</span>
+                {isEn ? 'Program Title' : 'Tajuk Program'} <span className="text-black dark:text-white">*</span>
               </label>
               <input
                 type="text"
-                required
                 maxLength={200}
                 value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="Masukkan tajuk program atau geran"
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setTitle(val);
+                  programValidation.handleFieldChange('title', val, { title: val });
+                }}
+                onBlur={() => programValidation.handleFieldBlur('title', title, { title })}
+                aria-invalid={Boolean(programValidation.errors.title)}
+                placeholder={isEn ? 'Enter program or grant title' : 'Masukkan tajuk program atau geran'}
                 className={`w-full px-3.5 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] focus:outline-none ${adminTheme.inputClass}`}
               />
+              {programValidation.errors.title && (
+                <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">{programValidation.errors.title}</p>
+              )}
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Kategori Program</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">
+                {isEn ? 'Program Category' : 'Kategori Program'}
+              </label>
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value as YouthProgram['category'])}
                 className={`w-full px-3.5 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] focus:outline-none cursor-pointer ${adminTheme.inputClass}`}
               >
-                <option value="Geran & Dana">Geran &amp; Dana</option>
-                <option value="Bengkel & Latihan">Bengkel &amp; Latihan</option>
-                <option value="Pameran & Ekspo">Pameran &amp; Ekspo</option>
-                <option value="Pitching & Inkubasi">Pitching &amp; Bengkel</option>
+                <option value="Geran & Dana">{localizeProgramCategory('Geran & Dana', language)}</option>
+                <option value="Bengkel & Latihan">{localizeProgramCategory('Bengkel & Latihan', language)}</option>
+                <option value="Pameran & Ekspo">{localizeProgramCategory('Pameran & Ekspo', language)}</option>
+                <option value="Pitching & Inkubasi">{localizeProgramCategory('Pitching & Inkubasi', language)}</option>
               </select>
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Nilai Bantuan</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">
+                {isEn ? 'Grant Value / Fee' : 'Nilai Bantuan'}
+              </label>
               <input
                 type="text"
                 maxLength={100}
                 value={grantAmount}
                 onChange={(e) => setGrantAmount(e.target.value)}
-                placeholder="Masukkan nilai bantuan atau yuran"
+                placeholder={isEn ? 'Enter grant amount or fee' : 'Masukkan nilai bantuan atau yuran'}
                 className={`w-full px-3.5 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] focus:outline-none ${adminTheme.inputClass}`}
               />
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Tarikh Pelaksanaan</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">
+                {isEn ? 'Schedule Date' : 'Tarikh Pelaksanaan'}
+              </label>
               <ModernDatePicker
                 value={date}
                 onChange={setDate}
                 valueFormat="program-date"
                 allowRange
                 allowOngoingPreset
-                placeholder="Pilih tarikh atau tempoh"
+                placeholder={isEn ? 'Select date or duration' : 'Pilih tarikh atau tempoh'}
               />
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Lokasi</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">
+                {isEn ? 'Location' : 'Lokasi'}
+              </label>
               <input
                 type="text"
                 maxLength={150}
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
-                placeholder="Masukkan lokasi program"
+                placeholder={isEn ? 'Enter program location' : 'Masukkan lokasi program'}
                 className={`w-full px-3.5 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] focus:outline-none ${adminTheme.inputClass}`}
               />
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Penganjur</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">
+                {isEn ? 'Organizer' : 'Penganjur'}
+              </label>
               <input
                 type="text"
                 maxLength={120}
                 value={organizer}
                 onChange={(e) => setOrganizer(e.target.value)}
-                placeholder="Masukkan nama penganjur"
+                placeholder={isEn ? 'Enter organizer name' : 'Masukkan nama penganjur'}
                 className={`w-full px-3.5 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] focus:outline-none ${adminTheme.inputClass}`}
               />
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Pautan Pendaftaran</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">
+                {isEn ? 'Registration Link' : 'Pautan Pendaftaran'}
+              </label>
               <input
                 type="text"
                 maxLength={500}
                 value={registrationLink}
                 onChange={(e) => setRegistrationLink(e.target.value)}
-                placeholder="Masukkan pautan pendaftaran"
+                placeholder={isEn ? 'Enter registration URL' : 'Masukkan pautan pendaftaran'}
                 className={`w-full px-3.5 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] focus:outline-none ${adminTheme.inputClass}`}
               />
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Keterangan Program</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">
+                {isEn ? 'Program Description' : 'Keterangan Program'}
+              </label>
               <textarea
                 rows={4}
                 maxLength={2000}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="Masukkan maklumat dan syarat program"
+                placeholder={isEn ? 'Enter program details and requirements' : 'Masukkan maklumat dan syarat program'}
                 className={`w-full px-3.5 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] focus:outline-none ${adminTheme.inputClass}`}
               />
             </div>
@@ -252,7 +312,7 @@ export const EditProgramModal: React.FC<EditProgramModalProps> = ({
               <ImageDropzone
                 value={imageUrl}
                 onChange={(val) => setImageUrl(val)}
-                label="Poster Program"
+                label={isEn ? 'Program Poster' : 'Poster Program'}
                 aspectRatio="16:9"
               />
             </div>
@@ -268,7 +328,11 @@ export const EditProgramModal: React.FC<EditProgramModalProps> = ({
             }`}
           >
             <Star className="w-4 h-4 shrink-0" />
-            <span>{isFeatured ? 'Pilihan Utama (Ya)' : 'Program Pilihan'}</span>
+            <span>
+              {isFeatured
+                ? (isEn ? 'Featured Pick (Yes)' : 'Pilihan Utama (Ya)')
+                : (isEn ? 'Featured Program' : 'Program Pilihan')}
+            </span>
           </button>
 
           <div className={`flex flex-col-reverse sm:flex-row justify-end items-center gap-3 pt-4 border-t ${adminTheme.dividerClass}`}>
@@ -278,7 +342,7 @@ export const EditProgramModal: React.FC<EditProgramModalProps> = ({
               onClick={onClose}
               className={`w-full sm:w-auto min-h-[42px] px-5 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] font-semibold transition-colors cursor-pointer disabled:opacity-50 ${adminTheme.secondaryButtonClass}`}
             >
-              Batal
+              {isEn ? 'Cancel' : 'Batal'}
             </button>
             <button
               type="submit"
@@ -288,12 +352,12 @@ export const EditProgramModal: React.FC<EditProgramModalProps> = ({
               {isSaving ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin shrink-0" />
-                  <span>Menyimpan...</span>
+                  <span>{isEn ? 'Saving program...' : 'Menyimpan program...'}</span>
                 </>
               ) : (
                 <>
                   <Save className="w-4 h-4 shrink-0" />
-                  <span>Simpan</span>
+                  <span>{isEn ? 'Save' : 'Simpan'}</span>
                 </>
               )}
             </button>

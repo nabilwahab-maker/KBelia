@@ -28,6 +28,7 @@ import { DEFAULT_SORT_VALUE, buildStandardSortOptions, sortRecords } from '../ut
 import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { AcronymText } from './TypographyPrimitives';
 import { Tooltip } from './MotionPrimitives';
+import { localizeEventDisplay, localizeEventCategory, localizeDistrict } from '../utils/i18nHelpers';
 
 const MONTH_MAP: Record<string, number> = {
   januari: 0, january: 0, jan: 0,
@@ -81,11 +82,11 @@ const getEventCategoryLabel = (category: string, isEn: boolean): string => {
     case 'bengkel':
       return isEn ? 'Workshop & Training' : 'Bengkel Pensijilan';
     case 'pitching':
-      return isEn ? 'Pitching & Demo Day' : 'Pitching Pelabur';
+      return isEn ? 'Pitching & Demo Day' : 'Bidaan Pelabur';
     case 'expo':
       return isEn ? 'Expo & Craft Fair' : 'Ekspo & Kraf';
     default:
-      return category;
+      return localizeEventCategory(category, isEn ? 'en' : 'ms');
   }
 };
 
@@ -202,11 +203,17 @@ export const EventsSection: React.FC = () => {
     }
   );
 
+  const localizedEvents = React.useMemo(
+    () => events.map((evt) => localizeEventDisplay(evt, language)),
+    [events, language]
+  );
+
   const filteredEvents = sortRecords(
-    events.filter((evt) => {
+    localizedEvents.filter((evt, idx) => {
+      const rawEvt = events[idx] || evt;
       const isBooked = bookedEvents.includes(evt.id);
       const remaining = Math.max(0, evt.boothsAvailable - (isBooked ? 1 : 0));
-      const ended = isEventEnded(evt.date);
+      const ended = isEventEnded(rawEvt.date || evt.date);
       const full = !ended && remaining <= 0;
 
       const matchCat = selectedCategory === 'all' || evt.category === selectedCategory;
@@ -223,6 +230,7 @@ export const EventsSection: React.FC = () => {
       const matchSearch =
         !q ||
         evt.title.toLowerCase().includes(q) ||
+        rawEvt.title.toLowerCase().includes(q) ||
         evt.location.toLowerCase().includes(q) ||
         evt.organizer.toLowerCase().includes(q) ||
         evt.district.toLowerCase().includes(q);
@@ -263,7 +271,7 @@ export const EventsSection: React.FC = () => {
     (sortBy !== DEFAULT_SORT_VALUE ? 1 : 0);
 
   // Compute Main Featured Event (nearest open event still accepting stall bookings) & 3 nearest upcoming highlights
-  const eventsByNearestDate = [...events].sort((a, b) => {
+  const eventsByNearestDate = [...localizedEvents].sort((a, b) => {
     const da = parseEventEndDate(a.date)?.getTime() ?? Number.MAX_SAFE_INTEGER;
     const db = parseEventEndDate(b.date)?.getTime() ?? Number.MAX_SAFE_INTEGER;
     return da - db;
@@ -671,7 +679,7 @@ export const EventsSection: React.FC = () => {
                   <option value="all">{isEn ? 'All Event Types' : 'Semua Kategori'}</option>
                   <option value="karnival">{isEn ? 'Carnivals & Expos' : 'Karnival Jualan'}</option>
                   <option value="bengkel">{isEn ? 'Workshops & Training' : 'Bengkel Pensijilan'}</option>
-                  <option value="pitching">{isEn ? 'Pitching & Demo Day' : 'Pitching Pelabur'}</option>
+                  <option value="pitching">{isEn ? 'Pitching & Demo Day' : 'Bidaan Pelabur'}</option>
                   <option value="expo">{isEn ? 'Pop-up Flea Market' : 'Pasar Lambak & Kraf'}</option>
                 </select>
               </div>
@@ -775,12 +783,13 @@ export const EventsSection: React.FC = () => {
                                   : 'bg-amber-50 text-black border-amber-200 dark:bg-amber-950/60 dark:text-white dark:border-amber-800/70'
                               }`}
                             >
-                              {isBooked ? (isEn ? 'Booked' : 'Berdaftar') : evt.category}
+                              {isBooked ? (isEn ? 'Booked' : 'Berdaftar') : getEventCategoryLabel(evt.category, isEn)}
                             </span>
                           )}
                         </div>
                         <p className="text-sm text-black/70 dark:text-white/75 truncate tabular-nums">
-                          {evt.date} · {evt.location} ({evt.district}) · Baki {remainingBooths} tapak · {evt.fee}
+                          {evt.date} · {evt.location} ({localizeDistrict(evt.district, language)}) ·{' '}
+                          {isEn ? `${remainingBooths} stalls left` : `Baki ${remainingBooths} tapak`} · {evt.fee}
                         </p>
                       </div>
                     </div>
@@ -836,13 +845,17 @@ export const EventsSection: React.FC = () => {
                         </Tooltip>
                       )}
 
-                      <Tooltip side="top" content="WhatsApp Penganjur">
+                      <Tooltip side="top" content={isEn ? 'WhatsApp Organizer' : 'WhatsApp Penganjur'}>
                         <a
-                          href={`https://wa.me/${evt.whatsappContact}?text=Salam%20Penganjur,%20saya%20berminat%20dengan%20${encodeURIComponent(evt.title)}`}
+                          href={`https://wa.me/${evt.whatsappContact}?text=${encodeURIComponent(
+                            isEn
+                              ? `Hello Organizer, I am interested in ${evt.title}`
+                              : `Salam Penganjur, saya berminat dengan ${evt.title}`
+                          )}`}
                           target="_blank"
                           rel="noreferrer"
                           className={roleTheme.iconButtonClass}
-                          aria-label="WhatsApp Penganjur"
+                          aria-label={isEn ? 'WhatsApp Organizer' : 'WhatsApp Penganjur'}
                         >
                           <MessageCircle className="w-4 h-4" />
                         </a>

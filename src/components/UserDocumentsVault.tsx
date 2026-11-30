@@ -21,6 +21,8 @@ import {
   generateYouthCertificateOfficialHtml
 } from '../utils/printUtils';
 import { downloadHtmlAsPdf } from '../utils/pdfGenerator';
+import { useLanguage } from '../context/LanguageContext';
+import { localizeDistrict, localizeProgramDisplay } from '../utils/i18nHelpers';
 import { getRoleTheme } from '../utils/roleTheme';
 import { AcronymText, FileNameDisplay, TabLabel } from './TypographyPrimitives';
 import { showToast } from './ToastNotification';
@@ -240,6 +242,8 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
   district,
   ssmNumber
 }) => {
+  const { language } = useLanguage();
+  const isEn = language === 'en';
   const beliaTheme = getRoleTheme('belia');
   const approvedBookings = bookings.filter(b => b.status === 'approved');
   const approvedGrants = grantApplications.filter(g => g.status === 'approved');
@@ -250,18 +254,19 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
     ownerName ||
     approvedBookings[0]?.applicantName ||
     approvedGrants[0]?.applicantName ||
-    'Usahawan Belia Kelantan';
+    (isEn ? 'Kelantan Youth Entrepreneur' : 'Usahawan Belia Kelantan');
   const resolvedEmail =
     ownerEmail || approvedBookings[0]?.applicantEmail || approvedGrants[0]?.applicantEmail;
   const resolvedBusiness =
     businessName || approvedBookings[0]?.businessName || approvedGrants[0]?.businessName;
-  const resolvedDistrict = district || approvedBookings[0]?.hubLocation || 'Negeri Kelantan';
+  const resolvedDistrict =
+    district || approvedBookings[0]?.hubLocation || (isEn ? 'Kelantan State' : 'Negeri Kelantan');
 
   const certificateHtmlParams = {
     fullName: resolvedName,
     email: resolvedEmail,
     businessName: resolvedBusiness,
-    district: resolvedDistrict,
+    district: localizeDistrict(resolvedDistrict, 'ms'),
     ssmNumber,
     refCode: certCode
   };
@@ -281,8 +286,10 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
     } catch {
       showToast({
         type: 'error',
-        title: 'Ralat Cetakan',
-        message: 'Gagal membuka pratonton cetakan. Sila gunakan butang Muat Turun PDF.'
+        title: isEn ? 'Print Error' : 'Ralat Cetakan',
+        message: isEn
+          ? 'Failed to open print preview. Please use the Download PDF button.'
+          : 'Gagal membuka pratonton cetakan. Sila gunakan butang Muat Turun PDF.'
       });
     } finally {
       setTimeout(() => setBusyId(null), 500);
@@ -297,14 +304,18 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
       if (ok) {
         showToast({
           type: 'success',
-          title: 'PDF Rasmi Dimuat Turun',
-          message: `${docLabel} berjaya disimpan sebagai fail PDF A4 berbingkai rasmi.`
+          title: isEn ? 'Official PDF Downloaded' : 'PDF Rasmi Dimuat Turun',
+          message: isEn
+            ? `${docLabel} saved as an official framed A4 PDF.`
+            : `${docLabel} berjaya disimpan sebagai fail PDF A4 berbingkai rasmi.`
         });
       } else {
         showToast({
           type: 'error',
-          title: 'Gagal Menjana PDF',
-          message: 'Tidak dapat mengeksport fail PDF buat masa ini.'
+          title: isEn ? 'PDF Generation Failed' : 'Gagal Menjana PDF',
+          message: isEn
+            ? 'Unable to export the PDF file at this time.'
+            : 'Tidak dapat mengeksport fail PDF buat masa ini.'
         });
       }
     } finally {
@@ -326,14 +337,18 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
   cards.push({
     id: `cert-${certCode}`,
     category: 'certificate',
-    coverTag: 'Sijil',
-    kicker: 'Keahlian Rasmi',
+    coverTag: isEn ? 'Certificate' : 'Sijil',
+    kicker: isEn ? 'Official Membership' : 'Keahlian Rasmi',
     kickerColorClass: 'text-emerald-700 dark:text-emerald-400',
     refCode: certCode,
     fileName: `Sijil_Usahawan_Belia_${certCode}.pdf`,
-    title: 'Sijil Pendaftaran Usahawan Belia',
-    description: `${resolvedName}${resolvedBusiness ? ` · ${resolvedBusiness}` : ''} · Rekod rasmi penyertaan keusahawanan belia Kelantan.`,
-    primaryLabel: 'Cetak Sijil',
+    title: isEn ? 'Youth Entrepreneur Registration Certificate' : 'Sijil Pendaftaran Usahawan Belia',
+    description: `${resolvedName}${resolvedBusiness ? ` · ${resolvedBusiness}` : ''} · ${
+      isEn
+        ? 'Official record of Kelantan youth entrepreneurship participation.'
+        : 'Rekod rasmi penyertaan keusahawanan belia Kelantan.'
+    }`,
+    primaryLabel: isEn ? 'Print Certificate' : 'Cetak Sijil',
     primaryIcon: 'printer',
     onPrimary: () =>
       void runPrintAction(
@@ -344,7 +359,7 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
     secondaryActions: [
       {
         id: 'cert-pdf',
-        label: 'Muat Turun PDF Sijil',
+        label: isEn ? 'Download Certificate PDF' : 'Muat Turun PDF Sijil',
         shortLabel: 'PDF',
         icon: 'download',
         onClick: () =>
@@ -352,13 +367,13 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
             'cert-pdf',
             generateYouthCertificateOfficialHtml(certificateHtmlParams),
             `Sijil_Usahawan_Belia_${certCode}.pdf`,
-            'Sijil Pendaftaran Usahawan Belia'
+            isEn ? 'Youth Entrepreneur Registration Certificate' : 'Sijil Pendaftaran Usahawan Belia'
           )
       },
       {
         id: 'cert-qr',
-        label: 'Semak & Jana Kod QR Integriti',
-        shortLabel: 'Kod QR',
+        label: isEn ? 'Verify & Generate Integrity QR Code' : 'Semak & Jana Kod QR Integriti',
+        shortLabel: isEn ? 'QR Code' : 'Kod QR',
         icon: 'qr',
         onClick: () => handleTriggerQr(certCode)
       }
@@ -371,21 +386,27 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
       cards.push({
         id: `offer-${b.id}`,
         category: 'kiosk',
-        coverTag: 'Tawaran',
-        kicker: 'Sewa Kiosk',
+        coverTag: isEn ? 'Offer' : 'Tawaran',
+        kicker: isEn ? 'Kiosk Rental' : 'Sewa Kiosk',
         kickerColorClass: 'text-[#0B6E52] dark:text-[#34D399]',
         refCode: `KBN-${b.slotCode}`,
         fileName: `Surat_Tawaran_Kiosk_${b.slotCode}_${b.id.slice(0, 8).toUpperCase()}.pdf`,
-        title: `Surat Tawaran Kiosk · ${b.slotCode}`,
-        description: `${b.hubLocation || b.businessName} · RM${b.monthlyRate || 150}/bulan · ${formatDisplayDate(b.startDate)} hingga ${calculateOperationEndDate(b.startDate, b.durationMonths)}`,
-        primaryLabel: 'Buka & Cetak',
+        title: isEn ? `Kiosk Offer Letter · ${b.slotCode}` : `Surat Tawaran Kiosk · ${b.slotCode}`,
+        description: `${b.hubLocation || b.businessName} · RM${b.monthlyRate || 150}/${
+          isEn ? 'month' : 'bulan'
+        } · ${formatDisplayDate(b.startDate, language)} ${isEn ? 'to' : 'hingga'} ${calculateOperationEndDate(
+          b.startDate,
+          b.durationMonths,
+          language
+        )}`,
+        primaryLabel: isEn ? 'Open & Print' : 'Buka & Cetak',
         primaryIcon: 'eye',
         onPrimary: () => onViewOfferLetter(b),
         secondaryActions: [
           {
             id: `offer-qr-${b.id}`,
-            label: 'Semak & Jana Kod QR',
-            shortLabel: 'Kod QR',
+            label: isEn ? 'Verify & Generate QR Code' : 'Semak & Jana Kod QR',
+            shortLabel: isEn ? 'QR Code' : 'Kod QR',
             icon: 'qr',
             onClick: () => handleTriggerQr(`KBN-${b.slotCode}`)
           }
@@ -396,15 +417,17 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
     cards.push({
       id: 'offer-locked',
       category: 'kiosk',
-      coverTag: 'Tawaran',
-      kicker: 'Sewa Kiosk',
+      coverTag: isEn ? 'Offer' : 'Tawaran',
+      kicker: isEn ? 'Kiosk Rental' : 'Sewa Kiosk',
       kickerColorClass: 'text-slate-500 dark:text-stone-400',
-      refCode: 'BELUM-SAH',
+      refCode: isEn ? 'PENDING-VERIFY' : 'BELUM-SAH',
       fileName: 'Surat_Tawaran_Kiosk_Belum_Tersedia.pdf',
-      title: 'Surat Tawaran Kiosk',
-      description: 'Tersedia selepas permohonan sewa kiosk anda diluluskan.',
+      title: isEn ? 'Kiosk Offer Letter' : 'Surat Tawaran Kiosk',
+      description: isEn
+        ? 'Available once your kiosk rental application is approved.'
+        : 'Tersedia selepas permohonan sewa kiosk anda diluluskan.',
       locked: true,
-      primaryLabel: 'Belum Tersedia',
+      primaryLabel: isEn ? 'Not Yet Available' : 'Belum Tersedia',
       primaryIcon: 'lock'
     });
   }
@@ -415,14 +438,16 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
       cards.push({
         id: `tenancy-${b.id}`,
         category: 'tenancy',
-        coverTag: 'Perjanjian',
-        kicker: 'Perjanjian Kiosk',
+        coverTag: isEn ? 'Agreement' : 'Perjanjian',
+        kicker: isEn ? 'Kiosk Tenancy' : 'Perjanjian Kiosk',
         kickerColorClass: 'text-[#B47B1E] dark:text-[#E5B85C]',
         refCode: `PRJ-${b.slotCode}`,
         fileName: `Perjanjian_Sewa_Kiosk_${b.slotCode}_PRJ-${b.id.slice(0, 6).toUpperCase()}.pdf`,
-        title: `Perjanjian Sewa Kiosk · ${b.slotCode}`,
-        description: `${b.businessName} · Tempoh sewaan ${b.durationMonths} bulan.`,
-        primaryLabel: 'Buka Perjanjian',
+        title: isEn ? `Kiosk Tenancy Agreement · ${b.slotCode}` : `Perjanjian Sewa Kiosk · ${b.slotCode}`,
+        description: `${b.businessName} · ${
+          isEn ? `${b.durationMonths}-month rental term.` : `Tempoh sewaan ${b.durationMonths} bulan.`
+        }`,
+        primaryLabel: isEn ? 'Open Agreement' : 'Buka Perjanjian',
         primaryIcon: 'external',
         onPrimary: () => onOpenTenancyAgreement(b)
       });
@@ -431,15 +456,17 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
     cards.push({
       id: 'tenancy-locked',
       category: 'tenancy',
-      coverTag: 'Perjanjian',
-      kicker: 'Perjanjian Kiosk',
+      coverTag: isEn ? 'Agreement' : 'Perjanjian',
+      kicker: isEn ? 'Kiosk Tenancy' : 'Perjanjian Kiosk',
       kickerColorClass: 'text-slate-500 dark:text-stone-400',
-      refCode: 'BELUM-SAH',
+      refCode: isEn ? 'PENDING-VERIFY' : 'BELUM-SAH',
       fileName: 'Perjanjian_Sewa_Kiosk_Belum_Tersedia.pdf',
-      title: 'Perjanjian Sewa Kiosk',
-      description: 'Tersedia bersama surat tawaran selepas permohonan diluluskan.',
+      title: isEn ? 'Kiosk Tenancy Agreement' : 'Perjanjian Sewa Kiosk',
+      description: isEn
+        ? 'Available alongside the offer letter once your application is approved.'
+        : 'Tersedia bersama surat tawaran selepas permohonan diluluskan.',
       locked: true,
-      primaryLabel: 'Belum Tersedia',
+      primaryLabel: isEn ? 'Not Yet Available' : 'Belum Tersedia',
       primaryIcon: 'lock'
     });
   }
@@ -485,14 +512,18 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
       cards.push({
         id: `endorsement-${end.id}`,
         category: 'grant',
-        coverTag: 'Sokongan',
-        kicker: 'Sokongan Mentor',
+        coverTag: isEn ? 'Endorsement' : 'Sokongan',
+        kicker: isEn ? 'Mentor Support' : 'Sokongan Mentor',
         kickerColorClass: 'text-[#1D4ED8] dark:text-[#60A5FA]',
         refCode: end.endorsementCode,
         fileName: `Surat_Sokongan_Mentor_${end.endorsementCode}.pdf`,
-        title: `Surat Sokongan Geran Mentor · ${end.endorsementCode}`,
-        description: `${end.grantProgramTitle} (${end.recommendedAmount}) · Disokong oleh ${end.mentorName}`,
-        primaryLabel: 'Cetak Surat',
+        title: isEn
+          ? `Mentor Grant Endorsement Letter · ${end.endorsementCode}`
+          : `Surat Sokongan Geran Mentor · ${end.endorsementCode}`,
+        description: `${end.grantProgramTitle} (${end.recommendedAmount}) · ${
+          isEn ? `Endorsed by ${end.mentorName}` : `Disokong oleh ${end.mentorName}`
+        }`,
+        primaryLabel: isEn ? 'Print Letter' : 'Cetak Surat',
         primaryIcon: 'printer',
         onPrimary: () =>
           void runPrintAction(
@@ -503,7 +534,7 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
         secondaryActions: [
           {
             id: `endorsement-pdf-${end.id}`,
-            label: 'Muat Turun PDF Surat Sokongan',
+            label: isEn ? 'Download Endorsement Letter PDF' : 'Muat Turun PDF Surat Sokongan',
             shortLabel: 'PDF',
             icon: 'download',
             onClick: () =>
@@ -511,13 +542,15 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
                 `endorsement-pdf-${end.id}`,
                 generateMentorEndorsementOfficialHtml(end),
                 `Surat_Sokongan_Mentor_${end.endorsementCode}.pdf`,
-                `Surat Sokongan Geran Mentor (${end.endorsementCode})`
+                isEn
+                  ? `Mentor Grant Endorsement (${end.endorsementCode})`
+                  : `Surat Sokongan Geran Mentor (${end.endorsementCode})`
               )
           },
           {
             id: `endorsement-qr-${end.id}`,
-            label: 'Semak & Jana Kod QR Sokongan',
-            shortLabel: 'Kod QR',
+            label: isEn ? 'Verify & Generate Endorsement QR' : 'Semak & Jana Kod QR Sokongan',
+            shortLabel: isEn ? 'QR Code' : 'Kod QR',
             icon: 'qr',
             onClick: () => handleTriggerQr(end.endorsementCode)
           }
@@ -528,15 +561,17 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
     cards.push({
       id: 'endorsement-locked',
       category: 'grant',
-      coverTag: 'Sokongan',
-      kicker: 'Sokongan Mentor',
+      coverTag: isEn ? 'Endorsement' : 'Sokongan',
+      kicker: isEn ? 'Mentor Support' : 'Sokongan Mentor',
       kickerColorClass: 'text-slate-500 dark:text-slate-400',
-      refCode: 'MENUNGGU-MENTOR',
+      refCode: isEn ? 'AWAITING-MENTOR' : 'MENUNGGU-MENTOR',
       fileName: 'Surat_Sokongan_Mentor_Belum_Tersedia.pdf',
-      title: 'Surat Sokongan Geran Mentor',
-      description: 'Tersedia selepas Mentor menyemak dan mengesahkan sokongan bagi permohonan geran anda.',
+      title: isEn ? 'Mentor Grant Endorsement Letter' : 'Surat Sokongan Geran Mentor',
+      description: isEn
+        ? 'Available once a Mentor reviews and endorses your grant application.'
+        : 'Tersedia selepas Mentor menyemak dan mengesahkan sokongan bagi permohonan geran anda.',
       locked: true,
-      primaryLabel: 'Menunggu Sokongan Mentor',
+      primaryLabel: isEn ? 'Awaiting Mentor Support' : 'Menunggu Sokongan Mentor',
       primaryIcon: 'lock'
     });
   }
@@ -545,17 +580,33 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
   if (approvedGrants.length > 0) {
     approvedGrants.forEach((g) => {
       const refCode = g.id.slice(0, 8).toUpperCase();
+      const dispTitle = g.programId
+        ? localizeProgramDisplay(
+            {
+              id: g.programId,
+              title: g.programTitle,
+              category: 'Geran & Dana',
+              date: '',
+              location: '',
+              description: '',
+              organizer: '',
+              grantAmount: g.grantAmount || '',
+              createdAt: g.createdAt || ''
+            },
+            language
+          ).title
+        : g.programTitle;
       cards.push({
         id: `grant-${g.id}`,
         category: 'grant',
-        coverTag: 'Kelulusan',
-        kicker: 'Geran Belia',
+        coverTag: isEn ? 'Approval' : 'Kelulusan',
+        kicker: isEn ? 'Youth Grant' : 'Geran Belia',
         kickerColorClass: 'text-[#0B6E52] dark:text-[#34D399]',
         refCode: `GRT-${refCode}`,
         fileName: `Surat_Kelulusan_Geran_${refCode}.pdf`,
-        title: `${g.programTitle} · ${refCode}`,
+        title: `${dispTitle} · ${refCode}`,
         description: `${g.grantAmount} · ${g.businessName}`,
-        primaryLabel: 'Cetak Surat',
+        primaryLabel: isEn ? 'Print Letter' : 'Cetak Surat',
         primaryIcon: 'printer',
         onPrimary: () =>
           void runPrintAction(
@@ -566,7 +617,7 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
         secondaryActions: [
           {
             id: `grant-pdf-${g.id}`,
-            label: 'Muat Turun PDF Surat Geran',
+            label: isEn ? 'Download Grant Letter PDF' : 'Muat Turun PDF Surat Geran',
             shortLabel: 'PDF',
             icon: 'download',
             onClick: () =>
@@ -574,13 +625,13 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
                 `grant-pdf-${g.id}`,
                 generateGrantApprovalOfficialHtml(g),
                 `Surat_Kelulusan_Geran_${refCode}.pdf`,
-                `Surat Kelulusan Geran (${refCode})`
+                isEn ? `Grant Approval Letter (${refCode})` : `Surat Kelulusan Geran (${refCode})`
               )
           },
           {
             id: `grant-qr-${g.id}`,
-            label: 'Semak & Jana Kod QR Geran',
-            shortLabel: 'Kod QR',
+            label: isEn ? 'Verify & Generate Grant QR' : 'Semak & Jana Kod QR Geran',
+            shortLabel: isEn ? 'QR Code' : 'Kod QR',
             icon: 'qr',
             onClick: () => handleTriggerQr(`GRT-${refCode}`)
           }
@@ -591,15 +642,17 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
     cards.push({
       id: 'grant-locked',
       category: 'grant',
-      coverTag: 'Geran',
-      kicker: 'Dana & Geran',
+      coverTag: isEn ? 'Grant' : 'Geran',
+      kicker: isEn ? 'Grants & Funding' : 'Dana & Geran',
       kickerColorClass: 'text-slate-500 dark:text-slate-400',
-      refCode: 'BELUM-SAH',
+      refCode: isEn ? 'PENDING-VERIFY' : 'BELUM-SAH',
       fileName: 'Surat_Kelulusan_Geran_Belum_Tersedia.pdf',
-      title: 'Surat Kelulusan Geran Perniagaan',
-      description: 'Tersedia selepas permohonan geran disokong Mentor dan diluluskan oleh Pentadbir.',
+      title: isEn ? 'Business Grant Approval Letter' : 'Surat Kelulusan Geran Perniagaan',
+      description: isEn
+        ? 'Available once your grant application is endorsed by a Mentor and approved by Admin.'
+        : 'Tersedia selepas permohonan geran disokong Mentor dan diluluskan oleh Pentadbir.',
       locked: true,
-      primaryLabel: 'Belum Tersedia',
+      primaryLabel: isEn ? 'Not Yet Available' : 'Belum Tersedia',
       primaryIcon: 'lock'
     });
   }
@@ -642,24 +695,28 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
       <WorkspaceHeaderCard
         role="belia"
         icon={<FolderCheck className="w-5 h-5" />}
-        title="Simpanan Dokumen"
-        subtitle="Simpan dan semak dokumen rasmi serta surat perakuan anda."
+        title={isEn ? 'Document Vault' : 'Simpanan Dokumen'}
+        subtitle={
+          isEn
+            ? 'Store and verify your official documents and endorsement letters.'
+            : 'Simpan dan semak dokumen rasmi serta surat perakuan anda.'
+        }
         searchValue={searchQuery}
         onSearchChange={setSearchQuery}
-        searchPlaceholder="Cari sijil, surat atau rujukan..."
+        searchPlaceholder={isEn ? 'Search certificate, letter, or reference...' : 'Cari sijil, surat atau rujukan...'}
         filterCount={statusTab !== 'all' ? 1 : 0}
         onResetFilters={() => setStatusTab('all')}
         filterContent={
           <div>
             <span className="block text-xs font-semibold text-slate-700 dark:text-stone-300 mb-1.5">
-              Status Dokumen
+              {isEn ? 'Document Status' : 'Status Dokumen'}
             </span>
-            <div className="grid grid-cols-3 gap-1.5" role="tablist" aria-label="Status Dokumen">
+            <div className="grid grid-cols-3 gap-1.5" role="tablist" aria-label={isEn ? 'Document Status' : 'Status Dokumen'}>
               {(
                 [
-                  { id: 'all', label: 'Semua' },
-                  { id: 'unlocked', label: 'Tersedia' },
-                  { id: 'locked', label: 'Terkunci' }
+                  { id: 'all', label: isEn ? 'All' : 'Semua' },
+                  { id: 'unlocked', label: isEn ? 'Available' : 'Tersedia' },
+                  { id: 'locked', label: isEn ? 'Locked' : 'Terkunci' }
                 ] as const
               ).map((opt) => (
                 <button
@@ -692,7 +749,7 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
             <div className="py-12 px-4 text-center space-y-2">
               <FolderCheck className="w-8 h-8 text-slate-400 dark:text-stone-500 mx-auto opacity-60" />
               <p className="text-sm font-semibold text-slate-900 dark:text-[#F4F1EA]">
-                Tiada dokumen ditemui.
+                {isEn ? 'No documents found.' : 'Tiada dokumen ditemui.'}
               </p>
               <button
                 type="button"
@@ -702,7 +759,7 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
                 }}
                 className={`text-xs font-semibold hover:underline cursor-pointer ${beliaTheme.accentTextClass}`}
               >
-                Set Semula Penapis
+                {isEn ? 'Reset Filters' : 'Set Semula Penapis'}
               </button>
             </div>
           ) : (
@@ -737,7 +794,7 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
                             : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
                         }`}
                       >
-                        {card.locked ? 'Terkunci' : 'Tersedia'}
+                        {card.locked ? (isEn ? 'Locked' : 'Terkunci') : isEn ? 'Available' : 'Tersedia'}
                       </span>
                     </div>
                     <FileNameDisplay
@@ -757,8 +814,12 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
           !activeDoc ? (
             <SidePreviewEmptyState
               icon={<FolderCheck className="w-10 h-10 text-slate-400 dark:text-stone-500" />}
-              title="Tiada Dokumen Dipilih"
-              description="Butiran sijil, surat tawaran, perjanjian dan tindakan cetakan akan dipaparkan di sini."
+              title={isEn ? 'No Document Selected' : 'Tiada Dokumen Dipilih'}
+              description={
+                isEn
+                  ? 'Certificate details, offer letters, agreements, and print actions will appear here.'
+                  : 'Butiran sijil, surat tawaran, perjanjian dan tindakan cetakan akan dipaparkan di sini.'
+              }
             />
           ) : (
             <div>
@@ -778,13 +839,21 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
                         : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
                     }`}
                   >
-                    {activeDoc.locked ? 'Belum Tersedia' : 'Sah & Tersedia'}
+                    {activeDoc.locked
+                      ? isEn
+                        ? 'Not Yet Available'
+                        : 'Belum Tersedia'
+                      : isEn
+                      ? 'Valid & Available'
+                      : 'Sah & Tersedia'}
                   </span>
                 }
                 subtitle={`${activeDoc.coverTag} · ${activeDoc.kicker}`}
                 meta={
                   <>
-                    <span className="font-mono tabular-nums">Rujukan: {activeDoc.refCode}</span>
+                    <span className="font-mono tabular-nums">
+                      {isEn ? 'Reference' : 'Rujukan'}: {activeDoc.refCode}
+                    </span>
                     {resolvedBusiness && (
                       <>
                         <span>&middot;</span>
@@ -816,7 +885,13 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
                         ) : (
                           renderPrimaryIcon(activeDoc.primaryIcon)
                         )}
-                        <span>{busyId === activeDoc.id ? 'Membuka...' : activeDoc.primaryLabel}</span>
+                        <span>
+                          {busyId === activeDoc.id
+                            ? isEn
+                              ? 'Opening...'
+                              : 'Membuka...'
+                            : activeDoc.primaryLabel}
+                        </span>
                       </button>
 
                       {activeDoc.secondaryActions?.map((action) => (
@@ -853,11 +928,17 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
                 <SidePreviewMetricsStrip
                   role="belia"
                   items={[
-                    { label: 'Kategori Dokumen', value: `${activeDoc.coverTag} · ${activeDoc.kicker}` },
-                    { label: 'No. Rujukan Rasmi', value: activeDoc.refCode, mono: true },
+                    { label: isEn ? 'Document Category' : 'Kategori Dokumen', value: `${activeDoc.coverTag} · ${activeDoc.kicker}` },
+                    { label: isEn ? 'Official Reference No.' : 'No. Rujukan Rasmi', value: activeDoc.refCode, mono: true },
                     {
-                      label: 'Status Kelayakan',
-                      value: activeDoc.locked ? 'Menunggu Pengesahan' : 'Aktif & Sah',
+                      label: isEn ? 'Eligibility Status' : 'Status Kelayakan',
+                      value: activeDoc.locked
+                        ? isEn
+                          ? 'Awaiting Verification'
+                          : 'Menunggu Pengesahan'
+                        : isEn
+                        ? 'Active & Valid'
+                        : 'Aktif & Sah',
                       accent: !activeDoc.locked
                     }
                   ]}
@@ -866,7 +947,7 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
                 {/* Nama Fail Dokumen */}
                 <div className="space-y-1.5">
                   <h5 className="text-xs font-semibold kbelia-small-caps text-slate-500 dark:text-stone-400">
-                    Nama Fail Dokumen
+                    {isEn ? 'Document File Name' : 'Nama Fail Dokumen'}
                   </h5>
                   <div className={`px-3.5 py-2.5 rounded-xl border flex items-center justify-between gap-3 ${beliaTheme.surfaceMutedClass} ${beliaTheme.dividerClass}`}>
                     <FileNameDisplay
@@ -882,7 +963,7 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
                 {/* Full Description */}
                 <div className="space-y-1.5">
                   <h5 className="text-xs font-semibold kbelia-small-caps text-slate-500 dark:text-stone-400">
-                    Keterangan Dokumen
+                    {isEn ? 'Document Description' : 'Keterangan Dokumen'}
                   </h5>
                   <div className={`p-3.5 rounded-xl border text-sm text-slate-800 dark:text-stone-200 leading-relaxed kbelia-prose ${beliaTheme.surfaceMutedClass} ${beliaTheme.dividerClass}`}>
                     <AcronymText text={activeDoc.description} />
@@ -896,7 +977,7 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
                       <QrCodeGraphic
                         value={buildVerificationQrPayload(activeDoc.refCode)}
                         size={120}
-                        caption="KOD QR KETULENAN"
+                        caption={isEn ? 'AUTHENTICITY QR CODE' : 'KOD QR KETULENAN'}
                         subcaption={activeDoc.refCode}
                         showDownloadButton
                         downloadFileName={`QR_${activeDoc.refCode}.png`}
@@ -905,10 +986,22 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
                     <div className="space-y-1.5 text-center sm:text-left">
                       <div className={`inline-flex items-center gap-1.5 text-xs font-bold ${beliaTheme.accentTextClass}`}>
                         <ShieldCheck className="w-4 h-4 shrink-0" />
-                        <span>Kod QR Pengesahan Ketulenan Rasmi</span>
+                        <span>
+                          {isEn ? 'Official Authenticity Verification QR Code' : 'Kod QR Pengesahan Ketulenan Rasmi'}
+                        </span>
                       </div>
                       <p className="text-xs sm:text-sm text-slate-600 dark:text-stone-400 leading-relaxed">
-                        Imbas kod QR ini atau muat turun sebagai imej PNG beresolusi tinggi untuk mengesahkan ketulenan dokumen rujukan <strong className="font-mono text-slate-900 dark:text-[#F4F1EA]">{activeDoc.refCode}</strong>.
+                        {isEn ? (
+                          <>
+                            Scan this QR code or download it as a high-resolution PNG image to verify document reference{' '}
+                            <strong className="font-mono text-slate-900 dark:text-[#F4F1EA]">{activeDoc.refCode}</strong>.
+                          </>
+                        ) : (
+                          <>
+                            Imbas kod QR ini atau muat turun sebagai imej PNG beresolusi tinggi untuk mengesahkan ketulenan dokumen rujukan{' '}
+                            <strong className="font-mono text-slate-900 dark:text-[#F4F1EA]">{activeDoc.refCode}</strong>.
+                          </>
+                        )}
                       </p>
                     </div>
                   </div>
@@ -925,12 +1018,12 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
             <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-slate-700">
               <span className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-900 dark:text-white">
                 <ShieldCheck className="w-4 h-4 text-[#0B6E52]" />
-                Kod QR Pengesahan
+                {isEn ? 'Verification QR Code' : 'Kod QR Pengesahan'}
               </span>
               <button
                 type="button"
                 onClick={() => setQrPreviewCode(null)}
-                aria-label="Tutup"
+                aria-label={isEn ? 'Close' : 'Tutup'}
                 className="p-1 rounded-lg text-slate-500 hover:text-slate-900 dark:hover:text-white cursor-pointer"
               >
                 <X className="w-4 h-4" />
@@ -939,7 +1032,7 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
             <QrCodeGraphic
               value={buildVerificationQrPayload(qrPreviewCode)}
               size={168}
-              caption="KOD QR KETULENAN KBELIA"
+              caption={isEn ? 'KBELIA AUTHENTICITY QR' : 'KOD QR KETULENAN KBELIA'}
               subcaption={qrPreviewCode}
               showDownloadButton
               downloadFileName={`QR_${qrPreviewCode}.png`}

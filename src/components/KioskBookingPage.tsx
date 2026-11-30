@@ -47,6 +47,13 @@ import {
 } from '../types';
 import { KBeliaLogo } from './KBeliaLogo';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
+import {
+  localizeBusinessCategory,
+  localizeSlotDisplay,
+  localizeAmenity,
+  localizeCapsuleSize
+} from '../utils/i18nHelpers';
 import {
   createCapsuleBooking,
   updateBookingStatus,
@@ -147,6 +154,8 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
   onOpenMaintenanceModal
 }) => {
   const { user, userProfile, openLoginModal, isAdmin, isMentor } = useAuth();
+  const { language } = useLanguage();
+  const isEn = language === 'en';
   const roleTheme = getRoleTheme(getDashboardRole(isAdmin, isMentor));
 
   const safeAllSlots = useMemo(() => slots || [], [slots]);
@@ -214,16 +223,16 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
       .map((s) => Number(s.monthlyRate) || 150)
       .filter((n) => Number.isFinite(n) && n > 0);
     if (rates.length === 0) {
-      return { min: 150, max: 150, label: 'RM 150 / bulan' };
+      return { min: 150, max: 150, label: isEn ? 'RM 150 / month' : 'RM 150 / bulan' };
     }
     const min = Math.min(...rates);
     const max = Math.max(...rates);
     const label =
       min === max
-        ? `RM ${min.toLocaleString('ms-MY')} / bulan`
-        : `RM ${min.toLocaleString('ms-MY')} - RM ${max.toLocaleString('ms-MY')} / bln`;
+        ? `RM ${min.toLocaleString('ms-MY')} / ${isEn ? 'month' : 'bulan'}`
+        : `RM ${min.toLocaleString('ms-MY')} - RM ${max.toLocaleString('ms-MY')} / ${isEn ? 'mo' : 'bln'}`;
     return { min, max, label };
-  }, [availableSlots, safeAllSlots]);
+  }, [availableSlots, safeAllSlots, isEn]);
 
   // Form states for inline dedicated booking page
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
@@ -368,9 +377,10 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
     subtext: string;
     location: string;
     type: 'Aduan' | 'Permohonan';
+    typeLabel: string;
     dateISO: string;
     dateLabel: string;
-    statusLabel: 'Aktif' | 'Diproses' | 'Diterima' | 'Selesai' | 'Batal';
+    statusLabel: string;
     statusTone: 'emerald' | 'blue' | 'amber' | 'slate' | 'rose';
     statusBucket: 'active' | 'processing' | 'closed';
     rawTicket?: MaintenanceTicket;
@@ -382,16 +392,27 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
       if (!iso) return '-';
       const d = new Date(iso);
       if (Number.isNaN(d.getTime())) return iso.split('T')[0] || iso;
-      return d.toLocaleDateString('ms-MY', { day: '2-digit', month: 'short', year: 'numeric' });
+      return d.toLocaleDateString(isEn ? 'en-MY' : 'ms-MY', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric'
+      });
     };
 
     const ticketRows: KioskManageRecord[] = userTickets.map((t) => {
-      const statusLabel =
+      const rawTicketStatusLabel =
         t.status === 'resolved'
           ? 'Selesai'
           : t.status === 'in_progress'
           ? 'Diproses'
           : 'Diterima';
+      const statusLabel = isEn
+        ? t.status === 'resolved'
+          ? 'Resolved'
+          : t.status === 'in_progress'
+          ? 'In Progress'
+          : 'Received'
+        : rawTicketStatusLabel;
       const statusTone =
         t.status === 'resolved'
           ? 'emerald'
@@ -403,10 +424,11 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
       return {
         id: `ticket-${t.id}`,
         refCode: t.id.length > 10 ? `TIK-${t.id.slice(-4).toUpperCase()}` : t.id,
-        title: t.issueCategory || 'Aduan Fasiliti',
+        title: t.issueCategory || (isEn ? 'Facility Report' : 'Aduan Fasiliti'),
         subtext: t.description,
         location: `${t.slotCode} · ${t.kioskName}`,
-        type: 'Aduan',
+        type: 'Aduan' as const,
+        typeLabel: isEn ? 'Report' : 'Aduan',
         dateISO: t.createdAt || '',
         dateLabel: formatShortDate(t.createdAt),
         statusLabel,
@@ -417,12 +439,17 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
     });
 
     const bookingRows: KioskManageRecord[] = myBookings.map((b) => {
-      const statusLabel =
-        b.status === 'approved'
-          ? 'Aktif'
+      const statusLabel = isEn
+        ? b.status === 'approved'
+          ? 'Active'
           : b.status === 'pending'
-          ? 'Diproses'
-          : 'Batal';
+          ? 'In Review'
+          : 'Cancelled'
+        : b.status === 'approved'
+        ? 'Aktif'
+        : b.status === 'pending'
+        ? 'Diproses'
+        : 'Batal';
       const statusTone =
         b.status === 'approved'
           ? 'emerald'
@@ -439,10 +466,13 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
       return {
         id: `booking-${b.id}`,
         refCode: b.slotCode,
-        title: `Sewaan ${b.durationMonths} Bulan`,
-        subtext: `${b.businessName} · Mula ${formatShortDate(b.startDate)}`,
+        title: isEn ? `${b.durationMonths}-Month Lease` : `Sewaan ${b.durationMonths} Bulan`,
+        subtext: isEn
+          ? `${b.businessName} · Starts ${formatShortDate(b.startDate)}`
+          : `${b.businessName} · Mula ${formatShortDate(b.startDate)}`,
         location: b.hubLocation,
-        type: 'Permohonan',
+        type: 'Permohonan' as const,
+        typeLabel: isEn ? 'Application' : 'Permohonan',
         dateISO: b.createdAt || b.startDate || '',
         dateLabel: formatShortDate(b.createdAt || b.startDate),
         statusLabel,
@@ -453,7 +483,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
     });
 
     return [...ticketRows, ...bookingRows];
-  }, [userTickets, myBookings]);
+  }, [userTickets, myBookings, isEn]);
 
   const filteredRecords = useMemo(() => {
     const q = recordSearch.trim().toLowerCase();
@@ -468,6 +498,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
         item.subtext.toLowerCase().includes(q) ||
         item.location.toLowerCase().includes(q) ||
         item.type.toLowerCase().includes(q) ||
+        item.typeLabel.toLowerCase().includes(q) ||
         item.statusLabel.toLowerCase().includes(q)
       );
     });
@@ -609,18 +640,24 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
     setFieldErrors({});
 
     if (hasActiveBooking) {
-      setError('Anda sudah mempunyai 1 tempahan kiosk aktif. Sila batalkan tempahan sedia ada terlebih dahulu.');
+      setError(
+        isEn
+          ? 'You already have 1 active kiosk booking. Please cancel your existing booking first.'
+          : 'Anda sudah mempunyai 1 tempahan kiosk aktif. Sila batalkan tempahan sedia ada terlebih dahulu.'
+      );
       return;
     }
 
     if (step === 1) {
       if (!currentSlot) {
-        setError('Sila pilih lokasi kiosk yang sah.');
+        setError(isEn ? 'Please select a valid kiosk location.' : 'Sila pilih lokasi kiosk yang sah.');
         return;
       }
       if (!isCurrentSlotAvailable) {
         setError(
-          `Kiosk ${currentSlot.code} (${currentSlot.name}) telah disewa / sedang beroperasi. Sila pilih kiosk yang masih kosong.`
+          isEn
+            ? `Kiosk ${currentSlot.code} (${localizeSlotDisplay(currentSlot, language).name}) is currently occupied. Please choose an available kiosk.`
+            : `Kiosk ${currentSlot.code} (${currentSlot.name}) telah disewa / sedang beroperasi. Sila pilih kiosk yang masih kosong.`
         );
         return;
       }
@@ -629,32 +666,50 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
       const errors: Record<string, string> = {};
 
       if (!businessName.trim()) {
-        errors.businessName = 'Sila masukkan nama perniagaan atau jenama anda.';
+        errors.businessName = isEn
+          ? 'Please enter your business or brand name.'
+          : 'Sila masukkan nama perniagaan atau jenama anda.';
       }
 
       if (!phone.trim()) {
-        errors.phone = 'Sila masukkan nombor telefon untuk dihubungi.';
+        errors.phone = isEn
+          ? 'Please enter a contact phone number.'
+          : 'Sila masukkan nombor telefon untuk dihubungi.';
       } else if (!validateMalaysianPhone(phone)) {
-        errors.phone = 'Sila masukkan nombor telefon yang sah.';
+        errors.phone = isEn
+          ? 'Please enter a valid phone number.'
+          : 'Sila masukkan nombor telefon yang sah.';
       }
 
       if (icNumber.trim()) {
         const icValidation = validateMyKad(icNumber);
         if (!icValidation.isValid) {
-          errors.icNumber = icValidation.errorMessage || 'Sila masukkan nombor MyKad 12 digit yang sah.';
+          errors.icNumber =
+            icValidation.errorMessage ||
+            (isEn
+              ? 'Please enter a valid 12-digit MyKad number.'
+              : 'Sila masukkan nombor MyKad 12 digit yang sah.');
         }
       }
 
       if (Object.keys(errors).length > 0) {
         setFieldErrors(errors);
-        setError('Sila periksa dan betulkan maklumat yang bertanda merah di bawah.');
+        setError(
+          isEn
+            ? 'Please review and correct the fields highlighted in red below.'
+            : 'Sila periksa dan betulkan maklumat yang bertanda merah di bawah.'
+        );
         return;
       }
 
       setStep(3);
     } else if (step === 3) {
       if (!pdpaConsent) {
-        setError('Sila tandakan kotak persetujuan sebelum meneruskan ke pembayaran.');
+        setError(
+          isEn
+            ? 'Please tick the declaration box before proceeding to payment.'
+            : 'Sila tandakan kotak persetujuan sebelum meneruskan ke pembayaran.'
+        );
         return;
       }
       setStep(4);
@@ -663,27 +718,43 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
 
   const handleCompleteBookingWithPayment = async (paymentResult: OnlinePaymentResult) => {
     if (!user) {
-      setError('Sila log masuk terlebih dahulu untuk memohon.');
+      setError(isEn ? 'Please sign in first to apply.' : 'Sila log masuk terlebih dahulu untuk memohon.');
       return;
     }
 
     if (hasActiveBooking) {
-      setError('Anda sudah mempunyai 1 tempahan kiosk aktif. Anda tidak boleh membuat tempahan dua kali.');
+      setError(
+        isEn
+          ? 'You already have 1 active kiosk booking. Duplicate bookings are not allowed.'
+          : 'Anda sudah mempunyai 1 tempahan kiosk aktif. Anda tidak boleh membuat tempahan dua kali.'
+      );
       return;
     }
 
     if (isMaintenanceMode) {
-      setError('Sistem permohonan baharu sedang diselenggara buat sementara waktu. Sila cuba sebentar lagi.');
+      setError(
+        isEn
+          ? 'New applications are temporarily closed for maintenance. Please try again later.'
+          : 'Sistem permohonan baharu sedang diselenggara buat sementara waktu. Sila cuba sebentar lagi.'
+      );
       return;
     }
 
     if (!currentSlot) {
-      setError('Tiada unit kiosk dipilih. Sila pilih unit dari Peta Kiosk.');
+      setError(
+        isEn
+          ? 'No kiosk unit selected. Please choose a unit from the Kiosk Map.'
+          : 'Tiada unit kiosk dipilih. Sila pilih unit dari Peta Kiosk.'
+      );
       return;
     }
 
     if (!pdpaConsent) {
-      setError('Sila tandakan kotak persetujuan sebelum meneruskan.');
+      setError(
+        isEn
+          ? 'Please tick the declaration box before continuing.'
+          : 'Sila tandakan kotak persetujuan sebelum meneruskan.'
+      );
       return;
     }
 
@@ -731,14 +802,19 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
       });
       showToast({
         type: 'success',
-        title: 'Bayaran Lunas & Permohonan Direkodkan',
-        message: `Unit ${currentSlot.code} berstatus Lunas (Rujukan: ${paymentResult.paymentReference}).`
+        title: isEn ? 'Payment Settled & Application Recorded' : 'Bayaran Lunas & Permohonan Direkodkan',
+        message: isEn
+          ? `Unit ${currentSlot.code} marked Paid (Ref: ${paymentResult.paymentReference}).`
+          : `Unit ${currentSlot.code} berstatus Lunas (Rujukan: ${paymentResult.paymentReference}).`
       });
       onRefresh();
       onChangeView('browse');
     } catch (err: any) {
       console.error(err);
-      setError(err.message || 'Gagal menghantar permohonan. Sila cuba lagi.');
+      setError(
+        err.message ||
+          (isEn ? 'Failed to submit application. Please try again.' : 'Gagal menghantar permohonan. Sila cuba lagi.')
+      );
       throw err;
     } finally {
       setLoading(false);
@@ -777,15 +853,21 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
       confetti({ particleCount: 60, spread: 55 });
       showToast({
         type: 'success',
-        title: 'Pembayaran Berjaya Disahkan (Lunas)',
-        message: `Rujukan Transaksi: ${paymentResult.paymentReference}`
+        title: isEn ? 'Payment Confirmed (Paid)' : 'Pembayaran Berjaya Disahkan (Lunas)',
+        message: isEn
+          ? `Transaction Ref: ${paymentResult.paymentReference}`
+          : `Rujukan Transaksi: ${paymentResult.paymentReference}`
       });
       onRefresh();
     } catch (err: any) {
       showToast({
         type: 'error',
-        title: 'Ralat Pembayaran',
-        message: err?.message || 'Gagal merekodkan pembayaran atas talian. Sila cuba lagi.'
+        title: isEn ? 'Payment Error' : 'Ralat Pembayaran',
+        message:
+          err?.message ||
+          (isEn
+            ? 'Failed to record online payment. Please try again.'
+            : 'Gagal merekodkan pembayaran atas talian. Sila cuba lagi.')
       });
       throw err;
     } finally {
@@ -810,15 +892,19 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
       setIsConfirmingCancel(false);
       showToast({
         type: 'info',
-        title: 'Tempahan Kiosk Dibatalkan',
-        message: `Tempahan slot ${activeBooking.slotCode} telah dibatalkan. Anda kini boleh memohon unit lain.`
+        title: isEn ? 'Kiosk Booking Cancelled' : 'Tempahan Kiosk Dibatalkan',
+        message: isEn
+          ? `Booking for slot ${activeBooking.slotCode} has been cancelled. You may now apply for another unit.`
+          : `Tempahan slot ${activeBooking.slotCode} telah dibatalkan. Anda kini boleh memohon unit lain.`
       });
       onRefresh();
     } catch {
       showToast({
         type: 'error',
-        title: 'Ralat Pembatalan',
-        message: 'Gagal membatalkan tempahan kiosk. Sila cuba lagi.'
+        title: isEn ? 'Cancellation Error' : 'Ralat Pembatalan',
+        message: isEn
+          ? 'Failed to cancel kiosk booking. Please try again.'
+          : 'Gagal membatalkan tempahan kiosk. Sila cuba lagi.'
       });
     } finally {
       setCancellingBooking(false);
@@ -837,11 +923,15 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h1 className="font-display text-fluid-portal font-extrabold text-black dark:text-white tracking-tight kbelia-trim">
-                Kiosk Saya
+                {isEn ? 'My Kiosk' : 'Kiosk Saya'}
               </h1>
               <p className="text-sm text-black/65 dark:text-white/70 mt-0.5">
                 {activeBooking
-                  ? 'Semak status tempahan aktif dan teroka hab kiosk Kelantan.'
+                  ? isEn
+                    ? 'Review active booking status and explore Kelantan kiosk hubs.'
+                    : 'Semak status tempahan aktif dan teroka hab kiosk Kelantan.'
+                  : isEn
+                  ? 'Explore hub locations and select a kiosk unit to start your application.'
                   : 'Teroka lokasi hab dan pilih unit kiosk untuk memulakan permohonan.'}
               </p>
             </div>
@@ -853,7 +943,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                 className={`px-4 py-2.5 text-sm inline-flex items-center gap-2 whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed ${roleTheme.primaryButtonClass}`}
               >
                 <Store className="w-4 h-4" />
-                <span>Mohon Kiosk</span>
+                <span>{isEn ? 'Apply for Kiosk' : 'Mohon Kiosk'}</span>
               </button>
             )}
           </div>
@@ -862,14 +952,17 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
           {activeBooking && (() => {
             const activePaid = isBookingPaid(activeBooking);
             const activeRate = Number(activeBooking.paidAmount || activeBooking.monthlyRate || activeBookingSlot?.monthlyRate || 150);
+            const localizedActiveSlot = activeBookingSlot
+              ? localizeSlotDisplay(activeBookingSlot, language)
+              : null;
             return (
               <section
-                aria-label="Kiosk Ditempah"
+                aria-label={isEn ? 'Booked Kiosk' : 'Kiosk Ditempah'}
                 className="rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 p-5 sm:p-6 shadow-2xs transition-colors"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-3.5 border-b border-slate-200 dark:border-zinc-700">
                   <div className="flex items-center gap-2 text-xs font-bold text-black/60 dark:text-white/65">
-                    <span className="kbelia-small-caps">Kiosk Ditempah</span>
+                    <span className="kbelia-small-caps">{isEn ? 'Booked Kiosk' : 'Kiosk Ditempah'}</span>
                     <span aria-hidden="true">·</span>
                     <span className="font-mono text-black dark:text-white tabular-nums">
                       KBN-{activeBooking.slotCode}
@@ -890,7 +983,13 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                         }`}
                       />
                       <span>
-                        {activeBooking.status === 'approved' ? 'Aktif · Diluluskan' : 'Dalam Semakan'}
+                        {activeBooking.status === 'approved'
+                          ? isEn
+                            ? 'Active · Approved'
+                            : 'Aktif · Diluluskan'
+                          : isEn
+                          ? 'Under Review'
+                          : 'Dalam Semakan'}
                       </span>
                     </span>
 
@@ -906,7 +1005,9 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                           activePaid ? 'bg-emerald-600' : 'bg-amber-500'
                         }`}
                       />
-                      <span>{activePaid ? 'Lunas' : 'Belum Bayar'}</span>
+                      <span>
+                        {activePaid ? (isEn ? 'Paid' : 'Lunas') : isEn ? 'Unpaid' : 'Belum Bayar'}
+                      </span>
                     </span>
                   </div>
                 </div>
@@ -916,7 +1017,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                     <div className="w-full sm:w-44 aspect-[16/10] rounded-xl overflow-hidden bg-slate-100 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 shrink-0">
                       <PortalImage
                         src={resolveBookingKioskImage(activeBooking, safeAllSlots)}
-                        alt={activeBooking.slotName}
+                        alt={localizedActiveSlot?.name || activeBooking.slotName}
                         fallbackType="kiosk"
                         fallbackLabel={activeBooking.slotCode}
                         className="w-full h-full object-cover"
@@ -926,31 +1027,37 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                     <div className="min-w-0 flex-1 space-y-2.5">
                       <div>
                         <h2
-                          title={`${activeBooking.slotCode} · ${activeBooking.slotName}`}
+                          title={`${activeBooking.slotCode} · ${localizedActiveSlot?.name || activeBooking.slotName}`}
                           className="text-base sm:text-lg font-extrabold text-black dark:text-white tracking-tight kbelia-clamp-2 kbelia-trim"
                         >
-                          {activeBooking.slotCode} · {activeBooking.slotName}
+                          {activeBooking.slotCode} · {localizedActiveSlot?.name || activeBooking.slotName}
                         </h2>
                         <p className="text-sm text-black/65 dark:text-white/70 truncate mt-0.5">
-                          {activeBooking.hubLocation} · {activeBooking.businessName}
+                          {localizedActiveSlot?.hubLocation || activeBooking.hubLocation} · {activeBooking.businessName}
                         </p>
                       </div>
 
                       <div className="pt-2.5 border-t border-slate-200/80 dark:border-zinc-700/80 flex flex-wrap items-center gap-x-6 gap-y-1.5 text-xs sm:text-sm tabular-nums">
                         <div>
-                          <span className="text-black/55 dark:text-white/60">Sewa: </span>
+                          <span className="text-black/55 dark:text-white/60">
+                            {isEn ? 'Rent: ' : 'Sewa: '}
+                          </span>
                           <span className="font-bold text-black dark:text-white">
-                            RM {activeRate.toLocaleString('ms-MY')}/bln
+                            RM {activeRate.toLocaleString('ms-MY')}/{isEn ? 'mo' : 'bln'}
                           </span>
                         </div>
                         <div>
-                          <span className="text-black/55 dark:text-white/60">Tempoh: </span>
+                          <span className="text-black/55 dark:text-white/60">
+                            {isEn ? 'Duration: ' : 'Tempoh: '}
+                          </span>
                           <span className="font-bold text-black dark:text-white">
-                            {activeBooking.durationMonths} Bulan
+                            {activeBooking.durationMonths} {isEn ? 'Months' : 'Bulan'}
                           </span>
                         </div>
                         <div>
-                          <span className="text-black/55 dark:text-white/60">Bayaran: </span>
+                          <span className="text-black/55 dark:text-white/60">
+                            {isEn ? 'Payment: ' : 'Bayaran: '}
+                          </span>
                           <span
                             className={`font-bold ${
                               activePaid
@@ -959,20 +1066,28 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                             }`}
                           >
                             {activePaid
-                              ? `Lunas (${formatPaymentMethodLabel(activeBooking.paymentMethod)})`
-                              : `RM ${activeRate.toLocaleString('ms-MY')} (Tertunggak)`}
+                              ? `${isEn ? 'Paid' : 'Lunas'} (${formatPaymentMethodLabel(
+                                  activeBooking.paymentMethod,
+                                  activeBooking.paymentChannel,
+                                  language
+                                )})`
+                              : `RM ${activeRate.toLocaleString('ms-MY')} (${isEn ? 'Due' : 'Tertunggak'})`}
                           </span>
                         </div>
                         {activePaid && activeBooking.paymentReference ? (
                           <div>
-                            <span className="text-black/55 dark:text-white/60">Rujukan: </span>
+                            <span className="text-black/55 dark:text-white/60">
+                              {isEn ? 'Ref: ' : 'Rujukan: '}
+                            </span>
                             <span className="font-mono font-bold text-black dark:text-white">
                               {activeBooking.paymentReference}
                             </span>
                           </div>
                         ) : (
                           <div>
-                            <span className="text-black/55 dark:text-white/60">Mula: </span>
+                            <span className="text-black/55 dark:text-white/60">
+                              {isEn ? 'Start: ' : 'Mula: '}
+                            </span>
                             <span className="font-bold text-black dark:text-white">
                               {formatDisplayDate(activeBooking.startDate)}
                             </span>
@@ -990,7 +1105,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                         className={`px-4 py-2.5 text-sm inline-flex items-center justify-center gap-1.5 whitespace-nowrap ${roleTheme.primaryButtonClass}`}
                       >
                         <CreditCard className="w-4 h-4" />
-                        <span>Bayar Sekarang</span>
+                        <span>{isEn ? 'Pay Now' : 'Bayar Sekarang'}</span>
                       </button>
                     )}
                     <button
@@ -1003,7 +1118,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                         activePaid ? roleTheme.primaryButtonClass : roleTheme.secondaryButtonClass
                       }`}
                     >
-                      <span>Urus Kiosk</span>
+                      <span>{isEn ? 'Manage Kiosk' : 'Urus Kiosk'}</span>
                       <ArrowRight className="w-4 h-4" />
                     </button>
                     <button
@@ -1012,7 +1127,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                       className={`px-4 py-2 text-sm inline-flex items-center justify-center gap-1.5 whitespace-nowrap ${roleTheme.secondaryButtonClass}`}
                     >
                       <Receipt className="w-4 h-4" />
-                      <span>Resit</span>
+                      <span>{isEn ? 'Receipt' : 'Resit'}</span>
                     </button>
                   </div>
                 </div>
@@ -1067,7 +1182,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                 <Store className="w-5 h-5" />
               </div>
               <h1 className="font-display text-fluid-portal font-extrabold text-black dark:text-white tracking-tight kbelia-trim">
-                Permohonan Kiosk
+                {isEn ? 'Kiosk Application' : 'Permohonan Kiosk'}
               </h1>
             </div>
 
@@ -1082,7 +1197,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                   className={`px-3.5 py-2 text-sm inline-flex items-center gap-2 ${roleTheme.secondaryButtonClass}`}
                 >
                   <ClipboardList className="w-4 h-4" />
-                  <span>Urus Kiosk</span>
+                  <span>{isEn ? 'Manage Kiosk' : 'Urus Kiosk'}</span>
                 </button>
               )}
               <button
@@ -1091,7 +1206,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                 className={`px-4 py-2 text-sm inline-flex items-center gap-2 ${roleTheme.secondaryButtonClass}`}
               >
                 <ArrowLeft className="w-4 h-4" />
-                <span>Kembali</span>
+                <span>{isEn ? 'Back' : 'Kembali'}</span>
               </button>
             </div>
           </div>
@@ -1103,10 +1218,12 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
               </div>
               <div className="max-w-lg mx-auto space-y-1.5">
                 <h2 className="text-lg font-black text-black dark:text-white">
-                  Tempahan Kiosk Aktif Sedia Ada
+                  {isEn ? 'Active Kiosk Booking Exists' : 'Tempahan Kiosk Aktif Sedia Ada'}
                 </h2>
                 <p className="text-[0.9375rem] text-black/75 dark:text-white/75 leading-relaxed">
-                  Anda sudah mempunyai tempahan aktif ({activeBooking?.slotCode}). Batalkan tempahan sedia ada terlebih dahulu untuk memohon unit baharu.
+                  {isEn
+                    ? `You already have an active booking (${activeBooking?.slotCode}). Please cancel your existing booking before applying for a new unit.`
+                    : `Anda sudah mempunyai tempahan aktif (${activeBooking?.slotCode}). Batalkan tempahan sedia ada terlebih dahulu untuk memohon unit baharu.`}
                 </p>
               </div>
               <div className="pt-2 flex flex-wrap justify-center gap-3">
@@ -1118,14 +1235,14 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                   }}
                   className={`px-5 py-2.5 text-sm ${roleTheme.primaryButtonClass}`}
                 >
-                  Urus Tempahan
+                  {isEn ? 'Manage Booking' : 'Urus Tempahan'}
                 </button>
                 <button
                   type="button"
                   onClick={() => onChangeView('browse')}
                   className={`px-5 py-2.5 text-sm ${roleTheme.secondaryButtonClass}`}
                 >
-                  Peta Kiosk
+                  {isEn ? 'Kiosk Map' : 'Peta Kiosk'}
                 </button>
               </div>
             </div>
@@ -1133,21 +1250,21 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
             <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200 dark:border-zinc-700 p-8 sm:p-12 text-center space-y-4 shadow-2xs">
               <LogIn className="w-10 h-10 text-black dark:text-white/75 mx-auto" />
               <h2 className="text-base font-bold text-black dark:text-white">
-                Log Masuk Diperlukan
+                {isEn ? 'Sign In Required' : 'Log Masuk Diperlukan'}
               </h2>
               <button
                 type="button"
                 onClick={() => openLoginModal()}
                 className={`py-2.5 px-6 text-sm ${roleTheme.primaryButtonClass}`}
               >
-                Log Masuk
+                {isEn ? 'Sign In' : 'Log Masuk'}
               </button>
             </div>
           ) : isMaintenanceMode ? (
             <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200 dark:border-zinc-700 p-8 sm:p-12 text-center space-y-4 shadow-2xs">
               <AlertCircle className="w-10 h-10 text-black/70 dark:text-white/75 mx-auto" />
               <h2 className="text-base font-bold text-black dark:text-white">
-                Permohonan Kiosk Ditutup Sementara
+                {isEn ? 'Kiosk Applications Temporarily Closed' : 'Permohonan Kiosk Ditutup Sementara'}
               </h2>
               {portalSettings?.portalAnnouncement && (
                 <p className="text-[0.9375rem] text-black/75 dark:text-white/75 max-w-md mx-auto">
@@ -1159,10 +1276,11 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
             <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200 dark:border-zinc-700 p-8 sm:p-12 text-center space-y-4 shadow-2xs">
               <CheckCircle2 className="w-12 h-12 text-emerald-600 dark:text-emerald-400 mx-auto" />
               <h2 className="text-lg font-black text-black dark:text-white">
-                Permohonan Kiosk Berjaya Dihantar
+                {isEn ? 'Kiosk Application Submitted' : 'Permohonan Kiosk Berjaya Dihantar'}
               </h2>
               <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-700 text-sm text-black dark:text-white max-w-sm mx-auto tabular-nums">
-                Nombor Rujukan: <strong>KBN-{currentSlot?.code}-{new Date().getFullYear()}</strong>
+                {isEn ? 'Reference No.: ' : 'Nombor Rujukan: '}
+                <strong>KBN-{currentSlot?.code}-{new Date().getFullYear()}</strong>
               </div>
               <div className="pt-2 flex flex-wrap justify-center gap-3">
                 <button
@@ -1174,7 +1292,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                   }}
                   className={`py-2.5 px-6 text-sm ${roleTheme.primaryButtonClass}`}
                 >
-                  Urus Tempahan
+                  {isEn ? 'Manage Booking' : 'Urus Tempahan'}
                 </button>
                 <button
                   type="button"
@@ -1184,7 +1302,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                   }}
                   className={`py-2.5 px-5 text-sm ${roleTheme.secondaryButtonClass}`}
                 >
-                  Peta Kiosk
+                  {isEn ? 'Kiosk Map' : 'Peta Kiosk'}
                 </button>
               </div>
             </div>
@@ -1192,14 +1310,14 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
             <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200 dark:border-zinc-700 p-8 sm:p-12 text-center space-y-4 shadow-2xs">
               <Building2 className="w-10 h-10 text-black/45 dark:text-white/50 mx-auto" />
               <h2 className="text-base font-bold text-black dark:text-white">
-                Tiada Unit Kiosk Tersedia Buat Masa Ini
+                {isEn ? 'No Kiosk Units Available Currently' : 'Tiada Unit Kiosk Tersedia Buat Masa Ini'}
               </h2>
               <button
                 type="button"
                 onClick={() => onChangeView('browse')}
                 className={`py-2.5 px-6 text-sm ${roleTheme.primaryButtonClass}`}
               >
-                Peta Kiosk
+                {isEn ? 'Kiosk Map' : 'Peta Kiosk'}
               </button>
             </div>
           ) : (
@@ -1208,10 +1326,10 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
               <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200 dark:border-zinc-700 px-4 sm:px-8 py-4 shadow-2xs">
                 <div className="flex items-center justify-between max-w-3xl mx-auto">
                   {[
-                    { num: 1 as const, title: 'Unit & Tempoh' },
-                    { num: 2 as const, title: 'Butiran Perniagaan' },
-                    { num: 3 as const, title: 'Pengesahan' },
-                    { num: 4 as const, title: 'Pembayaran' }
+                    { num: 1 as const, title: isEn ? 'Unit & Term' : 'Unit & Tempoh' },
+                    { num: 2 as const, title: isEn ? 'Business Details' : 'Butiran Perniagaan' },
+                    { num: 3 as const, title: isEn ? 'Confirmation' : 'Pengesahan' },
+                    { num: 4 as const, title: isEn ? 'Payment' : 'Pembayaran' }
                   ].map((item, idx) => {
                     const isCompleted = step > item.num;
                     const isActive = step === item.num;
@@ -1284,12 +1402,15 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                   {step === 1 && (
                     <>
                       {/* Kad Unit Dipilih dari Peta Hab (Dikunci Tanpa Pilihan Lokasi Lain) */}
+                      {(() => {
+                        const localizedCurrentSlot = localizeSlotDisplay(currentSlot, language);
+                        return (
                       <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200 dark:border-zinc-700 p-5 shadow-2xs space-y-5">
                         <div className="flex flex-col sm:flex-row gap-4 sm:gap-5 items-start">
                           <div className="w-full sm:w-52 shrink-0 aspect-[4/3] sm:h-36 rounded-xl overflow-hidden border border-slate-200 dark:border-zinc-700 bg-slate-100 dark:bg-zinc-800">
                             <PortalImage
                               src={resolveSlotImage(currentSlot)}
-                              alt={currentSlot.name}
+                              alt={localizedCurrentSlot.name}
                               fallbackType="kiosk"
                               fallbackLabel={currentSlot.code}
                               className="w-full h-full object-cover"
@@ -1303,10 +1424,10 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                                   {currentSlot.code}
                                 </span>
                                 <span aria-hidden="true">·</span>
-                                <span className="truncate">{currentSlot.hubLocation}</span>
+                                <span className="truncate">{localizedCurrentSlot.hubLocation}</span>
                               </div>
                               <h2 className="text-lg sm:text-xl font-extrabold text-black dark:text-white tracking-tight mt-0.5">
-                                {currentSlot.name}
+                                {localizedCurrentSlot.name}
                               </h2>
                               <p className="text-sm text-black/70 dark:text-white/75 flex items-center gap-1.5 mt-1">
                                 <MapPin className="w-4 h-4 shrink-0" />
@@ -1316,28 +1437,38 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
 
                             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3 border-t border-slate-200 dark:border-zinc-700 text-xs sm:text-[13px]">
                               <div className="space-y-0.5">
-                                <span className="text-black/55 dark:text-white/60 block">Saiz</span>
+                                <span className="text-black/55 dark:text-white/60 block">
+                                  {isEn ? 'Size' : 'Saiz'}
+                                </span>
                                 <span className="font-bold text-black dark:text-white flex items-center gap-1.5 tabular-nums">
                                   <Maximize2 className="w-3.5 h-3.5 text-black/60 dark:text-white/65 shrink-0" />
-                                  <span className="truncate">{currentSlot.size || '8×8 kaki'}</span>
+                                  <span className="truncate">
+                                    {localizeCapsuleSize(currentSlot.size, language)}
+                                  </span>
                                 </span>
                               </div>
                               <div className="space-y-0.5">
-                                <span className="text-black/55 dark:text-white/60 block">Kuasa</span>
+                                <span className="text-black/55 dark:text-white/60 block">
+                                  {isEn ? 'Power' : 'Kuasa'}
+                                </span>
                                 <span className="font-bold text-black dark:text-white flex items-center gap-1.5">
                                   <Zap className="w-3.5 h-3.5 text-black/60 dark:text-white/65 shrink-0" />
                                   <span>13A</span>
                                 </span>
                               </div>
                               <div className="space-y-0.5">
-                                <span className="text-black/55 dark:text-white/60 block">Internet</span>
+                                <span className="text-black/55 dark:text-white/60 block">
+                                  {isEn ? 'Internet' : 'Internet'}
+                                </span>
                                 <span className="font-bold text-black dark:text-white flex items-center gap-1.5">
                                   <Wifi className="w-3.5 h-3.5 text-black/60 dark:text-white/65 shrink-0" />
-                                  <span>Wi-Fi</span>
+                                  <span>WiFi</span>
                                 </span>
                               </div>
                               <div className="space-y-0.5">
-                                <span className="text-black/55 dark:text-white/60 block">Subsidi</span>
+                                <span className="text-black/55 dark:text-white/60 block">
+                                  {isEn ? 'Subsidy' : 'Subsidi'}
+                                </span>
                                 <span className="font-bold text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5 tabular-nums">
                                   <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
                                   <span>{subsidyRate}%</span>
@@ -1350,12 +1481,20 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                         {/* Maklumat Penting Boleh Lipat */}
                         <div className="pt-4 border-t border-slate-200 dark:border-zinc-700 space-y-2.5">
                           <h3 className="text-sm font-extrabold text-black dark:text-white">
-                            Maklumat Penting
+                            {isEn ? 'Good to Know' : 'Maklumat Penting'}
                           </h3>
                           <div className="space-y-1.5 text-[0.8125rem] sm:text-sm text-black/75 dark:text-white/75 leading-relaxed">
                             <ul className="space-y-1.5">
-                              <li>Terhad kepada satu (1) permohonan atau sewaan aktif bagi setiap akaun.</li>
-                              <li>Pembatalan tempahan dibenarkan secara terus pada halaman Urus Tempahan.</li>
+                              <li>
+                                {isEn
+                                  ? 'Limited to one (1) active application or lease per account.'
+                                  : 'Terhad kepada satu (1) permohonan atau sewaan aktif bagi setiap akaun.'}
+                              </li>
+                              <li>
+                                {isEn
+                                  ? 'Booking cancellations can be made directly on the Manage Kiosk page.'
+                                  : 'Pembatalan tempahan dibenarkan secara terus pada halaman Urus Tempahan.'}
+                              </li>
                             </ul>
                             <div
                               className="kbelia-accordion-panel"
@@ -1363,8 +1502,16 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                               aria-hidden={!isGoodToKnowExpanded}
                             >
                               <ul className="space-y-1.5 pt-1">
-                                <li>Sewaan termasuk bekalan elektrik 13A, lampu asas, dan kawalan keselamatan hab.</li>
-                                <li>Surat Tawaran Digital berkod QR tersedia sebaik sahaja diluluskan urusetia.</li>
+                                <li>
+                                  {isEn
+                                    ? 'Rental includes 13A electrical power, basic lighting, and hub security monitoring.'
+                                    : 'Sewaan termasuk bekalan elektrik 13A, lampu asas, dan kawalan keselamatan hab.'}
+                                </li>
+                                <li>
+                                  {isEn
+                                    ? 'A QR-verified Digital Offer Letter is issued immediately upon secretariat approval.'
+                                    : 'Surat Tawaran Digital berkod QR tersedia sebaik sahaja diluluskan urusetia.'}
+                                </li>
                               </ul>
                             </div>
                           </div>
@@ -1375,7 +1522,15 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                               onClick={() => setIsGoodToKnowExpanded((prev) => !prev)}
                               className={roleTheme.compactSecondaryButtonClass}
                             >
-                              <span>{isGoodToKnowExpanded ? 'Tutup' : 'Baca lagi'}</span>
+                              <span>
+                                {isGoodToKnowExpanded
+                                  ? isEn
+                                    ? 'Close'
+                                    : 'Tutup'
+                                  : isEn
+                                  ? 'Read more'
+                                  : 'Baca lagi'}
+                              </span>
                               {isGoodToKnowExpanded ? (
                                 <ChevronUp className="w-3.5 h-3.5" />
                               ) : (
@@ -1385,29 +1540,31 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                           </div>
                         </div>
                       </div>
+                        );
+                      })()}
 
                       {/* Pilihan Tempoh Sewaan & Tarikh Mula */}
                       <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200 dark:border-zinc-700 p-5 space-y-4 shadow-2xs">
                         <h3 className="text-base font-extrabold text-black dark:text-white">
-                          Tempoh Sewaan *
+                          {isEn ? 'Lease Duration *' : 'Tempoh Sewaan *'}
                         </h3>
 
                         <div className="space-y-2.5">
                           {[
                             {
                               months: 3,
-                              title: '3 Bulan',
-                              subtitle: 'Pakej Permulaan'
+                              title: isEn ? '3 Months' : '3 Bulan',
+                              subtitle: isEn ? 'Starter Package' : 'Pakej Permulaan'
                             },
                             {
                               months: 6,
-                              title: '6 Bulan',
-                              subtitle: 'Paling Popular'
+                              title: isEn ? '6 Months' : '6 Bulan',
+                              subtitle: isEn ? 'Most Popular' : 'Paling Popular'
                             },
                             {
                               months: 12,
-                              title: '12 Bulan',
-                              subtitle: 'Pakej Tahunan'
+                              title: isEn ? '12 Months' : '12 Bulan',
+                              subtitle: isEn ? 'Annual Package' : 'Pakej Tahunan'
                             }
                           ]
                             .filter((pkg) => pkg.months <= maxLeaseDuration)
@@ -1450,7 +1607,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                                       RM {pkgTotal.toLocaleString('ms-MY')}
                                     </div>
                                     <div className="text-xs text-black/60 dark:text-white/65">
-                                      RM {monthlyRate.toLocaleString('ms-MY')} / bln
+                                      RM {monthlyRate.toLocaleString('ms-MY')} / {isEn ? 'mo' : 'bln'}
                                     </div>
                                   </div>
                                 </button>
@@ -1460,14 +1617,14 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
 
                         <div className="pt-3 border-t border-slate-200 dark:border-zinc-700">
                           <label className="text-sm font-bold text-black dark:text-white block mb-2">
-                            Tarikh Mula Operasi *
+                            {isEn ? 'Operation Start Date *' : 'Tarikh Mula Operasi *'}
                           </label>
                           <ModernDatePicker
                             value={startDate}
                             onChange={setStartDate}
                             valueFormat="iso"
                             minDate={todayISO}
-                            placeholder="Pilih tarikh mula operasi"
+                            placeholder={isEn ? 'Select operation start date' : 'Pilih tarikh mula operasi'}
                           />
                         </div>
                       </div>
@@ -1477,19 +1634,19 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                   {step === 2 && (
                     <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200 dark:border-zinc-700 p-5 sm:p-6 space-y-5 shadow-2xs">
                       <h2 className="text-base sm:text-lg font-extrabold text-black dark:text-white">
-                        Butiran Perniagaan
+                        {isEn ? 'Business Details' : 'Butiran Perniagaan'}
                       </h2>
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                           <label className="text-xs kbelia-small-caps text-black/65 dark:text-white/70 block mb-1.5">
-                            Nama Perniagaan *
+                            {isEn ? 'Business Name *' : 'Nama Perniagaan *'}
                           </label>
                           <div className="relative">
                             <input
                               type="text"
                               required
-                              placeholder="Nama perniagaan"
+                              placeholder={isEn ? 'Business or brand name' : 'Nama perniagaan'}
                               value={businessName}
                               onChange={(e) => {
                                 setBusinessName(e.target.value);
@@ -1516,7 +1673,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
 
                         <div>
                           <label className="text-xs kbelia-small-caps text-black/65 dark:text-white/70 block mb-1.5">
-                            Kategori *
+                            {isEn ? 'Category *' : 'Kategori *'}
                           </label>
                           <select
                             value={businessCategory}
@@ -1525,7 +1682,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                           >
                             {CATEGORIES.map((c) => (
                               <option key={c} value={c}>
-                                {formatBusinessCategory(c)}
+                                {localizeBusinessCategory(c, language)}
                               </option>
                             ))}
                           </select>
@@ -1533,7 +1690,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
 
                         <div>
                           <label className="text-xs kbelia-small-caps text-black/65 dark:text-white/70 block mb-1.5">
-                            Nombor Telefon *
+                            {isEn ? 'Phone Number *' : 'Nombor Telefon *'}
                           </label>
                           <div className="relative">
                             <input
@@ -1565,7 +1722,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
 
                         <div>
                           <label className="text-xs kbelia-small-caps text-black/65 dark:text-white/70 block mb-1.5">
-                            No. Kad Pengenalan
+                            {isEn ? 'IC / MyKad No.' : 'No. Kad Pengenalan'}
                           </label>
                           <div className="relative">
                             <input
@@ -1599,11 +1756,13 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
 
                       <div>
                         <label className="text-xs kbelia-small-caps text-black/65 dark:text-white/70 block mb-1.5">
-                          Penerangan Produk &amp; Operasi
+                          {isEn ? 'Products & Operations Description' : 'Penerangan Produk & Operasi'}
                         </label>
                         <textarea
                           rows={3}
-                          placeholder="Ringkasan produk atau servis harian"
+                          placeholder={
+                            isEn ? 'Brief summary of your daily products or services' : 'Ringkasan produk atau servis harian'
+                          }
                           value={pitchNotes}
                           onChange={(e) => setPitchNotes(e.target.value)}
                           className="w-full px-4 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-700 text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:bg-white dark:focus:bg-zinc-900 focus:border-blue-600 focus:ring-2 focus:ring-blue-500/25 focus:outline-none transition-all"
@@ -1615,33 +1774,43 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                   {step === 3 && (
                     <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200 dark:border-zinc-700 p-5 sm:p-6 space-y-5 shadow-2xs">
                       <h2 className="text-base sm:text-lg font-extrabold text-black dark:text-white">
-                        Pengesahan Permohonan
+                        {isEn ? 'Application Confirmation' : 'Pengesahan Permohonan'}
                       </h2>
 
                       <div className="p-4 rounded-xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-700 grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
                         <div>
-                          <span className="text-xs text-black/60 dark:text-white/65 block">Nama Perniagaan</span>
+                          <span className="text-xs text-black/60 dark:text-white/65 block">
+                            {isEn ? 'Business Name' : 'Nama Perniagaan'}
+                          </span>
                           <span className="font-bold text-black dark:text-white">{businessName}</span>
                         </div>
                         <div>
-                          <span className="text-xs text-black/60 dark:text-white/65 block">Kategori</span>
+                          <span className="text-xs text-black/60 dark:text-white/65 block">
+                            {isEn ? 'Category' : 'Kategori'}
+                          </span>
                           <span className="font-semibold text-black dark:text-white">
-                            {formatBusinessCategory(businessCategory)}
+                            {localizeBusinessCategory(businessCategory, language)}
                           </span>
                         </div>
                         <div>
-                          <span className="text-xs text-black/60 dark:text-white/65 block">Nombor Telefon</span>
+                          <span className="text-xs text-black/60 dark:text-white/65 block">
+                            {isEn ? 'Phone Number' : 'Nombor Telefon'}
+                          </span>
                           <span className="font-mono font-semibold text-black dark:text-white">{phone}</span>
                         </div>
                         {icNumber.trim() && (
                           <div>
-                            <span className="text-xs text-black/60 dark:text-white/65 block">No. Kad Pengenalan</span>
+                            <span className="text-xs text-black/60 dark:text-white/65 block">
+                              {isEn ? 'IC / MyKad No.' : 'No. Kad Pengenalan'}
+                            </span>
                             <span className="font-mono font-semibold text-black dark:text-white">{icNumber}</span>
                           </div>
                         )}
                         {pitchNotes.trim() && (
                           <div className="sm:col-span-2 pt-2 border-t border-slate-200 dark:border-zinc-700">
-                            <span className="text-xs text-black/60 dark:text-white/65 block">Penerangan Produk</span>
+                            <span className="text-xs text-black/60 dark:text-white/65 block">
+                              {isEn ? 'Product Summary' : 'Penerangan Produk'}
+                            </span>
                             <span className="text-black/85 dark:text-white/85">{pitchNotes}</span>
                           </div>
                         )}
@@ -1655,7 +1824,9 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                           className="mt-0.5 h-4.5 w-4.5 rounded border-slate-300 accent-blue-600 cursor-pointer shrink-0"
                         />
                         <span className="text-sm text-black dark:text-white leading-relaxed">
-                          Saya mengesahkan semua maklumat di atas adalah benar dan bersetuju ia diproses bagi permohonan kiosk ini.
+                          {isEn
+                            ? 'I confirm that all information provided above is accurate and consent to it being processed for this kiosk application.'
+                            : 'Saya mengesahkan semua maklumat di atas adalah benar dan bersetuju ia diproses bagi permohonan kiosk ini.'}
                         </span>
                       </label>
                     </div>
@@ -1666,10 +1837,12 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                       <div className="flex flex-wrap items-center justify-between gap-2 pb-3.5 border-b border-slate-200 dark:border-zinc-700">
                         <div>
                           <h2 className="text-base sm:text-lg font-extrabold text-black dark:text-white">
-                            Kaedah Pembayaran Atas Talian
+                            {isEn ? 'Online Payment Method' : 'Kaedah Pembayaran Atas Talian'}
                           </h2>
                           <p className="text-xs sm:text-sm text-black/65 dark:text-white/70 mt-0.5">
-                            Lengkapkan bayaran komitmen bulan pertama untuk menghantar permohonan anda.
+                            {isEn
+                              ? 'Complete your first-month commitment payment to submit your application.'
+                              : 'Lengkapkan bayaran komitmen bulan pertama untuk menghantar permohonan anda.'}
                           </p>
                         </div>
                         <span className="text-sm font-extrabold text-blue-700 dark:text-blue-400 tabular-nums">
@@ -1680,13 +1853,19 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                       <KioskOnlinePaymentPanel
                         amount={monthlyRate}
                         slotCode={currentSlot.code}
-                        slotName={currentSlot.name}
-                        businessName={businessName || 'Perniagaan Belia'}
+                        slotName={localizeSlotDisplay(currentSlot, language).name}
+                        businessName={businessName || (isEn ? 'Youth Business' : 'Perniagaan Belia')}
                         primaryButtonClass={roleTheme.primaryButtonClass}
                         secondaryButtonClass={roleTheme.secondaryButtonClass}
-                        submitLabel={`Bayar RM ${monthlyRate.toLocaleString('ms-MY', {
-                          minimumFractionDigits: 2
-                        })} & Hantar`}
+                        submitLabel={
+                          isEn
+                            ? `Pay RM ${monthlyRate.toLocaleString('ms-MY', {
+                                minimumFractionDigits: 2
+                              })} & Submit`
+                            : `Bayar RM ${monthlyRate.toLocaleString('ms-MY', {
+                                minimumFractionDigits: 2
+                              })} & Hantar`
+                        }
                         submitting={loading}
                         onBack={() => {
                           setError(null);
@@ -1703,14 +1882,20 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                 <aside className="lg:col-span-4 lg:sticky lg:top-24">
                   <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200 dark:border-zinc-700 p-5 space-y-5 shadow-2xs">
                     <h2 className="text-base font-extrabold text-black dark:text-white tracking-tight">
-                      {step === 4 ? 'Ringkasan Bayaran Awal' : 'Ringkasan Permohonan'}
+                      {step === 4
+                        ? isEn
+                          ? 'Initial Payment Summary'
+                          : 'Ringkasan Bayaran Awal'
+                        : isEn
+                        ? 'Application Summary'
+                        : 'Ringkasan Permohonan'}
                     </h2>
 
                     <div className="rounded-xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-700 p-4 space-y-3.5">
                       <div className="grid grid-cols-2 gap-3 pb-3 border-b border-slate-200 dark:border-zinc-700">
                         <div>
                           <span className="text-[11px] kbelia-small-caps text-black/55 dark:text-white/60 block">
-                            Tarikh Mula
+                            {isEn ? 'Start Date' : 'Tarikh Mula'}
                           </span>
                           <span className="text-sm font-extrabold text-black dark:text-white tabular-nums mt-0.5 block">
                             {formatDisplayDate(startDate)}
@@ -1718,7 +1903,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                         </div>
                         <div className="border-l border-slate-200 dark:border-zinc-700 pl-3">
                           <span className="text-[11px] kbelia-small-caps text-black/55 dark:text-white/60 block">
-                            Tarikh Tamat
+                            {isEn ? 'End Date' : 'Tarikh Tamat'}
                           </span>
                           <span className="text-sm font-extrabold text-black dark:text-white tabular-nums mt-0.5 block">
                             {calculateOperationEndDate(startDate, durationMonths)}
@@ -1727,19 +1912,23 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                       </div>
 
                       <div className="flex items-center justify-between text-sm pb-3 border-b border-slate-200 dark:border-zinc-700 tabular-nums">
-                        <span className="text-black/65 dark:text-white/70 font-medium">Tempoh Sewaan</span>
-                        <span className="font-extrabold text-black dark:text-white">{durationMonths} Bulan</span>
+                        <span className="text-black/65 dark:text-white/70 font-medium">
+                          {isEn ? 'Lease Duration' : 'Tempoh Sewaan'}
+                        </span>
+                        <span className="font-extrabold text-black dark:text-white">
+                          {durationMonths} {isEn ? 'Months' : 'Bulan'}
+                        </span>
                       </div>
 
                       <div className="space-y-1">
                         <span className="text-[11px] kbelia-small-caps text-black/55 dark:text-white/60 block">
-                          Unit Dipilih
+                          {isEn ? 'Selected Unit' : 'Unit Dipilih'}
                         </span>
                         <div className="text-sm font-extrabold text-black dark:text-white leading-snug">
-                          {currentSlot.code} · {currentSlot.name}
+                          {currentSlot.code} · {localizeSlotDisplay(currentSlot, language).name}
                         </div>
                         <div className="text-xs text-black/65 dark:text-white/70">
-                          {currentSlot.hubLocation}
+                          {localizeSlotDisplay(currentSlot, language).hubLocation}
                         </div>
                         {step < 4 && (
                           <button
@@ -1747,7 +1936,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                             onClick={() => onChangeView('browse')}
                             className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline pt-1 inline-block cursor-pointer"
                           >
-                            Tukar di Peta Kiosk
+                            {isEn ? 'Change on Kiosk Map' : 'Tukar di Peta Kiosk'}
                           </button>
                         )}
                       </div>
@@ -1755,20 +1944,30 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
 
                     <div className="space-y-2.5 text-sm tabular-nums">
                       <h3 className="text-sm font-extrabold text-black dark:text-white">
-                        {step === 4 ? 'Pecahan Komitmen Awal' : 'Ringkasan Sewaan'}
+                        {step === 4
+                          ? isEn
+                            ? 'Upfront Commitment Breakdown'
+                            : 'Pecahan Komitmen Awal'
+                          : isEn
+                          ? 'Rental Summary'
+                          : 'Ringkasan Sewaan'}
                       </h3>
                       <div className="flex items-center justify-between text-black/75 dark:text-white/75">
-                        <span>Sewa Bulan Pertama</span>
+                        <span>{isEn ? 'First Month Rent' : 'Sewa Bulan Pertama'}</span>
                         <span className="font-semibold">
                           RM {monthlyRate.toLocaleString('ms-MY', { minimumFractionDigits: 2 })}
                         </span>
                       </div>
                       <div className="flex items-center justify-between text-black/75 dark:text-white/75">
-                        <span>Deposit Utiliti 13A</span>
+                        <span>{isEn ? '13A Utility Deposit' : 'Deposit Utiliti 13A'}</span>
                         <span className="font-semibold">RM 50.00</span>
                       </div>
                       <div className="flex items-center justify-between text-black/75 dark:text-white/75">
-                        <span>Subsidi Belia ({subsidyRate}%) &amp; Rebat</span>
+                        <span>
+                          {isEn
+                            ? `Youth Subsidy (${subsidyRate}%) & Rebate`
+                            : `Subsidi Belia (${subsidyRate}%) & Rebat`}
+                        </span>
                         <span className="font-semibold text-emerald-700 dark:text-emerald-400">
                           - RM 50.00
                         </span>
@@ -1776,22 +1975,32 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
 
                       <div className="pt-2.5 border-t border-slate-200 dark:border-zinc-700 flex items-center justify-between">
                         <span className="font-extrabold text-blue-700 dark:text-blue-400">
-                          {step === 4 ? 'Jumlah Dibayar Sekarang' : 'Komitmen Bulan Pertama'}
+                          {step === 4
+                            ? isEn
+                              ? 'Total Payable Now'
+                              : 'Jumlah Dibayar Sekarang'
+                            : isEn
+                            ? 'First Month Commitment'
+                            : 'Komitmen Bulan Pertama'}
                         </span>
                         <span className="text-lg font-black text-blue-700 dark:text-blue-400">
                           RM {monthlyRate.toLocaleString('ms-MY', { minimumFractionDigits: 2 })}
                         </span>
                       </div>
                       <div className="flex items-center justify-between text-xs font-semibold text-black/65 dark:text-white/70">
-                        <span>Nilai Kontrak ({durationMonths} Bulan · Subsidi)</span>
+                        <span>
+                          {isEn
+                            ? `Contract Value (${durationMonths} Months · Subsidized)`
+                            : `Nilai Kontrak (${durationMonths} Bulan · Subsidi)`}
+                        </span>
                         <span className="font-bold text-black dark:text-white">
                           RM {(monthlyRate * durationMonths).toLocaleString('ms-MY')}
                         </span>
                       </div>
                       <div className="flex items-center justify-between text-[11px] text-black/55 dark:text-white/60">
-                        <span>Kadar Pasaran Tanpa Subsidi</span>
+                        <span>{isEn ? 'Unsubsidized Market Rate' : 'Kadar Pasaran Tanpa Subsidi'}</span>
                         <span className="line-through">
-                          RM {marketRate.toLocaleString('ms-MY')}/bln
+                          RM {marketRate.toLocaleString('ms-MY')}/{isEn ? 'mo' : 'bln'}
                         </span>
                       </div>
                     </div>
@@ -1808,7 +2017,13 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                           className={`w-full py-3 px-4 text-sm flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed ${roleTheme.primaryButtonClass}`}
                         >
                           <span>
-                            {step === 3 ? 'Teruskan ke Pembayaran' : 'Seterusnya'}
+                            {step === 3
+                              ? isEn
+                                ? 'Proceed to Payment'
+                                : 'Teruskan ke Pembayaran'
+                              : isEn
+                              ? 'Next'
+                              : 'Seterusnya'}
                           </span>
                           <ArrowRight className="w-4 h-4" />
                         </button>
@@ -1823,7 +2038,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                             className={`w-full py-2.5 px-4 text-sm flex items-center justify-center gap-1.5 ${roleTheme.secondaryButtonClass}`}
                           >
                             <ArrowLeft className="w-4 h-4" />
-                            <span>Kembali</span>
+                            <span>{isEn ? 'Back' : 'Kembali'}</span>
                           </button>
                         )}
                       </div>
@@ -1849,13 +2064,13 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
             : heroMonthlyRate * 2;
 
         let progressPercent = 0;
-        let progressLeftLabel = '0 bulan';
+        let progressLeftLabel = isEn ? '0 months' : '0 bulan';
         let progressRightLabel = '0%';
 
         if (activeBooking) {
           if (activeBooking.status === 'pending') {
             progressPercent = 50;
-            progressLeftLabel = 'Dalam semakan urusetia';
+            progressLeftLabel = isEn ? 'Under secretariat review' : 'Dalam semakan urusetia';
             progressRightLabel = '50%';
           } else {
             const totalMonths = Math.max(1, Number(activeBooking.durationMonths || 6));
@@ -1866,8 +2081,10 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
             const elapsedMonths =
               rawElapsedMs <= 0 ? 0 : Math.min(totalMonths, Math.max(1, Math.round(ratio * totalMonths)));
             progressPercent = Math.round(ratio * 100);
-            progressLeftLabel = `${elapsedMonths} dari ${totalMonths} bulan`;
-            progressRightLabel = `${progressPercent}% selesai`;
+            progressLeftLabel = isEn
+              ? `${elapsedMonths} of ${totalMonths} months`
+              : `${elapsedMonths} dari ${totalMonths} bulan`;
+            progressRightLabel = isEn ? `${progressPercent}% completed` : `${progressPercent}% selesai`;
           }
         }
 
@@ -1877,7 +2094,9 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
         const unitAmenities =
           activeBookingSlot?.amenities && activeBookingSlot.amenities.length > 0
             ? activeBookingSlot.amenities
-            : ['Bekalan Elektrik 13A', 'Wi-Fi Jalur Lebar', 'Kawalan Keselamatan'];
+            : ['Palam Elektrik 13A', 'WiFi 500Mbps', 'CCTV 24 Jam'];
+
+        const localizedActiveSlot = activeBookingSlot ? localizeSlotDisplay(activeBookingSlot, language) : null;
 
         return (
           <div className="space-y-4">
@@ -1890,14 +2109,16 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                   className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 text-sm font-semibold text-black dark:text-white transition-colors cursor-pointer shrink-0 shadow-2xs"
                 >
                   <ArrowLeft className="w-4 h-4" />
-                  <span>Kembali</span>
+                  <span>{isEn ? 'Back' : 'Kembali'}</span>
                 </button>
                 <div className="min-w-0">
                   <h1 className="font-display text-fluid-portal font-extrabold text-black dark:text-white tracking-tight truncate kbelia-trim">
-                    Pengurusan Kiosk
+                    {isEn ? 'Kiosk Management' : 'Pengurusan Kiosk'}
                   </h1>
                   <p className="text-sm text-black/65 dark:text-white/70 truncate">
-                    Pantau status, dokumen, dan rekod sewaan kiosk anda.
+                    {isEn
+                      ? 'Track status, documents, and your kiosk rental records.'
+                      : 'Pantau status, dokumen, dan rekod sewaan kiosk anda.'}
                   </p>
                 </div>
               </div>
@@ -1910,7 +2131,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                     className={`px-4 py-2.5 text-sm inline-flex items-center gap-2 whitespace-nowrap ${roleTheme.primaryButtonClass}`}
                   >
                     <Edit3 className="w-4 h-4" />
-                    <span>Tindakan</span>
+                    <span>{isEn ? 'Actions' : 'Tindakan'}</span>
                   </button>
                 ) : (
                   <button
@@ -1920,14 +2141,14 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                     className={`px-4 py-2.5 text-sm inline-flex items-center gap-2 whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed ${roleTheme.primaryButtonClass}`}
                   >
                     <Store className="w-4 h-4" />
-                    <span>Mohon</span>
+                    <span>{isEn ? 'Apply' : 'Mohon'}</span>
                   </button>
                 )}
 
                 <div className="relative" ref={headerMenuRef}>
                   <button
                     type="button"
-                    aria-label="Menu tindakan kiosk"
+                    aria-label={isEn ? 'Kiosk actions menu' : 'Menu tindakan kiosk'}
                     aria-expanded={isHeaderMenuOpen}
                     onClick={() => setIsHeaderMenuOpen((prev) => !prev)}
                     className={roleTheme.iconButtonClass}
@@ -1947,7 +2168,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                           className="w-full px-3.5 py-2 text-sm font-bold text-blue-700 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/50 flex items-center gap-2.5 cursor-pointer"
                         >
                           <CreditCard className="w-4 h-4" />
-                          <span>Bayar Tertunggak</span>
+                          <span>{isEn ? 'Pay Outstanding' : 'Bayar Tertunggak'}</span>
                         </button>
                       )}
                       {activeBooking?.status === 'approved' && onViewOfferLetter && (
@@ -1960,7 +2181,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                           className="w-full px-3.5 py-2 text-sm font-medium text-black dark:text-white hover:bg-slate-50 dark:hover:bg-zinc-800 flex items-center gap-2.5 cursor-pointer"
                         >
                           <FileText className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                          <span>Surat Tawaran</span>
+                          <span>{isEn ? 'Offer Letter' : 'Surat Tawaran'}</span>
                         </button>
                       )}
                       {activeBooking?.status === 'approved' && onOpenTenancyAgreement && (
@@ -1973,7 +2194,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                           className="w-full px-3.5 py-2 text-sm font-medium text-black dark:text-white hover:bg-slate-50 dark:hover:bg-zinc-800 flex items-center gap-2.5 cursor-pointer"
                         >
                           <PenTool className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                          <span>Perjanjian Sewa</span>
+                          <span>{isEn ? 'Tenancy Agreement' : 'Perjanjian Sewa'}</span>
                         </button>
                       )}
                       {activeBooking && (
@@ -1986,7 +2207,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                           className="w-full px-3.5 py-2 text-sm font-medium text-black dark:text-white hover:bg-slate-50 dark:hover:bg-zinc-800 flex items-center gap-2.5 cursor-pointer"
                         >
                           <Receipt className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                          <span>Resit Bayaran</span>
+                          <span>{isEn ? 'Payment Receipt' : 'Resit Bayaran'}</span>
                         </button>
                       )}
                       {activeBooking?.status === 'approved' && onOpenVerification && (
@@ -1999,7 +2220,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                           className="w-full px-3.5 py-2 text-sm font-medium text-black dark:text-white hover:bg-slate-50 dark:hover:bg-zinc-800 flex items-center gap-2.5 cursor-pointer"
                         >
                           <QrCode className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                          <span>Sahkan QR</span>
+                          <span>{isEn ? 'Verify QR' : 'Sahkan QR'}</span>
                         </button>
                       )}
                       <button
@@ -2011,7 +2232,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                         className="w-full px-3.5 py-2 text-sm font-medium text-black dark:text-white hover:bg-slate-50 dark:hover:bg-zinc-800 flex items-center gap-2.5 cursor-pointer"
                       >
                         <Wrench className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                        <span>Buat Aduan</span>
+                        <span>{isEn ? 'Submit Report' : 'Buat Aduan'}</span>
                       </button>
                       {!activeBooking && (
                         <button
@@ -2024,7 +2245,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                           className="w-full px-3.5 py-2 text-sm font-medium text-black dark:text-white hover:bg-slate-50 dark:hover:bg-zinc-800 disabled:opacity-45 disabled:cursor-not-allowed flex items-center gap-2.5 cursor-pointer"
                         >
                           <Store className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                          <span>Mohon Kiosk</span>
+                          <span>{isEn ? 'Apply for Kiosk' : 'Mohon Kiosk'}</span>
                         </button>
                       )}
                       {activeBooking && (
@@ -2039,7 +2260,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                             className="w-full px-3.5 py-2 text-sm font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 flex items-center gap-2.5 cursor-pointer"
                           >
                             <XCircle className="w-4 h-4" />
-                            <span>Batalkan Tempahan</span>
+                            <span>{isEn ? 'Cancel Booking' : 'Batalkan Tempahan'}</span>
                           </button>
                         </>
                       )}
@@ -2053,7 +2274,9 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
             {isConfirmingCancel && activeBooking && (
               <div className="p-3.5 sm:px-5 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <span className="text-sm font-semibold text-black dark:text-white">
-                  Sahkan pembatalan tempahan slot {activeBooking.slotCode}?
+                  {isEn
+                    ? `Confirm cancellation for kiosk slot ${activeBooking.slotCode}?`
+                    : `Sahkan pembatalan tempahan slot ${activeBooking.slotCode}?`}
                 </span>
                 <div className="flex items-center gap-2 shrink-0">
                   <button
@@ -2062,7 +2285,13 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                     onClick={handleConfirmCancel}
                     className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white text-sm font-bold cursor-pointer transition-colors"
                   >
-                    {cancellingBooking ? 'Memproses...' : 'Ya, Batalkan'}
+                    {cancellingBooking
+                      ? isEn
+                        ? 'Processing...'
+                        : 'Memproses...'
+                      : isEn
+                      ? 'Yes, Cancel'
+                      : 'Ya, Batalkan'}
                   </button>
                   <button
                     type="button"
@@ -2070,7 +2299,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                     onClick={() => setIsConfirmingCancel(false)}
                     className="px-4 py-2 rounded-xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 text-black dark:text-white text-sm font-semibold cursor-pointer transition-colors"
                   >
-                    Kekalkan
+                    {isEn ? 'Keep' : 'Kekalkan'}
                   </button>
                 </div>
               </div>
@@ -2096,7 +2325,13 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                           <div key={`${imgSrc}-${idx}`} className="w-full h-full shrink-0">
                             <PortalImage
                               src={imgSrc}
-                              alt={activeBooking ? `${activeBooking.slotName} (${idx + 1})` : `Kiosk Belia Kelantan (${idx + 1})`}
+                              alt={
+                                activeBooking
+                                  ? `${localizedActiveSlot?.name || activeBooking.slotName} (${idx + 1})`
+                                  : isEn
+                                  ? `Kelantan Youth Kiosk (${idx + 1})`
+                                  : `Kiosk Belia Kelantan (${idx + 1})`
+                              }
                               fallbackType="kiosk"
                               fallbackLabel={activeBooking?.slotCode || 'KBN'}
                               className="w-full h-full object-cover"
@@ -2110,7 +2345,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                       <>
                         <button
                           type="button"
-                          aria-label="Gambar sebelum"
+                          aria-label={isEn ? 'Previous photo' : 'Gambar sebelum'}
                           onClick={() =>
                             setCarouselIdx((prev) => (prev - 1 + galleryImages.length) % galleryImages.length)
                           }
@@ -2120,7 +2355,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                         </button>
                         <button
                           type="button"
-                          aria-label="Gambar seterusnya"
+                          aria-label={isEn ? 'Next photo' : 'Gambar seterusnya'}
                           onClick={() => setCarouselIdx((prev) => (prev + 1) % galleryImages.length)}
                           className="w-9 h-9 rounded-full bg-white/95 dark:bg-zinc-900/90 text-black dark:text-white border border-slate-200/70 dark:border-zinc-700 shadow-md inline-flex items-center justify-center absolute right-3 top-1/2 -translate-y-1/2 hover:scale-105 transition-transform cursor-pointer z-10"
                         >
@@ -2131,7 +2366,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                             <button
                               key={idx}
                               type="button"
-                              aria-label={`Gambar ${idx + 1}`}
+                              aria-label={isEn ? `Photo ${idx + 1}` : `Gambar ${idx + 1}`}
                               onClick={() => setCarouselIdx(idx)}
                               className={`h-2 rounded-full transition-all cursor-pointer ${
                                 idx === safeCarouselIdx
@@ -2154,7 +2389,9 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                     onClick={() => setOpenAccordion((prev) => (prev === 'about' ? null : 'about'))}
                     className="w-full px-5 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-slate-50/70 dark:hover:bg-zinc-800/50 transition-colors cursor-pointer"
                   >
-                    <span className="text-sm font-bold text-black dark:text-white">Tentang Kiosk</span>
+                    <span className="text-sm font-bold text-black dark:text-white">
+                      {isEn ? 'About Kiosk' : 'Tentang Kiosk'}
+                    </span>
                     <ChevronDown
                       className={`w-4 h-4 text-black/60 dark:text-white/65 transition-transform duration-200 ${
                         openAccordion === 'about' ? 'rotate-180' : ''
@@ -2169,7 +2406,11 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                     <div className="px-5 pb-4 pt-2 border-t border-slate-200 dark:border-zinc-700 text-sm text-black/80 dark:text-white/80 space-y-2.5">
                       <p className="leading-relaxed">
                         {activeBooking
-                          ? `Unit ${activeBooking.slotCode} (${activeBookingSlot?.size || '8ft x 8ft'}) di ${activeBooking.hubLocation} tersedia dengan kemudahan asas.`
+                          ? isEn
+                            ? `Unit ${activeBooking.slotCode} (${localizeCapsuleSize(activeBookingSlot?.size, language)}) at ${localizedActiveSlot?.hubLocation || activeBooking.hubLocation} comes equipped with essential business facilities.`
+                            : `Unit ${activeBooking.slotCode} (${localizeCapsuleSize(activeBookingSlot?.size, language)}) di ${activeBooking.hubLocation} tersedia dengan kemudahan asas.`
+                          : isEn
+                          ? 'Modern modular kiosk unit with complete utilities and subsidized youth rental rates.'
                           : 'Unit kiosk moden dengan kemudahan asas dan kadar sewa berpatutan.'}
                       </p>
                       <div className="flex flex-wrap gap-1.5">
@@ -2178,13 +2419,15 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                             key={item}
                             className="px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-700 text-xs font-semibold text-black dark:text-white"
                           >
-                            {item}
+                            {localizeAmenity(item, language)}
                           </span>
                         ))}
                       </div>
                       {activeBooking?.adminNotes && (
                         <div className="p-3 rounded-xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-700 text-xs">
-                          <span className="font-bold text-black dark:text-white">Catatan: </span>
+                          <span className="font-bold text-black dark:text-white">
+                            {isEn ? 'Notes: ' : 'Catatan: '}
+                          </span>
                           <span>{activeBooking.adminNotes}</span>
                         </div>
                       )}
@@ -2200,7 +2443,9 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                     onClick={() => setOpenAccordion((prev) => (prev === 'faq' ? null : 'faq'))}
                     className="w-full px-5 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-slate-50/70 dark:hover:bg-zinc-800/50 transition-colors cursor-pointer"
                   >
-                    <span className="text-sm font-bold text-black dark:text-white">Soalan Lazim</span>
+                    <span className="text-sm font-bold text-black dark:text-white">
+                      {isEn ? 'Frequently Asked Questions' : 'Soalan Lazim'}
+                    </span>
                     <ChevronDown
                       className={`w-4 h-4 text-black/60 dark:text-white/65 transition-transform duration-200 ${
                         openAccordion === 'faq' ? 'rotate-180' : ''
@@ -2214,21 +2459,33 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                   >
                     <div className="px-5 pb-4 pt-2 border-t border-slate-200 dark:border-zinc-700 space-y-2.5 text-sm">
                       <div>
-                        <p className="font-bold text-black dark:text-white">Bagaimana buat aduan kerosakan?</p>
+                        <p className="font-bold text-black dark:text-white">
+                          {isEn ? 'How do I report facility damage?' : 'Bagaimana buat aduan kerosakan?'}
+                        </p>
                         <p className="text-black/75 dark:text-white/75 text-xs mt-0.5">
-                          Tekan Kemaskini Info atau menu titik tiga dan pilih Buat Aduan.
+                          {isEn
+                            ? 'Click Actions or the three-dot menu and choose Submit Report.'
+                            : 'Tekan Kemaskini Info atau menu titik tiga dan pilih Buat Aduan.'}
                         </p>
                       </div>
                       <div>
-                        <p className="font-bold text-black dark:text-white">Di mana muat turun resit bayaran?</p>
+                        <p className="font-bold text-black dark:text-white">
+                          {isEn ? 'Where can I download my payment receipt?' : 'Di mana muat turun resit bayaran?'}
+                        </p>
                         <p className="text-black/75 dark:text-white/75 text-xs mt-0.5">
-                          Buka menu titik tiga di kanan atas atau menu tindakan pada baris permohonan.
+                          {isEn
+                            ? 'Open the top-right three-dot menu or the row action menu on your application.'
+                            : 'Buka menu titik tiga di kanan atas atau menu tindakan pada baris permohonan.'}
                         </p>
                       </div>
                       <div>
-                        <p className="font-bold text-black dark:text-white">Bolehkah tukar lokasi kiosk?</p>
+                        <p className="font-bold text-black dark:text-white">
+                          {isEn ? 'Can I switch to a different kiosk location?' : 'Bolehkah tukar lokasi kiosk?'}
+                        </p>
                         <p className="text-black/75 dark:text-white/75 text-xs mt-0.5">
-                          Batalkan tempahan semasa dahulu, kemudian pilih unit baharu di Peta Kiosk.
+                          {isEn
+                            ? 'Cancel your active booking first, then pick another available unit on the Kiosk Map.'
+                            : 'Batalkan tempahan semasa dahulu, kemudian pilih unit baharu di Peta Kiosk.'}
                         </p>
                       </div>
                     </div>
@@ -2241,14 +2498,18 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                 <div>
                   <h2 className="text-lg sm:text-xl font-extrabold text-black dark:text-white tracking-tight">
                     {activeBooking
-                      ? `${activeBooking.slotCode} · ${activeBooking.slotName}`
+                      ? `${activeBooking.slotCode} · ${localizedActiveSlot?.name || activeBooking.slotName}`
+                      : isEn
+                      ? 'No Active Kiosk'
                       : 'Tiada Kiosk Aktif'}
                   </h2>
                   <p className="text-sm text-black/65 dark:text-white/70 flex items-center gap-1.5 mt-1">
                     <MapPin className="w-4 h-4 shrink-0" />
                     <span>
                       {activeBooking
-                        ? activeBooking.hubLocation
+                        ? localizedActiveSlot?.hubLocation || activeBooking.hubLocation
+                        : isEn
+                        ? 'Select a unit from the Kiosk Map to begin your application'
                         : 'Pilih unit daripada Peta Kiosk untuk mula memohon'}
                     </span>
                   </p>
@@ -2258,13 +2519,17 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                   {activeBooking ? (
                     <div className="space-y-2.5 text-sm">
                       <div className="flex items-center justify-between gap-3">
-                        <span className="text-black/65 dark:text-white/70">Sewa Bulanan</span>
+                        <span className="text-black/65 dark:text-white/70">
+                          {isEn ? 'Monthly Rent' : 'Sewa Bulanan'}
+                        </span>
                         <span className="font-bold text-black dark:text-white tabular-nums">
                           RM {heroMonthlyRate.toLocaleString('ms-MY')}
                         </span>
                       </div>
                       <div className="flex items-center justify-between gap-3">
-                        <span className="text-black/65 dark:text-white/70">Kadar Asal</span>
+                        <span className="text-black/65 dark:text-white/70">
+                          {isEn ? 'Standard Rate' : 'Kadar Asal'}
+                        </span>
                         <span className="font-semibold text-black/60 dark:text-white/60 line-through tabular-nums">
                           RM {heroMarketRate.toLocaleString('ms-MY')}
                         </span>
@@ -2272,14 +2537,27 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                       <div className="flex items-center justify-between gap-3">
                         <span className="text-black/65 dark:text-white/70">Status</span>
                         <span className="font-bold text-black dark:text-white">
-                          {activeBooking.status === 'approved' ? 'Aktif' : 'Diproses'}
+                          {activeBooking.status === 'approved'
+                            ? isEn
+                              ? 'Active'
+                              : 'Aktif'
+                            : isEn
+                            ? 'In Review'
+                            : 'Diproses'}
                         </span>
                       </div>
                       <div className="flex items-center justify-between gap-3">
-                        <span className="text-black/65 dark:text-white/70">Bayaran Awal</span>
+                        <span className="text-black/65 dark:text-white/70">
+                          {isEn ? 'Upfront Payment' : 'Bayaran Awal'}
+                        </span>
                         {isBookingPaid(activeBooking) ? (
                           <span className="font-bold text-emerald-700 dark:text-emerald-400 text-right">
-                            Lunas · {formatPaymentMethodLabel(activeBooking.paymentMethod)}
+                            {isEn ? 'Paid' : 'Lunas'} ·{' '}
+                            {formatPaymentMethodLabel(
+                              activeBooking.paymentMethod,
+                              activeBooking.paymentChannel,
+                              language
+                            )}
                           </span>
                         ) : (
                           <button
@@ -2287,38 +2565,48 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                             onClick={() => setPaymentModalBooking(activeBooking)}
                             className="font-bold text-blue-700 dark:text-blue-400 hover:underline cursor-pointer"
                           >
-                            Belum Bayar · Bayar Sekarang
+                            {isEn ? 'Unpaid · Pay Now' : 'Belum Bayar · Bayar Sekarang'}
                           </button>
                         )}
                       </div>
                       {isBookingPaid(activeBooking) && activeBooking.paymentReference && (
                         <div className="flex items-center justify-between gap-3">
-                          <span className="text-black/65 dark:text-white/70">Rujukan Transaksi</span>
+                          <span className="text-black/65 dark:text-white/70">
+                            {isEn ? 'Transaction Ref' : 'Rujukan Transaksi'}
+                          </span>
                           <span className="font-mono text-xs font-bold text-black dark:text-white tabular-nums">
                             {activeBooking.paymentReference}
                           </span>
                         </div>
                       )}
                       <div className="flex items-center justify-between gap-3">
-                        <span className="text-black/65 dark:text-white/70">Perniagaan</span>
+                        <span className="text-black/65 dark:text-white/70">
+                          {isEn ? 'Business' : 'Perniagaan'}
+                        </span>
                         <span className="font-bold text-black dark:text-white text-right truncate max-w-[60%]">
                           {activeBooking.businessName}
                         </span>
                       </div>
                       <div className="flex items-center justify-between gap-3">
-                        <span className="text-black/65 dark:text-white/70">Kategori</span>
+                        <span className="text-black/65 dark:text-white/70">
+                          {isEn ? 'Category' : 'Kategori'}
+                        </span>
                         <span className="font-semibold text-black dark:text-white text-right truncate max-w-[60%]">
-                          {formatBusinessCategory(activeBooking.businessCategory)}
+                          {localizeBusinessCategory(activeBooking.businessCategory, language)}
                         </span>
                       </div>
                       <div className="flex items-center justify-between gap-3">
-                        <span className="text-black/65 dark:text-white/70">Tempoh</span>
+                        <span className="text-black/65 dark:text-white/70">
+                          {isEn ? 'Duration' : 'Tempoh'}
+                        </span>
                         <span className="font-bold text-black dark:text-white tabular-nums">
-                          {activeBooking.durationMonths} Bulan
+                          {activeBooking.durationMonths} {isEn ? 'Months' : 'Bulan'}
                         </span>
                       </div>
                       <div className="flex items-center justify-between gap-3">
-                        <span className="text-black/65 dark:text-white/70">Jumlah Sewaan</span>
+                        <span className="text-black/65 dark:text-white/70">
+                          {isEn ? 'Total Lease' : 'Jumlah Sewaan'}
+                        </span>
                         <span className="font-bold text-black dark:text-white tabular-nums">
                           RM {(heroMonthlyRate * activeBooking.durationMonths).toLocaleString('ms-MY')}
                         </span>
@@ -2327,33 +2615,47 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                   ) : (
                     <div className="space-y-2.5 text-sm">
                       <div className="flex items-center justify-between gap-3">
-                        <span className="text-black/65 dark:text-white/70">Unit Tersedia</span>
+                        <span className="text-black/65 dark:text-white/70">
+                          {isEn ? 'Available Units' : 'Unit Tersedia'}
+                        </span>
                         <span className="font-bold text-black dark:text-white tabular-nums">
-                          {availableSlots.length > 0 ? `${availableSlots.length} Unit` : 'Penuh'}
+                          {availableSlots.length > 0
+                            ? `${availableSlots.length} ${isEn ? 'Units' : 'Unit'}`
+                            : isEn
+                            ? 'Full'
+                            : 'Penuh'}
                         </span>
                       </div>
                       <div className="flex items-center justify-between gap-3">
-                        <span className="text-black/65 dark:text-white/70">Kadar Subsidi</span>
+                        <span className="text-black/65 dark:text-white/70">
+                          {isEn ? 'Subsidized Rate' : 'Kadar Subsidi'}
+                        </span>
                         <span className="font-bold text-black dark:text-white tabular-nums">
-                          RM {rateStats.min.toLocaleString('ms-MY')} / bulan
+                          RM {rateStats.min.toLocaleString('ms-MY')} / {isEn ? 'month' : 'bulan'}
                         </span>
                       </div>
                       <div className="flex items-center justify-between gap-3">
-                        <span className="text-black/65 dark:text-white/70">Subsidi Belia</span>
+                        <span className="text-black/65 dark:text-white/70">
+                          {isEn ? 'Youth Subsidy' : 'Subsidi Belia'}
+                        </span>
                         <span className="font-bold text-black dark:text-white tabular-nums">
                           {subsidyRate}%
                         </span>
                       </div>
                       <div className="flex items-center justify-between gap-3">
-                        <span className="text-black/65 dark:text-white/70">Tempoh Maksimum</span>
+                        <span className="text-black/65 dark:text-white/70">
+                          {isEn ? 'Maximum Lease' : 'Tempoh Maksimum'}
+                        </span>
                         <span className="font-bold text-black dark:text-white tabular-nums">
-                          {maxLeaseDuration} Bulan
+                          {maxLeaseDuration} {isEn ? 'Months' : 'Bulan'}
                         </span>
                       </div>
                       <div className="flex items-center justify-between gap-3">
-                        <span className="text-black/65 dark:text-white/70">Kuota Akaun</span>
+                        <span className="text-black/65 dark:text-white/70">
+                          {isEn ? 'Account Quota' : 'Kuota Akaun'}
+                        </span>
                         <span className="font-bold text-black dark:text-white tabular-nums">
-                          Belum Ditempah
+                          {isEn ? 'Not Booked Yet' : 'Belum Ditempah'}
                         </span>
                       </div>
                     </div>
@@ -2382,7 +2684,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
               <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200 dark:border-zinc-700 p-5 flex flex-col justify-between gap-3 shadow-2xs">
                 <div className="flex items-center justify-between gap-3">
                   <span className="text-sm font-semibold text-black/75 dark:text-white/80">
-                    Aduan Aktif
+                    {isEn ? 'Active Reports' : 'Aduan Aktif'}
                   </span>
                   <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/60 border border-blue-200/80 dark:border-blue-800 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
                     <AlertCircle className="w-4 h-4" />
@@ -2394,7 +2696,11 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                   </div>
                   <p className="text-xs text-black/60 dark:text-white/65 mt-1 tabular-nums">
                     {openTicketsCount > 0
-                      ? `${inProgressTicketsCount} sedang dibaiki`
+                      ? isEn
+                        ? `${inProgressTicketsCount} in repair`
+                        : `${inProgressTicketsCount} sedang dibaiki`
+                      : isEn
+                      ? 'No open reports'
                       : 'Tiada aduan terbuka'}
                   </p>
                 </div>
@@ -2404,7 +2710,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
               <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200 dark:border-zinc-700 p-5 flex flex-col justify-between gap-3 shadow-2xs">
                 <div className="flex items-center justify-between gap-3">
                   <span className="text-sm font-semibold text-black/75 dark:text-white/80">
-                    Aduan Selesai
+                    {isEn ? 'Resolved Reports' : 'Aduan Selesai'}
                   </span>
                   <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/60 border border-blue-200/80 dark:border-blue-800 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
                     <CheckCircle2 className="w-4 h-4" />
@@ -2415,7 +2721,13 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                     {resolvedTicketsCount}
                   </div>
                   <p className="text-xs text-black/60 dark:text-white/65 mt-1">
-                    {resolvedTicketsCount > 0 ? 'Semua selesai' : 'Belum ada rekod selesai'}
+                    {resolvedTicketsCount > 0
+                      ? isEn
+                        ? 'All resolved'
+                        : 'Semua selesai'
+                      : isEn
+                      ? 'No resolved records yet'
+                      : 'Belum ada rekod selesai'}
                   </p>
                 </div>
               </div>
@@ -2424,7 +2736,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
               <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200 dark:border-zinc-700 p-5 flex flex-col justify-between gap-3 shadow-2xs">
                 <div className="flex items-center justify-between gap-3">
                   <span className="text-sm font-semibold text-black/75 dark:text-white/80">
-                    Permohonan
+                    {isEn ? 'Applications' : 'Permohonan'}
                   </span>
                   <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/60 border border-blue-200/80 dark:border-blue-800 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
                     <ClipboardList className="w-4 h-4" />
@@ -2435,7 +2747,9 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                     {myBookings.length}
                   </div>
                   <p className="text-xs text-black/60 dark:text-white/65 mt-1 tabular-nums">
-                    {activeBooking ? 1 : 0} aktif · {bookingHistory.length} lalu
+                    {isEn
+                      ? `${activeBooking ? 1 : 0} active · ${bookingHistory.length} past`
+                      : `${activeBooking ? 1 : 0} aktif · ${bookingHistory.length} lalu`}
                   </p>
                 </div>
               </div>
@@ -2445,7 +2759,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
             <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200 dark:border-zinc-700 overflow-visible shadow-2xs">
               <div className="px-5 py-4 border-b border-slate-200 dark:border-zinc-700">
                 <h2 className="text-base font-extrabold text-black dark:text-white tracking-tight">
-                  Aduan &amp; Permohonan
+                  {isEn ? 'Reports & Applications' : 'Aduan & Permohonan'}
                 </h2>
               </div>
 
@@ -2457,13 +2771,13 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                     type="text"
                     value={recordSearch}
                     onChange={(e) => setRecordSearch(e.target.value)}
-                    placeholder="Cari rekod..."
+                    placeholder={isEn ? 'Search records...' : 'Cari rekod...'}
                     className="w-full pl-9 pr-8 py-2 rounded-xl text-sm bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-700 text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:bg-white dark:focus:bg-zinc-900 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600 transition-all"
                   />
                   {recordSearch && (
                     <button
                       type="button"
-                      aria-label="Kosongkan carian"
+                      aria-label={isEn ? 'Clear search' : 'Kosongkan carian'}
                       onClick={() => setRecordSearch('')}
                       className="absolute right-2.5 top-1/2 -translate-y-1/2 text-black/50 dark:text-white/50 hover:text-black dark:hover:text-white cursor-pointer"
                     >
@@ -2477,12 +2791,28 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                   <Tooltip
                     side="bottom"
                     disabled={isFilterPopoverOpen}
-                    content={activeFilterCount > 0 ? `Penapis (${activeFilterCount} aktif)` : 'Penapis'}
+                    content={
+                      activeFilterCount > 0
+                        ? isEn
+                          ? `Filters (${activeFilterCount} active)`
+                          : `Penapis (${activeFilterCount} aktif)`
+                        : isEn
+                        ? 'Filters'
+                        : 'Penapis'
+                    }
                   >
                     <button
                       type="button"
                       aria-expanded={isFilterPopoverOpen}
-                      aria-label={activeFilterCount > 0 ? `Penapis (${activeFilterCount} aktif)` : 'Penapis'}
+                      aria-label={
+                        activeFilterCount > 0
+                          ? isEn
+                            ? `Filters (${activeFilterCount} active)`
+                            : `Penapis (${activeFilterCount} aktif)`
+                          : isEn
+                          ? 'Filters'
+                          : 'Penapis'
+                      }
                       onClick={() => setIsFilterPopoverOpen((prev) => !prev)}
                       className={`min-h-[38px] px-3 rounded-xl border inline-flex items-center justify-center gap-1.5 text-sm font-semibold transition-colors cursor-pointer ${
                         activeFilterCount > 0
@@ -2501,13 +2831,13 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                     <div className="animate-popover-enter absolute right-0 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 shadow-2xl p-4 z-40 space-y-3.5 text-left">
                       <div>
                         <span className="block text-xs font-bold text-black/65 dark:text-white/70 mb-1.5">
-                          Jenis Rekod
+                          {isEn ? 'Record Type' : 'Jenis Rekod'}
                         </span>
                         <div className="grid grid-cols-3 gap-1.5">
                           {[
-                            { key: 'all', label: 'Semua' },
-                            { key: 'aduan', label: 'Aduan' },
-                            { key: 'permohonan', label: 'Mohon' }
+                            { key: 'all', label: isEn ? 'All' : 'Semua' },
+                            { key: 'aduan', label: isEn ? 'Reports' : 'Aduan' },
+                            { key: 'permohonan', label: isEn ? 'Applied' : 'Mohon' }
                           ].map((opt) => (
                             <button
                               key={opt.key}
@@ -2538,26 +2868,30 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                           }
                           className={`w-full px-3 py-2 rounded-xl text-sm font-medium cursor-pointer focus:outline-none ${roleTheme.inputClass}`}
                         >
-                          <option value="all">Semua Status</option>
-                          <option value="active">Aktif</option>
-                          <option value="processing">Diproses / Diterima</option>
-                          <option value="closed">Selesai / Batal</option>
+                          <option value="all">{isEn ? 'All Statuses' : 'Semua Status'}</option>
+                          <option value="active">{isEn ? 'Active' : 'Aktif'}</option>
+                          <option value="processing">
+                            {isEn ? 'In Review / Received' : 'Diproses / Diterima'}
+                          </option>
+                          <option value="closed">
+                            {isEn ? 'Resolved / Cancelled' : 'Selesai / Batal'}
+                          </option>
                         </select>
                       </div>
 
                       <div className="pt-3 border-t pb-3 border-b border-slate-200 dark:border-zinc-700">
                         <label className="block text-xs font-bold text-black/65 dark:text-white/70 mb-1.5 flex items-center gap-1.5">
                           <ArrowUpDown className={`w-3.5 h-3.5 shrink-0 ${roleTheme.accentTextClass}`} />
-                          <span>Susun Mengikut</span>
+                          <span>{isEn ? 'Sort By' : 'Susun Mengikut'}</span>
                         </label>
                         <select
                           value={recordSortBy}
                           onChange={(e) => setRecordSortBy(e.target.value as 'date_desc' | 'date_asc' | 'status')}
                           className={`w-full px-3 py-2 rounded-xl text-sm font-medium cursor-pointer focus:outline-none ${roleTheme.inputClass}`}
                         >
-                          <option value="date_desc">Tarikh Terbaru</option>
-                          <option value="date_asc">Tarikh Terlama</option>
-                          <option value="status">Mengikut Status</option>
+                          <option value="date_desc">{isEn ? 'Newest First' : 'Tarikh Terbaru'}</option>
+                          <option value="date_asc">{isEn ? 'Oldest First' : 'Tarikh Terlama'}</option>
+                          <option value="status">{isEn ? 'By Status' : 'Mengikut Status'}</option>
                         </select>
                       </div>
 
@@ -2571,14 +2905,14 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                           }}
                           className="text-xs font-semibold text-black/70 dark:text-white/75 hover:underline cursor-pointer"
                         >
-                          Set Semula
+                          {isEn ? 'Reset' : 'Set Semula'}
                         </button>
                         <button
                           type="button"
                           onClick={() => setIsFilterPopoverOpen(false)}
                           className={roleTheme.compactPrimaryButtonClass}
                         >
-                          Tutup
+                          {isEn ? 'Close' : 'Tutup'}
                         </button>
                       </div>
                     </div>
@@ -2590,11 +2924,11 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="bg-slate-50/80 dark:bg-zinc-950/60 border-b border-slate-200 dark:border-zinc-700 text-xs font-bold text-black/65 dark:text-white/70">
-                      <th className="py-3 px-4 whitespace-nowrap">Rujukan</th>
-                      <th className="py-3 px-4 whitespace-nowrap">Perkara</th>
-                      <th className="py-3 px-4 whitespace-nowrap">Lokasi</th>
-                      <th className="py-3 px-4 whitespace-nowrap">Jenis</th>
-                      <th className="py-3 px-4 whitespace-nowrap">Tarikh</th>
+                      <th className="py-3 px-4 whitespace-nowrap">{isEn ? 'Reference' : 'Rujukan'}</th>
+                      <th className="py-3 px-4 whitespace-nowrap">{isEn ? 'Subject' : 'Perkara'}</th>
+                      <th className="py-3 px-4 whitespace-nowrap">{isEn ? 'Location' : 'Lokasi'}</th>
+                      <th className="py-3 px-4 whitespace-nowrap">{isEn ? 'Type' : 'Jenis'}</th>
+                      <th className="py-3 px-4 whitespace-nowrap">{isEn ? 'Date' : 'Tarikh'}</th>
                       <th className="py-3 px-4 whitespace-nowrap">Status</th>
                       <th className="py-3 px-4 text-right whitespace-nowrap w-14"></th>
                     </tr>
@@ -2605,7 +2939,9 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                         <td colSpan={7} className="py-10 px-4 text-center">
                           <div className="max-w-sm mx-auto space-y-2.5">
                             <p className="text-sm font-semibold text-black/75 dark:text-white/75">
-                              Tiada rekod aduan atau permohonan ditemui.
+                              {isEn
+                                ? 'No reports or applications found.'
+                                : 'Tiada rekod aduan atau permohonan ditemui.'}
                             </p>
                             <div className="flex flex-wrap items-center justify-center gap-2">
                               {(recordSearch || activeFilterCount > 0) && (
@@ -2618,7 +2954,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                                   }}
                                   className={roleTheme.compactSecondaryButtonClass}
                                 >
-                                  Set Semula
+                                  {isEn ? 'Reset' : 'Set Semula'}
                                 </button>
                               )}
                               <button
@@ -2628,7 +2964,13 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                                 }
                                 className={roleTheme.compactPrimaryButtonClass}
                               >
-                                {activeBooking ? 'Buat Aduan' : 'Mohon'}
+                                {activeBooking
+                                  ? isEn
+                                    ? 'Submit Report'
+                                    : 'Buat Aduan'
+                                  : isEn
+                                  ? 'Apply'
+                                  : 'Mohon'}
                               </button>
                             </div>
                           </div>
@@ -2650,7 +2992,13 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
 
                         const rowActions: RowActionItem[] = [
                           {
-                            label: isExpanded ? 'Tutup Butiran' : 'Lihat Butiran',
+                            label: isExpanded
+                              ? isEn
+                                ? 'Hide Details'
+                                : 'Tutup Butiran'
+                              : isEn
+                              ? 'View Details'
+                              : 'Lihat Butiran',
                             onClick: () => toggleExpandedRecord(item.id)
                           }
                         ];
@@ -2662,30 +3010,30 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                             !isBookingPaid(bookingItem)
                           ) {
                             rowActions.push({
-                              label: 'Bayar Sekarang',
+                              label: isEn ? 'Pay Now' : 'Bayar Sekarang',
                               tone: 'accent',
                               onClick: () => setPaymentModalBooking(bookingItem)
                             });
                           }
                           rowActions.push({
-                            label: 'Resit Bayaran',
+                            label: isEn ? 'Payment Receipt' : 'Resit Bayaran',
                             onClick: () => setSelectedReceiptBooking(bookingItem)
                           });
                           if (bookingItem.status === 'approved' && onViewOfferLetter) {
                             rowActions.push({
-                              label: 'Surat Tawaran',
+                              label: isEn ? 'Offer Letter' : 'Surat Tawaran',
                               onClick: () => onViewOfferLetter(bookingItem)
                             });
                           }
                           if (bookingItem.status === 'approved' && onOpenTenancyAgreement) {
                             rowActions.push({
-                              label: 'Perjanjian Sewa',
+                              label: isEn ? 'Tenancy Agreement' : 'Perjanjian Sewa',
                               onClick: () => onOpenTenancyAgreement(bookingItem)
                             });
                           }
                           if (bookingItem.status === 'pending' || bookingItem.status === 'approved') {
                             rowActions.push({
-                              label: 'Buat Aduan',
+                              label: isEn ? 'Submit Report' : 'Buat Aduan',
                               tone: 'accent',
                               dividerBefore: true,
                               onClick: () => openComplaintDialog(bookingItem)
@@ -2715,7 +3063,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                               </td>
                               <td className="py-3.5 px-4 whitespace-nowrap">
                                 <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-xs font-semibold text-black/80 dark:text-white/85">
-                                  {item.type}
+                                  {item.typeLabel}
                                 </span>
                               </td>
                               <td className="py-3.5 px-4 text-black/75 dark:text-white/80 whitespace-nowrap tabular-nums">
@@ -2734,7 +3082,9 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                               >
                                 <RowActionMenu
                                   items={rowActions}
-                                  ariaLabel={`Tindakan untuk ${item.refCode}`}
+                                  ariaLabel={
+                                    isEn ? `Actions for ${item.refCode}` : `Tindakan untuk ${item.refCode}`
+                                  }
                                 />
                               </td>
                             </tr>
@@ -2745,29 +3095,46 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                                     <div className="space-y-1">
                                       <p>
-                                        <span className="font-bold text-black dark:text-white">Butiran: </span>
+                                        <span className="font-bold text-black dark:text-white">
+                                          {isEn ? 'Details: ' : 'Butiran: '}
+                                        </span>
                                         {item.subtext}
                                       </p>
                                       {item.rawBooking && (
                                         <p className="text-black/75 dark:text-white/80 tabular-nums">
-                                          <span className="font-bold text-black dark:text-white">Bayaran Awal: </span>
+                                          <span className="font-bold text-black dark:text-white">
+                                            {isEn ? 'Upfront Payment: ' : 'Bayaran Awal: '}
+                                          </span>
                                           {isBookingPaid(item.rawBooking)
-                                            ? `Lunas (${formatPaymentMethodLabel(
-                                                item.rawBooking.paymentMethod,
-                                                item.rawBooking.paymentChannel
-                                              )}) · Rujukan: ${item.rawBooking.paymentReference}`
+                                            ? isEn
+                                              ? `Paid (${formatPaymentMethodLabel(
+                                                  item.rawBooking.paymentMethod,
+                                                  item.rawBooking.paymentChannel,
+                                                  language
+                                                )}) · Ref: ${item.rawBooking.paymentReference}`
+                                              : `Lunas (${formatPaymentMethodLabel(
+                                                  item.rawBooking.paymentMethod,
+                                                  item.rawBooking.paymentChannel,
+                                                  language
+                                                )}) · Rujukan: ${item.rawBooking.paymentReference}`
+                                            : isEn
+                                            ? 'Unpaid (Outstanding)'
                                             : 'Belum Bayar (Tertunggak)'}
                                         </p>
                                       )}
                                       {item.rawTicket?.adminNotes && (
                                         <p className="text-black/70 dark:text-white/75">
-                                          <span className="font-bold text-black dark:text-white">Tindakan Admin: </span>
+                                          <span className="font-bold text-black dark:text-white">
+                                            {isEn ? 'Admin Action: ' : 'Tindakan Admin: '}
+                                          </span>
                                           {item.rawTicket.adminNotes}
                                         </p>
                                       )}
                                       {item.rawBooking?.adminNotes && (
                                         <p className="text-black/70 dark:text-white/75">
-                                          <span className="font-bold text-black dark:text-white">Catatan: </span>
+                                          <span className="font-bold text-black dark:text-white">
+                                            {isEn ? 'Notes: ' : 'Catatan: '}
+                                          </span>
                                           {item.rawBooking.adminNotes}
                                         </p>
                                       )}
@@ -2781,7 +3148,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                                               onClick={() => setPaymentModalBooking(item.rawBooking!)}
                                               className={`${roleTheme.primaryButtonClass} px-3 py-1.5 text-xs`}
                                             >
-                                              Bayar Sekarang
+                                              {isEn ? 'Pay Now' : 'Bayar Sekarang'}
                                             </button>
                                           )}
                                         <button
@@ -2789,7 +3156,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                                           onClick={() => setSelectedReceiptBooking(item.rawBooking!)}
                                           className={roleTheme.compactSecondaryButtonClass}
                                         >
-                                          Buka Resit
+                                          {isEn ? 'Open Receipt' : 'Buka Resit'}
                                         </button>
                                       </div>
                                     )}
@@ -2831,15 +3198,18 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                 </div>
                 <div>
                   <h4 className="font-black text-sm kbelia-small-caps text-black dark:text-white">
-                    Resit Rasmi Bayaran Subsidi Kiosk
+                    {isEn ? 'Official Kiosk Subsidy Payment Receipt' : 'Resit Rasmi Bayaran Subsidi Kiosk'}
                   </h4>
                   <p className="text-[0.875rem] text-black/75 dark:text-white/75 font-semibold">
-                    Pengurusan Pembangunan Usahawan Belia Kelantan
+                    {isEn
+                      ? 'Kelantan Youth Entrepreneur Development Management'
+                      : 'Pengurusan Pembangunan Usahawan Belia Kelantan'}
                   </p>
                 </div>
               </div>
               <button
                 type="button"
+                aria-label={isEn ? 'Close' : 'Tutup'}
                 onClick={() => setSelectedReceiptBooking(null)}
                 className={roleTheme.iconButtonClass}
               >
@@ -2852,7 +3222,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
               <div className="flex justify-between items-start pb-3 border-b border-slate-300 dark:border-zinc-600">
                 <div>
                   <span className="text-black/70 dark:text-white/75 text-[0.8125rem] kbelia-small-caps font-bold block">
-                    Nombor Rujukan Resit
+                    {isEn ? 'Receipt Reference No.' : 'Nombor Rujukan Resit'}
                   </span>
                   <span className="font-mono font-extrabold text-sm text-black dark:text-white tabular-nums">
                     REC-{selectedReceiptBooking.slotCode}-{selectedReceiptBooking.id.substring(0, 8).toUpperCase()}
@@ -2860,7 +3230,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                 </div>
                 <div className="text-right">
                   <span className="text-black/70 dark:text-white/75 text-[0.8125rem] kbelia-small-caps font-bold block">
-                    Tarikh Permohonan
+                    {isEn ? 'Application Date' : 'Tarikh Permohonan'}
                   </span>
                   <span className="font-semibold text-black dark:text-white tabular-nums">
                     {formatDisplayDate(selectedReceiptBooking.createdAt?.split('T')[0])}
@@ -2870,50 +3240,67 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
 
               <div className="bg-slate-50 dark:bg-zinc-800 p-4 rounded-2xl border border-slate-300 dark:border-zinc-600 space-y-2">
                 <div className="flex justify-between gap-2">
-                  <span className="text-black/70 dark:text-white/75">Nama Usahawan:</span>
+                  <span className="text-black/70 dark:text-white/75">
+                    {isEn ? 'Entrepreneur Name:' : 'Nama Usahawan:'}
+                  </span>
                   <span className="font-bold text-black dark:text-white text-right">
                     {selectedReceiptBooking.applicantName}
                   </span>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <span className="text-black/70 dark:text-white/75">Jenama Perniagaan:</span>
+                  <span className="text-black/70 dark:text-white/75">
+                    {isEn ? 'Business Brand:' : 'Jenama Perniagaan:'}
+                  </span>
                   <span className="font-bold text-black dark:text-white text-right">
                     {selectedReceiptBooking.businessName}
                   </span>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <span className="text-black/70 dark:text-white/75">Kiosk Diberikan:</span>
+                  <span className="text-black/70 dark:text-white/75">
+                    {isEn ? 'Assigned Kiosk:' : 'Kiosk Diberikan:'}
+                  </span>
                   <span className="font-bold text-black dark:text-white text-right">
                     {selectedReceiptBooking.slotCode} ({selectedReceiptBooking.slotName})
                   </span>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <span className="text-black/70 dark:text-white/75">Lokasi Hab:</span>
+                  <span className="text-black/70 dark:text-white/75">
+                    {isEn ? 'Hub Location:' : 'Lokasi Hab:'}
+                  </span>
                   <span className="font-semibold text-black dark:text-white text-right">
                     {selectedReceiptBooking.hubLocation}
                   </span>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <span className="text-black/70 dark:text-white/75">Tempoh Perjanjian:</span>
+                  <span className="text-black/70 dark:text-white/75">
+                    {isEn ? 'Tenancy Duration:' : 'Tempoh Perjanjian:'}
+                  </span>
                   <span className="font-semibold text-black dark:text-white text-right tabular-nums">
-                    {selectedReceiptBooking.durationMonths} Bulan ({formatDisplayDate(selectedReceiptBooking.startDate)} hingga {calculateOperationEndDate(selectedReceiptBooking.startDate, selectedReceiptBooking.durationMonths)})
+                    {selectedReceiptBooking.durationMonths} {isEn ? 'Months' : 'Bulan'} ({formatDisplayDate(selectedReceiptBooking.startDate)} {isEn ? 'to' : 'hingga'} {calculateOperationEndDate(selectedReceiptBooking.startDate, selectedReceiptBooking.durationMonths)})
                   </span>
                 </div>
                 <div className="flex justify-between gap-2 pt-1.5 border-t border-slate-200 dark:border-zinc-700">
-                  <span className="text-black/70 dark:text-white/75">Saluran Bayaran:</span>
+                  <span className="text-black/70 dark:text-white/75">
+                    {isEn ? 'Payment Channel:' : 'Saluran Bayaran:'}
+                  </span>
                   <span className="font-bold text-black dark:text-white text-right">
                     {isBookingPaid(selectedReceiptBooking)
                       ? formatPaymentMethodLabel(
                           selectedReceiptBooking.paymentMethod,
-                          selectedReceiptBooking.paymentChannel
+                          selectedReceiptBooking.paymentChannel,
+                          language
                         )
+                      : isEn
+                      ? 'Unpaid'
                       : 'Belum Dijelaskan'}
                   </span>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <span className="text-black/70 dark:text-white/75">Rujukan Transaksi:</span>
+                  <span className="text-black/70 dark:text-white/75">
+                    {isEn ? 'Transaction Ref:' : 'Rujukan Transaksi:'}
+                  </span>
                   <span className="font-mono font-bold text-black dark:text-white text-right tabular-nums">
-                    {selectedReceiptBooking.paymentReference || 'Menunggu Bayaran'}
+                    {selectedReceiptBooking.paymentReference || (isEn ? 'Awaiting Payment' : 'Menunggu Bayaran')}
                   </span>
                 </div>
               </div>
@@ -2927,25 +3314,45 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                     <table className="w-full text-left text-sm">
                       <thead className="bg-slate-50 dark:bg-zinc-800 text-black dark:text-white font-bold border-b border-slate-300 dark:border-zinc-600">
                         <tr>
-                          <th className="p-3">Keterangan Urusniaga</th>
-                          <th className="p-3 text-right">Jumlah (RM)</th>
+                          <th className="p-3">{isEn ? 'Transaction Description' : 'Keterangan Urusniaga'}</th>
+                          <th className="p-3 text-right">{isEn ? 'Amount (RM)' : 'Jumlah (RM)'}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-300 dark:divide-zinc-600">
                         <tr>
-                          <td className="p-3 font-medium">Yuran Komitmen Sewaan Bulan Pertama (Subsidi Belia)</td>
+                          <td className="p-3 font-medium">
+                            {isEn
+                              ? 'First-Month Rental Commitment Fee (Youth Subsidy)'
+                              : 'Yuran Komitmen Sewaan Bulan Pertama (Subsidi Belia)'}
+                          </td>
                           <td className="p-3 text-right font-mono font-bold tabular-nums">{rate.toFixed(2)}</td>
                         </tr>
                         <tr>
-                          <td className="p-3 font-medium">Deposit Kebersihan &amp; Keselamatan Utiliti Elektrik 13A</td>
+                          <td className="p-3 font-medium">
+                            {isEn
+                              ? '13A Electrical Utility Safety & Cleanliness Deposit'
+                              : 'Deposit Kebersihan & Keselamatan Utiliti Elektrik 13A'}
+                          </td>
                           <td className="p-3 text-right font-mono font-bold tabular-nums">50.00</td>
                         </tr>
                         <tr className="bg-emerald-50 dark:bg-emerald-950/40 text-black dark:text-white font-bold">
-                          <td className="p-3">Subsidi Kerajaan Negeri Kelantan (Kadar Khas)</td>
+                          <td className="p-3">
+                            {isEn
+                              ? 'Kelantan State Government Subsidy (Special Rate)'
+                              : 'Subsidi Kerajaan Negeri Kelantan (Kadar Khas)'}
+                          </td>
                           <td className="p-3 text-right font-mono tabular-nums">-50.00</td>
                         </tr>
                         <tr className={`font-extrabold text-sm ${roleTheme.badgeClass}`}>
-                          <td className="p-3">{paidReceipt ? 'JUMLAH DIBAYAR (LUNAS)' : 'JUMLAH PERLU DIBAYAR'}</td>
+                          <td className="p-3">
+                            {paidReceipt
+                              ? isEn
+                                ? 'TOTAL PAID (SETTLED)'
+                                : 'JUMLAH DIBAYAR (LUNAS)'
+                              : isEn
+                              ? 'TOTAL AMOUNT DUE'
+                              : 'JUMLAH PERLU DIBAYAR'}
+                          </td>
                           <td className="p-3 text-right font-mono tabular-nums">RM {rate.toFixed(2)}</td>
                         </tr>
                       </tbody>
@@ -2958,14 +3365,20 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                 <div className="p-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-xl flex items-center gap-2 text-black dark:text-white text-[0.8125rem] font-semibold">
                   <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
                   <span>
-                    Status Transaksi: Lunas &amp; Sah ({selectedReceiptBooking.paymentReference}).
+                    {isEn
+                      ? `Transaction Status: Paid & Verified (${selectedReceiptBooking.paymentReference}).`
+                      : `Status Transaksi: Lunas & Sah (${selectedReceiptBooking.paymentReference}).`}
                   </span>
                 </div>
               ) : (
                 <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-xl flex items-center justify-between gap-2 text-black dark:text-white text-[0.8125rem] font-semibold">
                   <div className="flex items-center gap-2">
                     <AlertCircle className="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400" />
-                    <span>Status Transaksi: Belum Bayar (Komitmen Bulan Pertama Tertunggak).</span>
+                    <span>
+                      {isEn
+                        ? 'Transaction Status: Unpaid (First-Month Commitment Outstanding).'
+                        : 'Status Transaksi: Belum Bayar (Komitmen Bulan Pertama Tertunggak).'}
+                    </span>
                   </div>
                   {(selectedReceiptBooking.status === 'pending' || selectedReceiptBooking.status === 'approved') && (
                     <button
@@ -2977,7 +3390,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                       }}
                       className="text-xs font-extrabold text-blue-700 dark:text-blue-400 hover:underline whitespace-nowrap cursor-pointer"
                     >
-                      Bayar Sekarang
+                      {isEn ? 'Pay Now' : 'Bayar Sekarang'}
                     </button>
                   )}
                 </div>
@@ -2986,7 +3399,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
               {/* Nama Fail Resit PDF */}
               <div className="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 flex items-center justify-between gap-3">
                 <span className="text-xs font-semibold text-black/65 dark:text-white/70 shrink-0">
-                  Fail Resit:
+                  {isEn ? 'Receipt File:' : 'Fail Resit:'}
                 </span>
                 <FileNameDisplay
                   fileName={`Resit_Rasmi_${selectedReceiptBooking.slotCode}_REC-${selectedReceiptBooking.id.substring(0, 8).toUpperCase()}.pdf`}
@@ -3007,7 +3420,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                   className={`px-4 py-2.5 text-sm flex items-center gap-2 ${roleTheme.secondaryButtonClass}`}
                 >
                   <Printer className="w-4 h-4" />
-                  <span>Cetak Resit</span>
+                  <span>{isEn ? 'Print Receipt' : 'Cetak Resit'}</span>
                 </button>
                 <button
                   type="button"
@@ -3017,22 +3430,32 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                     const html = generateOfficialReceiptHtml(selectedReceiptBooking, receiptRef, rateVal);
                     const ok = await downloadHtmlAsPdf(html, `Resit_Rasmi_${selectedReceiptBooking.slotCode}_${receiptRef}`);
                     if (ok) {
-                      showToast('Fail PDF resit rasmi berjaya dimuat turun.', 'success');
+                      showToast(
+                        isEn
+                          ? 'Official receipt PDF downloaded.'
+                          : 'Fail PDF resit rasmi berjaya dimuat turun.',
+                        'success'
+                      );
                     } else {
-                      showToast('Gagal menjana fail PDF resit. Sila gunakan butang Cetak.', 'error');
+                      showToast(
+                        isEn
+                          ? 'Failed to generate receipt PDF. Please use the Print button.'
+                          : 'Gagal menjana fail PDF resit. Sila gunakan butang Cetak.',
+                        'error'
+                      );
                     }
                   }}
                   className={`px-4 py-2.5 text-sm flex items-center gap-2 ${roleTheme.primaryButtonClass}`}
                 >
                   <Download className="w-4 h-4" />
-                  <span><AcronymText text="Muat Turun PDF" /></span>
+                  <span><AcronymText text={isEn ? 'Download PDF' : 'Muat Turun PDF'} /></span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setSelectedReceiptBooking(null)}
                   className={`px-4 py-2.5 text-sm ${roleTheme.secondaryButtonClass}`}
                 >
-                  Tutup
+                  {isEn ? 'Close' : 'Tutup'}
                 </button>
               </div>
             </div>
@@ -3052,14 +3475,17 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                   <Wrench className="w-4 h-4" />
                 </div>
                 <div>
-                  <h4 className="font-extrabold text-sm text-black dark:text-white">Borang Aduan Fasiliti Kiosk</h4>
+                  <h4 className="font-extrabold text-sm text-black dark:text-white">
+                    {isEn ? 'Kiosk Facility Report Form' : 'Borang Aduan Fasiliti Kiosk'}
+                  </h4>
                   <p className="text-[0.875rem] text-black/75 dark:text-white/75">
-                    Slot {maintenanceComplaintBooking.slotCode} · {maintenanceComplaintBooking.hubLocation}
+                    {isEn ? 'Slot' : 'Slot'} {maintenanceComplaintBooking.slotCode} · {maintenanceComplaintBooking.hubLocation}
                   </p>
                 </div>
               </div>
               <button
                 type="button"
+                aria-label={isEn ? 'Close' : 'Tutup'}
                 onClick={() => setMaintenanceComplaintBooking(null)}
                 className={roleTheme.iconButtonClass}
               >
@@ -3072,17 +3498,20 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                 <div className="p-4 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-2xl text-black dark:text-white space-y-2">
                   <div className="flex items-center gap-2 font-bold text-sm">
                     <CheckCircle2 className="w-5 h-5" />
-                    <span>Aduan Berjaya Dihantar!</span>
+                    <span>{isEn ? 'Report Submitted Successfully!' : 'Aduan Berjaya Dihantar!'}</span>
                   </div>
                   <p className="text-[0.9375rem]">
-                    {complaintSuccess} Pihak pengurusan fasiliti hab akan mengambil tindakan segera dalam tempoh 24 jam.
+                    {complaintSuccess}{' '}
+                    {isEn
+                      ? 'Hub facility management will take prompt action within 24 hours.'
+                      : 'Pihak pengurusan fasiliti hab akan mengambil tindakan segera dalam tempoh 24 jam.'}
                   </p>
                   <button
                     type="button"
                     onClick={() => setMaintenanceComplaintBooking(null)}
                     className={`w-full mt-2 py-2 ${roleTheme.primaryButtonClass}`}
                   >
-                    Tutup
+                    {isEn ? 'Close' : 'Tutup'}
                   </button>
                 </div>
               ) : (
@@ -3109,7 +3538,11 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                         issueCategory: categoryMap[complaintType] || 'Lain-lain',
                         description: `[${complaintType}] ${complaintNotes.trim()}`
                       });
-                      setComplaintSuccess(`Tiket aduan ${created.id} didaftarkan bagi kategori “${complaintType}”.`);
+                      setComplaintSuccess(
+                        isEn
+                          ? `Support ticket ${created.id} has been logged.`
+                          : `Tiket aduan ${created.id} didaftarkan bagi kategori “${complaintType}”.`
+                      );
                       emitAdminOrMentorNotification({
                         title: `Tiket Aduan Fasiliti: ${maintenanceComplaintBooking.slotCode}`,
                         message: `${userProfile?.fullName || user.displayName || maintenanceComplaintBooking.applicantName} melaporkan isu “${complaintType}” di ${maintenanceComplaintBooking.slotName}.`,
@@ -3122,12 +3555,19 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                       });
                       showToast({
                         type: 'success',
-                        title: 'Aduan Fasiliti Diterima',
-                        message: `Tiket ${created.id} telah dihantar ke Pentadbir Hab.`
+                        title: isEn ? 'Facility Report Received' : 'Aduan Fasiliti Diterima',
+                        message: isEn
+                          ? `Ticket ${created.id} has been sent to the Hub Admin.`
+                          : `Tiket ${created.id} telah dihantar ke Pentadbir Hab.`
                       });
                       onRefresh();
                     } catch {
-                      showToast('Gagal menghantar aduan fasiliti. Sila cuba lagi.', 'error');
+                      showToast(
+                        isEn
+                          ? 'Failed to submit facility report. Please try again.'
+                          : 'Gagal menghantar aduan fasiliti. Sila cuba lagi.',
+                        'error'
+                      );
                     } finally {
                       setSubmittingComplaint(false);
                     }
@@ -3136,32 +3576,44 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                 >
                   <div>
                     <label className="block text-sm font-medium text-black dark:text-white mb-1.5">
-                      Jenis Kerosakan *
+                      {isEn ? 'Issue Category *' : 'Jenis Kerosakan *'}
                     </label>
                     <select
                       value={complaintType}
                       onChange={(e) => setComplaintType(e.target.value)}
                       className="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-zinc-800 border border-slate-300 dark:border-zinc-600 rounded-xl text-black dark:text-white focus:bg-white dark:focus:bg-zinc-900 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600"
                     >
-                      <option value="Bekalan Elektrik 13A & Lampu">Bekalan Elektrik 13A &amp; Lampu Kiosk</option>
-                      <option value="Kunci & Roller Shutter Kiosk">Kunci &amp; Pintu Pengatup (Roller Shutter)</option>
-                      <option value="Sistem Paip & Saliran Air">Sistem Paip &amp; Saliran Sinki</option>
-                      <option value="Wi-Fi Hab & Rangkaian Internet">Wi-Fi Hab &amp; Rangkaian Internet Terputus</option>
-                      <option value="Kebersihan & Pelupusan Sisa">Kebersihan Tapak &amp; Tong Sampah</option>
-                      <option value="Lain-lain Isu Fizikal">Lain-lain Isu Fizikal</option>
+                      <option value="Bekalan Elektrik 13A & Lampu">
+                        {isEn ? '13A Power Supply & Kiosk Lighting' : 'Bekalan Elektrik 13A & Lampu Kiosk'}
+                      </option>
+                      <option value="Kunci & Roller Shutter Kiosk">
+                        {isEn ? 'Lock & Roller Shutter Door' : 'Kunci & Pintu Pengatup (Roller Shutter)'}
+                      </option>
+                      <option value="Sistem Paip & Saliran Air">
+                        {isEn ? 'Plumbing & Sink Drainage' : 'Sistem Paip & Saliran Sinki'}
+                      </option>
+                      <option value="Wi-Fi Hab & Rangkaian Internet">
+                        {isEn ? 'Hub WiFi & Internet Connection' : 'Wi-Fi Hab & Rangkaian Internet Terputus'}
+                      </option>
+                      <option value="Kebersihan & Pelupusan Sisa">
+                        {isEn ? 'Site Cleanliness & Waste Bins' : 'Kebersihan Tapak & Tong Sampah'}
+                      </option>
+                      <option value="Lain-lain Isu Fizikal">
+                        {isEn ? 'Other Physical Facility Issues' : 'Lain-lain Isu Fizikal'}
+                      </option>
                     </select>
                   </div>
 
                   <div>
                     <label className="block text-sm font-medium text-black dark:text-white mb-1.5">
-                      Penerangan Masalah *
+                      {isEn ? 'Issue Description *' : 'Penerangan Masalah *'}
                     </label>
                     <textarea
                       rows={3}
                       required
                       value={complaintNotes}
                       onChange={(e) => setComplaintNotes(e.target.value)}
-                      placeholder="Masukkan penerangan masalah"
+                      placeholder={isEn ? 'Describe the issue' : 'Masukkan penerangan masalah'}
                       className="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-zinc-800 border border-slate-300 dark:border-zinc-600 rounded-xl text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:bg-white dark:focus:bg-zinc-900 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600"
                     />
                   </div>
@@ -3172,7 +3624,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                       onClick={() => setMaintenanceComplaintBooking(null)}
                       className={`px-4 py-2 ${roleTheme.secondaryButtonClass}`}
                     >
-                      Batal
+                      {isEn ? 'Cancel' : 'Batal'}
                     </button>
                     <button
                       type="submit"
@@ -3180,7 +3632,15 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                       className={`px-5 py-2 ${roleTheme.dangerButtonClass}`}
                     >
                       <Wrench className="w-3.5 h-3.5" />
-                      <span>{submittingComplaint ? 'Menghantar...' : 'Hantar Aduan'}</span>
+                      <span>
+                        {submittingComplaint
+                          ? isEn
+                            ? 'Submitting...'
+                            : 'Menghantar...'
+                          : isEn
+                          ? 'Submit Report'
+                          : 'Hantar Aduan'}
+                      </span>
                     </button>
                   </div>
                 </form>
@@ -3199,7 +3659,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
             <div className="px-5 py-4 border-b border-slate-200 dark:border-zinc-700 flex items-center justify-between">
               <div>
                 <h4 className="font-extrabold text-base text-black dark:text-white">
-                  Kemaskini &amp; Dokumen Kiosk
+                  {isEn ? 'Kiosk Updates & Documents' : 'Kemaskini & Dokumen Kiosk'}
                 </h4>
                 <p className="text-xs text-black/65 dark:text-white/70 mt-0.5">
                   {activeBooking.slotCode} · {activeBooking.businessName}
@@ -3207,7 +3667,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
               </div>
               <button
                 type="button"
-                aria-label="Tutup"
+                aria-label={isEn ? 'Close' : 'Tutup'}
                 onClick={() => setIsQuickActionsOpen(false)}
                 className={roleTheme.iconButtonClass}
               >
@@ -3227,7 +3687,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                 >
                   <span className="flex items-center gap-2.5">
                     <CreditCard className="w-4 h-4" />
-                    <span>Bayar Komitmen Tertunggak</span>
+                    <span>{isEn ? 'Pay Outstanding Commitment' : 'Bayar Komitmen Tertunggak'}</span>
                   </span>
                   <ChevronRight className="w-4 h-4" />
                 </button>
@@ -3244,7 +3704,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                 >
                   <span className="flex items-center gap-2.5">
                     <FileText className={`w-4 h-4 ${roleTheme.accentTextClass}`} />
-                    <span>Surat Tawaran</span>
+                    <span>{isEn ? 'Offer Letter' : 'Surat Tawaran'}</span>
                   </span>
                   <ChevronRight className="w-4 h-4 text-black/45 dark:text-white/50" />
                 </button>
@@ -3261,7 +3721,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                 >
                   <span className="flex items-center gap-2.5">
                     <PenTool className={`w-4 h-4 ${roleTheme.accentTextClass}`} />
-                    <span>Perjanjian Sewa</span>
+                    <span>{isEn ? 'Tenancy Agreement' : 'Perjanjian Sewa'}</span>
                   </span>
                   <ChevronRight className="w-4 h-4 text-black/45 dark:text-white/50" />
                 </button>
@@ -3277,7 +3737,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
               >
                 <span className="flex items-center gap-2.5">
                   <Receipt className={`w-4 h-4 ${roleTheme.accentTextClass}`} />
-                  <span>Resit Bayaran</span>
+                  <span>{isEn ? 'Payment Receipt' : 'Resit Bayaran'}</span>
                 </span>
                 <ChevronRight className="w-4 h-4 text-black/45 dark:text-white/50" />
               </button>
@@ -3293,7 +3753,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                 >
                   <span className="flex items-center gap-2.5">
                     <QrCode className={`w-4 h-4 ${roleTheme.accentTextClass}`} />
-                    <span>Sahkan QR</span>
+                    <span>{isEn ? 'Verify QR' : 'Sahkan QR'}</span>
                   </span>
                   <ChevronRight className="w-4 h-4 text-black/45 dark:text-white/50" />
                 </button>
@@ -3309,7 +3769,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
               >
                 <span className="flex items-center gap-2.5">
                   <Wrench className={`w-4 h-4 ${roleTheme.accentTextClass}`} />
-                  <span>Buat Aduan</span>
+                  <span>{isEn ? 'Submit Report' : 'Buat Aduan'}</span>
                 </span>
                 <ChevronRight className="w-4 h-4 text-black/45 dark:text-white/50" />
               </button>
@@ -3324,7 +3784,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
               >
                 <span className="flex items-center gap-2.5">
                   <MapPin className={`w-4 h-4 ${roleTheme.accentTextClass}`} />
-                  <span>Peta Kiosk</span>
+                  <span>{isEn ? 'Kiosk Map' : 'Peta Kiosk'}</span>
                 </span>
                 <ChevronRight className="w-4 h-4 text-black/45 dark:text-white/50" />
               </button>
@@ -3338,14 +3798,14 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                   }}
                   className={`${roleTheme.dangerOutlineButtonClass} px-3.5 py-2 text-xs`}
                 >
-                  Batal Tempahan
+                  {isEn ? 'Cancel Booking' : 'Batal Tempahan'}
                 </button>
                 <button
                   type="button"
                   onClick={() => setIsQuickActionsOpen(false)}
                   className={`px-4 py-2 text-sm ${roleTheme.secondaryButtonClass}`}
                 >
-                  Tutup
+                  {isEn ? 'Close' : 'Tutup'}
                 </button>
               </div>
             </div>
@@ -3362,7 +3822,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
             <div className="px-5 py-4 border-b border-slate-200 dark:border-zinc-700 flex items-center justify-between sticky top-0 bg-white dark:bg-zinc-900 z-10">
               <div>
                 <h4 className="font-extrabold text-base text-black dark:text-white">
-                  Pembayaran Atas Talian Kiosk
+                  {isEn ? 'Kiosk Online Payment' : 'Pembayaran Atas Talian Kiosk'}
                 </h4>
                 <p className="text-xs text-black/65 dark:text-white/70 mt-0.5">
                   {paymentModalBooking.slotCode} · {paymentModalBooking.slotName}
@@ -3370,7 +3830,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
               </div>
               <button
                 type="button"
-                aria-label="Tutup"
+                aria-label={isEn ? 'Close' : 'Tutup'}
                 disabled={payingBooking}
                 onClick={() => setPaymentModalBooking(null)}
                 className={roleTheme.iconButtonClass}
@@ -3387,10 +3847,15 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                 businessName={paymentModalBooking.businessName}
                 primaryButtonClass={roleTheme.primaryButtonClass}
                 secondaryButtonClass={roleTheme.secondaryButtonClass}
-                submitLabel={`Bayar RM ${Number(paymentModalBooking.monthlyRate || 150).toLocaleString(
-                  'ms-MY',
-                  { minimumFractionDigits: 2 }
-                )} Sekarang`}
+                submitLabel={
+                  isEn
+                    ? `Pay RM ${Number(paymentModalBooking.monthlyRate || 150).toLocaleString('ms-MY', {
+                        minimumFractionDigits: 2
+                      })} Now`
+                    : `Bayar RM ${Number(paymentModalBooking.monthlyRate || 150).toLocaleString('ms-MY', {
+                        minimumFractionDigits: 2
+                      })} Sekarang`
+                }
                 submitting={payingBooking}
                 showInlineSummary={true}
                 onBack={() => setPaymentModalBooking(null)}

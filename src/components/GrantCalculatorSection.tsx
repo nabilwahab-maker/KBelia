@@ -17,6 +17,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
 import confetti from 'canvas-confetti';
 import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
+import { localizeBusinessCategory } from '../utils/i18nHelpers';
 
 interface GrantCalculatorProps {
   onOpenGrantModal: (title: string, amount: string) => void;
@@ -179,12 +180,12 @@ export const GrantCalculatorSection: React.FC<GrantCalculatorProps> = ({
                 onChange={(e) => setCategory(e.target.value as BusinessCategory)}
                 className="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-xl text-black dark:text-white font-semibold focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-emerald-600 dark:focus:border-blue-500"
               >
-                <option value="Makanan & Minuman (F&B)">Makanan &amp; Minuman</option>
-                <option value="Fesyen, Batik & Kraf Kelantan">Fesyen, Batik & Kraf Kelantan</option>
-                <option value="Teknologi & Servis Digital">Teknologi & Servis Digital</option>
-                <option value="Kecantikan & Kesihatan">Kecantikan & Kesihatan</option>
-                <option value="Pertanian & Agrotek">Pertanian & Agrotek</option>
-                <option value="Runcit & Gaya Hidup">Runcit & Gaya Hidup</option>
+                <option value="Makanan & Minuman (F&B)">{localizeBusinessCategory('Makanan & Minuman (F&B)', language)}</option>
+                <option value="Fesyen, Batik & Kraf Kelantan">{localizeBusinessCategory('Fesyen, Batik & Kraf Kelantan', language)}</option>
+                <option value="Teknologi & Servis Digital">{localizeBusinessCategory('Teknologi & Servis Digital', language)}</option>
+                <option value="Kecantikan & Kesihatan">{localizeBusinessCategory('Kecantikan & Kesihatan', language)}</option>
+                <option value="Pertanian & Agrotek">{localizeBusinessCategory('Pertanian & Agrotek', language)}</option>
+                <option value="Runcit & Gaya Hidup">{localizeBusinessCategory('Runcit & Gaya Hidup', language)}</option>
               </select>
             </div>
 
@@ -410,10 +411,10 @@ export const GrantCalculatorSection: React.FC<GrantCalculatorProps> = ({
               <div className="flex items-start justify-between">
                 <div>
                   <h4 className="text-base sm:text-lg font-extrabold text-black dark:text-white tracking-tight">
-                    Geran Permulaan Hab Usahawan Belia
+                    {isEn ? 'Youth Entrepreneur Hub Starter Grant' : 'Geran Permulaan Hab Usahawan Belia'}
                   </h4>
                   <div className="text-[0.8125rem] font-extrabold text-black dark:text-white/75">
-                    Geran Percuma RM3,000
+                    {isEn ? 'Free Grant RM3,000' : 'Geran Percuma RM3,000'}
                   </div>
                 </div>
                 <span className="px-2 py-0.5 rounded-lg text-[0.8125rem] font-bold bg-emerald-100 text-black dark:bg-emerald-950/60 dark:text-white">
@@ -426,7 +427,7 @@ export const GrantCalculatorSection: React.FC<GrantCalculatorProps> = ({
               <button
                 type="button"
                 onClick={() => onOpenGrantModal(
-                  'Geran Permulaan Hab Usahawan Belia',
+                  isEn ? 'Youth Entrepreneur Hub Starter Grant' : 'Geran Permulaan Hab Usahawan Belia',
                   `RM ${Math.min(Math.max(fundingNeed, 1000), 3000).toLocaleString('ms-MY')}`
                 )}
                 className={`w-full py-2 px-3 text-sm flex items-center justify-center gap-1.5 ${roleTheme.primaryButtonClass}`}
@@ -441,10 +442,10 @@ export const GrantCalculatorSection: React.FC<GrantCalculatorProps> = ({
               <div className="flex items-start justify-between">
                 <div>
                   <h4 className="text-base sm:text-lg font-extrabold text-black dark:text-white tracking-tight">
-                    Skim Pembiayaan Mikro &amp; Geran Digital Belia
+                    {isEn ? 'Youth Micro-Financing & Digital Grant Scheme' : 'Skim Pembiayaan Mikro & Geran Digital Belia'}
                   </h4>
                   <div className="text-[0.8125rem] font-extrabold text-black dark:text-white/75">
-                    Mikro Pembiayaan RM5,000 - RM20,000
+                    {isEn ? 'Micro-Financing RM5,000 – RM20,000' : 'Mikro Pembiayaan RM5,000 – RM20,000'}
                   </div>
                 </div>
                 <span className="px-2 py-0.5 rounded-lg text-[0.8125rem] font-bold bg-amber-100 text-black dark:bg-amber-950/60 dark:text-white">

@@ -29,11 +29,15 @@ import { PaginationBar, usePagination } from './PaginationBar';
 import { ReferenceTableToolbar } from './ReferenceTableKit';
 import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { AcronymText, TabLabel } from './TypographyPrimitives';
+import { useFormValidation, bilingualRules } from '../hooks/useFormValidation';
+import { ErrorRetryPanel } from './ErrorRetryPanel';
+import { validateMalaysianPhone } from '../utils/securityUtils';
+import { localizeMentorDisplay } from '../utils/i18nHelpers';
 
 interface MentorshipPageProps {
   mentors: MentorProfile[];
   registrations: MentorshipRegistration[];
-  onBookMentorship: (registration: MentorshipRegistration) => boolean | void;
+  onBookMentorship: (registration: MentorshipRegistration) => boolean | void | Promise<boolean | void>;
   onCancelMentorship: (registration: MentorshipRegistration) => void;
   defaultEntrepreneurName: string;
   defaultEntrepreneurEmail: string;
@@ -131,6 +135,7 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [agencyFilter, setAgencyFilter] = useState<'all' | 'internal' | 'industry'>('all');
   const [expertiseFilter, setExpertiseFilter] = useState<string>('all');
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [spotlightIndex, setSpotlightIndex] = useState(0);
   const [isSpotlightHovered, setIsSpotlightHovered] = useState(false);
   const [selectedMentor, setSelectedMentor] = useState<MentorProfile | null>(null);
@@ -152,12 +157,50 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
   const [preferredTime, setPreferredTime] = useState('10:00 AM - 11:00 AM');
   const [mode, setMode] = useState<'Bersemuka di Kampus' | 'Google Meet'>('Bersemuka di Kampus');
   const [validationError, setValidationError] = useState<string | null>(null);
+  const [isSubmittingBooking, setIsSubmittingBooking] = useState(false);
+  const [bookingFailed, setBookingFailed] = useState(false);
+
+  const {
+    errors: fieldErrors,
+    handleFieldBlur,
+    handleFieldChange,
+    validateAll,
+    resetValidation,
+  } = useFormValidation<{ entrepreneurName: string; entrepreneurPhone: string; businessName: string }>(
+    {
+      entrepreneurName: bilingualRules.required('nama penuh anda', 'your full name'),
+      entrepreneurPhone: (value, _vals, lang) => {
+        if (!value.trim()) {
+          return lang === 'en' ? 'Please enter your phone number.' : 'Sila masukkan nombor telefon anda.';
+        }
+        if (!validateMalaysianPhone(value)) {
+          return lang === 'en'
+            ? 'Please enter a valid Malaysian phone number.'
+            : 'Sila masukkan nombor telefon Malaysia yang sah.';
+        }
+        return undefined;
+      },
+      businessName: bilingualRules.required('nama perniagaan anda', 'your business name'),
+    },
+    language
+  );
 
   useEffect(() => {
-    if (defaultEntrepreneurName && entrepreneurName === 'Usahawan Belia') {
+    const idxMs = TOPIC_OPTIONS_MS.indexOf(topic);
+    const idxEn = TOPIC_OPTIONS_EN.indexOf(topic);
+    if (isEn && idxMs >= 0) {
+      setTopic(TOPIC_OPTIONS_EN[idxMs]);
+    } else if (!isEn && idxEn >= 0) {
+      setTopic(TOPIC_OPTIONS_MS[idxEn]);
+    }
+    setExpertiseFilter('all');
+  }, [isEn]);
+
+  useEffect(() => {
+    if (defaultEntrepreneurName && (entrepreneurName === 'Usahawan Belia' || entrepreneurName === 'Youth Entrepreneur')) {
       setEntrepreneurName(defaultEntrepreneurName);
     }
-    if (defaultBusinessName && businessName === 'Perniagaan Anda') {
+    if (defaultBusinessName && (businessName === 'Perniagaan Anda' || businessName === 'Your Business')) {
       setBusinessName(defaultBusinessName);
     }
     if (defaultPhone && !entrepreneurPhone) {
@@ -247,25 +290,31 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
     return sortedRegistrations.filter((r) => r.status === 'completed' || r.status === 'cancelled');
   }, [sortedRegistrations]);
 
+  const localizedMentors = useMemo(
+    () => (mentors || []).map((m) => localizeMentorDisplay(m, language)),
+    [mentors, language]
+  );
+
   const availableExpertiseOptions = useMemo(() => {
     const unique = new Set<string>();
-    mentors.forEach((m) => {
+    localizedMentors.forEach((m) => {
       (m.expertise || []).forEach((exp) => {
         const trimmed = exp.trim();
         if (trimmed) unique.add(trimmed);
       });
     });
     return Array.from(unique).sort((a, b) => a.localeCompare(b));
-  }, [mentors]);
+  }, [localizedMentors]);
 
   const filteredMentors = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return mentors.filter((m) => {
+    return localizedMentors.filter((m) => {
       const agencyText = m.agency.toLowerCase();
       const isInternalMentor =
         agencyText.includes('dalaman') ||
         agencyText.includes('internal') ||
         agencyText.includes('hab usahawan') ||
+        agencyText.includes('entrepreneur hub') ||
         agencyText.includes('umk');
       const matchesAgency =
         agencyFilter === 'all' ||
@@ -288,7 +337,7 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
         m.expertise.some((exp) => exp.toLowerCase().includes(q))
       );
     });
-  }, [mentors, searchQuery, agencyFilter, expertiseFilter]);
+  }, [localizedMentors, searchQuery, agencyFilter, expertiseFilter]);
 
   const activeFilterCount =
     (agencyFilter !== 'all' ? 1 : 0) + (expertiseFilter !== 'all' ? 1 : 0);
@@ -346,14 +395,16 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
     if (hasActiveSession) return;
     setSelectedMentor(mentor);
     setValidationError(null);
+    setBookingFailed(false);
+    resetValidation();
     setTimeout(() => {
       bookingSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, 60);
   };
 
-  const handleSubmitBooking = (e: React.FormEvent) => {
-    e.preventDefault();
+  const executeBooking = async () => {
     setValidationError(null);
+    setBookingFailed(false);
 
     if (hasActiveSession) {
       setValidationError(
@@ -366,11 +417,12 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
 
     if (!selectedMentor) return;
 
-    if (!entrepreneurName.trim() || !businessName.trim() || !entrepreneurPhone.trim()) {
+    const nextErrors = validateAll({ entrepreneurName, entrepreneurPhone, businessName });
+    if (Object.keys(nextErrors).length > 0) {
       setValidationError(
         isEn
-          ? 'Please fill in your full name, business name, and phone number.'
-          : 'Sila lengkapkan nama penuh, nama perniagaan, dan nombor telefon anda.'
+          ? 'Please complete the highlighted fields below.'
+          : 'Sila lengkapkan maklumat yang bertanda merah di bawah.'
       );
       return;
     }
@@ -397,7 +449,7 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
       entrepreneurEmail: defaultEntrepreneurEmail || 'usahawan@kbelia.my',
       businessName: businessName.trim(),
       district,
-      businessCategory: 'Usahawan Belia Kelantan',
+      businessCategory: isEn ? 'Kelantan Youth Entrepreneur' : 'Usahawan Belia Kelantan',
       topic,
       challenges:
         challenges.trim() ||
@@ -408,17 +460,36 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
       preferredTime: finalTime,
       mode,
       status: 'pending',
-      notes: 'Permohonan baharu melalui Halaman Bimbingan Mentor.',
+      notes: isEn ? 'New application via Mentor Coaching Page.' : 'Permohonan baharu melalui Halaman Bimbingan Mentor.',
       createdAt: new Date().toISOString()
     };
 
-    const accepted = onBookMentorship(newRegistration);
-    if (accepted !== false) {
-      setSelectedMentor(null);
-      setChallenges('');
-      setIsConfirmingCancel(false);
-      setAppointmentTab('active');
+    try {
+      setIsSubmittingBooking(true);
+      const accepted = await Promise.resolve(onBookMentorship(newRegistration));
+      if (accepted !== false) {
+        setSelectedMentor(null);
+        setChallenges('');
+        setIsConfirmingCancel(false);
+        setAppointmentTab('active');
+        resetValidation();
+      }
+    } catch (err: any) {
+      setBookingFailed(true);
+      setValidationError(
+        err?.message ||
+          (isEn
+            ? 'Failed to submit mentorship booking. Please check your connection and retry.'
+            : 'Gagal menghantar tempahan bimbingan. Sila semak sambungan dan cuba semula.')
+      );
+    } finally {
+      setIsSubmittingBooking(false);
     }
+  };
+
+  const handleSubmitBooking = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await executeBooking();
   };
 
   const handleConfirmCancel = () => {
@@ -795,6 +866,9 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
                     key={spotlightMentor.id}
                     src={spotlightMentor.avatarUrl}
                     alt={spotlightMentor.name}
+                    width={480}
+                    height={320}
+                    decoding="async"
                     referrerPolicy="no-referrer"
                     onError={() =>
                       setBrokenAvatarIds((prev) => ({ ...prev, [spotlightMentor.id]: true }))
@@ -911,7 +985,7 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
                             aria-selected={isActiveSlide}
                             aria-label={m.name}
                             onClick={() => setSpotlightIndex(idx)}
-                            className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                            className={`kbelia-hit-target h-1.5 rounded-full transition-all cursor-pointer ${
                               isActiveSlide
                                 ? `w-6 ${roleTheme.progressFillClass}`
                                 : 'w-2.5 bg-slate-200 dark:bg-zinc-700 hover:bg-slate-300 dark:hover:bg-zinc-600'
@@ -968,7 +1042,7 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
                   {isEn ? `Book Session with ${selectedMentor.name}` : `Borang Temu Janji: ${selectedMentor.name}`}
                 </h2>
                 <p className="text-[0.9375rem] text-black/75 dark:text-white/75">
-                  {selectedMentor.agency}
+                  {localizeMentorDisplay(selectedMentor, language).agency}
                 </p>
               </div>
             </div>
@@ -986,12 +1060,14 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
             </button>
           </div>
 
-          <form onSubmit={handleSubmitBooking} className="p-5 sm:p-6 space-y-5">
+          <form noValidate onSubmit={handleSubmitBooking} className="p-5 sm:p-6 space-y-5">
             {validationError && (
-              <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-300 dark:border-rose-700 text-sm text-black dark:text-white flex items-center gap-2 font-medium">
-                <AlertCircle className="w-4 h-4 shrink-0" />
-                <span>{validationError}</span>
-              </div>
+              <ErrorRetryPanel
+                compact
+                message={validationError}
+                onRetry={bookingFailed ? () => void executeBooking() : undefined}
+                isRetrying={isSubmittingBooking}
+              />
             )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1002,11 +1078,25 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
                 <input
                   type="text"
                   required
+                  aria-invalid={Boolean(fieldErrors.entrepreneurName)}
                   value={entrepreneurName}
-                  onChange={(e) => setEntrepreneurName(e.target.value)}
+                  onChange={(e) => {
+                    const nextVal = e.target.value;
+                    setEntrepreneurName(nextVal);
+                    handleFieldChange('entrepreneurName', nextVal, { entrepreneurName: nextVal, entrepreneurPhone, businessName });
+                  }}
+                  onBlur={(e) => handleFieldBlur('entrepreneurName', e.target.value, { entrepreneurName: e.target.value, entrepreneurPhone, businessName })}
                   placeholder={isEn ? 'Enter full name' : 'Masukkan nama penuh'}
-                  className={`w-full px-3.5 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] focus:outline-none ${roleTheme.inputClass}`}
+                  className={`w-full px-3.5 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] focus:outline-none ${roleTheme.inputClass} ${
+                    fieldErrors.entrepreneurName ? 'border-rose-500 focus:ring-rose-500' : ''
+                  }`}
                 />
+                {fieldErrors.entrepreneurName && (
+                  <p className="mt-1.5 text-xs font-medium text-rose-700 dark:text-rose-300 flex items-center gap-1">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                    {fieldErrors.entrepreneurName}
+                  </p>
+                )}
               </div>
 
               <div>
@@ -1014,13 +1104,27 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
                   {isEn ? 'Phone Number' : 'Nombor Telefon'} *
                 </label>
                 <input
-                  type="text"
+                  type="tel"
                   required
+                  aria-invalid={Boolean(fieldErrors.entrepreneurPhone)}
                   value={entrepreneurPhone}
-                  onChange={(e) => setEntrepreneurPhone(e.target.value)}
+                  onChange={(e) => {
+                    const nextVal = e.target.value;
+                    setEntrepreneurPhone(nextVal);
+                    handleFieldChange('entrepreneurPhone', nextVal, { entrepreneurName, entrepreneurPhone: nextVal, businessName });
+                  }}
+                  onBlur={(e) => handleFieldBlur('entrepreneurPhone', e.target.value, { entrepreneurName, entrepreneurPhone: e.target.value, businessName })}
                   placeholder={isEn ? 'Enter phone number' : 'Masukkan nombor telefon'}
-                  className={`w-full px-3.5 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] focus:outline-none ${roleTheme.inputClass}`}
+                  className={`w-full px-3.5 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] focus:outline-none ${roleTheme.inputClass} ${
+                    fieldErrors.entrepreneurPhone ? 'border-rose-500 focus:ring-rose-500' : ''
+                  }`}
                 />
+                {fieldErrors.entrepreneurPhone && (
+                  <p className="mt-1.5 text-xs font-medium text-rose-700 dark:text-rose-300 flex items-center gap-1">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                    {fieldErrors.entrepreneurPhone}
+                  </p>
+                )}
               </div>
 
               <div>
@@ -1030,11 +1134,25 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
                 <input
                   type="text"
                   required
+                  aria-invalid={Boolean(fieldErrors.businessName)}
                   value={businessName}
-                  onChange={(e) => setBusinessName(e.target.value)}
+                  onChange={(e) => {
+                    const nextVal = e.target.value;
+                    setBusinessName(nextVal);
+                    handleFieldChange('businessName', nextVal, { entrepreneurName, entrepreneurPhone, businessName: nextVal });
+                  }}
+                  onBlur={(e) => handleFieldBlur('businessName', e.target.value, { entrepreneurName, entrepreneurPhone, businessName: e.target.value })}
                   placeholder={isEn ? 'Enter business name' : 'Masukkan nama perniagaan'}
-                  className={`w-full px-3.5 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] focus:outline-none ${roleTheme.inputClass}`}
+                  className={`w-full px-3.5 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] focus:outline-none ${roleTheme.inputClass} ${
+                    fieldErrors.businessName ? 'border-rose-500 focus:ring-rose-500' : ''
+                  }`}
                 />
+                {fieldErrors.businessName && (
+                  <p className="mt-1.5 text-xs font-medium text-rose-700 dark:text-rose-300 flex items-center gap-1">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                    {fieldErrors.businessName}
+                  </p>
+                )}
               </div>
 
               <div>
@@ -1156,10 +1274,19 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
               </button>
               <button
                 type="submit"
-                className={`${roleTheme.primaryButtonClass} inline-flex items-center gap-2 px-5 py-2.5 text-sm shadow-xs`}
+                disabled={isSubmittingBooking}
+                className={`${roleTheme.primaryButtonClass} inline-flex items-center gap-2 px-5 py-2.5 text-sm shadow-xs disabled:opacity-60 disabled:cursor-not-allowed`}
               >
                 <Send className="w-3.5 h-3.5" />
-                <span>{isEn ? 'Confirm' : 'Sahkan'}</span>
+                <span>
+                  {isSubmittingBooking
+                    ? isEn
+                      ? 'Booking session...'
+                      : 'Menghantar temu janji...'
+                    : isEn
+                    ? 'Confirm Booking'
+                    : 'Sahkan'}
+                </span>
               </button>
             </div>
           </form>
@@ -1183,6 +1310,8 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
             setAgencyFilter('all');
             setExpertiseFilter('all');
           }}
+          viewMode={viewMode}
+          onViewModeChange={setViewMode}
           filterContent={
             <>
               <div>
@@ -1245,131 +1374,257 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
           </div>
         ) : (
           <>
-            <div className="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5">
-              {mentorPagination.paginatedItems.map((mentor) => {
-                const isCurrentBookedMentor = activeSession?.mentorId === mentor.id;
-                const isSelectedForForm = selectedMentor?.id === mentor.id && !hasActiveSession;
-                const showFallbackAvatar = !mentor.avatarUrl || brokenAvatarIds[mentor.id];
+            {viewMode === 'grid' ? (
+              <div className="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5">
+                {mentorPagination.paginatedItems.map((mentor) => {
+                  const isCurrentBookedMentor = activeSession?.mentorId === mentor.id;
+                  const isSelectedForForm = selectedMentor?.id === mentor.id && !hasActiveSession;
+                  const showFallbackAvatar = !mentor.avatarUrl || brokenAvatarIds[mentor.id];
 
-                return (
-                  <article
-                    key={mentor.id}
-                    onClick={() => setDetailMentor(mentor)}
-                    className={`rounded-2xl bg-white dark:bg-zinc-900 border transition-colors flex flex-col justify-between overflow-hidden cursor-pointer group ${
-                      isCurrentBookedMentor || isSelectedForForm
-                        ? 'border-slate-400 dark:border-zinc-500'
-                        : 'border-slate-200 dark:border-zinc-700 hover:border-slate-300 dark:hover:border-zinc-500'
-                    }`}
-                  >
-                    <div>
-                      <div className="aspect-[16/10] w-full bg-slate-100 dark:bg-zinc-800 border-b border-slate-100 dark:border-zinc-800 overflow-hidden">
-                        {!showFallbackAvatar ? (
-                          <img
-                            src={mentor.avatarUrl}
-                            alt={mentor.name}
-                            referrerPolicy="no-referrer"
-                            onError={() =>
-                              setBrokenAvatarIds((prev) => ({ ...prev, [mentor.id]: true }))
-                            }
-                            className="w-full h-full object-cover object-top group-hover:scale-[1.02] transition-transform duration-200"
-                          />
-                        ) : (
-                          <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-slate-100 to-slate-200 dark:from-zinc-800 dark:to-zinc-900 text-black dark:text-white p-4">
-                            <span className="text-2xl font-black tracking-tight">
-                              {getInitials(mentor.name)}
-                            </span>
-                            <span className="text-xs font-semibold text-black/60 dark:text-white/65 mt-1 text-center truncate max-w-full">
+                  return (
+                    <article
+                      key={mentor.id}
+                      onClick={() => setDetailMentor(mentor)}
+                      className={`rounded-2xl bg-white dark:bg-zinc-900 border transition-colors flex flex-col justify-between overflow-hidden cursor-pointer group ${
+                        isCurrentBookedMentor || isSelectedForForm
+                          ? 'border-slate-400 dark:border-zinc-500'
+                          : 'border-slate-200 dark:border-zinc-700 hover:border-slate-300 dark:hover:border-zinc-500'
+                      }`}
+                    >
+                      <div>
+                        <div className="aspect-[16/10] w-full bg-slate-100 dark:bg-zinc-800 border-b border-slate-100 dark:border-zinc-800 overflow-hidden">
+                          {!showFallbackAvatar ? (
+                            <img
+                              src={mentor.avatarUrl}
+                              alt={mentor.name}
+                              width={640}
+                              height={400}
+                              decoding="async"
+                              referrerPolicy="no-referrer"
+                              onError={() =>
+                                setBrokenAvatarIds((prev) => ({ ...prev, [mentor.id]: true }))
+                              }
+                              className="w-full h-full object-cover object-top group-hover:scale-[1.02] transition-transform duration-200"
+                            />
+                          ) : (
+                            <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-slate-100 to-slate-200 dark:from-zinc-800 dark:to-zinc-900 text-black dark:text-white p-4">
+                              <span className="text-2xl font-black tracking-tight">
+                                {getInitials(mentor.name)}
+                              </span>
+                              <span className="text-xs font-semibold text-black/60 dark:text-white/65 mt-1 text-center truncate max-w-full">
+                                {mentor.agency}
+                              </span>
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="p-4 sm:p-5 pb-3">
+                          <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
+                            <span className={`kbelia-small-caps truncate ${roleTheme.accentTextClass}`}>
                               {mentor.agency}
                             </span>
+                            <span className="text-black/30 dark:text-white/30">·</span>
+                            <span
+                              className={`tabular-nums ${
+                                isCurrentBookedMentor
+                                  ? 'text-emerald-700 dark:text-emerald-400 font-bold'
+                                  : 'text-black/60 dark:text-white/65'
+                              }`}
+                            >
+                              {isCurrentBookedMentor
+                                ? (isEn ? 'Active' : 'Aktif')
+                                : (mentor.activeMenteesCount ?? 0) > 0
+                                ? `${mentor.activeMenteesCount} ${isEn ? 'youth' : 'belia'}`
+                                : (isEn ? 'No youth yet' : 'Belum Ada Belia')}
+                            </span>
+                          </div>
+
+                          <h3 className="text-base sm:text-lg font-bold text-black dark:text-white leading-snug kbelia-clamp-2 kbelia-trim mt-1.5 group-hover:opacity-80 transition-opacity">
+                            {mentor.name}
+                          </h3>
+
+                          <p className="text-xs sm:text-sm font-medium text-black/75 dark:text-white/80 truncate mt-0.5">
+                            {mentor.title}
+                          </p>
+
+                          <p className="text-sm text-black/65 dark:text-white/70 leading-relaxed line-clamp-2 mt-2">
+                            {mentor.bio}
+                          </p>
+
+                          <div className="mt-3 text-xs text-black/60 dark:text-white/65 truncate tabular-nums">
+                            {mentor.expertise.slice(0, 2).join(' · ')}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Card Footer: Profile Link + Direct Select Button */}
+                      <div className="px-4 sm:px-5 py-3.5 border-t border-slate-100 dark:border-zinc-800 flex items-center justify-between gap-2.5">
+                        <span className={`text-xs font-semibold inline-flex items-center gap-1 group-hover:underline whitespace-nowrap ${roleTheme.accentTextClass}`}>
+                          <span>{isEn ? 'Profile' : 'Profil'}</span>
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </span>
+
+                        {(isCurrentBookedMentor || !hasActiveSession) && (
+                          <div
+                            className="shrink-0"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            {isCurrentBookedMentor ? (
+                              <button
+                                type="button"
+                                disabled
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-700 text-black dark:text-white text-xs font-bold cursor-not-allowed whitespace-nowrap"
+                              >
+                                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                                <span>{isEn ? 'Active' : 'Aktif'}</span>
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => handleSelectMentor(mentor)}
+                                className={`inline-flex items-center gap-1 px-3 py-1.5 text-xs ${
+                                  isSelectedForForm
+                                    ? `${roleTheme.activeMiniBtnClass} rounded-xl border font-semibold cursor-pointer whitespace-nowrap`
+                                    : `${roleTheme.compactPrimaryButtonClass} px-3 py-1.5 text-xs`
+                                }`}
+                              >
+                                <span>
+                                  {isSelectedForForm
+                                    ? (isEn ? 'Selected' : 'Dipilih')
+                                    : (isEn ? 'Select' : 'Pilih')}
+                                </span>
+                                <ChevronRight className="w-3.5 h-3.5" />
+                              </button>
+                            )}
                           </div>
                         )}
                       </div>
+                    </article>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className={`flex flex-col divide-y ${roleTheme.dividerClass}`}>
+                {mentorPagination.paginatedItems.map((mentor) => {
+                  const isCurrentBookedMentor = activeSession?.mentorId === mentor.id;
+                  const isSelectedForForm = selectedMentor?.id === mentor.id && !hasActiveSession;
+                  const showFallbackAvatar = !mentor.avatarUrl || brokenAvatarIds[mentor.id];
 
-                      <div className="p-4 sm:p-5 pb-3">
-                        <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
-                          <span className={`kbelia-small-caps truncate ${roleTheme.accentTextClass}`}>
-                            {mentor.agency}
-                          </span>
-                          <span className="text-black/30 dark:text-white/30">·</span>
-                          <span
-                            className={`tabular-nums ${
-                              isCurrentBookedMentor
-                                ? 'text-emerald-700 dark:text-emerald-400 font-bold'
-                                : 'text-black/60 dark:text-white/65'
-                            }`}
-                          >
-                            {isCurrentBookedMentor
-                              ? (isEn ? 'Active' : 'Aktif')
-                              : (mentor.activeMenteesCount ?? 0) > 0
-                              ? `${mentor.activeMenteesCount} ${isEn ? 'youth' : 'belia'}`
-                              : (isEn ? 'No youth yet' : 'Belum Ada Belia')}
-                          </span>
-                        </div>
-
-                        <h3 className="text-base sm:text-lg font-bold text-black dark:text-white leading-snug kbelia-clamp-2 kbelia-trim mt-1.5 group-hover:opacity-80 transition-opacity">
-                          {mentor.name}
-                        </h3>
-
-                        <p className="text-xs sm:text-sm font-medium text-black/75 dark:text-white/80 truncate mt-0.5">
-                          {mentor.title}
-                        </p>
-
-                        <p className="text-sm text-black/65 dark:text-white/70 leading-relaxed line-clamp-2 mt-2">
-                          {mentor.bio}
-                        </p>
-
-                        <div className="mt-3 text-xs text-black/60 dark:text-white/65 truncate tabular-nums">
-                          {mentor.expertise.slice(0, 2).join(' · ')}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Card Footer: Profile Link + Direct Select Button */}
-                    <div className="px-4 sm:px-5 py-3.5 border-t border-slate-100 dark:border-zinc-800 flex items-center justify-between gap-2.5">
-                      <span className={`text-xs font-semibold inline-flex items-center gap-1 group-hover:underline whitespace-nowrap ${roleTheme.accentTextClass}`}>
-                        <span>{isEn ? 'Profile' : 'Profil'}</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </span>
-
-                      {(isCurrentBookedMentor || !hasActiveSession) && (
-                        <div
-                          className="shrink-0"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          {isCurrentBookedMentor ? (
-                            <button
-                              type="button"
-                              disabled
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-700 text-black dark:text-white text-xs font-bold cursor-not-allowed whitespace-nowrap"
-                            >
-                              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                              <span>{isEn ? 'Active' : 'Aktif'}</span>
-                            </button>
+                  return (
+                    <article
+                      key={mentor.id}
+                      onClick={() => setDetailMentor(mentor)}
+                      className={`p-3.5 sm:px-5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 transition-colors cursor-pointer group ${roleTheme.rowHoverClass}`}
+                    >
+                      <div className="flex items-start sm:items-center gap-3.5 min-w-0 flex-1">
+                        <div className="w-16 h-16 sm:w-18 sm:h-18 rounded-xl overflow-hidden border border-slate-200 dark:border-zinc-700 bg-slate-100 dark:bg-zinc-800 shrink-0">
+                          {!showFallbackAvatar ? (
+                            <img
+                              src={mentor.avatarUrl}
+                              alt={mentor.name}
+                              width={72}
+                              height={72}
+                              decoding="async"
+                              referrerPolicy="no-referrer"
+                              onError={() =>
+                                setBrokenAvatarIds((prev) => ({ ...prev, [mentor.id]: true }))
+                              }
+                              className="w-full h-full object-cover object-top group-hover:scale-[1.03] transition-transform duration-200"
+                            />
                           ) : (
-                            <button
-                              type="button"
-                              onClick={() => handleSelectMentor(mentor)}
-                              className={`inline-flex items-center gap-1 px-3 py-1.5 text-xs ${
-                                isSelectedForForm
-                                  ? `${roleTheme.activeMiniBtnClass} rounded-xl border font-semibold cursor-pointer whitespace-nowrap`
-                                  : `${roleTheme.compactPrimaryButtonClass} px-3 py-1.5 text-xs`
-                              }`}
-                            >
-                              <span>
-                                {isSelectedForForm
-                                  ? (isEn ? 'Selected' : 'Dipilih')
-                                  : (isEn ? 'Select' : 'Pilih')}
+                            <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-slate-100 to-slate-200 dark:from-zinc-800 dark:to-zinc-900 text-black dark:text-white">
+                              <span className="text-base font-black tracking-tight">
+                                {getInitials(mentor.name)}
                               </span>
-                              <ChevronRight className="w-3.5 h-3.5" />
-                            </button>
+                            </div>
                           )}
                         </div>
-                      )}
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
+
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
+                            <span className={`kbelia-small-caps truncate ${roleTheme.accentTextClass}`}>
+                              {mentor.agency}
+                            </span>
+                            <span className="text-black/30 dark:text-white/30">·</span>
+                            <span
+                              className={`tabular-nums ${
+                                isCurrentBookedMentor
+                                  ? 'text-emerald-700 dark:text-emerald-400 font-bold'
+                                  : 'text-black/60 dark:text-white/65'
+                              }`}
+                            >
+                              {isCurrentBookedMentor
+                                ? (isEn ? 'Active' : 'Aktif')
+                                : (mentor.activeMenteesCount ?? 0) > 0
+                                ? `${mentor.activeMenteesCount} ${isEn ? 'youth' : 'belia'}`
+                                : (isEn ? 'No youth yet' : 'Belum Ada Belia')}
+                            </span>
+                          </div>
+
+                          <h3 className="text-sm sm:text-base font-bold text-black dark:text-white leading-snug truncate group-hover:opacity-80 transition-opacity">
+                            {mentor.name}
+                          </h3>
+
+                          <p className="text-xs sm:text-sm text-black/75 dark:text-white/80 truncate">
+                            {mentor.title}
+                          </p>
+
+                          <div className="text-xs text-black/60 dark:text-white/65 truncate tabular-nums">
+                            {mentor.expertise.slice(0, 2).join(' · ')}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div
+                        className="flex items-center justify-end gap-2.5 shrink-0 sm:pl-3"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setDetailMentor(mentor)}
+                          className={`text-xs font-semibold inline-flex items-center gap-1 hover:underline whitespace-nowrap cursor-pointer ${roleTheme.accentTextClass}`}
+                        >
+                          <span>{isEn ? 'Profile' : 'Profil'}</span>
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </button>
+
+                        {(isCurrentBookedMentor || !hasActiveSession) && (
+                          <div className="shrink-0">
+                            {isCurrentBookedMentor ? (
+                              <button
+                                type="button"
+                                disabled
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-700 text-black dark:text-white text-xs font-bold cursor-not-allowed whitespace-nowrap"
+                              >
+                                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                                <span>{isEn ? 'Active' : 'Aktif'}</span>
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => handleSelectMentor(mentor)}
+                                className={`inline-flex items-center gap-1 px-3 py-1.5 text-xs ${
+                                  isSelectedForForm
+                                    ? `${roleTheme.activeMiniBtnClass} rounded-xl border font-semibold cursor-pointer whitespace-nowrap`
+                                    : `${roleTheme.compactPrimaryButtonClass} px-3 py-1.5 text-xs`
+                                }`}
+                              >
+                                <span>
+                                  {isSelectedForForm
+                                    ? (isEn ? 'Selected' : 'Dipilih')
+                                    : (isEn ? 'Select' : 'Pilih')}
+                                </span>
+                                <ChevronRight className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
 
             <PaginationBar
               currentPage={mentorPagination.currentPage}
@@ -1400,6 +1655,9 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
                 <img
                   src={detailMentor.avatarUrl}
                   alt={detailMentor.name}
+                  width={800}
+                  height={450}
+                  decoding="async"
                   referrerPolicy="no-referrer"
                   onError={() =>
                     setBrokenAvatarIds((prev) => ({ ...prev, [detailMentor.id]: true }))

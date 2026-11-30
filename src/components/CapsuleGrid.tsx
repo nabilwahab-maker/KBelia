@@ -20,6 +20,10 @@ import { ReferenceTableToolbar } from './ReferenceTableKit';
 import { PaginationBar, usePagination } from './PaginationBar';
 import { DEFAULT_SORT_VALUE, buildStandardSortOptions, sortRecords } from '../utils/sortUtils';
 import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
+import {
+  localizeDistrict,
+  localizeSlotDisplay
+} from '../utils/i18nHelpers';
 
 interface CapsuleGridProps {
   slots: CapsuleSlot[];
@@ -55,6 +59,25 @@ const HUB_TO_DISTRICT: Record<string, KelantanDistrict> = {
   'Hub Kraf Tumpat': 'Tumpat',
   'Hub Pasir Mas': 'Pasir Mas',
   'Hub Komuniti Jeli': 'Jeli'
+};
+
+const localizeHubLabel = (hub: string, isEn: boolean): string => {
+  if (hub === 'Semua') return isEn ? 'All Hubs' : 'Semua Hab';
+  if (!isEn) return hub;
+  switch (hub) {
+    case 'Hab Usahawan Bachok':
+      return 'Bachok Entrepreneur Hub';
+    case 'Hub Belia Kota Bharu':
+      return 'Kota Bharu Youth Hub';
+    case 'Hub Kraf Tumpat':
+      return 'Tumpat Craft Hub';
+    case 'Hub Pasir Mas':
+      return 'Pasir Mas Hub';
+    case 'Hub Komuniti Jeli':
+      return 'Jeli Community Hub';
+    default:
+      return hub;
+  }
 };
 
 export const CapsuleGrid: React.FC<CapsuleGridProps> = ({
@@ -183,10 +206,12 @@ export const CapsuleGrid: React.FC<CapsuleGridProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="font-display text-fluid-portal font-extrabold text-black dark:text-white tracking-tight kbelia-trim">
-              Direktori Kiosk Kelantan
+              {isEn ? 'Kelantan Kiosk Directory' : 'Direktori Kiosk Kelantan'}
             </h1>
             <p className="text-sm text-black/65 dark:text-white/70 mt-0.5">
-              Semak kekosongan unit dan kadar sewa mengikut hab jajahan.
+              {isEn
+                ? 'Check unit availability and monthly rental rates by district hub.'
+                : 'Semak kekosongan unit dan kadar sewa mengikut hab jajahan.'}
             </p>
           </div>
           {!isReadOnly && onGoToManageBooking && (
@@ -196,7 +221,11 @@ export const CapsuleGrid: React.FC<CapsuleGridProps> = ({
               className={`px-4 py-2.5 text-sm inline-flex items-center gap-2 whitespace-nowrap ${roleTheme.primaryButtonClass}`}
             >
               <Building2 className="w-4 h-4" />
-              <span>{hasActiveBooking ? 'Urus Kiosk' : 'Kiosk Saya'}</span>
+              <span>
+                {hasActiveBooking
+                  ? (isEn ? 'Manage Kiosk' : 'Urus Kiosk')
+                  : (isEn ? 'My Kiosk' : 'Kiosk Saya')}
+              </span>
             </button>
           )}
         </div>
@@ -247,7 +276,7 @@ export const CapsuleGrid: React.FC<CapsuleGridProps> = ({
                 className={`min-h-[38px] ${roleTheme.compactPrimaryButtonClass}`}
               >
                 <Building2 className="w-4 h-4" />
-                <span>Tambah Kiosk</span>
+                <span>{isEn ? 'Add Kiosk' : 'Tambah Kiosk'}</span>
               </button>
             ) : undefined
           }
@@ -265,11 +294,7 @@ export const CapsuleGrid: React.FC<CapsuleGridProps> = ({
                 >
                   {hubs.map((hub) => (
                     <option key={hub} value={hub}>
-                      {hub === 'Semua'
-                        ? isEn
-                          ? 'All Hubs'
-                          : 'Semua Hab'
-                        : hub}
+                      {localizeHubLabel(hub, isEn)}
                     </option>
                   ))}
                 </select>
@@ -312,7 +337,7 @@ export const CapsuleGrid: React.FC<CapsuleGridProps> = ({
                     <span>{isEn ? 'Max Monthly Rent' : 'Had Bajet Sewa'}</span>
                   </span>
                   <span className="font-mono font-extrabold text-black dark:text-white tabular-nums">
-                    RM {maxBudget}/bulan
+                    RM {maxBudget}/{isEn ? 'mo' : 'bulan'}
                   </span>
                 </div>
                 <div className="px-3 py-2 bg-slate-50 dark:bg-zinc-950 rounded-xl border border-slate-200 dark:border-zinc-700">
@@ -361,6 +386,7 @@ export const CapsuleGrid: React.FC<CapsuleGridProps> = ({
           <>
             <div className="flex flex-col divide-y divide-slate-200 dark:divide-zinc-700">
               {pagination.paginatedItems.map((slot) => {
+                const displaySlot = localizeSlotDisplay(slot, language);
                 const slotBookings = (bookings || []).filter(b =>
                   (b.slotId === slot.id || (slot.code && b.slotCode === slot.code)) &&
                   b.status !== 'rejected' && b.status !== 'cancelled'
@@ -385,27 +411,31 @@ export const CapsuleGrid: React.FC<CapsuleGridProps> = ({
                       : 'text-amber-700 dark:text-amber-400'
                   }`}>
                     {myBooking.status === 'approved' ? <CheckCircle2 className="w-3.5 h-3.5" /> : <Clock className="w-3.5 h-3.5" />}
-                    <span>{myBooking.status === 'approved' ? 'Diluluskan' : 'Dalam Semakan'}</span>
+                    <span>
+                      {myBooking.status === 'approved'
+                        ? (isEn ? 'Approved' : 'Diluluskan')
+                        : (isEn ? 'Under Review' : 'Dalam Semakan')}
+                    </span>
                   </span>
                 ) : isOccupiedOrTenant ? (
                   <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-black/55 dark:text-white/60 shrink-0 whitespace-nowrap">
                     <span className="w-1.5 h-1.5 rounded-full bg-blue-600 shrink-0" />
-                    <span>Disewa</span>
+                    <span>{isEn ? 'Occupied' : 'Disewa'}</span>
                   </span>
                 ) : isReserved ? (
                   <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700 dark:text-amber-400 shrink-0 whitespace-nowrap">
                     <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />
-                    <span>Ditempah</span>
+                    <span>{isEn ? 'Reserved' : 'Ditempah'}</span>
                   </span>
                 ) : isMaintenance ? (
                   <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-700 dark:text-rose-400 shrink-0 whitespace-nowrap">
                     <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0" />
-                    <span>Selenggara</span>
+                    <span>{isEn ? 'Maintenance' : 'Selenggara'}</span>
                   </span>
                 ) : (
                   <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-400 shrink-0 whitespace-nowrap">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 shrink-0" />
-                    <span>Tersedia</span>
+                    <span>{isEn ? 'Available' : 'Tersedia'}</span>
                   </span>
                 );
 
@@ -430,7 +460,7 @@ export const CapsuleGrid: React.FC<CapsuleGridProps> = ({
                       <div className="w-24 h-20 sm:w-28 sm:h-24 rounded-xl overflow-hidden bg-slate-100 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 shrink-0">
                         <PortalImage
                           src={resolveSlotImage(slot)}
-                          alt={slot.name}
+                          alt={displaySlot.name}
                           fallbackType="kiosk"
                           fallbackLabel={slot.code}
                           className="w-full h-full object-cover"
@@ -440,15 +470,15 @@ export const CapsuleGrid: React.FC<CapsuleGridProps> = ({
                       <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 min-w-0">
                           <h3
-                            title={`${slot.code} · ${slot.name}`}
+                            title={`${slot.code} · ${displaySlot.name}`}
                             className="font-bold text-black dark:text-white text-sm sm:text-base kbelia-clamp-2 kbelia-trim"
                           >
-                            {slot.code} · {slot.name}
+                            {slot.code} · {displaySlot.name}
                           </h3>
                           {statusTag}
                         </div>
                         <p className="text-sm text-black/65 dark:text-white/70 truncate tabular-nums kbelia-prose">
-                          {slot.hubLocation} · {slot.district} · {slot.size} · RM {slot.monthlyRate}/bln
+                          {displaySlot.hubLocation} · {localizeDistrict(slot.district, language)} · {displaySlot.size} · RM {slot.monthlyRate}/{isEn ? 'mo' : 'bln'}
                           {slot.currentTenantBusinessName ? ` · ${slot.currentTenantBusinessName}` : ''}
                         </p>
                       </div>
@@ -477,7 +507,7 @@ export const CapsuleGrid: React.FC<CapsuleGridProps> = ({
                           className={roleTheme.compactPrimaryButtonClass}
                         >
                           <CheckCircle2 className="w-3.5 h-3.5" />
-                          <span>Permohonan</span>
+                          <span>{isEn ? 'Application' : 'Permohonan'}</span>
                         </button>
                       ) : isRegistered ? (
                         <button
@@ -489,12 +519,12 @@ export const CapsuleGrid: React.FC<CapsuleGridProps> = ({
                           className={roleTheme.compactSecondaryButtonClass}
                         >
                           <Eye className="w-3.5 h-3.5" />
-                          <span>Lihat</span>
+                          <span>{isEn ? 'View' : 'Lihat'}</span>
                         </button>
                       ) : isReadOnly ? (
                         <span className="py-2 px-3.5 rounded-xl text-[0.8125rem] font-semibold bg-slate-50 dark:bg-zinc-800 text-black dark:text-white border border-slate-300 dark:border-zinc-600 inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap">
                           <Eye className="w-3.5 h-3.5" />
-                          <span>Tersedia</span>
+                          <span>{isEn ? 'Available' : 'Tersedia'}</span>
                         </span>
                       ) : hasActiveBooking ? (
                         <button
@@ -504,7 +534,7 @@ export const CapsuleGrid: React.FC<CapsuleGridProps> = ({
                           className={roleTheme.compactSecondaryButtonClass}
                         >
                           <Lock className="w-3.5 h-3.5 shrink-0" />
-                          <span>Ditempah</span>
+                          <span>{isEn ? 'Booked' : 'Ditempah'}</span>
                         </button>
                       ) : (
                         <button
@@ -515,7 +545,7 @@ export const CapsuleGrid: React.FC<CapsuleGridProps> = ({
                           }}
                           className={roleTheme.compactPrimaryButtonClass}
                         >
-                          <span>Mohon</span>
+                          <span>{isEn ? 'Apply' : 'Mohon'}</span>
                           <ArrowRight className="w-3.5 h-3.5" />
                         </button>
                       )}

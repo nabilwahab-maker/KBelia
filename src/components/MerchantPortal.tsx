@@ -54,12 +54,15 @@ import {
   KioskDailySale,
   MaintenanceTicket,
   MentorshipRegistration,
-  MerchantSubTab,
-  normalizeMentorshipMode,
-  formatBusinessCategory
+  MerchantSubTab
 } from '../types';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
+import {
+  localizeBusinessCategory,
+  localizeMentorshipMode,
+  localizeProductDisplay
+} from '../utils/i18nHelpers';
 import { 
   saveBusinessListing, 
   saveProduct, 
@@ -142,6 +145,9 @@ const ProductRowThumbnail: React.FC<{ src?: string; alt: string; compact?: boole
     <img
       src={src}
       alt={alt}
+      width={compact ? 80 : 96}
+      height={compact ? 80 : 96}
+      decoding="async"
       referrerPolicy="no-referrer"
       onError={() => setHasError(true)}
       className={`${sizeClass} object-cover bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 shrink-0`}
@@ -334,17 +340,17 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
     () =>
       buildStandardSortOptions(
         [
-          { value: 'price_asc', label: 'Harga Produk (Terendah)' },
-          { value: 'price_desc', label: 'Harga Produk (Tertinggi)' },
-          { value: 'stock_first', label: 'Status Stok (Tersedia Dahulu)' }
+          { value: 'price_asc', label: isMs ? 'Harga Produk (Terendah)' : 'Product Price (Lowest)' },
+          { value: 'price_desc', label: isMs ? 'Harga Produk (Tertinggi)' : 'Product Price (Highest)' },
+          { value: 'stock_first', label: isMs ? 'Status Stok (Tersedia Dahulu)' : 'Stock Status (In Stock First)' }
         ],
-        false,
+        !isMs,
         {
-          asc: 'Nama Produk (A - Z)',
-          desc: 'Nama Produk (Z - A)'
+          asc: isMs ? 'Nama Produk (A - Z)' : 'Product Name (A - Z)',
+          desc: isMs ? 'Nama Produk (Z - A)' : 'Product Name (Z - A)'
         }
       ),
-    []
+    [isMs]
   );
 
   const productCategories = React.useMemo(() => {
@@ -360,11 +366,14 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
     const q = prodSearch.trim().toLowerCase();
     const filtered = safeProducts.filter((p) => {
       const cat = (p.category || 'Umum').trim();
+      const dispProd = localizeProductDisplay(p, language);
       const matchSearch =
         !q ||
         p.name.toLowerCase().includes(q) ||
+        dispProd.name.toLowerCase().includes(q) ||
         cat.toLowerCase().includes(q) ||
-        (p.description || '').toLowerCase().includes(q);
+        (p.description || '').toLowerCase().includes(q) ||
+        (dispProd.description || '').toLowerCase().includes(q);
       const matchCategory = prodCategoryFilter === 'Semua' || cat === prodCategoryFilter;
       const isAvail = p.inStock !== false;
       const matchStock =
@@ -417,7 +426,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
         return null;
       }
     });
-  }, [safeProducts, prodSearch, prodCategoryFilter, prodStockFilter, prodPriceFilter, prodSortBy, prodSort]);
+  }, [safeProducts, prodSearch, prodCategoryFilter, prodStockFilter, prodPriceFilter, prodSortBy, prodSort, language]);
 
   const productsPagination = usePagination(filteredSortedProducts, 7, [
     prodSearch,
@@ -437,9 +446,13 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
           <div className={`w-14 h-14 rounded-2xl border flex items-center justify-center mx-auto ${beliaTheme.surfaceMutedClass} ${beliaTheme.dividerClass} ${beliaTheme.accentTextClass}`}>
             <Store className="w-7 h-7" />
           </div>
-          <h3 className="text-xl font-bold text-slate-900 dark:text-[#F4F1EA]">Portal Usahawan Belia</h3>
+          <h3 className="text-xl font-bold text-slate-900 dark:text-[#F4F1EA]">
+            {isMs ? 'Portal Usahawan Belia' : 'Youth Entrepreneur Portal'}
+          </h3>
           <p className="text-[0.9375rem] text-slate-600 dark:text-stone-300 leading-relaxed">
-            Sila log masuk untuk mengurus profil perniagaan, katalog produk, dan ruang niaga anda.
+            {isMs
+              ? 'Sila log masuk untuk mengurus profil perniagaan, katalog produk, dan ruang niaga anda.'
+              : 'Please sign in to manage your business profile, product catalog, and kiosk space.'}
           </p>
           <button
             type="button"
@@ -447,7 +460,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
             className={`w-full py-2.5 px-4 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 ${beliaTheme.primaryButtonClass}`}
           >
             <LogIn className="w-4 h-4" />
-            <span>Log Masuk</span>
+            <span>{isMs ? 'Log Masuk' : 'Sign In'}</span>
           </button>
         </div>
       </div>
@@ -457,7 +470,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
   const handleSaveBusiness = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!businessName.trim()) {
-      setMessage({ type: 'error', text: 'Sila masukkan nama perniagaan.' });
+      setMessage({ type: 'error', text: isMs ? 'Sila masukkan nama perniagaan.' : 'Please enter your business name.' });
       return;
     }
 
@@ -487,11 +500,17 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
       });
 
       confetti({ particleCount: 50, spread: 50 });
-      setMessage({ type: 'success', text: 'Maklumat perniagaan anda berjaya dikemaskini!' });
+      setMessage({
+        type: 'success',
+        text: isMs ? 'Maklumat perniagaan anda berjaya dikemaskini!' : 'Your business details have been updated!'
+      });
       onRefresh();
     } catch (err) {
       console.error(err);
-      setMessage({ type: 'error', text: 'Gagal menyimpan maklumat perniagaan.' });
+      setMessage({
+        type: 'error',
+        text: isMs ? 'Gagal menyimpan maklumat perniagaan.' : 'Failed to save business details.'
+      });
     } finally {
       setLoading(false);
     }
@@ -500,12 +519,22 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
   const handleAddProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!myBusiness) {
-      setMessage({ type: 'error', text: 'Sila daftar profil perniagaan anda terlebih dahulu sebelum menambah produk.' });
+      setMessage({
+        type: 'error',
+        text: isMs
+          ? 'Sila daftar profil perniagaan anda terlebih dahulu sebelum menambah produk.'
+          : 'Please register your business profile first before adding products.'
+      });
       return;
     }
     const parsedPrice = parseFloat(prodPrice);
     if (!prodName.trim() || !prodPrice || isNaN(parsedPrice) || parsedPrice < 0) {
-      setMessage({ type: 'error', text: 'Sila isi nama dan harga jualan yang sah (RM0.00 atau lebih).' });
+      setMessage({
+        type: 'error',
+        text: isMs
+          ? 'Sila isi nama dan harga jualan yang sah (RM0.00 atau lebih).'
+          : 'Please enter a valid product name and selling price (RM0.00 or higher).'
+      });
       return;
     }
 
@@ -529,13 +558,15 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
       setProdImageUrl(DEFAULT_PRODUCT_IMAGE);
       setProdInStock(true);
       setShowAddProduct(false);
-      setMessage({ type: 'success', text: 'Produk baharu berjaya ditambah ke katalog!' });
-      showToast('Produk baharu berjaya ditambah ke katalog!', 'success');
+      const successText = isMs ? 'Produk baharu berjaya ditambah ke katalog!' : 'New product added to your catalog!';
+      setMessage({ type: 'success', text: successText });
+      showToast(successText, 'success');
       onRefresh();
     } catch (err) {
       console.error(err);
-      setMessage({ type: 'error', text: 'Gagal menambah produk.' });
-      showToast('Gagal menambah produk.', 'error');
+      const errText = isMs ? 'Gagal menambah produk.' : 'Failed to add product.';
+      setMessage({ type: 'error', text: errText });
+      showToast(errText, 'error');
     } finally {
       setLoading(false);
     }
@@ -545,18 +576,21 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
     try {
       await deleteProduct(id);
       removeProductId(id);
-      setMessage({ type: 'success', text: 'Produk telah dipadam dari katalog.' });
-      showToast('Produk telah dipadam dari katalog.', 'success');
+      const successText = isMs ? 'Produk telah dipadam dari katalog.' : 'Product removed from catalog.';
+      setMessage({ type: 'success', text: successText });
+      showToast(successText, 'success');
       onRefresh();
     } catch (err) {
       console.error(err);
-      setMessage({ type: 'error', text: 'Gagal memadam produk. Sila cuba lagi.' });
-      showToast('Gagal memadam produk. Sila cuba lagi.', 'error');
+      const errText = isMs ? 'Gagal memadam produk. Sila cuba lagi.' : 'Failed to delete product. Please try again.';
+      setMessage({ type: 'error', text: errText });
+      showToast(errText, 'error');
     }
   };
 
   const handleToggleProductStock = async (prod: ProductItem) => {
     const nextInStock = prod.inStock === false;
+    const dispName = localizeProductDisplay(prod, language).name;
     try {
       setTogglingStockId(prod.id);
       await saveProduct({
@@ -573,14 +607,18 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
       });
       showToast(
         nextInStock
-          ? `${prod.name} ditanda sebagai stok tersedia.`
-          : `${prod.name} ditanda sebagai habis stok.`,
+          ? isMs
+            ? `${dispName} ditanda sebagai stok tersedia.`
+            : `${dispName} marked as in stock.`
+          : isMs
+            ? `${dispName} ditanda sebagai habis stok.`
+            : `${dispName} marked as out of stock.`,
         'success'
       );
       onRefresh();
     } catch (err) {
       console.error(err);
-      showToast('Gagal menukar status stok produk.', 'error');
+      showToast(isMs ? 'Gagal menukar status stok produk.' : 'Failed to update product stock status.', 'error');
     } finally {
       setTogglingStockId(null);
     }
@@ -588,23 +626,27 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
 
   const handleDuplicateProduct = async (prod: ProductItem) => {
     if (!myBusiness) return;
+    const dispName = localizeProductDisplay(prod, language).name;
     try {
       setDuplicatingProdId(prod.id);
       await saveProduct({
         businessId: prod.businessId || myBusiness.id,
         ownerId: user.uid,
-        name: `${prod.name} (Salinan)`,
+        name: `${prod.name} (${isMs ? 'Salinan' : 'Copy'})`,
         price: Number(prod.price) || 0,
         category: prod.category || 'Umum',
         description: prod.description || '',
         imageUrl: prod.imageUrl || DEFAULT_PRODUCT_IMAGE,
         inStock: prod.inStock !== false
       });
-      showToast(`“${prod.name}” berjaya diduplikasi.`, 'success');
+      showToast(
+        isMs ? `“${dispName}” berjaya diduplikasi.` : `“${dispName}” duplicated successfully.`,
+        'success'
+      );
       onRefresh();
     } catch (err) {
       console.error(err);
-      showToast('Gagal menduplikasi produk.', 'error');
+      showToast(isMs ? 'Gagal menduplikasi produk.' : 'Failed to duplicate product.', 'error');
     } finally {
       setDuplicatingProdId(null);
     }
@@ -616,11 +658,16 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
         ? filteredSortedProducts.filter((p) => selectedProductIds.includes(p.id))
         : filteredSortedProducts;
     if (targetList.length === 0) {
-      showToast('Tiada produk untuk dieksport ke Excel.', 'info');
+      showToast(isMs ? 'Tiada produk untuk dieksport ke Excel.' : 'No products to export to Excel.', 'info');
       return;
     }
     exportProductsToExcel(targetList, myBusiness?.businessName);
-    showToast(`${targetList.length} rekod produk dieksport ke fail Excel (.xlsx).`, 'success');
+    showToast(
+      isMs
+        ? `${targetList.length} rekod produk dieksport ke fail Excel (.xlsx).`
+        : `${targetList.length} product records exported to Excel (.xlsx).`,
+      'success'
+    );
   };
 
   const toggleProductSort = (key: 'name' | 'category' | 'price' | 'inStock' | 'createdAt') => {
@@ -759,8 +806,12 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
           const dt = new Date(raw);
           return Number.isNaN(dt.getTime()) ? null : new Date(dt.getFullYear(), dt.getMonth(), dt.getDate());
         };
-        const months = ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogo', 'Sep', 'Okt', 'Nov', 'Dis'];
-        const days = ['Ahd', 'Isn', 'Sel', 'Rab', 'Kha', 'Jum', 'Sab'];
+        const months = isMs
+          ? ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogo', 'Sep', 'Okt', 'Nov', 'Dis']
+          : ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        const days = isMs
+          ? ['Ahd', 'Isn', 'Sel', 'Rab', 'Kha', 'Jum', 'Sab']
+          : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
         const datedCashflow = safeCashflow
           .map((r) => ({ record: r, parsedDate: parseLocalDate(r.date) }))
@@ -861,7 +912,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
 
           const buildQuarterly = (targetYear: number) =>
             [0, 1, 2, 3].map((qIdx) => {
-              const qLabel = `S${qIdx + 1}`;
+              const qLabel = isMs ? `S${qIdx + 1}` : `Q${qIdx + 1}`;
               const startMonth = qIdx * 3;
               const recs = datedCashflow
                 .filter((item) => {
@@ -875,7 +926,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
               const value = cash + qr;
               return {
                 label: qLabel,
-                fullDate: `Suku ${qIdx + 1} ${targetYear}`,
+                fullDate: isMs ? `Suku ${qIdx + 1} ${targetYear}` : `Quarter ${qIdx + 1} ${targetYear}`,
                 value,
                 cashSales: cash,
                 qrSales: qr,
@@ -888,10 +939,10 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
           const currentQuarterBars = buildQuarterly(now.getFullYear());
           if (!currentQuarterBars.some((b) => b.tx > 0) && latestRecordDate) {
             isHistoricalAnchor = true;
-            chartRangeLabel = `Tahun ${latestRecordDate.getFullYear()}`;
+            chartRangeLabel = isMs ? `Tahun ${latestRecordDate.getFullYear()}` : `Year ${latestRecordDate.getFullYear()}`;
             return buildQuarterly(latestRecordDate.getFullYear());
           }
-          chartRangeLabel = `Tahun ${now.getFullYear()}`;
+          chartRangeLabel = isMs ? `Tahun ${now.getFullYear()}` : `Year ${now.getFullYear()}`;
           return currentQuarterBars;
         })();
 
@@ -907,11 +958,15 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
         const periodProfitMargin = periodTotal > 0 ? Math.round((periodNetProfit / periodTotal) * 100) : 0;
 
         const paymentMixSegments = [
-          { name: 'Bayaran Tanpa Tunai', value: periodQrTotal, color: beliaTheme.chartSecondary },
-          { name: 'Jualan Tunai', value: periodCashTotal, color: beliaTheme.chartPrimary }
+          { name: isMs ? 'Bayaran Tanpa Tunai' : 'Cashless Payments', value: periodQrTotal, color: beliaTheme.chartSecondary },
+          { name: isMs ? 'Jualan Tunai' : 'Cash Sales', value: periodCashTotal, color: beliaTheme.chartPrimary }
         ];
         const periodShortBadge =
-          salesPeriod === 'weekly' ? 'Mingguan' : salesPeriod === 'monthly' ? 'Bulanan' : 'Suku';
+          salesPeriod === 'weekly'
+            ? (isMs ? 'Mingguan' : 'Weekly')
+            : salesPeriod === 'monthly'
+              ? (isMs ? 'Bulanan' : 'Monthly')
+              : (isMs ? 'Suku' : 'Quarterly');
 
         // Dynamic journey steps expressed in warm general language
         const hasBusiness = Boolean(myBusiness || userProfile?.businessName);
@@ -923,55 +978,81 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
         const stepperItems = [
           {
             step: 1,
-            title: 'Daftar Profil Kedai',
-            date: myBusiness?.createdAt ? formatDisplayDate(myBusiness.createdAt.split('T')[0]) : 'Langkah 1',
-            officer: 'Profil',
+            title: isMs ? 'Daftar Profil Kedai' : 'Register Shop Profile',
+            date: myBusiness?.createdAt ? formatDisplayDate(myBusiness.createdAt.split('T')[0], language) : (isMs ? 'Langkah 1' : 'Step 1'),
+            officer: isMs ? 'Profil' : 'Profile',
             status: hasBusiness ? 'completed' : 'current',
             desc: hasBusiness
-              ? `Kedai “${myBusiness?.businessName || userProfile?.businessName}” sudah tersenarai di direktori.`
-              : 'Isi nama kedai dan maklumat asas perniagaan anda.'
+              ? isMs
+                ? `Kedai “${myBusiness?.businessName || userProfile?.businessName}” sudah tersenarai di direktori.`
+                : `Shop “${myBusiness?.businessName || userProfile?.businessName}” is listed in the directory.`
+              : isMs
+                ? 'Isi nama kedai dan maklumat asas perniagaan anda.'
+                : 'Fill in your shop name and basic business details.'
           },
           {
             step: 2,
-            title: 'Isi Maklumat SSM',
-            date: hasSsm ? 'Sudah Lengkap' : 'Belum Lengkap',
+            title: isMs ? 'Isi Maklumat SSM' : 'Enter SSM Details',
+            date: hasSsm ? (isMs ? 'Sudah Lengkap' : 'Completed') : (isMs ? 'Belum Lengkap' : 'Incomplete'),
             officer: 'SSM',
             status: hasSsm ? 'completed' : hasBusiness ? 'current' : 'upcoming',
             desc: hasSsm
-              ? 'Nombor pendaftaran SSM anda telah disimpan.'
-              : 'Masukkan nombor pendaftaran SSM anda apabila sudah ada.'
+              ? isMs
+                ? 'Nombor pendaftaran SSM anda telah disimpan.'
+                : 'Your SSM registration number has been saved.'
+              : isMs
+                ? 'Masukkan nombor pendaftaran SSM anda apabila sudah ada.'
+                : 'Enter your SSM registration number once available.'
           },
           {
             step: 3,
-            title: 'Mohon Sewa Kiosk',
-            date: primaryBooking ? formatDisplayDate(primaryBooking.createdAt?.split('T')[0]) : 'Belum Mohon',
+            title: isMs ? 'Mohon Sewa Kiosk' : 'Apply for Kiosk Rental',
+            date: primaryBooking ? formatDisplayDate(primaryBooking.createdAt?.split('T')[0], language) : (isMs ? 'Belum Mohon' : 'Not Applied'),
             officer: 'Kiosk',
             status: isBookingApproved ? 'completed' : hasBooking ? 'current' : 'upcoming',
             desc: primaryBooking
-              ? `Permohonan kiosk di ${primaryBooking.hubLocation} kini berstatus: ${primaryBooking.status === 'approved' ? 'Diluluskan' : primaryBooking.status === 'rejected' ? 'Ditolak' : 'Dalam Semakan'}.`
-              : 'Pilih lokasi kiosk yang masih kosong untuk mula berniaga.'
+              ? isMs
+                ? `Permohonan kiosk di ${primaryBooking.hubLocation} kini berstatus: ${primaryBooking.status === 'approved' ? 'Diluluskan' : primaryBooking.status === 'rejected' ? 'Ditolak' : 'Dalam Semakan'}.`
+                : `Kiosk application at ${primaryBooking.hubLocation} status: ${primaryBooking.status === 'approved' ? 'Approved' : primaryBooking.status === 'rejected' ? 'Rejected' : 'Under Review'}.`
+              : isMs
+                ? 'Pilih lokasi kiosk yang masih kosong untuk mula berniaga.'
+                : 'Pick an available kiosk location to start selling.'
           },
           {
             step: 4,
-            title: 'Sahkan Perjanjian Kiosk',
-            date: isBookingApproved ? (isTenancySigned ? 'Disahkan' : 'Perlu Disahkan') : 'Seterusnya',
-            officer: 'Perjanjian',
+            title: isMs ? 'Sahkan Perjanjian Kiosk' : 'Confirm Kiosk Agreement',
+            date: isBookingApproved
+              ? isTenancySigned
+                ? (isMs ? 'Disahkan' : 'Verified')
+                : (isMs ? 'Perlu Disahkan' : 'Action Required')
+              : (isMs ? 'Seterusnya' : 'Next'),
+            officer: isMs ? 'Perjanjian' : 'Agreement',
             status: isTenancySigned ? 'completed' : isBookingApproved ? 'current' : 'upcoming',
             desc: isTenancySigned
-              ? 'Perjanjian sewa kiosk anda telah lengkap disahkan.'
+              ? isMs
+                ? 'Perjanjian sewa kiosk anda telah lengkap disahkan.'
+                : 'Your kiosk rental agreement has been signed and verified.'
               : isBookingApproved
-              ? 'Surat perjanjian sedia untuk anda semak dan sahkan.'
-              : 'Langkah ini akan dibuka selepas permohonan kiosk diluluskan.'
+                ? isMs
+                  ? 'Surat perjanjian sedia untuk anda semak dan sahkan.'
+                  : 'Your tenancy agreement is ready for review and confirmation.'
+                : isMs
+                  ? 'Langkah ini akan dibuka selepas permohonan kiosk diluluskan.'
+                  : 'This step unlocks after your kiosk application is approved.'
           },
           {
             step: 5,
-            title: 'Mula Berniaga & Rekod Jualan',
-            date: isTenancySigned ? 'Aktif' : 'Sedia Bermula',
-            officer: 'Jualan',
+            title: isMs ? 'Mula Berniaga & Rekod Jualan' : 'Start Operating & Log Sales',
+            date: isTenancySigned ? (isMs ? 'Aktif' : 'Active') : (isMs ? 'Sedia Bermula' : 'Ready to Start'),
+            officer: isMs ? 'Jualan' : 'Sales',
             status: isTenancySigned && safeCashflow.length > 0 ? 'completed' : isTenancySigned ? 'current' : 'upcoming',
             desc: safeCashflow.length > 0
-              ? `${safeCashflow.length} rekod jualan harian telah disimpan.`
-              : 'Catat jualan tunai dan QR setiap hari untuk pantau untung kedai.'
+              ? isMs
+                ? `${safeCashflow.length} rekod jualan harian telah disimpan.`
+                : `${safeCashflow.length} daily sales entries recorded.`
+              : isMs
+                ? 'Catat jualan tunai dan QR setiap hari untuk pantau untung kedai.'
+                : 'Log daily cash and QR sales to monitor shop profitability.'
           }
         ];
 
@@ -979,18 +1060,23 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
         const liveAlerts: { tag: string; time: string; title: string; body: string; action?: () => void }[] = [];
         if (upcomingMentor) {
           liveAlerts.push({
-            tag: 'Bimbingan',
-            time: upcomingMentor.preferredDate || 'Dijadualkan',
-            title: `Sesi Mentor: ${upcomingMentor.topic}`,
-            body: `${upcomingMentor.mentorName} · ${upcomingMentor.preferredTime} (${normalizeMentorshipMode(upcomingMentor.mode)})`,
+            tag: isMs ? 'Bimbingan' : 'Mentoring',
+            time: upcomingMentor.preferredDate || (isMs ? 'Dijadualkan' : 'Scheduled'),
+            title: isMs ? `Sesi Mentor: ${upcomingMentor.topic}` : `Mentor Session: ${upcomingMentor.topic}`,
+            body: `${upcomingMentor.mentorName} · ${upcomingMentor.preferredTime} (${localizeMentorshipMode(upcomingMentor.mode, language)})`,
             action: onOpenMentorshipClinic
           });
         }
         if (safeTickets.length > 0) {
           const latestTicket = safeTickets[0];
           liveAlerts.push({
-            tag: 'Aduan Kiosk',
-            time: latestTicket.status === 'resolved' ? 'Selesai' : latestTicket.status === 'in_progress' ? 'Sedang Diurus' : 'Diterima',
+            tag: isMs ? 'Aduan Kiosk' : 'Kiosk Support',
+            time:
+              latestTicket.status === 'resolved'
+                ? (isMs ? 'Selesai' : 'Resolved')
+                : latestTicket.status === 'in_progress'
+                  ? (isMs ? 'Sedang Diurus' : 'In Progress')
+                  : (isMs ? 'Diterima' : 'Received'),
             title: `${latestTicket.issueCategory}`,
             body: latestTicket.description,
             action: () => onOpenBookingTab?.('manage')
@@ -998,10 +1084,17 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
         }
         if (latestGrant) {
           liveAlerts.push({
-            tag: 'Geran Belia',
-            time: latestGrant.status === 'approved' ? 'Diluluskan' : latestGrant.status === 'rejected' ? 'Ditolak' : 'Dalam Semakan',
+            tag: isMs ? 'Geran Belia' : 'Youth Grant',
+            time:
+              latestGrant.status === 'approved'
+                ? (isMs ? 'Diluluskan' : 'Approved')
+                : latestGrant.status === 'rejected'
+                  ? (isMs ? 'Ditolak' : 'Rejected')
+                  : (isMs ? 'Dalam Semakan' : 'Under Review'),
             title: latestGrant.programTitle,
-            body: `Jumlah dipohon: ${latestGrant.grantAmount} (${latestGrant.businessName})`,
+            body: isMs
+              ? `Jumlah dipohon: ${latestGrant.grantAmount} (${latestGrant.businessName})`
+              : `Requested amount: ${latestGrant.grantAmount} (${latestGrant.businessName})`,
             action: () => setActiveTab('vault')
           });
         }
@@ -1022,52 +1115,56 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
             .filter((b) => b.status === 'pending')
             .map((b) => ({
               id: `booking-${b.id}`,
-              category: 'Sewa Kiosk',
+              category: isMs ? 'Sewa Kiosk' : 'Kiosk Rental',
               title: `${b.hubLocation}`,
-              subtitle: `${b.businessName} · Tempoh ${b.durationMonths} bulan`,
-              statusLabel: 'Menunggu Semakan',
-              dateLabel: b.createdAt ? formatDisplayDate(b.createdAt.split('T')[0]) : 'Baharu',
+              subtitle: isMs
+                ? `${b.businessName} · Tempoh ${b.durationMonths} bulan`
+                : `${b.businessName} · ${b.durationMonths}-month term`,
+              statusLabel: isMs ? 'Menunggu Semakan' : 'Pending Review',
+              dateLabel: b.createdAt ? formatDisplayDate(b.createdAt.split('T')[0], language) : (isMs ? 'Baharu' : 'New'),
               createdAt: b.createdAt || '',
-              actionLabel: 'Lihat',
+              actionLabel: isMs ? 'Lihat' : 'View',
               onAction: () => onOpenBookingTab?.('manage')
             })),
           ...grantApplications
             .filter((g) => g.status === 'pending')
             .map((g) => ({
               id: `grant-${g.id}`,
-              category: 'Geran Belia',
+              category: isMs ? 'Geran Belia' : 'Youth Grant',
               title: g.programTitle,
-              subtitle: `${g.businessName} · ${g.grantAmount || g.amount || 'Dalam Semakan'}`,
-              statusLabel: g.mentorEndorsed ? 'Disokong Mentor · Menunggu Admin' : 'Menunggu Sokongan Mentor',
-              dateLabel: g.createdAt ? formatDisplayDate(g.createdAt.split('T')[0]) : 'Baharu',
+              subtitle: `${g.businessName} · ${g.grantAmount || g.amount || (isMs ? 'Dalam Semakan' : 'Under Review')}`,
+              statusLabel: g.mentorEndorsed
+                ? (isMs ? 'Disokong Mentor · Menunggu Admin' : 'Mentor Endorsed · Pending Admin')
+                : (isMs ? 'Menunggu Sokongan Mentor' : 'Pending Mentor Endorsement'),
+              dateLabel: g.createdAt ? formatDisplayDate(g.createdAt.split('T')[0], language) : (isMs ? 'Baharu' : 'New'),
               createdAt: g.createdAt || '',
-              actionLabel: 'Lihat',
+              actionLabel: isMs ? 'Lihat' : 'View',
               onAction: () => setActiveTab('vault')
             })),
           ...safeMentorships
             .filter((m) => m.status === 'pending')
             .map((m) => ({
               id: `mentor-${m.id}`,
-              category: 'Sesi Mentor',
+              category: isMs ? 'Sesi Mentor' : 'Mentor Session',
               title: m.topic,
               subtitle: `${m.mentorName} · ${m.preferredDate} (${m.preferredTime})`,
-              statusLabel: 'Menunggu Pengesahan',
-              dateLabel: m.createdAt ? formatDisplayDate(m.createdAt.split('T')[0]) : m.preferredDate || 'Dijadualkan',
+              statusLabel: isMs ? 'Menunggu Pengesahan' : 'Pending Confirmation',
+              dateLabel: m.createdAt ? formatDisplayDate(m.createdAt.split('T')[0], language) : m.preferredDate || (isMs ? 'Dijadualkan' : 'Scheduled'),
               createdAt: m.createdAt || '',
-              actionLabel: 'Buka',
+              actionLabel: isMs ? 'Buka' : 'Open',
               onAction: onOpenMentorshipClinic
             })),
           ...safeTickets
             .filter((t) => t.status === 'received' || t.status === 'in_progress')
             .map((t) => ({
               id: `ticket-${t.id}`,
-              category: 'Aduan Kiosk',
+              category: isMs ? 'Aduan Kiosk' : 'Kiosk Support',
               title: `${t.issueCategory}`,
               subtitle: `${t.kioskName} · ${t.description}`,
-              statusLabel: t.status === 'in_progress' ? 'Sedang Diurus' : 'Diterima',
-              dateLabel: t.createdAt ? formatDisplayDate(t.createdAt.split('T')[0]) : 'Baharu',
+              statusLabel: t.status === 'in_progress' ? (isMs ? 'Sedang Diurus' : 'In Progress') : (isMs ? 'Diterima' : 'Received'),
+              dateLabel: t.createdAt ? formatDisplayDate(t.createdAt.split('T')[0], language) : (isMs ? 'Baharu' : 'New'),
               createdAt: t.createdAt || '',
-              actionLabel: 'Semak',
+              actionLabel: isMs ? 'Semak' : 'Review',
               onAction: () => onOpenBookingTab?.('manage')
             }))
         ].sort((a, b) => {
@@ -1087,41 +1184,51 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
             items={[
               {
                 id: 'sales',
-                label: 'Jumlah Jualan',
+                label: isMs ? 'Jumlah Jualan' : 'Total Sales',
                 value: `RM ${totalSalesAll.toLocaleString('ms-MY', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`,
                 summary:
                   safeCashflow.length > 0
-                    ? `Purata harian RM ${avgDailySales.toLocaleString()}`
-                    : 'Mula catat jualan harian anda',
+                    ? isMs
+                      ? `Purata harian RM ${avgDailySales.toLocaleString()}`
+                      : `Daily avg RM ${avgDailySales.toLocaleString()}`
+                    : isMs
+                      ? 'Mula catat jualan harian anda'
+                      : 'Start logging daily sales',
                 highlightTone: 'primary',
                 onClick: () => setActiveTab('cashflow')
               },
               {
                 id: 'space',
-                label: 'Kiosk Saya',
-                value: primaryBooking ? primaryBooking.slotCode : 'Belum Mohon',
+                label: isMs ? 'Kiosk Saya' : 'My Kiosk',
+                value: primaryBooking ? primaryBooking.slotCode : (isMs ? 'Belum Mohon' : 'Not Applied'),
                 summary: primaryBooking
-                  ? `${primaryBooking.hubLocation} · ${primaryBooking.durationMonths} bulan`
-                  : 'Pilih & mohon sewa kiosk',
+                  ? isMs
+                    ? `${primaryBooking.hubLocation} · ${primaryBooking.durationMonths} bulan`
+                    : `${primaryBooking.hubLocation} · ${primaryBooking.durationMonths} mo`
+                  : isMs
+                    ? 'Pilih & mohon sewa kiosk'
+                    : 'Choose & apply for a kiosk',
                 highlightTone: 'secondary',
                 onClick: () =>
                   onOpenBookingTab?.(primaryBooking || safeTickets.length > 0 ? 'manage' : 'browse')
               },
               {
                 id: 'support',
-                label: 'Geran Belia',
+                label: isMs ? 'Geran Belia' : 'Youth Grants',
                 value: `RM ${totalGrantValue.toLocaleString('ms-MY')}`,
-                summary: latestGrant ? latestGrant.programTitle : 'Semak senarai geran belia',
+                summary: latestGrant ? latestGrant.programTitle : (isMs ? 'Semak senarai geran belia' : 'Explore youth grant schemes'),
                 highlightTone: 'neutral',
                 onClick: () => setActiveTab('vault')
               },
               {
                 id: 'mentoring',
-                label: 'Sesi Mentor',
-                value: upcomingMentor ? upcomingMentor.preferredDate : 'Belum Tempah',
+                label: isMs ? 'Sesi Mentor' : 'Mentor Sessions',
+                value: upcomingMentor ? upcomingMentor.preferredDate : (isMs ? 'Belum Tempah' : 'Not Booked'),
                 summary: upcomingMentor
                   ? `${upcomingMentor.mentorName} · ${upcomingMentor.preferredTime}`
-                  : 'Tempah sesi bersama mentor',
+                  : isMs
+                    ? 'Tempah sesi bersama mentor'
+                    : 'Book a mentoring session',
                 highlightTone: 'neutral',
                 onClick: onOpenMentorshipClinic
               }
@@ -1140,7 +1247,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                   <BarChart3 className={`w-5 h-5 shrink-0 ${beliaTheme.accentTextClass}`} />
                   <div>
                     <h4 className="font-display text-base sm:text-[1.0625rem] font-bold text-slate-900 dark:text-[#F4F1EA] tracking-tight">
-                      Graf Jualan Harian
+                      {isMs ? 'Graf Jualan Harian' : 'Daily Sales Chart'}
                     </h4>
                     {chartRangeLabel && (
                       <p className="text-xs text-slate-500 dark:text-stone-400">
@@ -1162,7 +1269,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                           : 'text-slate-600 dark:text-stone-300 hover:text-slate-950 dark:hover:text-white'
                       }`}
                     >
-                      Lajur
+                      {isMs ? 'Lajur' : 'Bar'}
                     </button>
                     <button
                       type="button"
@@ -1173,7 +1280,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                           : 'text-slate-600 dark:text-stone-300 hover:text-slate-950 dark:hover:text-white'
                       }`}
                     >
-                      Lengkung
+                      {isMs ? 'Lengkung' : 'Area'}
                     </button>
                   </div>
 
@@ -1187,7 +1294,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                           : 'text-slate-600 dark:text-stone-300 hover:text-slate-950 dark:hover:text-white'
                       }`}
                     >
-                      Mingguan
+                      {isMs ? 'Mingguan' : 'Weekly'}
                     </button>
                     <button
                       type="button"
@@ -1198,7 +1305,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                           : 'text-slate-600 dark:text-stone-300 hover:text-slate-950 dark:hover:text-white'
                       }`}
                     >
-                      Bulanan
+                      {isMs ? 'Bulanan' : 'Monthly'}
                     </button>
                     <button
                       type="button"
@@ -1209,7 +1316,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                           : 'text-slate-600 dark:text-stone-300 hover:text-slate-950 dark:hover:text-white'
                       }`}
                     >
-                      Suku
+                      {isMs ? 'Suku' : 'Quarterly'}
                     </button>
                   </div>
                 </div>
@@ -1220,19 +1327,25 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                 {/* Calm Hairline-Divided Metric Strip */}
                 <div className={`grid grid-cols-3 divide-x pb-3 border-b text-center ${beliaTheme.dividerClass}`}>
                   <div className="px-2">
-                    <span className="text-xs text-slate-500 dark:text-stone-400 block font-medium">Jumlah Tempoh</span>
+                    <span className="text-xs text-slate-500 dark:text-stone-400 block font-medium">
+                      {isMs ? 'Jumlah Tempoh' : 'Period Total'}
+                    </span>
                     <span className="font-mono tabular-nums text-base sm:text-lg font-bold text-slate-900 dark:text-[#F4F1EA]">
                       RM {periodTotal.toLocaleString()}
                     </span>
                   </div>
                   <div className="px-2">
-                    <span className="text-xs text-slate-500 dark:text-stone-400 block font-medium">Purata</span>
+                    <span className="text-xs text-slate-500 dark:text-stone-400 block font-medium">
+                      {isMs ? 'Purata' : 'Average'}
+                    </span>
                     <span className="font-mono tabular-nums text-base sm:text-lg font-bold text-slate-900 dark:text-[#F4F1EA]">
                       RM {periodAvg.toLocaleString()}
                     </span>
                   </div>
                   <div className="px-2">
-                    <span className="text-xs text-slate-500 dark:text-stone-400 block font-medium">Tertinggi</span>
+                    <span className="text-xs text-slate-500 dark:text-stone-400 block font-medium">
+                      {isMs ? 'Tertinggi' : 'Highest'}
+                    </span>
                     <span className={`font-mono tabular-nums text-base sm:text-lg font-bold ${beliaTheme.accentStrongTextClass}`}>
                       RM {periodMax.toLocaleString()}
                     </span>
@@ -1279,7 +1392,9 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                                   <div className={`px-3.5 py-2.5 rounded-xl text-sm font-mono shadow-xl border ${beliaTheme.tooltipBgClass}`}>
                                     <div className="opacity-75 text-[0.8125rem] mb-0.5">{d.fullDate || d.label}</div>
                                     <div className="font-bold">RM {d.value.toLocaleString()}</div>
-                                    <div className="text-[0.8125rem] opacity-80 mt-0.5">{d.tx} catatan · {d.qr}% tanpa tunai</div>
+                                    <div className="text-[0.8125rem] opacity-80 mt-0.5">
+                                      {isMs ? `${d.tx} catatan · ${d.qr}% tanpa tunai` : `${d.tx} entries · ${d.qr}% cashless`}
+                                    </div>
                                   </div>
                                 );
                               }
@@ -1334,7 +1449,9 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                                   <div className={`px-3.5 py-2.5 rounded-xl text-sm font-mono shadow-xl border ${beliaTheme.tooltipBgClass}`}>
                                     <div className="opacity-75 text-[0.8125rem] mb-0.5">{d.fullDate || d.label}</div>
                                     <div className="font-bold">RM {d.value.toLocaleString()}</div>
-                                    <div className="text-[0.8125rem] opacity-80 mt-0.5">{d.tx} catatan · {d.qr}% tanpa tunai</div>
+                                    <div className="text-[0.8125rem] opacity-80 mt-0.5">
+                                      {isMs ? `${d.tx} catatan · ${d.qr}% tanpa tunai` : `${d.tx} entries · ${d.qr}% cashless`}
+                                    </div>
                                   </div>
                                 );
                               }
@@ -1380,7 +1497,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
             <RoleDonutCard
               role="belia"
               className="lg:col-span-1 h-full"
-              title="Ringkasan Tunai & Belanja"
+              title={isMs ? 'Ringkasan Tunai & Belanja' : 'Cash & Expense Summary'}
               icon={Wallet}
               headerRight={
                 <span className="text-[0.8125rem] font-medium text-slate-500 dark:text-stone-400">
@@ -1389,24 +1506,26 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
               }
               segments={paymentMixSegments}
               centerValue={`${periodProfitMargin}%`}
-              centerLabel="Margin Untung"
+              centerLabel={isMs ? 'Margin Untung' : 'Profit Margin'}
               valueUnit="RM"
               summaryPairs={[
                 {
-                  label: 'Untung Bersih',
+                  label: isMs ? 'Untung Bersih' : 'Net Profit',
                   value: `${periodNetProfit < 0 ? '-' : ''}RM ${Math.abs(periodNetProfit).toLocaleString('ms-MY')}`,
                   dotColor: periodNetProfit >= 0 ? beliaTheme.chartPrimary : '#F43F5E'
                 },
                 {
-                  label: 'Perbelanjaan',
+                  label: isMs ? 'Perbelanjaan' : 'Expenses',
                   value: `RM ${periodExpensesTotal.toLocaleString('ms-MY')}`,
                   dotColor: beliaTheme.chartSecondary
                 }
               ]}
               emptyState={{
-                title: 'Belum Ada Rekod Jualan',
-                description: 'Catat jualan harian dan belanja kedai anda untuk lihat jumlah untung bersih.',
-                actionLabel: 'Catat Jualan',
+                title: isMs ? 'Belum Ada Rekod Jualan' : 'No Sales Entries Yet',
+                description: isMs
+                  ? 'Catat jualan harian dan belanja kedai anda untuk lihat jumlah untung bersih.'
+                  : 'Log daily sales and shop expenses to view your net profit.',
+                actionLabel: isMs ? 'Catat Jualan' : 'Log Sales',
                 onAction: () => setActiveTab('cashflow')
               }}
               staggerIndex={5}
@@ -1423,7 +1542,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
               <div className={`border-b py-3.5 px-5 flex items-center gap-2.5 ${beliaTheme.dividerClass}`}>
                 <Clock className={`w-4.5 h-4.5 shrink-0 ${beliaTheme.accentStrongTextClass}`} />
                 <h4 className="font-display text-base sm:text-[1.0625rem] font-bold text-slate-900 dark:text-[#F4F1EA] tracking-tight">
-                  Permohonan &amp; Status Semasa
+                  {isMs ? 'Permohonan & Status Semasa' : 'Applications & Current Status'}
                 </h4>
               </div>
 
@@ -1433,10 +1552,12 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                     <CheckCircle2 className={`w-7 h-7 ${beliaTheme.accentTextClass}`} />
                     <div>
                       <p className="text-sm sm:text-base font-semibold text-slate-900 dark:text-[#F4F1EA]">
-                        Tiada Permohonan Tertangguh
+                        {isMs ? 'Tiada Permohonan Tertangguh' : 'No Pending Applications'}
                       </p>
                       <p className="text-sm text-slate-600 dark:text-stone-400 mt-1 max-w-md leading-relaxed">
-                        Semua permohonan anda telah selesai disemak. Anda boleh mohon sewa kiosk atau semak dokumen rasmi anda di sini.
+                        {isMs
+                          ? 'Semua permohonan anda telah selesai disemak. Anda boleh mohon sewa kiosk atau semak dokumen rasmi anda di sini.'
+                          : 'All your applications have been reviewed. Apply for a kiosk or view your official letters here.'}
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
@@ -1445,14 +1566,14 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                         onClick={() => (onOpenBookingTab ? onOpenBookingTab('browse') : onOpenBookingModal?.())}
                         className={`px-3.5 py-2 rounded-xl text-sm font-semibold transition-colors cursor-pointer ${beliaTheme.primaryButtonClass}`}
                       >
-                        Mohon Sewa Kiosk
+                        {isMs ? 'Mohon Sewa Kiosk' : 'Apply for Kiosk'}
                       </button>
                       <button
                         type="button"
                         onClick={() => setActiveTab('vault')}
                         className={`px-3.5 py-2 rounded-xl text-sm font-semibold transition-colors cursor-pointer ${beliaTheme.secondaryButtonClass}`}
                       >
-                        Lihat Dokumen
+                        {isMs ? 'Lihat Dokumen' : 'View Documents'}
                       </button>
                     </div>
                   </div>
@@ -1511,7 +1632,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
               <div className={`border-b py-3.5 px-5 flex items-center gap-2.5 ${beliaTheme.dividerClass}`}>
                 <FileCheck className={`w-4.5 h-4.5 shrink-0 ${beliaTheme.accentTextClass}`} />
                 <h4 className="font-display text-base sm:text-[1.0625rem] font-bold text-slate-900 dark:text-[#F4F1EA] tracking-tight">
-                  Langkah Mula Berniaga
+                  {isMs ? 'Langkah Mula Berniaga' : 'Startup Roadmap'}
                 </h4>
               </div>
 
@@ -1565,7 +1686,11 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                                   ? beliaTheme.accentStrongTextClass
                                   : 'text-slate-500 dark:text-stone-400'
                               }`}>
-                                {isCompleted ? 'Selesai' : isCurrent ? 'Sedang Diurus' : 'Menunggu'}
+                                {isCompleted
+                                  ? (isMs ? 'Selesai' : 'Done')
+                                  : isCurrent
+                                    ? (isMs ? 'Sedang Diurus' : 'In Progress')
+                                    : (isMs ? 'Menunggu' : 'Upcoming')}
                               </span>
                             </div>
 
@@ -1598,17 +1723,19 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
             <div className={`border-b py-3.5 px-5 flex items-center gap-2.5 ${beliaTheme.dividerClass}`}>
               <Bell className={`w-4.5 h-4.5 shrink-0 ${beliaTheme.accentTextClass}`} />
               <h4 className="font-display text-base sm:text-[1.0625rem] font-bold text-slate-900 dark:text-[#F4F1EA] tracking-tight">
-                Aktiviti &amp; Notis Terkini
+                {isMs ? 'Aktiviti & Notis Terkini' : 'Recent Activity & Notices'}
               </h4>
             </div>
 
             {liveAlerts.length === 0 ? (
               <div className="p-6 text-center space-y-2.5">
                 <p className="text-[0.9375rem] font-semibold text-slate-900 dark:text-[#F4F1EA]">
-                  Belum Ada Aktiviti Terkini
+                  {isMs ? 'Belum Ada Aktiviti Terkini' : 'No Recent Activity Yet'}
                 </p>
                 <p className="text-[0.875rem] text-slate-600 dark:text-stone-400 leading-relaxed max-w-xl mx-auto">
-                  Tempah sesi bersama mentor atau lapor kerosakan kiosk anda pada bila-bila masa.
+                  {isMs
+                    ? 'Tempah sesi bersama mentor atau lapor kerosakan kiosk anda pada bila-bila masa.'
+                    : 'Book a session with a mentor or submit a kiosk maintenance request anytime.'}
                 </p>
                 <div className="flex flex-wrap justify-center gap-2.5 pt-1">
                   {onOpenMentorshipClinic && (
@@ -1617,7 +1744,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                       onClick={onOpenMentorshipClinic}
                       className={`px-4 py-2 rounded-xl text-[0.8125rem] font-semibold ${beliaTheme.primaryButtonClass}`}
                     >
-                      Tempah Sesi Mentor
+                      {isMs ? 'Tempah Sesi Mentor' : 'Book Mentor Session'}
                     </button>
                   )}
                   {onOpenMaintenanceModal && (
@@ -1626,7 +1753,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                       onClick={onOpenMaintenanceModal}
                       className={`px-4 py-2 rounded-xl text-[0.8125rem] font-semibold ${beliaTheme.secondaryButtonClass}`}
                     >
-                      Lapor Kerosakan
+                      {isMs ? 'Lapor Kerosakan' : 'Report Issue'}
                     </button>
                   )}
                 </div>
@@ -1656,7 +1783,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                     </div>
                     {item.action && (
                       <span className={`inline-flex items-center gap-1 text-[0.8125rem] font-semibold shrink-0 self-start sm:self-center ${beliaTheme.accentTextClass}`}>
-                        <span>Buka</span>
+                        <span>{isMs ? 'Buka' : 'Open'}</span>
                         <ChevronRight className="w-3.5 h-3.5" />
                       </span>
                     )}
@@ -1680,10 +1807,12 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
               </div>
               <div>
                 <h3 className="text-base sm:text-lg font-semibold text-slate-900 dark:text-[#F4F1EA] tracking-tight">
-                  Maklumat Perniagaan Anda
+                  {isMs ? 'Maklumat Perniagaan Anda' : 'Your Business Information'}
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-stone-400">
-                  Butiran asas dan saluran hebahan untuk paparan komuniti.
+                  {isMs
+                    ? 'Butiran asas dan saluran hebahan untuk paparan komuniti.'
+                    : 'Core details and publicity channels displayed to the community.'}
                 </p>
               </div>
             </div>
@@ -1703,12 +1832,12 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium text-slate-800 dark:text-[#F4F1EA] mb-1.5">
-                  Nama Perniagaan *
+                  {isMs ? 'Nama Perniagaan *' : 'Business Name *'}
                 </label>
                 <input
                   type="text"
                   required
-                  placeholder="Masukkan nama perniagaan"
+                  placeholder={isMs ? 'Masukkan nama perniagaan' : 'Enter business name'}
                   value={businessName}
                   onChange={(e) => setBusinessName(e.target.value)}
                   className={`w-full px-4 py-2.5 rounded-xl text-sm focus:outline-none transition-all font-medium ${beliaTheme.inputClass}`}
@@ -1717,11 +1846,11 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
 
               <div>
                 <label className="block text-sm font-medium text-slate-800 dark:text-[#F4F1EA] mb-1.5">
-                  Slogan Perniagaan
+                  {isMs ? 'Slogan Perniagaan' : 'Business Tagline'}
                 </label>
                 <input
                   type="text"
-                  placeholder="Masukkan slogan ringkas"
+                  placeholder={isMs ? 'Masukkan slogan ringkas' : 'Enter a short tagline'}
                   value={tagline}
                   onChange={(e) => setTagline(e.target.value)}
                   className={`w-full px-4 py-2.5 rounded-xl text-sm focus:outline-none transition-all ${beliaTheme.inputClass}`}
@@ -1733,7 +1862,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium text-slate-800 dark:text-[#F4F1EA] mb-1.5">
-                  Kategori Perniagaan *
+                  {isMs ? 'Kategori Perniagaan *' : 'Business Category *'}
                 </label>
                 <select
                   value={category}
@@ -1741,14 +1870,16 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                   className={`w-full px-4 py-2.5 rounded-xl text-sm font-medium focus:outline-none transition-all cursor-pointer ${beliaTheme.inputClass}`}
                 >
                   {CATEGORIES.map((c) => (
-                    <option key={c} value={c} className="dark:bg-[#141D1A]">{formatBusinessCategory(c)}</option>
+                    <option key={c} value={c} className="dark:bg-[#141D1A]">
+                      {localizeBusinessCategory(c, language)}
+                    </option>
                   ))}
                 </select>
               </div>
 
               <div>
                 <label className="block text-sm font-medium text-slate-800 dark:text-[#F4F1EA] mb-1.5">
-                  Lokasi Operasi *
+                  {isMs ? 'Lokasi Operasi *' : 'Operating District *'}
                 </label>
                 <select
                   value={district}
@@ -1766,11 +1897,11 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium text-slate-800 dark:text-[#F4F1EA] mb-1.5">
-                  Nombor Pendaftaran SSM
+                  {isMs ? 'Nombor Pendaftaran SSM' : 'SSM Registration Number'}
                 </label>
                 <input
                   type="text"
-                  placeholder="Masukkan nombor pendaftaran SSM"
+                  placeholder={isMs ? 'Masukkan nombor pendaftaran SSM' : 'Enter SSM registration number'}
                   value={ssmNumber}
                   onChange={(e) => setSsmNumber(e.target.value)}
                   className={`w-full px-4 py-2.5 rounded-xl text-sm font-mono focus:outline-none transition-all ${beliaTheme.inputClass}`}
@@ -1779,12 +1910,12 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
 
               <div>
                 <label className="block text-sm font-medium text-slate-800 dark:text-[#F4F1EA] mb-1.5">
-                  Nombor WhatsApp *
+                  {isMs ? 'Nombor WhatsApp *' : 'WhatsApp Number *'}
                 </label>
                 <input
                   type="tel"
                   required
-                  placeholder="Masukkan nombor telefon"
+                  placeholder={isMs ? 'Masukkan nombor telefon' : 'Enter phone number'}
                   value={whatsapp}
                   onChange={(e) => setWhatsapp(e.target.value)}
                   className={`w-full px-4 py-2.5 rounded-xl text-sm font-mono focus:outline-none transition-all ${beliaTheme.inputClass}`}
@@ -1795,11 +1926,15 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
             {/* Penerangan Perniagaan */}
             <div>
               <label className="block text-sm font-medium text-slate-800 dark:text-[#F4F1EA] mb-1.5">
-                Penerangan Perniagaan
+                {isMs ? 'Penerangan Perniagaan' : 'Business Description'}
               </label>
               <textarea
                 rows={3}
-                placeholder="Ceritakan sedikit tentang produk atau perkhidmatan anda"
+                placeholder={
+                  isMs
+                    ? 'Ceritakan sedikit tentang produk atau perkhidmatan anda'
+                    : 'Tell the community about your products or services'
+                }
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 className={`w-full px-4 py-2.5 rounded-xl text-sm focus:outline-none transition-all ${beliaTheme.inputClass}`}
@@ -1814,7 +1949,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                 </label>
                 <input
                   type="text"
-                  placeholder="Nama pengguna Instagram"
+                  placeholder={isMs ? 'Nama pengguna Instagram' : 'Instagram username'}
                   value={instagram}
                   onChange={(e) => setInstagram(e.target.value)}
                   className={`w-full px-4 py-2.5 rounded-xl text-sm focus:outline-none transition-all ${beliaTheme.inputClass}`}
@@ -1827,7 +1962,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                 </label>
                 <input
                   type="text"
-                  placeholder="Nama pengguna TikTok"
+                  placeholder={isMs ? 'Nama pengguna TikTok' : 'TikTok username'}
                   value={tiktok}
                   onChange={(e) => setTiktok(e.target.value)}
                   className={`w-full px-4 py-2.5 rounded-xl text-sm focus:outline-none transition-all ${beliaTheme.inputClass}`}
@@ -1843,7 +1978,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                 className={`py-2.5 px-6 rounded-xl text-sm font-semibold transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 ${beliaTheme.primaryButtonClass}`}
               >
                 <Save className="w-4 h-4" />
-                <span>{loading ? 'Menyimpan...' : 'Simpan'}</span>
+                <span>{loading ? (isMs ? 'Menyimpan...' : 'Saving...') : isMs ? 'Simpan' : 'Save'}</span>
               </button>
             </div>
           </form>
@@ -1869,10 +2004,12 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
         <div key="products" className="mt-4 space-y-4 animate-dashboard-tab">
           <div className="px-1">
             <h3 className="text-lg sm:text-xl font-semibold text-slate-900 dark:text-[#F4F1EA] tracking-tight">
-              Senarai Produk &amp; Perkhidmatan
+              {isMs ? 'Senarai Produk & Perkhidmatan' : 'Products & Services List'}
             </h3>
             <p className="text-xs sm:text-sm text-slate-600 dark:text-stone-400 mt-0.5">
-              Urus pilihan tawaran, harga, dan ketersediaan stok perniagaan anda.
+              {isMs
+                ? 'Urus pilihan tawaran, harga, dan ketersediaan stok perniagaan anda.'
+                : 'Manage your business offerings, pricing, and stock availability.'}
             </p>
           </div>
 
@@ -1882,12 +2019,12 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
               <div className={`border-b py-3.5 px-5 flex items-center justify-between ${beliaTheme.dividerClass}`}>
                 <h4 className="font-semibold text-base text-slate-900 dark:text-[#F4F1EA] tracking-tight flex items-center gap-2">
                   <ShoppingBag className={`w-4.5 h-4.5 ${beliaTheme.accentTextClass}`} />
-                  <span>Tambah Produk Baharu</span>
+                  <span>{isMs ? 'Tambah Produk Baharu' : 'Add New Product'}</span>
                 </h4>
                 <button
                   type="button"
                   onClick={() => setShowAddProduct(false)}
-                  aria-label="Tutup borang tambah produk"
+                  aria-label={isMs ? 'Tutup borang tambah produk' : 'Close add product form'}
                   className="p-1.5 rounded-xl text-slate-500 dark:text-stone-400 hover:text-slate-900 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer transition-colors"
                 >
                   <X className="w-4 h-4" />
@@ -1898,13 +2035,13 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div>
                     <label className="block text-sm font-medium text-slate-800 dark:text-[#F4F1EA] mb-1.5">
-                      Nama Produk *
+                      {isMs ? 'Nama Produk *' : 'Product Name *'}
                     </label>
                     <input
                       type="text"
                       required
                       maxLength={150}
-                      placeholder="Masukkan nama produk"
+                      placeholder={isMs ? 'Masukkan nama produk' : 'Enter product name'}
                       value={prodName}
                       onChange={(e) => setProdName(e.target.value)}
                       className={`w-full px-4 py-2.5 rounded-xl text-sm focus:outline-none transition-all font-medium ${beliaTheme.inputClass}`}
@@ -1912,7 +2049,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-slate-800 dark:text-[#F4F1EA] mb-1.5">
-                      Harga Jualan *
+                      {isMs ? 'Harga Jualan *' : 'Selling Price *'}
                     </label>
                     <input
                       type="number"
@@ -1927,12 +2064,12 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-slate-800 dark:text-[#F4F1EA] mb-1.5">
-                      Kategori Produk
+                      {isMs ? 'Kategori Produk' : 'Product Category'}
                     </label>
                     <input
                       type="text"
                       maxLength={60}
-                      placeholder="Contoh: Makanan, Kraf"
+                      placeholder={isMs ? 'Contoh: Makanan, Kraf' : 'e.g., Food, Crafts'}
                       value={prodCategory}
                       onChange={(e) => setProdCategory(e.target.value)}
                       className={`w-full px-4 py-2.5 rounded-xl text-sm focus:outline-none transition-all ${beliaTheme.inputClass}`}
@@ -1942,7 +2079,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
 
                 <div>
                   <label className="block text-sm font-medium text-slate-800 dark:text-[#F4F1EA] mb-1.5">
-                    Status Stok
+                    {isMs ? 'Status Stok' : 'Stock Status'}
                   </label>
                   <div className="grid grid-cols-2 gap-3 sm:max-w-md">
                     <button
@@ -1956,7 +2093,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                       }`}
                     >
                       <CheckCircle2 className="w-4 h-4 shrink-0" />
-                      <span>Tersedia</span>
+                      <span>{isMs ? 'Tersedia' : 'In Stock'}</span>
                     </button>
                     <button
                       type="button"
@@ -1969,7 +2106,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                       }`}
                     >
                       <XCircle className="w-4 h-4 shrink-0" />
-                      <span>Kehabisan Stok</span>
+                      <span>{isMs ? 'Kehabisan Stok' : 'Out of Stock'}</span>
                     </button>
                   </div>
                 </div>
@@ -1977,12 +2114,12 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-sm font-medium text-slate-800 dark:text-[#F4F1EA] mb-1.5">
-                      Penerangan Produk
+                      {isMs ? 'Penerangan Produk' : 'Product Description'}
                     </label>
                     <textarea
                       rows={4}
                       maxLength={1000}
-                      placeholder="Masukkan penerangan ringkas produk"
+                      placeholder={isMs ? 'Masukkan penerangan ringkas produk' : 'Enter a short product description'}
                       value={prodDesc}
                       onChange={(e) => setProdDesc(e.target.value)}
                       className={`w-full px-4 py-2.5 rounded-xl text-sm focus:outline-none transition-all ${beliaTheme.inputClass}`}
@@ -1990,12 +2127,12 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-slate-800 dark:text-[#F4F1EA] mb-1.5">
-                      Gambar Produk
+                      {isMs ? 'Gambar Produk' : 'Product Image'}
                     </label>
                     <ImageDropzone
                       value={prodImageUrl}
                       onChange={(val) => setProdImageUrl(val)}
-                      label="Pilih gambar produk"
+                      label={isMs ? 'Pilih gambar produk' : 'Choose product image'}
                       aspectRatio="1:1"
                     />
                   </div>
@@ -2007,7 +2144,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                     onClick={() => setShowAddProduct(false)}
                     className={`min-h-[40px] py-2 px-5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all cursor-pointer ${beliaTheme.secondaryButtonClass}`}
                   >
-                    Batal
+                    {isMs ? 'Batal' : 'Cancel'}
                   </button>
                   <button
                     type="submit"
@@ -2015,7 +2152,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                     className={`min-h-[40px] py-2 px-6 rounded-xl text-sm font-semibold transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer disabled:opacity-50 ${beliaTheme.primaryButtonClass}`}
                   >
                     <Save className="w-4 h-4 shrink-0" />
-                    <span>{loading ? 'Menyimpan...' : 'Simpan'}</span>
+                    <span>{loading ? (isMs ? 'Menyimpan...' : 'Saving...') : isMs ? 'Simpan' : 'Save'}</span>
                   </button>
                 </div>
               </form>
@@ -2029,17 +2166,22 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
               productsPagination.paginatedItems[0] ||
               filteredSortedProducts[0] ||
               null;
+            const dispActiveProduct = activeProduct ? localizeProductDisplay(activeProduct, language) : null;
 
             return (
               <>
                 <WorkspaceHeaderCard
                   role="belia"
                   icon={<ShoppingBag className="w-5 h-5" />}
-                  title="Katalog Produk & Perkhidmatan"
-                  subtitle="Urus senarai produk, harga dan stok kedai anda."
+                  title={isMs ? 'Katalog Produk & Perkhidmatan' : 'Product & Service Catalog'}
+                  subtitle={
+                    isMs
+                      ? 'Urus senarai produk, harga dan stok kedai anda.'
+                      : 'Manage your shop product listings, pricing, and stock.'
+                  }
                   searchValue={prodSearch}
                   onSearchChange={setProdSearch}
-                  searchPlaceholder="Cari produk atau kategori..."
+                  searchPlaceholder={isMs ? 'Cari produk atau kategori...' : 'Search product or category...'}
                   rightActions={
                     <>
                       {isProductSelectionMode && (
@@ -2047,12 +2189,14 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                           data-selection-scope="merchant-products"
                           className={`animate-selection-checkbox inline-flex items-center gap-1.5 pl-3 pr-1.5 py-1 rounded-xl border text-[0.8125rem] font-semibold ${beliaTheme.activeMiniBtnClass}`}
                         >
-                          <span className="tabular-nums">{selectedProductIds.length} dipilih</span>
+                          <span className="tabular-nums">
+                            {selectedProductIds.length} {isMs ? 'dipilih' : 'selected'}
+                          </span>
                           <button
                             type="button"
                             onClick={exitProductSelectionMode}
-                            aria-label="Tutup mod pilihan"
-                            title="Tutup mod pilihan"
+                            aria-label={isMs ? 'Tutup mod pilihan' : 'Exit selection mode'}
+                            title={isMs ? 'Tutup mod pilihan' : 'Exit selection mode'}
                             className="p-1 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer transition-colors"
                           >
                             <X className="w-3.5 h-3.5" />
@@ -2069,8 +2213,10 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                         <Download className="w-4 h-4 shrink-0" />
                         <span>
                           {selectedProductIds.length > 0
-                            ? `Eksport (${selectedProductIds.length})`
-                            : 'Eksport'}
+                            ? `${isMs ? 'Eksport' : 'Export'} (${selectedProductIds.length})`
+                            : isMs
+                            ? 'Eksport'
+                            : 'Export'}
                         </span>
                       </button>
 
@@ -2080,7 +2226,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                         className={`min-h-[38px] px-3.5 py-2 rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 ${beliaTheme.primaryButtonClass}`}
                       >
                         <Plus className="w-4 h-4 shrink-0" />
-                        <span>{showAddProduct ? 'Tutup' : 'Tambah'}</span>
+                        <span>{showAddProduct ? (isMs ? 'Tutup' : 'Close') : isMs ? 'Tambah' : 'Add'}</span>
                       </button>
                     </>
                   }
@@ -2093,7 +2239,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                   }}
                   sortOptions={
                     prodSortBy === 'table_column'
-                      ? [{ value: '', label: 'Ikut Lajur Jadual' }, ...productSortOptions]
+                      ? [{ value: '', label: isMs ? 'Ikut Lajur Jadual' : 'Follow Table Column' }, ...productSortOptions]
                       : productSortOptions
                   }
                   sortValue={prodSortBy === 'table_column' ? '' : prodSortBy}
@@ -2104,7 +2250,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                     <>
                       <div>
                         <label className="block text-xs font-semibold text-slate-700 dark:text-stone-300 mb-1.5">
-                          Kategori Produk
+                          {isMs ? 'Kategori Produk' : 'Product Category'}
                         </label>
                         <select
                           value={prodCategoryFilter}
@@ -2113,7 +2259,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                         >
                           {productCategories.map((cat) => (
                             <option key={cat} value={cat}>
-                              {cat === 'Semua' ? 'Semua Kategori' : cat}
+                              {cat === 'Semua' ? (isMs ? 'Semua Kategori' : 'All Categories') : cat}
                             </option>
                           ))}
                         </select>
@@ -2121,14 +2267,14 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
 
                       <div>
                         <span className="block text-xs font-semibold text-slate-700 dark:text-stone-300 mb-1.5">
-                          Status Stok
+                          {isMs ? 'Status Stok' : 'Stock Status'}
                         </span>
                         <div className="grid grid-cols-3 gap-1.5">
                           {(
                             [
-                              { id: 'all', label: 'Semua' },
-                              { id: 'in_stock', label: 'Tersedia' },
-                              { id: 'out_of_stock', label: 'Habis Stok' }
+                              { id: 'all', label: isMs ? 'Semua' : 'All' },
+                              { id: 'in_stock', label: isMs ? 'Tersedia' : 'In Stock' },
+                              { id: 'out_of_stock', label: isMs ? 'Habis Stok' : 'Out of Stock' }
                             ] as const
                           ).map((opt) => (
                             <button
@@ -2149,15 +2295,15 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
 
                       <div>
                         <span className="block text-xs font-semibold text-slate-700 dark:text-stone-300 mb-1.5">
-                          Julat Harga
+                          {isMs ? 'Julat Harga' : 'Price Range'}
                         </span>
                         <div className="grid grid-cols-2 gap-1.5">
                           {(
                             [
-                              { id: 'all', label: 'Semua Harga' },
-                              { id: 'under_10', label: 'Bawah RM10' },
+                              { id: 'all', label: isMs ? 'Semua Harga' : 'All Prices' },
+                              { id: 'under_10', label: isMs ? 'Bawah RM10' : 'Under RM10' },
                               { id: '10_30', label: 'RM10 - RM30' },
-                              { id: 'over_30', label: 'Atas RM30' }
+                              { id: 'over_30', label: isMs ? 'Atas RM30' : 'Above RM30' }
                             ] as const
                           ).map((opt) => (
                             <button
@@ -2184,7 +2330,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                   leftSelectionScope="merchant-products"
                   mobileOpen={mobileProductPreviewOpen}
                   onMobileClose={() => setMobileProductPreviewOpen(false)}
-                  mobileTitle={activeProduct?.name || 'Produk'}
+                  mobileTitle={dispActiveProduct?.name || (isMs ? 'Produk' : 'Product')}
                   leftHeader={
                     filteredSortedProducts.length > 0 ? (
                       isProductSelectionMode ? (
@@ -2194,18 +2340,20 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                               type="checkbox"
                               checked={allPageSelected}
                               onChange={toggleSelectAllOnPage}
-                              aria-label="Pilih semua produk pada halaman ini"
+                              aria-label={isMs ? 'Pilih semua produk pada halaman ini' : 'Select all products on this page'}
                               className="w-4 h-4 rounded border-slate-300 dark:border-stone-600 cursor-pointer accent-[#0B6E52] dark:accent-[#10B981]"
                             />
-                            <span>Pilih Semua (Halaman Ini)</span>
+                            <span>{isMs ? 'Pilih Semua (Halaman Ini)' : 'Select All (This Page)'}</span>
                           </label>
                           <div className="flex items-center gap-2 shrink-0">
-                            <span className="tabular-nums">{selectedProductIds.length} dipilih</span>
+                            <span className="tabular-nums">
+                              {selectedProductIds.length} {isMs ? 'dipilih' : 'selected'}
+                            </span>
                             <button
                               type="button"
                               onClick={exitProductSelectionMode}
-                              aria-label="Tutup mod pilihan"
-                              title="Tutup mod pilihan"
+                              aria-label={isMs ? 'Tutup mod pilihan' : 'Exit selection mode'}
+                              title={isMs ? 'Tutup mod pilihan' : 'Exit selection mode'}
                               className="p-1.5 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer transition-colors"
                             >
                               <X className="w-4 h-4" />
@@ -2214,9 +2362,11 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                         </div>
                       ) : (
                         <div className={`px-4 py-2.5 border-b flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-stone-400 ${beliaTheme.surfaceMutedClass} ${beliaTheme.dividerClass}`}>
-                          <span className="font-medium">Tekan lama item untuk memilih</span>
+                          <span className="font-medium">
+                            {isMs ? 'Tekan lama item untuk memilih' : 'Long press an item to select'}
+                          </span>
                           <span className="font-semibold tabular-nums text-slate-600 dark:text-stone-300">
-                            {filteredSortedProducts.length} produk
+                            {filteredSortedProducts.length} {isMs ? 'produk' : 'products'}
                           </span>
                         </div>
                       )
@@ -2227,17 +2377,19 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                       <div className="p-10 text-center space-y-1.5">
                         <ShoppingBag className="w-9 h-9 text-slate-400 dark:text-stone-500 mx-auto mb-1" />
                         <h4 className="text-sm font-semibold text-slate-900 dark:text-[#F4F1EA]">
-                          Belum Ada Produk Disenaraikan
+                          {isMs ? 'Belum Ada Produk Disenaraikan' : 'No Products Listed Yet'}
                         </h4>
                         <p className="text-xs text-slate-600 dark:text-stone-400">
-                          Klik butang Tambah di atas untuk mula menyenaraikan produk anda.
+                          {isMs
+                            ? 'Klik butang Tambah di atas untuk mula menyenaraikan produk anda.'
+                            : 'Click the Add button above to start listing your products.'}
                         </p>
                       </div>
                     ) : filteredSortedProducts.length === 0 ? (
                       <div className="p-10 text-center space-y-2">
                         <Search className="w-8 h-8 text-slate-400 dark:text-stone-500 mx-auto" />
                         <h4 className="text-sm font-semibold text-slate-900 dark:text-[#F4F1EA]">
-                          Tiada Produk Padan Dengan Carian
+                          {isMs ? 'Tiada Produk Padan Dengan Carian' : 'No Matching Products Found'}
                         </h4>
                         <button
                           type="button"
@@ -2249,17 +2401,19 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                           }}
                           className={`text-xs font-semibold hover:underline cursor-pointer ${beliaTheme.accentTextClass}`}
                         >
-                          Set Semula
+                          {isMs ? 'Set Semula' : 'Reset Filters'}
                         </button>
                       </div>
                     ) : (
                       productsPagination.paginatedItems.map((prod) => {
+                        const dispProd = localizeProductDisplay(prod, language);
                         const isAvailable = prod.inStock !== false;
                         const isChecked = selectedProductIds.includes(prod.id);
                         const isSelected = activeProduct?.id === prod.id;
                         const formattedPrice = `RM ${Number(prod.price || 0).toFixed(2)}`;
                         const dateStr = formatDisplayDate(
-                          (prod.updatedAt || prod.createdAt || '').slice(0, 10)
+                          (prod.updatedAt || prod.createdAt || '').slice(0, 10),
+                          language
                         );
 
                         const rowHandlers = getProductRowHandlers(prod.id, () => {
@@ -2290,16 +2444,16 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                                   type="checkbox"
                                   checked={isChecked}
                                   onChange={() => toggleSelectProductRow(prod.id)}
-                                  aria-label={`Pilih ${prod.name}`}
+                                  aria-label={isMs ? `Pilih ${dispProd.name}` : `Select ${dispProd.name}`}
                                   className="w-4 h-4 rounded border-slate-300 dark:border-stone-600 cursor-pointer accent-[#0B6E52] dark:accent-[#10B981]"
                                 />
                               </div>
                             )}
-                            <ProductRowThumbnail src={prod.imageUrl} alt={prod.name} compact />
+                            <ProductRowThumbnail src={prod.imageUrl} alt={dispProd.name} compact />
                             <div className="min-w-0 flex-1 space-y-1">
                               <div className="flex items-center justify-between gap-2">
                                 <span className={`text-sm font-bold truncate kbelia-trim ${isSelected ? beliaTheme.accentTextClass : 'text-slate-900 dark:text-[#F4F1EA]'}`}>
-                                  {prod.name}
+                                  {dispProd.name}
                                 </span>
                                 <span
                                   className={`text-[11px] font-semibold shrink-0 px-2 py-0.5 rounded-lg ${
@@ -2308,14 +2462,15 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                                       : 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300'
                                   }`}
                                 >
-                                  {isAvailable ? 'Tersedia' : 'Habis Stok'}
+                                  {isAvailable ? (isMs ? 'Tersedia' : 'In Stock') : isMs ? 'Habis Stok' : 'Out of Stock'}
                                 </span>
                               </div>
                               <p className="text-xs font-medium text-slate-600 dark:text-stone-400 truncate">
-                                {prod.category || 'Umum'} &middot; <span className="font-mono font-semibold text-slate-900 dark:text-[#F4F1EA]">{formattedPrice}</span>
+                                {dispProd.category || (isMs ? 'Umum' : 'General')} &middot;{' '}
+                                <span className="font-mono font-semibold text-slate-900 dark:text-[#F4F1EA]">{formattedPrice}</span>
                               </p>
                               <p className="text-[11px] text-slate-500 dark:text-stone-400 tabular-nums">
-                                Dikemas kini: {dateStr || '-'}
+                                {isMs ? 'Dikemas kini' : 'Updated'}: {dateStr || '-'}
                               </p>
                             </div>
                           </div>
@@ -2331,29 +2486,34 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                         totalItems={productsPagination.totalItems}
                         itemsPerPage={7}
                         onPageChange={productsPagination.setCurrentPage}
-                        itemLabel="produk"
+                        itemLabel={isMs ? 'produk' : 'products'}
                       />
                     ) : undefined
                   }
                   rightContent={
-                    !activeProduct ? (
+                    !activeProduct || !dispActiveProduct ? (
                       <SidePreviewEmptyState
                         icon={<ShoppingBag className="w-10 h-10 text-slate-400 dark:text-stone-500" />}
-                        title="Tiada Produk Dipilih"
-                        description="Gambar produk, harga jualan, status stok dan penerangan penuh akan dipaparkan di sini."
+                        title={isMs ? 'Tiada Produk Dipilih' : 'No Product Selected'}
+                        description={
+                          isMs
+                            ? 'Gambar produk, harga jualan, status stok dan penerangan penuh akan dipaparkan di sini.'
+                            : 'Product photo, selling price, stock status, and full description will appear here.'
+                        }
                       />
                     ) : (() => {
                       const isAvailable = activeProduct.inStock !== false;
                       const formattedPrice = `RM ${Number(activeProduct.price || 0).toFixed(2)}`;
                       const dateStr = formatDisplayDate(
-                        (activeProduct.updatedAt || activeProduct.createdAt || '').slice(0, 10)
+                        (activeProduct.updatedAt || activeProduct.createdAt || '').slice(0, 10),
+                        language
                       );
                       return (
                         <div>
                           <SidePreviewHeader
                             role="belia"
-                            media={<ProductRowThumbnail src={activeProduct.imageUrl} alt={activeProduct.name} />}
-                            title={activeProduct.name}
+                            media={<ProductRowThumbnail src={activeProduct.imageUrl} alt={dispActiveProduct.name} />}
+                            title={dispActiveProduct.name}
                             status={
                               <span
                                 className={`px-2.5 py-0.5 rounded-lg text-xs font-semibold ${
@@ -2362,15 +2522,17 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                                     : 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300'
                                 }`}
                               >
-                                {isAvailable ? 'Tersedia' : 'Habis Stok'}
+                                {isAvailable ? (isMs ? 'Tersedia' : 'In Stock') : isMs ? 'Habis Stok' : 'Out of Stock'}
                               </span>
                             }
                             subtitle={formattedPrice}
                             meta={
                               <>
-                                <span>{activeProduct.category || 'Umum'}</span>
+                                <span>{dispActiveProduct.category || (isMs ? 'Umum' : 'General')}</span>
                                 <span>&middot;</span>
-                                <span className="tabular-nums">Dikemas kini: {dateStr || '-'}</span>
+                                <span className="tabular-nums">
+                                  {isMs ? 'Dikemas kini' : 'Updated'}: {dateStr || '-'}
+                                </span>
                               </>
                             }
                             actions={
@@ -2381,7 +2543,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                                   className={`px-3 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 ${beliaTheme.secondaryButtonClass}`}
                                 >
                                   <Pencil className="w-3.5 h-3.5" />
-                                  <span>Edit</span>
+                                  <span>{isMs ? 'Sunting' : 'Edit'}</span>
                                 </button>
                                 <button
                                   type="button"
@@ -2390,7 +2552,15 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                                   className={`px-3 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-50 ${beliaTheme.secondaryButtonClass}`}
                                 >
                                   <Copy className="w-3.5 h-3.5" />
-                                  <span>{duplicatingProdId === activeProduct.id ? 'Menduplikasi...' : 'Duplikasi'}</span>
+                                  <span>
+                                    {duplicatingProdId === activeProduct.id
+                                      ? isMs
+                                        ? 'Menduplikasi...'
+                                        : 'Duplicating...'
+                                      : isMs
+                                      ? 'Duplikasi'
+                                      : 'Duplicate'}
+                                  </span>
                                 </button>
                                 <button
                                   type="button"
@@ -2399,21 +2569,29 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                                   className={`px-3 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-50 ${beliaTheme.secondaryButtonClass}`}
                                 >
                                   {isAvailable ? <XCircle className="w-3.5 h-3.5" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
-                                  <span>{isAvailable ? 'Habis Stok' : 'Stok Ada'}</span>
+                                  <span>
+                                    {isAvailable
+                                      ? isMs
+                                        ? 'Habis Stok'
+                                        : 'Mark Out of Stock'
+                                      : isMs
+                                      ? 'Stok Ada'
+                                      : 'Mark In Stock'}
+                                  </span>
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() =>
                                     confirmDelete({
-                                      itemName: activeProduct.name,
-                                      itemType: 'Produk Katalog',
+                                      itemName: dispActiveProduct.name,
+                                      itemType: isMs ? 'Produk Katalog' : 'Catalog Product',
                                       onConfirm: () => handleDeleteProd(activeProduct.id)
                                     })
                                   }
                                   className={`px-3 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 ${beliaTheme.dangerOutlineButtonClass}`}
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
-                                  <span>Padam</span>
+                                  <span>{isMs ? 'Padam' : 'Delete'}</span>
                                 </button>
                               </>
                             }
@@ -2424,7 +2602,10 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                             <div className={`rounded-xl overflow-hidden border bg-slate-50 dark:bg-zinc-900 max-h-60 flex items-center justify-center ${beliaTheme.dividerClass}`}>
                               <img
                                 src={activeProduct.imageUrl || DEFAULT_PRODUCT_IMAGE}
-                                alt={activeProduct.name}
+                                alt={dispActiveProduct.name}
+                                width={640}
+                                height={208}
+                                decoding="async"
                                 referrerPolicy="no-referrer"
                                 className="w-full h-52 object-cover"
                               />
@@ -2433,18 +2614,21 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                             <SidePreviewMetricsStrip
                               role="belia"
                               items={[
-                                { label: 'Harga Jualan', value: formattedPrice, mono: true, accent: true },
-                                { label: 'Kategori', value: activeProduct.category || 'Umum' },
-                                { label: 'Tarikh Kemas Kini', value: dateStr || '-', mono: true }
+                                { label: isMs ? 'Harga Jualan' : 'Selling Price', value: formattedPrice, mono: true, accent: true },
+                                { label: isMs ? 'Kategori' : 'Category', value: dispActiveProduct.category || (isMs ? 'Umum' : 'General') },
+                                { label: isMs ? 'Tarikh Kemas Kini' : 'Updated Date', value: dateStr || '-', mono: true }
                               ]}
                             />
 
                             <div className="space-y-1.5">
                               <h5 className="text-xs kbelia-small-caps text-slate-500 dark:text-stone-400">
-                                Penerangan Produk
+                                {isMs ? 'Penerangan Produk' : 'Product Description'}
                               </h5>
                               <div className={`p-3.5 rounded-xl border text-sm text-slate-800 dark:text-stone-200 leading-relaxed whitespace-pre-line ${beliaTheme.surfaceMutedClass} ${beliaTheme.dividerClass}`}>
-                                {activeProduct.description || 'Tiada penerangan terperinci dimasukkan untuk produk ini.'}
+                                {dispActiveProduct.description ||
+                                  (isMs
+                                    ? 'Tiada penerangan terperinci dimasukkan untuk produk ini.'
+                                    : 'No detailed description provided for this product.')}
                               </div>
                             </div>
                           </div>
@@ -2464,7 +2648,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
       {activeTab === 'cashflow' && (
         <div key="cashflow" className="mt-4 animate-dashboard-tab">
           <KioskCashflowTracker 
-            kioskName={myBookings.find(b => b.status === 'approved')?.slotName || myBusiness?.businessName || 'Kiosk Belia'} 
+            kioskName={myBookings.find(b => b.status === 'approved')?.slotName || myBusiness?.businessName || (isMs ? 'Kiosk Belia' : 'Youth Kiosk')} 
           />
         </div>
       )}
@@ -2491,7 +2675,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
       {/* Tab 4: Digital Card & QR Promo */}
       {activeTab === 'card' && (() => {
         const cardRef = myBusiness?.ssmNumber || userProfile?.ssmNumber || myBusiness?.id || user.uid;
-        const bizTitle = myBusiness?.businessName || 'Usaha Niaga Belia';
+        const bizTitle = myBusiness?.businessName || (isMs ? 'Usaha Niaga Belia' : 'Youth Business');
         const qrPayload = buildBusinessQrPayload(cardRef, bizTitle);
         const handlePrintBusinessCard = () => {
           const qrSvg = generateQrSvgString(qrPayload, {
@@ -2501,7 +2685,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
             monogramText: 'KB'
           });
           const checksum = computeIntegrityChecksum(cardRef);
-          const html = `<!DOCTYPE html><html lang="ms"><head><meta charset="utf-8" /><title>Kad Profil Perniagaan - ${escapeHtml(bizTitle)}</title><style>@page{size:A4 portrait;margin:14mm;}*{box-sizing:border-box;}body{font-family:system-ui,-apple-system,sans-serif;color:#0F172A;background:#FFF;margin:0;padding:18px;}.document-page{max-width:740px;margin:0 auto;border:3.5px solid #1E3A8A;padding:5px;}.inner{border:1.5px solid #B45309;padding:28px;position:relative;}.hdr{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #1E3A8A;padding-bottom:14px;margin-bottom:20px;}.tbl{width:100%;border-collapse:collapse;margin:16px 0;font-size:13px;}.tbl th{background:#F8FAFC;border:1px solid #CBD5E1;padding:9px 12px;text-align:left;width:36%;}.tbl td{border:1px solid #CBD5E1;padding:9px 12px;}.digital-seal-stamp{width:82px;height:82px;border:2px solid #1E3A8A;border-radius:50%;padding:3px;display:flex;align-items:center;justify-content:center;transform:rotate(-6deg);}.digital-seal-inner{width:100%;height:100%;border:1px dashed #B45309;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;}.seal-top{font-size:6.5px;font-weight:800;color:#1E3A8A;}.seal-mid{font-size:9px;font-weight:900;color:#B45309;margin:2px 0;}.seal-bot{font-size:6px;font-weight:700;color:#475569;}</style></head><body><div class="document-page"><div class="inner"><div class="hdr"><div style="display:flex;gap:12px;align-items:center;">${buildKbeliaCrestSvg(44)}<div><div style="font-size:10px;font-weight:800;color:#B45309;letter-spacing:1.2px;">KAD PROFIL DIGITAL USAHAWAN KBELIA</div><div style="font-size:19px;font-weight:900;color:#0F172A;margin-top:2px;">${escapeHtml(bizTitle)}</div><div style="font-size:12px;color:#475569;">${escapeHtml(myBusiness?.tagline || 'Komuniti Usahawan Belia Kelantan')}</div></div></div><div style="text-align:right;font-family:monospace;font-size:11px;"><strong>RUJUKAN</strong><br/>${escapeHtml(cardRef)}</div></div><table class="tbl"><tr><th>Pemilik Perniagaan</th><td><strong>${escapeHtml(userProfile?.fullName || user.displayName || 'Usahawan Belia')}</strong></td></tr><tr><th>Lokasi Operasi</th><td>${escapeHtml(myBusiness?.district || 'Kota Bharu')}, Negeri Kelantan</td></tr><tr><th>Kategori Sektor</th><td>${escapeHtml(myBusiness?.category || 'Makanan & Minuman')}</td></tr><tr><th>Nombor WhatsApp</th><td>${escapeHtml(myBusiness?.whatsapp || userProfile?.phone || '-')}</td></tr><tr><th>Nombor Pendaftaran SSM</th><td>${escapeHtml(myBusiness?.ssmNumber || userProfile?.ssmNumber || 'Dalam Kemas Kini')}</td></tr></table><div style="display:flex;justify-content:space-between;align-items:center;border-top:2px solid #CBD5E1;padding-top:16px;margin-top:16px;"><div style="display:flex;align-items:center;gap:14px;"><div style="padding:4px;border:1px solid #CBD5E1;background:#FFF;">${qrSvg}</div><div style="font-size:11px;color:#475569;line-height:1.45;"><strong style="color:#1E3A8A;">IMBAS KOD QR PENGESAHAN</strong><br/>Sahkan profil perniagaan berdaftar di Portal KBelia.<br/><span style="font-family:monospace;color:#0F172A;">DIGEST: ${checksum}</span></div></div>${buildDigitalSealHtml('BERDAFTAR')}</div></div></div></body></html>`;
+          const html = `<!DOCTYPE html><html lang="ms"><head><meta charset="utf-8" /><title>Kad Profil Perniagaan - ${escapeHtml(bizTitle)}</title><style>@page{size:A4 portrait;margin:14mm;}*{box-sizing:border-box;}body{font-family:system-ui,-apple-system,sans-serif;color:#0F172A;background:#FFF;margin:0;padding:18px;}.document-page{max-width:740px;margin:0 auto;border:3.5px solid #1E3A8A;padding:5px;}.inner{border:1.5px solid #B45309;padding:28px;position:relative;}.hdr{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #1E3A8A;padding-bottom:14px;margin-bottom:20px;}.tbl{width:100%;border-collapse:collapse;margin:16px 0;font-size:13px;}.tbl th{background:#F8FAFC;border:1px solid #CBD5E1;padding:9px 12px;text-align:left;width:36%;}.tbl td{border:1px solid #CBD5E1;padding:9px 12px;}.digital-seal-stamp{width:82px;height:82px;border:2px solid #1E3A8A;border-radius:50%;padding:3px;display:flex;align-items:center;justify-content:center;transform:rotate(-6deg);}.digital-seal-inner{width:100%;height:100%;border:1px dashed #B45309;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;}.seal-top{font-size:6.5px;font-weight:800;color:#1E3A8A;}.seal-mid{font-size:9px;font-weight:900;color:#B45309;margin:2px 0;}.seal-bot{font-size:6px;font-weight:700;color:#475569;}</style></head><body><div class="document-page"><div class="inner"><div class="hdr"><div style="display:flex;gap:12px;align-items:center;">${buildKbeliaCrestSvg(44)}<div><div style="font-size:10px;font-weight:800;color:#B45309;letter-spacing:1.2px;">KAD PROFIL DIGITAL USAHAWAN KBELIA</div><div style="font-size:19px;font-weight:900;color:#0F172A;margin-top:2px;">${escapeHtml(bizTitle)}</div><div style="font-size:12px;color:#475569;">${escapeHtml(myBusiness?.tagline || 'Komuniti Usahawan Belia Kelantan')}</div></div></div><div style="text-align:right;font-family:monospace;font-size:11px;"><strong>RUJUKAN</strong><br/>${escapeHtml(cardRef)}</div></div><table class="tbl"><tr><th>Pemilik Perniagaan</th><td><strong>${escapeHtml(userProfile?.fullName || user.displayName || 'Usahawan Belia')}</strong></td></tr><tr><th>Lokasi Operasi</th><td>${escapeHtml(myBusiness?.district || 'Kota Bharu')}, Negeri Kelantan</td></tr><tr><th>Kategori Sektor</th><td>${escapeHtml(localizeBusinessCategory(myBusiness?.category, 'ms'))}</td></tr><tr><th>Nombor WhatsApp</th><td>${escapeHtml(myBusiness?.whatsapp || userProfile?.phone || '-')}</td></tr><tr><th>Nombor Pendaftaran SSM</th><td>${escapeHtml(myBusiness?.ssmNumber || userProfile?.ssmNumber || 'Dalam Kemas Kini')}</td></tr></table><div style="display:flex;justify-content:space-between;align-items:center;border-top:2px solid #CBD5E1;padding-top:16px;margin-top:16px;"><div style="display:flex;align-items:center;gap:14px;"><div style="padding:4px;border:1px solid #CBD5E1;background:#FFF;">${qrSvg}</div><div style="font-size:11px;color:#475569;line-height:1.45;"><strong style="color:#1E3A8A;">IMBAS KOD QR PENGESAHAN</strong><br/>Sahkan profil perniagaan berdaftar di Portal KBelia.<br/><span style="font-family:monospace;color:#0F172A;">DIGEST: ${checksum}</span></div></div>${buildDigitalSealHtml('BERDAFTAR')}</div></div></div></body></html>`;
           void openAndPrintDocument(html, `Kad_Profil_${bizTitle.replace(/\s+/g, '_')}`);
         };
 
@@ -2512,14 +2696,14 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
               <div className="lg:col-span-5 p-6 sm:p-8 flex flex-col justify-between items-center text-center space-y-5">
                 <div className={`inline-flex items-center justify-center gap-1.5 text-xs font-semibold mx-auto ${beliaTheme.accentTextClass}`}>
                   <QrCode className="w-3.5 h-3.5" />
-                  <span>Kad Profil &amp; Kod QR Perniagaan</span>
+                  <span>{isMs ? 'Kad Profil & Kod QR Perniagaan' : 'Business Profile Card & QR Code'}</span>
                 </div>
 
                 <div className="space-y-4 w-full">
                   <div className={`w-32 h-32 sm:w-36 sm:h-36 rounded-2xl mx-auto border overflow-hidden shadow-xs ${beliaTheme.dividerClass} ${beliaTheme.surfaceMutedClass}`}>
                     <PortalImage
                       src={myBusiness?.logoUrl || user.photoURL || ''}
-                      alt={myBusiness?.businessName || 'Logo Perniagaan'}
+                      alt={myBusiness?.businessName || (isMs ? 'Logo Perniagaan' : 'Business Logo')}
                       fallbackType="business"
                       fallbackLabel={myBusiness?.businessName || userProfile?.fullName || 'KB'}
                       className="w-full h-full object-cover"
@@ -2529,14 +2713,14 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                     {bizTitle}
                   </h3>
                   <p className="text-sm text-slate-600 dark:text-stone-400 font-medium">
-                    {myBusiness?.tagline || 'Komuniti Usahawan Belia Kelantan'}
+                    {myBusiness?.tagline || (isMs ? 'Komuniti Usahawan Belia Kelantan' : 'Kelantan Youth Entrepreneur Community')}
                   </p>
                 </div>
 
                 <QrCodeGraphic
                   value={qrPayload}
                   size={136}
-                  caption="KOD QR PROFIL NIAGA"
+                  caption={isMs ? 'KOD QR PROFIL NIAGA' : 'BUSINESS PROFILE QR'}
                   subcaption={cardRef}
                   showDownloadButton
                   downloadFileName={`QR_Profil_${bizTitle.replace(/\s+/g, '_')}.png`}
@@ -2550,10 +2734,14 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                     className={`w-full py-2.5 px-3 rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer ${beliaTheme.secondaryButtonClass}`}
                   >
                     <Printer className="w-4 h-4" />
-                    <span>Cetak Kad</span>
+                    <span>{isMs ? 'Cetak Kad' : 'Print Card'}</span>
                   </button>
                   <a
-                    href={`https://wa.me/?text=${encodeURIComponent(`Sokong perniagaan ${bizTitle} di Portal KBelia Kelantan: ${qrPayload}`)}`}
+                    href={`https://wa.me/?text=${encodeURIComponent(
+                      isMs
+                        ? `Sokong perniagaan ${bizTitle} di Portal KBelia Kelantan: ${qrPayload}`
+                        : `Support ${bizTitle} on the KBelia Kelantan Portal: ${qrPayload}`
+                    )}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className={`w-full py-2.5 px-3 rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors ${beliaTheme.primaryButtonClass}`}
@@ -2567,26 +2755,37 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
               <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between space-y-5">
                 <div>
                   <h4 className="text-base sm:text-lg font-semibold text-slate-900 dark:text-[#F4F1EA] tracking-tight mb-3">
-                    Butiran Ringkas Perniagaan
+                    {isMs ? 'Butiran Ringkas Perniagaan' : 'Business Summary Details'}
                   </h4>
                   <div className={`divide-y border-y text-sm ${beliaTheme.dividerClass}`}>
                     <div className="py-3 flex items-center justify-between gap-4">
-                      <span className="text-slate-600 dark:text-stone-400">Lokasi Operasi</span>
-                      <span className="font-semibold text-slate-900 dark:text-[#F4F1EA]">{myBusiness?.district || 'Kota Bharu'}</span>
-                    </div>
-                    <div className="py-3 flex items-center justify-between gap-4">
-                      <span className="text-slate-600 dark:text-stone-400">Kategori</span>
+                      <span className="text-slate-600 dark:text-stone-400">
+                        {isMs ? 'Lokasi Operasi' : 'Operating District'}
+                      </span>
                       <span className="font-semibold text-slate-900 dark:text-[#F4F1EA]">
-                        {myBusiness?.category === 'Makanan & Minuman (F&B)' ? 'Makanan & Minuman' : (myBusiness?.category || 'Makanan & Minuman')}
+                        {myBusiness?.district || 'Kota Bharu'}
                       </span>
                     </div>
                     <div className="py-3 flex items-center justify-between gap-4">
-                      <span className="text-slate-600 dark:text-stone-400">Nombor WhatsApp</span>
-                      <span className="font-mono font-semibold text-slate-900 dark:text-[#F4F1EA] tabular-nums">{myBusiness?.whatsapp || userProfile?.phone || '-'}</span>
+                      <span className="text-slate-600 dark:text-stone-400">
+                        {isMs ? 'Kategori' : 'Category'}
+                      </span>
+                      <span className="font-semibold text-slate-900 dark:text-[#F4F1EA]">
+                        {localizeBusinessCategory(myBusiness?.category, language)}
+                      </span>
                     </div>
                     <div className="py-3 flex items-center justify-between gap-4">
                       <span className="text-slate-600 dark:text-stone-400">
-                        Status Pendaftaran <span className="kbelia-acro">SSM</span>
+                        {isMs ? 'Nombor WhatsApp' : 'WhatsApp Number'}
+                      </span>
+                      <span className="font-mono font-semibold text-slate-900 dark:text-[#F4F1EA] tabular-nums">
+                        {myBusiness?.whatsapp || userProfile?.phone || '-'}
+                      </span>
+                    </div>
+                    <div className="py-3 flex items-center justify-between gap-4">
+                      <span className="text-slate-600 dark:text-stone-400">
+                        {isMs ? 'Status Pendaftaran ' : 'Registration Status '}
+                        <span className="kbelia-acro">SSM</span>
                       </span>
                       <span className="font-mono font-semibold text-slate-900 dark:text-[#F4F1EA] tabular-nums">
                         {(myBusiness?.ssmNumber || userProfile?.ssmNumber) ? (
@@ -2596,7 +2795,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                             endChars={5}
                           />
                         ) : (
-                          'Sedang Dikemas Kini'
+                          isMs ? 'Sedang Dikemas Kini' : 'Updating'
                         )}
                       </span>
                     </div>
@@ -2604,13 +2803,19 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                 </div>
 
                 <div className={`pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm text-slate-600 dark:text-stone-400 kbelia-prose`}>
-                  <AcronymText text="Maklumat pada kad ini diselaraskan terus daripada profil perniagaan anda." />
+                  <AcronymText
+                    text={
+                      isMs
+                        ? 'Maklumat pada kad ini diselaraskan terus daripada profil perniagaan anda.'
+                        : 'Details on this card are synced directly from your business profile.'
+                    }
+                  />
                   <button
                     type="button"
                     onClick={() => setActiveTab('profile')}
                     className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer shrink-0 ${beliaTheme.secondaryButtonClass}`}
                   >
-                    Ubah Profil
+                    {isMs ? 'Ubah Profil' : 'Edit Profile'}
                   </button>
                 </div>
               </div>
@@ -2627,8 +2832,17 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
         onClose={() => setEditingProduct(null)}
         onSaved={(updated) => {
           setEditingProduct(null);
-          setMessage({ type: 'success', text: `Maklumat produk “${updated.name}” berjaya dikemaskini.` });
-          showToast(`Produk “${updated.name}” berjaya dikemaskini.`, 'success');
+          const dispName = localizeProductDisplay(updated, language).name;
+          setMessage({
+            type: 'success',
+            text: isMs
+              ? `Maklumat produk “${dispName}” berjaya dikemaskini.`
+              : `Product “${dispName}” updated successfully.`
+          });
+          showToast(
+            isMs ? `Produk “${dispName}” berjaya dikemaskini.` : `Product “${dispName}” updated successfully.`,
+            'success'
+          );
           onRefresh();
         }}
       />

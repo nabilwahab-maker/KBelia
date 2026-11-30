@@ -20,6 +20,7 @@ import {
 } from '../utils/printUtils';
 import { downloadHtmlAsPdf } from '../utils/pdfGenerator';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { useConfirmDelete } from '../context/ConfirmDeleteContext';
 import { FileNameDisplay, MiddleTruncate } from './TypographyPrimitives';
@@ -40,6 +41,8 @@ export const DigitalTenancyAgreementModal: React.FC<DigitalTenancyAgreementModal
   onAgreementSigned
 }) => {
   const { isAdmin, isMentor } = useAuth();
+  const { language } = useLanguage();
+  const isEn = language === 'en';
   const roleTheme = getRoleTheme(getDashboardRole(isAdmin, isMentor));
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const agreementRef = useRef<HTMLDivElement | null>(null);
@@ -67,11 +70,14 @@ export const DigitalTenancyAgreementModal: React.FC<DigitalTenancyAgreementModal
   const monthlyRate = booking.monthlyRate || matchedSlot?.monthlyRate || 150;
   const bookingYear = new Date(booking.createdAt || Date.now()).getFullYear();
   const agreementRefCode = `AGR-${booking.slotCode}-${bookingYear}`;
-  const signedDateDisp = new Date(booking.tenancySignedAt || Date.now()).toLocaleDateString('ms-MY', {
+  const signedDateDisp = new Date(booking.tenancySignedAt || Date.now()).toLocaleDateString(isEn ? 'en-MY' : 'ms-MY', {
     day: 'numeric',
     month: 'long',
     year: 'numeric'
   });
+  const docFileName = isEn
+    ? `Kiosk_Tenancy_Agreement_${booking.slotCode}_${agreementRefCode}.pdf`
+    : `Perjanjian_Sewa_Kiosk_${booking.slotCode}_${agreementRefCode}.pdf`;
 
   // Drawing Canvas Handlers
   const startDrawing = (e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>) => {
@@ -124,12 +130,17 @@ export const DigitalTenancyAgreementModal: React.FC<DigitalTenancyAgreementModal
   const handleConfirmSignature = async () => {
     try {
       setIsSaving(true);
-      await signBookingTenancyAgreement(booking.id, booking.applicantName || 'Penyewa KBelia');
+      await signBookingTenancyAgreement(
+        booking.id,
+        booking.applicantName || (isEn ? 'KBelia Tenant' : 'Penyewa KBelia')
+      );
       setIsSigned(true);
       showToast({
         type: 'success',
-        title: 'Perjanjian Dimeterai',
-        message: `Perjanjian sewaan kapsul ${booking.slotCode} telah disahkan dan disimpan.`
+        title: isEn ? 'Agreement Sealed' : 'Perjanjian Dimeterai',
+        message: isEn
+          ? `Tenancy agreement for kiosk ${booking.slotCode} has been verified and saved.`
+          : `Perjanjian sewaan kapsul ${booking.slotCode} telah disahkan dan disimpan.`
       });
       if (onAgreementSigned) {
         onAgreementSigned(booking.id);
@@ -137,8 +148,12 @@ export const DigitalTenancyAgreementModal: React.FC<DigitalTenancyAgreementModal
     } catch (err: any) {
       showToast({
         type: 'error',
-        title: 'Ralat Pengesahan',
-        message: err?.message || 'Gagal menyimpan pengesahan tandatangan digital.'
+        title: isEn ? 'Verification Error' : 'Ralat Pengesahan',
+        message:
+          err?.message ||
+          (isEn
+            ? 'Failed to save digital signature verification.'
+            : 'Gagal menyimpan pengesahan tandatangan digital.')
       });
     } finally {
       setIsSaving(false);
@@ -159,17 +174,19 @@ export const DigitalTenancyAgreementModal: React.FC<DigitalTenancyAgreementModal
             </div>
             <div>
               <h3 className="text-base font-bold text-black dark:text-white">
-                Perjanjian Sewa Kiosk Digital Rasmi
+                {isEn ? 'Official Digital Kiosk Tenancy Agreement' : 'Perjanjian Sewa Kiosk Digital Rasmi'}
               </h3>
               <span className="text-[0.8125rem] font-semibold text-black dark:text-white/75">
-                Hab Pembangunan Usahawan Belia Kelantan (KBelia)
+                {isEn
+                  ? 'Kelantan Youth Entrepreneur Development Hub (KBelia)'
+                  : 'Hab Pembangunan Usahawan Belia Kelantan (KBelia)'}
               </span>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Tutup"
+            aria-label={isEn ? 'Close' : 'Tutup'}
             className={roleTheme.iconButtonClass}
           >
             <X className="w-4 h-4" />
@@ -182,23 +199,46 @@ export const DigitalTenancyAgreementModal: React.FC<DigitalTenancyAgreementModal
         <div ref={agreementRef} className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-sm text-black dark:text-white space-y-4 max-h-64 overflow-y-auto font-serif leading-relaxed kbelia-prose">
           <div className="text-center pb-2 border-b border-slate-300 dark:border-slate-600">
             <h4 className="font-bold text-sm text-black dark:text-white kbelia-small-caps font-sans kbelia-trim">
-              PERJANJIAN PENYEWAAN KIOSK KAPSUL USAHAWAN BELIA
+              {isEn
+                ? 'YOUTH ENTREPRENEUR MODULAR KIOSK TENANCY AGREEMENT'
+                : 'PERJANJIAN PENYEWAAN KIOSK KAPSUL USAHAWAN BELIA'}
             </h4>
             <span className="text-[0.8125rem] text-black/70 dark:text-white/75 font-sans">
-              Nombor Rujukan Perjanjian: <MiddleTruncate text={agreementRefCode} startChars={9} endChars={4} className="font-mono font-semibold" />
+              {isEn ? 'Agreement Reference Number:' : 'Nombor Rujukan Perjanjian:'}{' '}
+              <MiddleTruncate text={agreementRefCode} startChars={9} endChars={4} className="font-mono font-semibold" />
             </span>
           </div>
 
           <p>
-            Perjanjian ini dimeterai antara <strong>HAB PEMBANGUNAN USAHAWAN BELIA KELANTAN (<span className="kbelia-acro">KBELIA</span>)</strong> (Pemberi Sewa) dan <strong>{booking.applicantName}</strong> bagi pihak <strong>{booking.businessName}</strong> (Penyewa Kiosk).
+            {isEn ? (
+              <>
+                This agreement is entered between <strong>KELANTAN YOUTH ENTREPRENEUR DEVELOPMENT HUB (<span className="kbelia-acro">KBELIA</span>)</strong> (Landlord) and <strong>{booking.applicantName}</strong> on behalf of <strong>{booking.businessName}</strong> (Kiosk Tenant).
+              </>
+            ) : (
+              <>
+                Perjanjian ini dimeterai antara <strong>HAB PEMBANGUNAN USAHAWAN BELIA KELANTAN (<span className="kbelia-acro">KBELIA</span>)</strong> (Pemberi Sewa) dan <strong>{booking.applicantName}</strong> bagi pihak <strong>{booking.businessName}</strong> (Penyewa Kiosk).
+              </>
+            )}
           </p>
 
           <ol className="list-decimal pl-4 space-y-2 text-[0.8125rem]">
-            <li><strong>Premis:</strong> Kiosk Kapsul bertanda kod <strong>{booking.slotCode}</strong> bertempat di <strong>{booking.hubLocation}</strong>.</li>
-            <li><strong>Kadar Sewa Bersubsidi:</strong> Kadar sewa bulanan adalah sebanyak <strong>RM {monthlyRate.toFixed(2)} sebulan</strong> (selepas penolakan subsidi tajaan dana usahawan belia negeri).</li>
-            <li><strong>Tempoh Penyewaan &amp; Operasi:</strong> Tempoh penyewaan adalah selama <strong>{booking.durationMonths} bulan</strong> bermula dari tarikh mula operasi <strong>{formatDisplayDate(booking.startDate)}</strong> sehingga tarikh akhir beroperasi pada <strong>{calculateOperationEndDate(booking.startDate, booking.durationMonths)}</strong>.</li>
-            <li><strong>Kebersihan &amp; Tatatertib:</strong> Penyewa wajib menjaga kebersihan ruang kiosk, mematuhi standard pensijilan Halal dan arahan pihak berkuasa tempatan (<span className="kbelia-acro">PBT</span>).</li>
-            <li><strong>Hak Eksklusif:</strong> Kiosk ini tidak boleh disewakan kepada pihak ketiga (dilarang sewa atas sewa).</li>
+            {isEn ? (
+              <>
+                <li><strong>Premises:</strong> Modular Kiosk unit coded <strong>{booking.slotCode}</strong> located at <strong>{booking.hubLocation}</strong>.</li>
+                <li><strong>Subsidized Rental Rate:</strong> Monthly rental fee of <strong>RM {monthlyRate.toFixed(2)}/month</strong> (after applying state youth entrepreneurship subsidy).</li>
+                <li><strong>Tenancy &amp; Operations Term:</strong> Tenancy term is <strong>{booking.durationMonths} months</strong> starting from <strong>{formatDisplayDate(booking.startDate, language)}</strong> until <strong>{calculateOperationEndDate(booking.startDate, booking.durationMonths, language)}</strong>.</li>
+                <li><strong>Cleanliness &amp; Conduct:</strong> Tenant must maintain kiosk hygiene, adhere to Halal standards, and comply with local council (<span className="kbelia-acro">PBT</span>) guidelines.</li>
+                <li><strong>Exclusive Rights:</strong> This kiosk unit may not be sub-leased to any third party.</li>
+              </>
+            ) : (
+              <>
+                <li><strong>Premis:</strong> Kiosk Kapsul bertanda kod <strong>{booking.slotCode}</strong> bertempat di <strong>{booking.hubLocation}</strong>.</li>
+                <li><strong>Kadar Sewa Bersubsidi:</strong> Kadar sewa bulanan adalah sebanyak <strong>RM {monthlyRate.toFixed(2)} sebulan</strong> (selepas penolakan subsidi tajaan dana usahawan belia negeri).</li>
+                <li><strong>Tempoh Penyewaan &amp; Operasi:</strong> Tempoh penyewaan adalah selama <strong>{booking.durationMonths} bulan</strong> bermula dari tarikh mula operasi <strong>{formatDisplayDate(booking.startDate, language)}</strong> sehingga tarikh akhir beroperasi pada <strong>{calculateOperationEndDate(booking.startDate, booking.durationMonths, language)}</strong>.</li>
+                <li><strong>Kebersihan &amp; Tatatertib:</strong> Penyewa wajib menjaga kebersihan ruang kiosk, mematuhi standard pensijilan Halal dan arahan pihak berkuasa tempatan (<span className="kbelia-acro">PBT</span>).</li>
+                <li><strong>Hak Eksklusif:</strong> Kiosk ini tidak boleh disewakan kepada pihak ketiga (dilarang sewa atas sewa).</li>
+              </>
+            )}
           </ol>
         </div>
 
@@ -209,21 +249,21 @@ export const DigitalTenancyAgreementModal: React.FC<DigitalTenancyAgreementModal
               <div className="flex items-center justify-between mb-2">
                 <label className="text-sm font-bold text-black dark:text-white flex items-center gap-1.5">
                   <PenTool className="w-3.5 h-3.5 text-black dark:text-white/75" />
-                  Tandatangan Digital
+                  {isEn ? 'Digital Signature' : 'Tandatangan Digital'}
                 </label>
                 <button
                   type="button"
                   onClick={() =>
                     confirmDelete({
-                      itemName: 'Tandatangan Digital Semasa',
-                      itemType: 'Tandatangan Digital',
+                      itemName: isEn ? 'Current Digital Signature' : 'Tandatangan Digital Semasa',
+                      itemType: isEn ? 'Digital Signature' : 'Tandatangan Digital',
                       onConfirm: clearSignature
                     })
                   }
                   disabled={!hasSignature}
                   className="text-[0.8125rem] text-black dark:text-white hover:text-black disabled:opacity-40 font-medium flex items-center gap-1 cursor-pointer dark:hover:text-white"
                 >
-                  <RotateCcw className="w-3 h-3" /> Padam Semula
+                  <RotateCcw className="w-3 h-3" /> {isEn ? 'Clear Signature' : 'Padam Semula'}
                 </button>
               </div>
 
@@ -243,17 +283,21 @@ export const DigitalTenancyAgreementModal: React.FC<DigitalTenancyAgreementModal
                 />
               </div>
 
-              <div className="flex items-center justify-between mt-4">
+              <div className="flex items-center justify-between mt-4 gap-3">
                 <span className="text-[0.8125rem] text-black/70 dark:text-white/75">
-                  Tandatangan di atas mengesahkan persetujuan anda terhadap semua terma.
+                  {isEn
+                    ? 'Signing above confirms your acceptance of all tenancy terms.'
+                    : 'Tandatangan di atas mengesahkan persetujuan anda terhadap semua terma.'}
                 </span>
                 <button
                   type="button"
                   disabled={!hasSignature || isSaving}
                   onClick={handleConfirmSignature}
-                  className={`py-2 px-5 text-sm shadow-sm ${roleTheme.primaryButtonClass}`}
+                  className={`py-2 px-5 text-sm shadow-sm shrink-0 ${roleTheme.primaryButtonClass}`}
                 >
-                  {isSaving ? 'Menyimpan...' : 'Meterai'}
+                  {isSaving
+                    ? isEn ? 'Saving...' : 'Menyimpan...'
+                    : isEn ? 'Sign & Seal' : 'Meterai'}
                 </button>
               </div>
             </div>
@@ -261,14 +305,18 @@ export const DigitalTenancyAgreementModal: React.FC<DigitalTenancyAgreementModal
             <div className="rounded-2xl p-4 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800 text-center">
               <CheckCircle2 className="w-8 h-8 text-black dark:text-white/75 mx-auto mb-2" />
               <h4 className="text-sm font-bold text-black dark:text-white">
-                Perjanjian Telah Ditandatangani & Dimeterai Secara Rasmi!
+                {isEn
+                  ? 'Agreement Digitally Signed & Officially Sealed!'
+                  : 'Perjanjian Telah Ditandatangani & Dimeterai Secara Rasmi!'}
               </h4>
               <p className="text-[0.9375rem] text-black dark:text-white mt-0.5">
-                Salinan digital telah disahkan dan disimpan di dalam Vault Dokumen Digital anda.
+                {isEn
+                  ? 'A verified digital copy has been saved to your Digital Document Vault.'
+                  : 'Salinan digital telah disahkan dan disimpan di dalam Vault Dokumen Digital anda.'}
               </p>
               <div className="mt-2.5 px-3 py-1.5 rounded-lg bg-white/80 dark:bg-slate-900/70 border border-emerald-200 dark:border-emerald-800/60 max-w-full mx-auto">
                 <FileNameDisplay
-                  fileName={`Perjanjian_Sewa_Kiosk_${booking.slotCode}_${agreementRefCode}.pdf`}
+                  fileName={docFileName}
                   className="text-xs font-semibold text-black dark:text-white justify-center"
                 />
               </div>
@@ -280,20 +328,24 @@ export const DigitalTenancyAgreementModal: React.FC<DigitalTenancyAgreementModal
                     setIsDownloadingPdf(true);
                     try {
                       const html = generateTenancyAgreementOfficialHtml(booking, agreementRefCode, signedDateDisp, subsidyRate);
-                      const ok = await downloadHtmlAsPdf(html, `Perjanjian_Sewa_Kiosk_${booking.slotCode}_${agreementRefCode}.pdf`);
+                      const ok = await downloadHtmlAsPdf(html, docFileName);
                       if (ok) {
                         setIsDownloaded(true);
                         showToast({
                           type: 'success',
-                          title: 'PDF Perjanjian Disimpan',
-                          message: `Perjanjian sewa rasmi ${booking.slotCode} berjaya dimuat turun.`
+                          title: isEn ? 'Agreement PDF Saved' : 'PDF Perjanjian Disimpan',
+                          message: isEn
+                            ? `Official tenancy agreement ${booking.slotCode} downloaded successfully.`
+                            : `Perjanjian sewa rasmi ${booking.slotCode} berjaya dimuat turun.`
                         });
                         setTimeout(() => setIsDownloaded(false), 2500);
                       } else {
                         showToast({
                           type: 'error',
-                          title: 'Gagal Menjana PDF',
-                          message: 'Sila cuba butang Cetak sebagai alternatif.'
+                          title: isEn ? 'Failed to Generate PDF' : 'Gagal Menjana PDF',
+                          message: isEn
+                            ? 'Please try the Print button as an alternative.'
+                            : 'Sila cuba butang Cetak sebagai alternatif.'
                         });
                       }
                     } finally {
@@ -301,10 +353,16 @@ export const DigitalTenancyAgreementModal: React.FC<DigitalTenancyAgreementModal
                     }
                   }}
                   className={roleTheme.compactSecondaryButtonClass}
-                  title="Muat turun salinan PDF rasmi ber-letterhead"
+                  title={isEn ? 'Download official letterhead PDF copy' : 'Muat turun salinan PDF rasmi ber-letterhead'}
                 >
                   <Download className="w-3.5 h-3.5" />
-                  <span>{isDownloadingPdf ? 'Menjana...' : isDownloaded ? 'Tersimpan' : 'Muat Turun PDF'}</span>
+                  <span>
+                    {isDownloadingPdf
+                      ? isEn ? 'Generating...' : 'Menjana...'
+                      : isDownloaded
+                      ? isEn ? 'Saved' : 'Tersimpan'
+                      : isEn ? 'Download PDF' : 'Muat Turun PDF'}
+                  </span>
                 </button>
 
                 <button
@@ -315,13 +373,17 @@ export const DigitalTenancyAgreementModal: React.FC<DigitalTenancyAgreementModal
                       const html = generateTenancyAgreementOfficialHtml(booking, agreementRefCode, signedDateDisp, subsidyRate);
                       await openAndPrintDocument(
                         html,
-                        `Perjanjian_Sewa_Kiosk_${booking.slotCode}`
+                        isEn
+                          ? `Kiosk_Tenancy_Agreement_${booking.slotCode}`
+                          : `Perjanjian_Sewa_Kiosk_${booking.slotCode}`
                       );
                     } catch {
                       showToast({
                         type: 'error',
-                        title: 'Ralat Cetakan',
-                        message: 'Gagal membuka tetingkap cetakan rasmi. Sila guna butang Muat Turun PDF.'
+                        title: isEn ? 'Print Error' : 'Ralat Cetakan',
+                        message: isEn
+                          ? 'Failed to open official print window. Please use Download PDF.'
+                          : 'Gagal membuka tetingkap cetakan rasmi. Sila guna butang Muat Turun PDF.'
                       });
                     } finally {
                       setTimeout(() => setIsPrinting(false), 700);
@@ -329,10 +391,10 @@ export const DigitalTenancyAgreementModal: React.FC<DigitalTenancyAgreementModal
                   }}
                   disabled={isPrinting}
                   className={roleTheme.compactPrimaryButtonClass}
-                  title="Cetak Salinan Rasmi"
+                  title={isEn ? 'Print Official Copy' : 'Cetak Salinan Rasmi'}
                 >
                   <Printer className="w-3.5 h-3.5" />
-                  <span>{isPrinting ? 'Mencetak...' : 'Cetak'}</span>
+                  <span>{isPrinting ? (isEn ? 'Printing...' : 'Mencetak...') : (isEn ? 'Print' : 'Cetak')}</span>
                 </button>
 
                 <button
@@ -340,7 +402,7 @@ export const DigitalTenancyAgreementModal: React.FC<DigitalTenancyAgreementModal
                   onClick={onClose}
                   className={roleTheme.compactSecondaryButtonClass}
                 >
-                  Tutup
+                  {isEn ? 'Close' : 'Tutup'}
                 </button>
               </div>
             </div>

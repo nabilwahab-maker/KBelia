@@ -20,7 +20,7 @@ import {
   XCircle,
   Loader2
 } from 'lucide-react';
-import { CapsuleBooking, GrantApplication, MentorshipRegistration, normalizeMentorshipMode } from '../types';
+import { CapsuleBooking, GrantApplication, MentorshipRegistration } from '../types';
 import { showToast } from './ToastNotification';
 import {
   formatDisplayDate,
@@ -32,6 +32,8 @@ import {
 import { downloadOfferLetterPdf, downloadHtmlAsPdf } from '../utils/pdfGenerator';
 import { loadLocalPortalSettings } from '../services/dataService';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
+import { localizeMentorshipMode } from '../utils/i18nHelpers';
 import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { AcronymText, MiddleTruncate, TabLabel } from './TypographyPrimitives';
 import { QrCodeGraphic } from './QrCodeGraphic';
@@ -63,6 +65,8 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
   onCancelMentorship
 }) => {
   const { isAdmin, isMentor } = useAuth();
+  const { language } = useLanguage();
+  const isEn = language === 'en';
   const roleTheme = getRoleTheme(getDashboardRole(isAdmin, isMentor));
   const [activeTab, setActiveTab] = useState<'status' | 'offerLetter' | 'tenancy' | 'verify'>('status');
   const [isCancelConfirmOpen, setIsCancelConfirmOpen] = useState(false);
@@ -86,7 +90,7 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
       ? Math.round(monthlyRate / (1 - subsidyRate / 100))
       : monthlyRate * 2;
   const formattedIssueDate = userBooking
-    ? new Date(userBooking.createdAt || Date.now()).toLocaleDateString('ms-MY', { day: 'numeric', month: 'long', year: 'numeric' })
+    ? new Date(userBooking.createdAt || Date.now()).toLocaleDateString(isEn ? 'en-MY' : 'ms-MY', { day: 'numeric', month: 'long', year: 'numeric' })
     : '';
   const userGrant = grantApplications.find(g => g.status !== 'cancelled') || null;
   const userMentorship = mentorshipRegistrations[0] || null;
@@ -102,11 +106,15 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
       await openAndPrintDocument(
         html,
         docType === 'tenancy'
-          ? `Perjanjian_Sewa_Kiosk_${slotCode}`
-          : `Surat_Tawaran_Kiosk_${slotCode}`
+          ? (isEn ? `Kiosk_Tenancy_Agreement_${slotCode}` : `Perjanjian_Sewa_Kiosk_${slotCode}`)
+          : (isEn ? `Kiosk_Offer_Letter_${slotCode}` : `Surat_Tawaran_Kiosk_${slotCode}`)
       );
     } catch {
-      showToast({ type: 'error', title: 'Ralat Cetakan', message: 'Gagal membuka pratonton cetakan rasmi.' });
+      showToast({
+        type: 'error',
+        title: isEn ? 'Print Error' : 'Ralat Cetakan',
+        message: isEn ? 'Failed to open official print preview.' : 'Gagal membuka pratonton cetakan rasmi.'
+      });
     } finally {
       setTimeout(() => setBusyAction(null), 500);
     }
@@ -119,21 +127,37 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
       let ok = false;
       if (docType === 'tenancy') {
         const html = generateTenancyAgreementOfficialHtml(userBooking, tenancyRef, formattedIssueDate, subsidyRate);
-        ok = await downloadHtmlAsPdf(html, `Perjanjian_Sewa_Kiosk_${slotCode}_${tenancyRef}.pdf`);
+        ok = await downloadHtmlAsPdf(
+          html,
+          isEn ? `Kiosk_Tenancy_Agreement_${slotCode}_${tenancyRef}.pdf` : `Perjanjian_Sewa_Kiosk_${slotCode}_${tenancyRef}.pdf`
+        );
       } else {
-        ok = await downloadOfferLetterPdf(userBooking, bookingRef, formattedIssueDate, `Surat_Tawaran_Kiosk_${slotCode}_${bookingRef}.pdf`, subsidyRate);
+        ok = await downloadOfferLetterPdf(
+          userBooking,
+          bookingRef,
+          formattedIssueDate,
+          isEn ? `Kiosk_Offer_Letter_${slotCode}_${bookingRef}.pdf` : `Surat_Tawaran_Kiosk_${slotCode}_${bookingRef}.pdf`,
+          subsidyRate
+        );
       }
       if (ok) {
         showToast({
           type: 'success',
-          title: 'PDF Rasmi Dimuat Turun',
-          message: docType === 'tenancy' ? 'Perjanjian sewa rasmi A4 berjaya disimpan.' : 'Surat tawaran rasmi A4 berjaya disimpan.'
+          title: isEn ? 'Official PDF Downloaded' : 'PDF Rasmi Dimuat Turun',
+          message:
+            docType === 'tenancy'
+              ? isEn
+                ? 'Official A4 tenancy agreement saved successfully.'
+                : 'Perjanjian sewa rasmi A4 berjaya disimpan.'
+              : isEn
+              ? 'Official A4 offer letter saved successfully.'
+              : 'Surat tawaran rasmi A4 berjaya disimpan.'
         });
       } else {
         showToast({
           type: 'error',
-          title: 'Gagal Menjana PDF',
-          message: 'Sila cuba butang Cetak sebagai alternatif.'
+          title: isEn ? 'Failed to Generate PDF' : 'Gagal Menjana PDF',
+          message: isEn ? 'Please try the Print button as an alternative.' : 'Sila cuba butang Cetak sebagai alternatif.'
         });
       }
     } finally {
@@ -157,17 +181,17 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
             </div>
             <div>
               <div className={`text-[0.8125rem] font-extrabold kbelia-small-caps ${roleTheme.accentTextClass}`}>
-                Pusat Urusan Rasmi KBelia
+                {isEn ? 'KBelia Official Affairs Center' : 'Pusat Urusan Rasmi KBelia'}
               </div>
               <h3 className="font-black text-base sm:text-lg text-black dark:text-white">
-                Semakan Status Permohonan &amp; Dokumen Tawaran
+                {isEn ? 'Application Status & Offer Documents' : 'Semakan Status Permohonan & Dokumen Tawaran'}
               </h3>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Tutup"
+            aria-label={isEn ? 'Close' : 'Tutup'}
             className={roleTheme.iconButtonClass}
           >
             <X className="w-5 h-5" />
@@ -187,7 +211,7 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
                 : `${roleTheme.tabIdleUnderlineClass} font-semibold`
             }`}
           >
-            <TabLabel text="Status Permohonan" />
+            <TabLabel text={isEn ? 'Application Status' : 'Status Permohonan'} />
           </button>
 
           <button
@@ -202,7 +226,7 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
             }`}
           >
             <FileText className="w-3.5 h-3.5" />
-            <TabLabel text="Surat Tawaran" />
+            <TabLabel text={isEn ? 'Offer Letter' : 'Surat Tawaran'} />
           </button>
 
           <button
@@ -217,7 +241,7 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
             }`}
           >
             <Award className="w-3.5 h-3.5" />
-            <TabLabel text="Perjanjian Sewa" />
+            <TabLabel text={isEn ? 'Tenancy Agreement' : 'Perjanjian Sewa'} />
           </button>
 
           <button
@@ -232,7 +256,7 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
             }`}
           >
             <QrCode className="w-3.5 h-3.5" />
-            <TabLabel text="Sahkan Kod" />
+            <TabLabel text={isEn ? 'Verify Code' : 'Sahkan Kod'} />
           </button>
         </div>
 
@@ -253,13 +277,17 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
                       </div>
                       <div>
                         <span className="text-[0.8125rem] kbelia-small-caps text-black dark:text-white/75">
-                          Skim Kiosk Modular Pintar
+                          {isEn ? 'Smart Modular Kiosk Scheme' : 'Skim Kiosk Modular Pintar'}
                         </span>
                         <h4 className="font-extrabold text-sm sm:text-base text-black dark:text-white">
-                          Penempatan Kiosk: <span className="font-mono text-black dark:text-white/75">{slotCode}</span>
+                          {isEn ? 'Kiosk Placement:' : 'Penempatan Kiosk:'}{' '}
+                          <span className="font-mono text-black dark:text-white/75">{slotCode}</span>
                         </h4>
                         <p className="text-[0.9375rem] text-black dark:text-white/75">
-                          Lokasi: {hubLocation} &middot; Sewa Subsidi: <span className="font-bold text-black dark:text-white tabular-nums">RM{monthlyRate}/bulan</span>
+                          {isEn ? 'Location:' : 'Lokasi:'} {hubLocation} &middot; {isEn ? 'Subsidized Rent:' : 'Sewa Subsidi:'}{' '}
+                          <span className="font-bold text-black dark:text-white tabular-nums">
+                            RM{monthlyRate}/{isEn ? 'mo' : 'bulan'}
+                          </span>
                         </p>
                       </div>
                     </div>
@@ -274,19 +302,20 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
                       {userBooking.status === 'approved' ? <CheckCircle2 className="w-4 h-4" /> : <Clock className="w-4 h-4" />}
                       <span>
                         {userBooking.status === 'approved'
-                          ? 'Permohonan Diluluskan'
+                          ? isEn ? 'Application Approved' : 'Permohonan Diluluskan'
                           : userBooking.status === 'cancelled'
-                          ? 'Dibatalkan'
+                          ? isEn ? 'Cancelled' : 'Dibatalkan'
                           : userBooking.status === 'rejected'
-                          ? 'Tidak Berjaya'
-                          : 'Sedang Disemak'}
+                          ? isEn ? 'Unsuccessful' : 'Tidak Berjaya'
+                          : isEn ? 'Under Review' : 'Sedang Disemak'}
                       </span>
                     </span>
                   </div>
 
                   <div className="pt-3.5 flex flex-wrap items-center justify-between gap-3 text-sm">
                     <div className="text-black dark:text-white text-[0.8125rem]">
-                      Nombor Rujukan Rasmi: <MiddleTruncate text={bookingRef} startChars={10} endChars={6} className="font-mono font-bold text-black dark:text-white" />
+                      {isEn ? 'Official Reference No.:' : 'Nombor Rujukan Rasmi:'}{' '}
+                      <MiddleTruncate text={bookingRef} startChars={10} endChars={6} className="font-mono font-bold text-black dark:text-white" />
                     </div>
                     {userBooking.status === 'approved' && (
                       <div className="flex items-center gap-2">
@@ -296,14 +325,14 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
                           className={roleTheme.compactPrimaryButtonClass}
                         >
                           <FileText className="w-3.5 h-3.5" />
-                          <span>Surat Tawaran</span>
+                          <span>{isEn ? 'Offer Letter' : 'Surat Tawaran'}</span>
                         </button>
                         <button
                           type="button"
                           onClick={() => setActiveTab('tenancy')}
                           className={roleTheme.compactSecondaryButtonClass}
                         >
-                          Perjanjian
+                          {isEn ? 'Agreement' : 'Perjanjian'}
                         </button>
                       </div>
                     )}
@@ -316,8 +345,14 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
                       <Building2 className="w-5 h-5" />
                     </div>
                     <div>
-                      <h4 className="font-bold text-sm text-black dark:text-white">Tiada Permohonan Kiosk Aktif</h4>
-                      <p className="text-[0.9375rem] text-black/70 dark:text-white/75">Anda belum menghantar sebarang permohonan sewaan kiosk.</p>
+                      <h4 className="font-bold text-sm text-black dark:text-white">
+                        {isEn ? 'No Active Kiosk Application' : 'Tiada Permohonan Kiosk Aktif'}
+                      </h4>
+                      <p className="text-[0.9375rem] text-black/70 dark:text-white/75">
+                        {isEn
+                          ? 'You have not submitted any kiosk rental applications yet.'
+                          : 'Anda belum menghantar sebarang permohonan sewaan kiosk.'}
+                      </p>
                     </div>
                   </div>
                   <button
@@ -325,7 +360,7 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
                     onClick={() => { onClose(); onOpenBooking(); }}
                     className={roleTheme.compactPrimaryButtonClass}
                   >
-                    Mohon Kiosk
+                    {isEn ? 'Apply for Kiosk' : 'Mohon Kiosk'}
                   </button>
                 </div>
               )}
@@ -340,13 +375,14 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
                       </div>
                       <div>
                         <span className="text-[0.8125rem] kbelia-small-caps text-black/70 dark:text-white/75">
-                          Skim Bantuan Modal
+                          {isEn ? 'Capital Aid Scheme' : 'Skim Bantuan Modal'}
                         </span>
                         <h4 className="font-bold text-sm sm:text-base text-black dark:text-white">
                           {userGrant.programTitle}
                         </h4>
                         <p className="text-[0.9375rem] text-black dark:text-white/75">
-                          Peruntukan: <span className="font-bold text-black dark:text-white">{userGrant.grantAmount}</span> &middot; {userGrant.businessName}
+                          {isEn ? 'Allocation:' : 'Peruntukan:'}{' '}
+                          <span className="font-bold text-black dark:text-white">{userGrant.grantAmount}</span> &middot; {userGrant.businessName}
                         </p>
                       </div>
                     </div>
@@ -360,19 +396,30 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
                     }`}>
                       <Clock className="w-4 h-4" />
                       <span>
-                        {userGrant.status === 'approved' ? 'Diluluskan' : userGrant.status === 'rejected' ? 'Ditolak' : userGrant.status === 'cancelled' ? 'Dibatalkan' : 'Sedang Disemak Admin'}
+                        {userGrant.status === 'approved'
+                          ? isEn ? 'Approved' : 'Diluluskan'
+                          : userGrant.status === 'rejected'
+                          ? isEn ? 'Rejected' : 'Ditolak'
+                          : userGrant.status === 'cancelled'
+                          ? isEn ? 'Cancelled' : 'Dibatalkan'
+                          : isEn ? 'Pending Admin Review' : 'Sedang Disemak Admin'}
                       </span>
                     </span>
                   </div>
 
                   <div className="pt-3 flex items-center justify-between text-sm text-black dark:text-white/75">
-                    <span>{userGrant.adminNotes || 'Permohonan geran telah direkodkan oleh Pentadbir KBelia.'}</span>
+                    <span>
+                      {userGrant.adminNotes ||
+                        (isEn
+                          ? 'Your grant application has been logged by KBelia Administration.'
+                          : 'Permohonan geran telah direkodkan oleh Pentadbir KBelia.')}
+                    </span>
                     <button
                       type="button"
                       onClick={() => { onClose(); onOpenGrantModal(); }}
                       className="font-bold text-black dark:text-white/75 hover:underline cursor-pointer shrink-0 ml-2"
                     >
-                      Mohon Geran
+                      {isEn ? 'Apply for Grant' : 'Mohon Geran'}
                     </button>
                   </div>
                 </div>
@@ -383,8 +430,14 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
                       <Award className="w-5 h-5" />
                     </div>
                     <div>
-                      <h4 className="font-bold text-sm text-black dark:text-white">Tiada Permohonan Geran Aktif</h4>
-                      <p className="text-[0.9375rem] text-black/70 dark:text-white/75">Mohon skim dana permulaan atau transformasi digital untuk bisnes anda.</p>
+                      <h4 className="font-bold text-sm text-black dark:text-white">
+                        {isEn ? 'No Active Grant Application' : 'Tiada Permohonan Geran Aktif'}
+                      </h4>
+                      <p className="text-[0.9375rem] text-black/70 dark:text-white/75">
+                        {isEn
+                          ? 'Apply for startup or digital transformation funding schemes for your business.'
+                          : 'Mohon skim dana permulaan atau transformasi digital untuk bisnes anda.'}
+                      </p>
                     </div>
                   </div>
                   <button
@@ -392,7 +445,7 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
                     onClick={() => { onClose(); onOpenGrantModal(); }}
                     className={roleTheme.compactSecondaryButtonClass}
                   >
-                    Mohon Geran
+                    {isEn ? 'Apply for Grant' : 'Mohon Geran'}
                   </button>
                 </div>
               )}
@@ -407,13 +460,14 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
                       </div>
                       <div>
                         <span className="text-[0.8125rem] kbelia-small-caps text-black dark:text-white/75">
-                          Bimbingan Mentor KBelia
+                          {isEn ? 'KBelia Mentor Coaching' : 'Bimbingan Mentor KBelia'}
                         </span>
                         <h4 className="font-bold text-sm sm:text-base text-black dark:text-white">
-                          Klinik Usahawan bersama: <span className="text-black dark:text-white">{userMentorship.mentorName}</span>
+                          {isEn ? 'Entrepreneur Clinic with:' : 'Klinik Usahawan bersama:'}{' '}
+                          <span className="text-black dark:text-white">{userMentorship.mentorName}</span>
                         </h4>
                         <p className="text-[0.9375rem] text-black dark:text-white/75">
-                          Topik: {userMentorship.topic}
+                          {isEn ? 'Topic:' : 'Topik:'} {userMentorship.topic}
                         </p>
                       </div>
                     </div>
@@ -428,12 +482,12 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
                         : 'text-amber-700 dark:text-amber-300'
                     }`}>
                       {userMentorship.status === 'confirmed'
-                        ? 'Temujanji Disahkan'
+                        ? isEn ? 'Session Confirmed' : 'Temujanji Disahkan'
                         : userMentorship.status === 'completed'
-                        ? 'Selesai'
+                        ? isEn ? 'Completed' : 'Selesai'
                         : userMentorship.status === 'cancelled'
-                        ? 'Dibatalkan'
-                        : 'Menunggu Pengesahan'}
+                        ? isEn ? 'Cancelled' : 'Dibatalkan'
+                        : isEn ? 'Pending Confirmation' : 'Menunggu Pengesahan'}
                     </span>
                   </div>
 
@@ -441,7 +495,7 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
                     <div className="text-black dark:text-white text-[0.8125rem] flex items-center gap-2">
                       <Calendar className="w-3.5 h-3.5 text-black dark:text-white" />
                       <span>{userMentorship.preferredDate} ({userMentorship.preferredTime})</span>
-                      <span>&bull; {normalizeMentorshipMode(userMentorship.mode)}</span>
+                      <span>&bull; {localizeMentorshipMode(userMentorship.mode, language)}</span>
                     </div>
 
                     <div className="flex items-center gap-2 self-start sm:self-auto">
@@ -452,7 +506,7 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
                           className={`px-3 py-1.5 text-[0.8125rem] ${roleTheme.dangerOutlineButtonClass}`}
                         >
                           <XCircle className="w-3.5 h-3.5" />
-                          <span>Batal</span>
+                          <span>{isEn ? 'Cancel' : 'Batal'}</span>
                         </button>
                       )}
 
@@ -461,7 +515,7 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
                         onClick={() => { onClose(); onOpenMentorship(); }}
                         className={roleTheme.compactSecondaryButtonClass}
                       >
-                        Pilih Mentor
+                        {isEn ? 'Choose Mentor' : 'Pilih Mentor'}
                       </button>
                     </div>
                   </div>
@@ -473,8 +527,14 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
                       <GraduationCap className="w-5 h-5" />
                     </div>
                     <div>
-                      <h4 className="font-bold text-sm text-black dark:text-white">Tiada Temujanji Klinik Mentor</h4>
-                      <p className="text-[0.9375rem] text-black/70 dark:text-white/75">Tempah sesi bimbingan perniagaan bersama mentor KBelia.</p>
+                      <h4 className="font-bold text-sm text-black dark:text-white">
+                        {isEn ? 'No Mentor Clinic Appointments' : 'Tiada Temujanji Klinik Mentor'}
+                      </h4>
+                      <p className="text-[0.9375rem] text-black/70 dark:text-white/75">
+                        {isEn
+                          ? 'Book a business coaching session with a KBelia mentor.'
+                          : 'Tempah sesi bimbingan perniagaan bersama mentor KBelia.'}
+                      </p>
                     </div>
                   </div>
                   <button
@@ -482,7 +542,7 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
                     onClick={() => { onClose(); onOpenMentorship(); }}
                     className={roleTheme.compactSecondaryButtonClass}
                   >
-                    Tempah
+                    {isEn ? 'Book' : 'Tempah'}
                   </button>
                 </div>
               )}
@@ -496,10 +556,18 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
                       </div>
                       <div className="flex-1 text-sm">
                         <h5 className="font-bold text-black dark:text-white text-sm">
-                          Sahkan Pembatalan Sesi Bimbingan?
+                          {isEn ? 'Confirm Coaching Session Cancellation?' : 'Sahkan Pembatalan Sesi Bimbingan?'}
                         </h5>
                         <p className="text-black dark:text-white mt-1 leading-relaxed">
-                          Adakah anda pasti ingin membatalkan pendaftaran sesi bimbingan bersama <strong>{userMentorship?.mentorName}</strong>? Slot masa ini akan dibebaskan untuk usahawan lain.
+                          {isEn ? (
+                            <>
+                              Are you sure you want to cancel your mentorship registration with <strong>{userMentorship?.mentorName}</strong>? This time slot will be released for other entrepreneurs.
+                            </>
+                          ) : (
+                            <>
+                              Adakah anda pasti ingin membatalkan pendaftaran sesi bimbingan bersama <strong>{userMentorship?.mentorName}</strong>? Slot masa ini akan dibebaskan untuk usahawan lain.
+                            </>
+                          )}
                         </p>
                         <div className="flex items-center gap-2 mt-3">
                           <button
@@ -511,20 +579,22 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
                               setIsCancelConfirmOpen(false);
                               showToast({
                                 type: 'info',
-                                title: 'Pendaftaran Dibatalkan',
-                                message: `Pendaftaran sesi bimbingan bersama ${userMentorship?.mentorName || 'Mentor'} telah berjaya dibatalkan.`
+                                title: isEn ? 'Registration Cancelled' : 'Pendaftaran Dibatalkan',
+                                message: isEn
+                                  ? `Your coaching session with ${userMentorship?.mentorName || 'Mentor'} has been cancelled.`
+                                  : `Pendaftaran sesi bimbingan bersama ${userMentorship?.mentorName || 'Mentor'} telah berjaya dibatalkan.`
                               });
                             }}
                             className={`px-3.5 py-1.5 text-sm shadow-xs ${roleTheme.dangerButtonClass}`}
                           >
-                            Ya, Batal
+                            {isEn ? 'Yes, Cancel' : 'Ya, Batal'}
                           </button>
                           <button
                             type="button"
                             onClick={() => setIsCancelConfirmOpen(false)}
                             className={roleTheme.compactSecondaryButtonClass}
                           >
-                            Kekalkan
+                            {isEn ? 'Keep Session' : 'Kekalkan'}
                           </button>
                         </div>
                       </div>
@@ -540,9 +610,13 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
             !userBooking || userBooking.status !== 'approved' ? (
               <div className="py-12 text-center space-y-3">
                 <FileText className="w-10 h-10 text-black/35 dark:text-white/35 mx-auto" />
-                <h4 className="font-bold text-sm text-black dark:text-white">Surat Tawaran Belum Tersedia</h4>
+                <h4 className="font-bold text-sm text-black dark:text-white">
+                  {isEn ? 'Offer Letter Not Available Yet' : 'Surat Tawaran Belum Tersedia'}
+                </h4>
                 <p className="text-[0.9375rem] text-black/70 dark:text-white/75 max-w-md mx-auto">
-                  Surat tawaran digital akan dijana secara automatik sebaik sahaja permohonan kiosk anda diluluskan oleh pihak Pentadbir KBelia.
+                  {isEn
+                    ? 'Your digital offer letter will be generated automatically once your kiosk application is approved by KBelia Administration.'
+                    : 'Surat tawaran digital akan dijana secara automatik sebaik sahaja permohonan kiosk anda diluluskan oleh pihak Pentadbir KBelia.'}
                 </p>
               </div>
             ) : (
@@ -550,7 +624,13 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
               
               <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-300 dark:border-slate-600">
                 <span className="text-sm text-black dark:text-white/75 kbelia-prose">
-                  <AcronymText text="Surat tawaran rasmi boleh dicetak atau disimpan sebagai rujukan pihak berkuasa tempatan (PBT)." />
+                  <AcronymText
+                    text={
+                      isEn
+                        ? 'Your official offer letter can be printed or saved for local council (PBT) verification.'
+                        : 'Surat tawaran rasmi boleh dicetak atau disimpan sebagai rujukan pihak berkuasa tempatan (PBT).'
+                    }
+                  />
                 </span>
                 <div className="flex items-center gap-2 shrink-0">
                   <button
@@ -560,7 +640,11 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
                     className={roleTheme.compactSecondaryButtonClass}
                   >
                     {busyAction === 'pdf' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
-                    <span>{busyAction === 'pdf' ? 'Menjana...' : 'Muat Turun PDF'}</span>
+                    <span>
+                      {busyAction === 'pdf'
+                        ? isEn ? 'Generating...' : 'Menjana...'
+                        : isEn ? 'Download PDF' : 'Muat Turun PDF'}
+                    </span>
                   </button>
                   <button
                     type="button"
@@ -569,7 +653,11 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
                     className={roleTheme.compactPrimaryButtonClass}
                   >
                     {busyAction === 'print' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Printer className="w-3.5 h-3.5" />}
-                    <span>{busyAction === 'print' ? 'Membuka...' : 'Cetak'}</span>
+                    <span>
+                      {busyAction === 'print'
+                        ? isEn ? 'Opening...' : 'Membuka...'
+                        : isEn ? 'Print' : 'Cetak'}
+                    </span>
                   </button>
                 </div>
               </div>
@@ -598,7 +686,7 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
                   <div className="text-right hidden sm:block">
                     <div className="text-[0.8125rem] font-mono text-black/70">NO. RUJUKAN:</div>
                     <div className="text-[0.8125rem] font-mono font-bold text-black">{bookingRef}</div>
-                    <div className="text-[0.8125rem] text-black/70 mt-1">TARIKH: {formatDisplayDate(userBooking.createdAt)}</div>
+                    <div className="text-[0.8125rem] text-black/70 mt-1">TARIKH: {formatDisplayDate(userBooking.createdAt, language)}</div>
                   </div>
                 </div>
 
@@ -634,11 +722,11 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
                     </div>
                     <div className="flex justify-between">
                       <span className="text-black">Tarikh Mula Operasi:</span>
-                      <span className="font-bold text-black">{formatDisplayDate(userBooking.startDate)}</span>
+                      <span className="font-bold text-black">{formatDisplayDate(userBooking.startDate, language)}</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-black">Tarikh Akhir Beroperasi:</span>
-                      <span className="font-bold text-black">{calculateOperationEndDate(userBooking.startDate, userBooking.durationMonths)}</span>
+                      <span className="font-bold text-black">{calculateOperationEndDate(userBooking.startDate, userBooking.durationMonths, language)}</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-black">Kemudahan Termasuk:</span>
@@ -680,9 +768,13 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
             !userBooking || userBooking.status !== 'approved' ? (
               <div className="py-12 text-center space-y-3">
                 <Award className="w-10 h-10 text-black/35 dark:text-white/35 mx-auto" />
-                <h4 className="font-bold text-sm text-black dark:text-white">Perjanjian Sewaan Belum Tersedia</h4>
+                <h4 className="font-bold text-sm text-black dark:text-white">
+                  {isEn ? 'Tenancy Agreement Not Available Yet' : 'Perjanjian Sewaan Belum Tersedia'}
+                </h4>
                 <p className="text-[0.9375rem] text-black/70 dark:text-white/75 max-w-md mx-auto">
-                  Terma perjanjian sewaan rasmi hanya diaktifkan selepas permohonan kapsul anda diluluskan.
+                  {isEn
+                    ? 'Official tenancy agreement terms are activated once your kiosk application is approved.'
+                    : 'Terma perjanjian sewaan rasmi hanya diaktifkan selepas permohonan kapsul anda diluluskan.'}
                 </p>
               </div>
             ) : (
@@ -691,48 +783,73 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
                 <div className="flex items-center justify-between pb-3 border-b border-slate-300 dark:border-slate-600">
                   <div>
                     <h4 className="font-bold text-sm text-black dark:text-white kbelia-small-caps">
-                      Ringkasan Terma Perjanjian Sewaan Kiosk Modular
+                      {isEn ? 'Modular Kiosk Tenancy Agreement Summary' : 'Ringkasan Terma Perjanjian Sewaan Kiosk Modular'}
                     </h4>
-                    <span className="text-[0.8125rem] text-black/70">Antara KBelia/PBT dan Penyewa Kiosk {applicantName}</span>
+                    <span className="text-[0.8125rem] text-black/70 dark:text-white/75">
+                      {isEn
+                        ? `Between KBelia/PBT and Kiosk Tenant ${applicantName}`
+                        : `Antara KBelia/PBT dan Penyewa Kiosk ${applicantName}`}
+                    </span>
                   </div>
                   <span className={`text-[0.8125rem] font-bold ${userBooking.tenancySigned ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-300'}`}>
-                    {userBooking.tenancySigned ? 'Dimeterai' : 'Menunggu Tandatangan'}
+                    {userBooking.tenancySigned
+                      ? isEn ? 'Signed' : 'Dimeterai'
+                      : isEn ? 'Pending Signature' : 'Menunggu Tandatangan'}
                   </span>
                 </div>
 
                 <div className="space-y-2.5">
                   <div>
-                    <strong className="text-black dark:text-white block mb-0.5">Klausa 1: Tempoh Sewaan & Pembayaran</strong>
+                    <strong className="text-black dark:text-white block mb-0.5">
+                      {isEn ? 'Clause 1: Tenancy Term & Payment' : 'Klausa 1: Tempoh Sewaan & Pembayaran'}
+                    </strong>
                     <p className="text-[0.875rem]">
-                      Sewaan bermula pada {formatDisplayDate(userBooking.startDate)} bagi tempoh {userBooking.durationMonths} bulan. Bayaran subsidi RM{monthlyRate}/bulan hendaklah diselesaikan selewat-lewatnya pada 7hb setiap bulan melalui akaun rasmi KBelia.
+                      {isEn
+                        ? `Tenancy begins on ${formatDisplayDate(userBooking.startDate, language)} for ${userBooking.durationMonths} months. The subsidized monthly fee of RM${monthlyRate}/month must be settled by the 7th of each month through the official KBelia account.`
+                        : `Sewaan bermula pada ${formatDisplayDate(userBooking.startDate, language)} bagi tempoh ${userBooking.durationMonths} bulan. Bayaran subsidi RM${monthlyRate}/bulan hendaklah diselesaikan selewat-lewatnya pada 7hb setiap bulan melalui akaun rasmi KBelia.`}
                     </p>
                   </div>
 
                   <div>
-                    <strong className="text-black dark:text-white block mb-0.5">Klausa 2: Waktu Operasi & Kebersihan</strong>
+                    <strong className="text-black dark:text-white block mb-0.5">
+                      {isEn ? 'Clause 2: Operating Hours & Cleanliness' : 'Klausa 2: Waktu Operasi & Kebersihan'}
+                    </strong>
                     <p className="text-[0.875rem]">
-                      Penyewa dikehendaki membuka kiosk sekurang-kurangnya 5 hari seminggu. Kebersihan perimeter kiosk dalam lingkungan 2 meter adalah tanggungjawab penyewa.
+                      {isEn
+                        ? 'Tenants must operate their kiosk at least 5 days per week. Maintaining cleanliness within a 2-meter perimeter around the kiosk is the tenant’s responsibility.'
+                        : 'Penyewa dikehendaki membuka kiosk sekurang-kurangnya 5 hari seminggu. Kebersihan perimeter kiosk dalam lingkungan 2 meter adalah tanggungjawab penyewa.'}
                     </p>
                   </div>
 
                   <div>
-                    <strong className="text-black dark:text-white block mb-0.5">Klausa 3: Keselamatan & Soket Elektrik</strong>
+                    <strong className="text-black dark:text-white block mb-0.5">
+                      {isEn ? 'Clause 3: Safety & Electrical Outlets' : 'Klausa 3: Keselamatan & Soket Elektrik'}
+                    </strong>
                     <p className="text-[0.875rem]">
-                      Sebarang penggunaan peralatan berkuasa tinggi melebihi 2000W wajib dilaporkan melalui Kaunter Aduan Fasiliti bagi mengelakkan suis pintas.
+                      {isEn
+                        ? 'Any high-power equipment exceeding 2000W must be reported via the Facilities Support Desk to prevent electrical trips.'
+                        : 'Sebarang penggunaan peralatan berkuasa tinggi melebihi 2000W wajib dilaporkan melalui Kaunter Aduan Fasiliti bagi mengelakkan suis pintas.'}
                     </p>
                   </div>
 
                   <div>
-                    <strong className="text-black dark:text-white block mb-0.5">Klausa 4: Penyertaan Klinik Bimbingan Mentor</strong>
+                    <strong className="text-black dark:text-white block mb-0.5">
+                      {isEn ? 'Clause 4: Mentor Coaching Clinic Participation' : 'Klausa 4: Penyertaan Klinik Bimbingan Mentor'}
+                    </strong>
                     <p className="text-[0.875rem]">
-                      Penyewa disyaratkan menghadiri sekurang-kurangnya 1 sesi bimbingan mentor percuma KBelia setiap 3 bulan bagi mengekalkan kelayakan subsidi sewa bulanan.
+                      {isEn
+                        ? 'Tenants are required to attend at least 1 complimentary KBelia mentor coaching session every 3 months to retain monthly rental subsidy eligibility.'
+                        : 'Penyewa disyaratkan menghadiri sekurang-kurangnya 1 sesi bimbingan mentor percuma KBelia setiap 3 bulan bagi mengekalkan kelayakan subsidi sewa bulanan.'}
                     </p>
                   </div>
                 </div>
 
                 <div className="pt-3 border-t border-slate-300 dark:border-slate-600 flex flex-wrap items-center justify-between gap-2 text-[0.8125rem]">
                   <span className="text-black dark:text-white/75 font-bold flex items-center gap-1">
-                    <CheckCircle2 className="w-4 h-4" /> {userBooking.tenancySigned ? 'Perjanjian Disahkan Secara Digital' : 'Sedia Untuk Tandatangan Digital'}
+                    <CheckCircle2 className="w-4 h-4" />{' '}
+                    {userBooking.tenancySigned
+                      ? isEn ? 'Digitally Verified Agreement' : 'Perjanjian Disahkan Secara Digital'
+                      : isEn ? 'Ready for Digital Signature' : 'Sedia Untuk Tandatangan Digital'}
                   </span>
                   <div className="flex items-center gap-3">
                     <button
@@ -740,14 +857,14 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
                       onClick={() => handleDownloadPdf('tenancy')}
                       className="font-bold text-black dark:text-white/75 hover:underline cursor-pointer"
                     >
-                      Muat Turun PDF
+                      {isEn ? 'Download PDF' : 'Muat Turun PDF'}
                     </button>
                     <button
                       type="button"
                       onClick={() => handlePrint('tenancy')}
                       className="font-bold text-black dark:text-white/75 hover:underline cursor-pointer"
                     >
-                      Cetak Salinan &rarr;
+                      {isEn ? 'Print Copy →' : 'Cetak Salinan →'}
                     </button>
                   </div>
                 </div>
@@ -765,17 +882,19 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
                   <QrCodeGraphic
                     value={buildVerificationQrPayload(verifyCode)}
                     size={148}
-                    caption="KOD QR KETULENAN"
+                    caption={isEn ? 'AUTHENTICITY QR CODE' : 'KOD QR KETULENAN'}
                     subcaption={verifyCode}
                     showDownloadButton
-                    downloadFileName={`QR_Pengesahan_${verifyCode}.png`}
+                    downloadFileName={isEn ? `Verification_QR_${verifyCode}.png` : `QR_Pengesahan_${verifyCode}.png`}
                   />
                 </div>
                 <h4 className="font-bold text-base text-black dark:text-white">
-                  Pengesah Ketulenan Dokumen &amp; Kiosk KBelia
+                  {isEn ? 'KBelia Document & Kiosk Authenticity Verifier' : 'Pengesah Ketulenan Dokumen & Kiosk KBelia'}
                 </h4>
                 <p className="text-[0.9375rem] text-black dark:text-white/75 max-w-md mx-auto">
-                  Imbas kod QR di atas atau gunakan nombor rujukan rasmi untuk menyemak ketulenan dokumen di pihak berkuasa tempatan.
+                  {isEn
+                    ? 'Scan the QR code above or use your official reference number for document verification with local authorities.'
+                    : 'Imbas kod QR di atas atau gunakan nombor rujukan rasmi untuk menyemak ketulenan dokumen di pihak berkuasa tempatan.'}
                 </p>
 
                 {onOpenVerification && (
@@ -787,7 +906,7 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
                     }}
                     className={`px-5 py-2 text-sm shadow-sm ${roleTheme.primaryButtonClass}`}
                   >
-                    Buka Portal Pengesahan QR
+                    {isEn ? 'Open QR Verification Portal' : 'Buka Portal Pengesahan QR'}
                   </button>
                 )}
               </div>
@@ -798,15 +917,16 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
 
         {/* Modal Footer */}
         <div className="p-4 sm:px-7 border-t border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 flex items-center justify-between shrink-0">
-          <div className="text-[0.8125rem] text-black/70">
-            Perlukan bantuan? Hubungi Khidmat Bantuan KBelia di <span className="font-bold text-black dark:text-white">09-771 7000</span>
+          <div className="text-[0.8125rem] text-black/70 dark:text-white/75">
+            {isEn ? 'Need assistance? Contact KBelia Support Desk at' : 'Perlukan bantuan? Hubungi Khidmat Bantuan KBelia di'}{' '}
+            <span className="font-bold text-black dark:text-white">09-771 7000</span>
           </div>
           <button
             type="button"
             onClick={onClose}
             className={`px-5 py-2 text-sm ${roleTheme.secondaryButtonClass}`}
           >
-            Tutup
+            {isEn ? 'Close' : 'Tutup'}
           </button>
         </div>
 

@@ -4,6 +4,26 @@
     <script>
       (function() {
         try {
+          var savedTheme = localStorage.getItem('kbelia_theme_mode');
+          var theme = (savedTheme === 'light' || savedTheme === 'dark') ? savedTheme : 'dark';
+          var root = document.documentElement;
+          if (theme === 'dark') {
+            root.classList.add('dark');
+            root.style.colorScheme = 'dark';
+          } else {
+            root.classList.remove('dark');
+            root.style.colorScheme = 'light';
+          }
+          var savedTone = localStorage.getItem('kbelia_landing_tone');
+          root.setAttribute('data-landing-tone', (savedTone === 'light' || savedTone === 'dark') ? savedTone : 'dark');
+        } catch (_) {
+          document.documentElement.classList.add('dark');
+        }
+      })();
+    </script>
+    <script>
+      (function() {
+        try {
           var _origFetch = typeof window !== 'undefined' && window.fetch ? window.fetch.bind(window) : null;
           var _currentFetch = _origFetch;
 
@@ -100,10 +120,20 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>KBelia - Portal Sewa Kiosk, Geran &amp; Usahawan Belia Kelantan</title>
     <meta name="description" content="Sewa kiosk belia bersubsidi, mohon geran perniagaan, tempah sesi bimbingan mentor dan senaraikan kedai anda di Kelantan." />
+    <meta property="og:site_name" content="KBelia Kelantan" />
     <meta property="og:title" content="KBelia - Portal Usahawan Belia Kelantan" />
     <meta property="og:description" content="Sewa kiosk belia bersubsidi, mohon geran perniagaan dan temui usahawan muda seluruh Kelantan." />
     <meta property="og:type" content="website" />
+    <meta property="og:image" content="/og-kbelia.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="KBelia Kelantan — Portal Sewa Kiosk Moden, Geran Belia &amp; Bimbingan Usahawan" />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="KBelia - Portal Usahawan Belia Kelantan" />
+    <meta name="twitter:description" content="Sewa kiosk belia bersubsidi, mohon geran perniagaan dan temui usahawan muda seluruh Kelantan." />
+    <meta name="twitter:image" content="/og-kbelia.jpg" />
+    <meta name="twitter:image:alt" content="KBelia Kelantan — Portal Sewa Kiosk Moden, Geran Belia &amp; Bimbingan Usahawan" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Public+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">

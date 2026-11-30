@@ -10,6 +10,7 @@ import {
   X
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 
 const MALAY_MONTHS = [
   'Januari',
@@ -362,12 +363,14 @@ export const ModernDatePicker: React.FC<ModernDatePickerProps> = ({
   quickDates,
   placeholder,
   disabled = false,
-  isEn = false,
+  isEn: isEnProp,
   accentColor,
   className = '',
   clearable = false
 }) => {
   const { isAdmin, isMentor } = useAuth();
+  const { language } = useLanguage();
+  const isEn = isEnProp ?? (language === 'en');
   const resolvedAccentColor = accentColor || (isAdmin ? 'amber' : isMentor ? 'blue' : 'emerald');
   const [isOpen, setIsOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -969,16 +972,19 @@ export const ModernTimePicker: React.FC<ModernTimePickerProps> = ({
   onChange,
   mode = 'single',
   allowRangeToggle = false,
-  formatStyle = '12h-pg',
+  formatStyle: formatStyleProp,
   quickSlots,
   defaultDurationMinutes = 60,
   placeholder,
   disabled = false,
-  isEn = false,
+  isEn: isEnProp,
   accentColor,
   className = ''
 }) => {
   const { isAdmin, isMentor } = useAuth();
+  const { language } = useLanguage();
+  const isEn = isEnProp ?? (language === 'en');
+  const formatStyle = formatStyleProp ?? (isEn ? '12h-am' : '12h-pg');
   const resolvedAccentColor = accentColor || (isAdmin ? 'amber' : isMentor ? 'blue' : 'emerald');
   const [isOpen, setIsOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);

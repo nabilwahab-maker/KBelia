@@ -20,12 +20,17 @@ import { INITIAL_MENTOR_PROFILES } from '../data/mentorData';
 import { useAuth } from '../context/AuthContext';
 import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { ModernDatePicker, ModernTimePicker, toLocalIsoDate } from './ModernDateTimePicker';
+import { useLanguage } from '../context/LanguageContext';
+import { useFormValidation, bilingualRules } from '../hooks/useFormValidation';
+import { ErrorRetryPanel } from './ErrorRetryPanel';
+import { validateMalaysianPhone } from '../utils/securityUtils';
+import { localizeMentorDisplay, localizeMentorshipMode } from '../utils/i18nHelpers';
 
 interface MentorshipClinicModalProps {
   isOpen: boolean;
   onClose: () => void;
   mentors?: MentorProfile[];
-  onBookMentorship?: (registration: MentorshipRegistration) => void;
+  onBookMentorship?: (registration: MentorshipRegistration) => void | Promise<void>;
   defaultEntrepreneurName?: string;
   defaultBusinessName?: string;
   defaultPhone?: string;
@@ -42,6 +47,8 @@ export const MentorshipClinicModal: React.FC<MentorshipClinicModalProps> = ({
   defaultPhone = '',
   defaultDistrict = 'Pasir Puteh'
 }) => {
+  const { language } = useLanguage();
+  const isEn = language === 'en';
   const { isAdmin, isMentor } = useAuth();
   const roleTheme = getRoleTheme(getDashboardRole(isAdmin, isMentor));
   const [selectedMentor, setSelectedMentor] = useState<MentorProfile | null>(null);
@@ -57,7 +64,34 @@ export const MentorshipClinicModal: React.FC<MentorshipClinicModalProps> = ({
   const [preferredTime, setPreferredTime] = useState('10:00 AM - 11:00 AM');
   const [mode, setMode] = useState<'Bersemuka di Kampus' | 'Google Meet'>('Bersemuka di Kampus');
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitFailed, setSubmitFailed] = useState(false);
   const [validationError, setValidationError] = useState<string | null>(null);
+
+  const {
+    errors: fieldErrors,
+    handleFieldBlur,
+    handleFieldChange,
+    validateAll,
+    resetValidation,
+  } = useFormValidation<{ entrepreneurName: string; entrepreneurPhone: string; businessName: string }>(
+    {
+      entrepreneurName: bilingualRules.required('nama penuh anda', 'your full name'),
+      entrepreneurPhone: (value, _vals, lang) => {
+        if (!value.trim()) {
+          return lang === 'en' ? 'Please enter your phone number.' : 'Sila masukkan nombor telefon anda.';
+        }
+        if (!validateMalaysianPhone(value)) {
+          return lang === 'en'
+            ? 'Please enter a valid Malaysian phone number.'
+            : 'Sila masukkan nombor telefon Malaysia yang sah.';
+        }
+        return undefined;
+      },
+      businessName: bilingualRules.required('nama perniagaan anda', 'your business name'),
+    },
+    language
+  );
 
   if (!isOpen) return null;
 
@@ -65,14 +99,21 @@ export const MentorshipClinicModal: React.FC<MentorshipClinicModalProps> = ({
     setSelectedMentor(mentor);
     setIsSubmitted(false);
     setValidationError(null);
+    setSubmitFailed(false);
+    resetValidation();
   };
 
-  const handleSubmitBooking = (e: React.FormEvent) => {
-    e.preventDefault();
+  const executeBooking = async () => {
     setValidationError(null);
+    setSubmitFailed(false);
 
-    if (!entrepreneurName.trim() || !businessName.trim() || !entrepreneurPhone.trim()) {
-      setValidationError('Sila lengkapkan nama usahawan, nama perniagaan, dan nombor WhatsApp.');
+    const nextErrors = validateAll({ entrepreneurName, entrepreneurPhone, businessName });
+    if (Object.keys(nextErrors).length > 0) {
+      setValidationError(
+        isEn
+          ? 'Please complete the highlighted fields below.'
+          : 'Sila lengkapkan maklumat yang bertanda merah di bawah.'
+      );
       return;
     }
 
@@ -98,11 +139,28 @@ export const MentorshipClinicModal: React.FC<MentorshipClinicModalProps> = ({
       createdAt: new Date().toISOString()
     };
 
-    if (onBookMentorship) {
-      onBookMentorship(newRegistration);
+    try {
+      setIsSubmitting(true);
+      if (onBookMentorship) {
+        await Promise.resolve(onBookMentorship(newRegistration));
+      }
+      setIsSubmitted(true);
+    } catch (err: any) {
+      setSubmitFailed(true);
+      setValidationError(
+        err?.message ||
+          (isEn
+            ? 'Failed to submit clinic booking. Please check your connection and retry.'
+            : 'Gagal menghantar permohonan klinik. Sila semak sambungan dan cuba semula.')
+      );
+    } finally {
+      setIsSubmitting(false);
     }
+  };
 
-    setIsSubmitted(true);
+  const handleSubmitBooking = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await executeBooking();
   };
 
   return (
@@ -120,17 +178,19 @@ export const MentorshipClinicModal: React.FC<MentorshipClinicModalProps> = ({
             </div>
             <div>
               <h3 className="text-base sm:text-lg font-bold text-black dark:text-white tracking-tight">
-                Hab Temujanji Klinik Usahawan & Mentor
+                {isEn ? 'Entrepreneur Clinic & Mentor Hub' : 'Hab Temujanji Klinik Usahawan & Mentor'}
               </h3>
               <p className="text-[0.9375rem] text-black dark:text-white">
-                Khidmat bimbingan perniagaan percuma bersama mentor KBelia.
+                {isEn
+                  ? 'Free business advisory sessions with certified KBelia mentors.'
+                  : 'Khidmat bimbingan perniagaan percuma bersama mentor KBelia.'}
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Tutup"
+            aria-label={isEn ? 'Close' : 'Tutup'}
             className={roleTheme.iconButtonClass}
           >
             <X className="w-5 h-5" />
@@ -148,29 +208,41 @@ export const MentorshipClinicModal: React.FC<MentorshipClinicModalProps> = ({
               
               <div className="space-y-1">
                 <h4 className="text-base sm:text-lg font-bold text-black dark:text-white">
-                  Permohonan Bimbingan Berjaya Dihantar!
+                  {isEn ? 'Mentorship Request Submitted!' : 'Permohonan Bimbingan Berjaya Dihantar!'}
                 </h4>
                 <p className="text-[0.9375rem] text-black dark:text-white max-w-md mx-auto">
-                  Permohonan anda telah dihantar terus ke papan pemuka <span className="font-bold text-black dark:text-white/75">{selectedMentor?.name}</span>. Mentor akan menyemak butiran dan mengesahkan temujanji anda.
+                  {isEn ? (
+                    <>
+                      Your request has been sent straight to{' '}
+                      <span className="font-bold text-black dark:text-white/75">{selectedMentor?.name}</span>&apos;s dashboard. The mentor will review your details and confirm your session.
+                    </>
+                  ) : (
+                    <>
+                      Permohonan anda telah dihantar terus ke papan pemuka{' '}
+                      <span className="font-bold text-black dark:text-white/75">{selectedMentor?.name}</span>. Mentor akan menyemak butiran dan mengesahkan temujanji anda.
+                    </>
+                  )}
                 </p>
               </div>
 
               <div className="bg-slate-50 dark:bg-slate-900 p-4.5 rounded-xl border border-slate-300 dark:border-slate-600 max-w-md mx-auto text-left text-sm sm:text-[0.9375rem] space-y-2">
                 <div className="flex justify-between">
-                  <span className="text-black/70 dark:text-white/75 font-medium">Mentor:</span>
+                  <span className="text-black/70 dark:text-white/75 font-medium">{isEn ? 'Mentor:' : 'Mentor:'}</span>
                   <span className="font-bold text-black dark:text-white">{selectedMentor?.name}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-black/70 dark:text-white/75 font-medium">Usahawan / Perniagaan:</span>
+                  <span className="text-black/70 dark:text-white/75 font-medium">
+                    {isEn ? 'Entrepreneur / Business:' : 'Usahawan / Perniagaan:'}
+                  </span>
                   <span className="font-semibold text-black dark:text-white">{entrepreneurName} ({businessName})</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-black/70 dark:text-white/75 font-medium">Tarikh & Waktu:</span>
+                  <span className="text-black/70 dark:text-white/75 font-medium">{isEn ? 'Date & Time:' : 'Tarikh & Waktu:'}</span>
                   <span className="font-semibold text-black dark:text-white">{preferredDate} &middot; {preferredTime}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-black/70 dark:text-white/75 font-medium">Mod Bimbingan:</span>
-                  <span className="font-bold text-black dark:text-white/75">{mode}</span>
+                  <span className="text-black/70 dark:text-white/75 font-medium">{isEn ? 'Coaching Mode:' : 'Mod Bimbingan:'}</span>
+                  <span className="font-bold text-black dark:text-white/75">{localizeMentorshipMode(mode, language)}</span>
                 </div>
               </div>
 
@@ -183,74 +255,108 @@ export const MentorshipClinicModal: React.FC<MentorshipClinicModalProps> = ({
                   }}
                   className={`py-2.5 px-5 text-sm sm:text-[0.9375rem] ${roleTheme.secondaryButtonClass}`}
                 >
-                  Tukar Mentor
+                  {isEn ? 'Change Mentor' : 'Tukar Mentor'}
                 </button>
                 <button
                   type="button"
                   onClick={onClose}
                   className={`py-2.5 px-6 text-sm sm:text-[0.9375rem] shadow-sm ${roleTheme.primaryButtonClass}`}
                 >
-                  Tutup
+                  {isEn ? 'Close' : 'Tutup'}
                 </button>
               </div>
             </div>
           ) : selectedMentor ? (
             /* View 2: Booking Form for Selected Mentor */
             <div className="space-y-5 animate-in fade-in duration-200">
-              <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className={`w-10 h-10 rounded-xl ${roleTheme.activeMiniBtnClass} border flex items-center justify-center shrink-0`}>
-                    <GraduationCap className="w-5 h-5" />
+              {(() => {
+                const localizedSelected = localizeMentorDisplay(selectedMentor, language);
+                return (
+                  <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className={`w-10 h-10 rounded-xl ${roleTheme.activeMiniBtnClass} border flex items-center justify-center shrink-0`}>
+                        <GraduationCap className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <div className="text-sm sm:text-[0.9375rem] font-bold text-black dark:text-white">{localizedSelected.name}</div>
+                        <div className="text-sm text-black dark:text-white/75">{localizedSelected.title} &middot; {localizedSelected.agency}</div>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedMentor(null)}
+                      className={roleTheme.compactSecondaryButtonClass}
+                    >
+                      {isEn ? 'Change Mentor' : 'Tukar Mentor'}
+                    </button>
                   </div>
-                  <div>
-                    <div className="text-sm sm:text-[0.9375rem] font-bold text-black dark:text-white">{selectedMentor.name}</div>
-                    <div className="text-sm text-black dark:text-white/75">{selectedMentor.title} &middot; {selectedMentor.agency}</div>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setSelectedMentor(null)}
-                  className={roleTheme.compactSecondaryButtonClass}
-                >
-                  Tukar Mentor
-                </button>
-              </div>
+                );
+              })()}
 
               {validationError && (
-                <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 text-sm text-black dark:text-white flex items-center gap-2">
-                  <span>{validationError}</span>
-                </div>
+                <ErrorRetryPanel
+                  compact
+                  message={validationError}
+                  onRetry={submitFailed ? () => void executeBooking() : undefined}
+                  isRetrying={isSubmitting}
+                />
               )}
 
-              <form onSubmit={handleSubmitBooking} className="space-y-5">
+              <form noValidate onSubmit={handleSubmitBooking} className="space-y-5">
                 {/* 2-Column Row 1: Nama Usahawan + Telefon */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                   <div>
                     <label className="block text-sm sm:text-[0.9375rem] font-medium text-black dark:text-white mb-2">
-                      Nama Penuh <span className="text-black dark:text-white">*</span>
+                      {isEn ? 'Full Name' : 'Nama Penuh'} <span className="text-black dark:text-white">*</span>
                     </label>
                     <input
                       type="text"
                       required
+                      aria-invalid={Boolean(fieldErrors.entrepreneurName)}
                       value={entrepreneurName}
-                      onChange={(e) => setEntrepreneurName(e.target.value)}
-                      placeholder="Masukkan nama penuh"
-                      className={`w-full px-4 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] font-medium focus:outline-none ${roleTheme.inputClass}`}
+                      onChange={(e) => {
+                        const nextVal = e.target.value;
+                        setEntrepreneurName(nextVal);
+                        handleFieldChange('entrepreneurName', nextVal, { entrepreneurName: nextVal, entrepreneurPhone, businessName });
+                      }}
+                      onBlur={(e) => handleFieldBlur('entrepreneurName', e.target.value, { entrepreneurName: e.target.value, entrepreneurPhone, businessName })}
+                      placeholder={isEn ? 'Enter full name' : 'Masukkan nama penuh'}
+                      className={`w-full px-4 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] font-medium focus:outline-none ${roleTheme.inputClass} ${
+                        fieldErrors.entrepreneurName ? 'border-rose-500 focus:ring-rose-500' : ''
+                      }`}
                     />
+                    {fieldErrors.entrepreneurName && (
+                      <p className="mt-1 text-xs font-medium text-rose-700 dark:text-rose-300">
+                        {fieldErrors.entrepreneurName}
+                      </p>
+                    )}
                   </div>
 
                   <div>
                     <label className="block text-sm sm:text-[0.9375rem] font-medium text-black dark:text-white mb-2">
-                      Nombor Telefon <span className="text-black dark:text-white">*</span>
+                      {isEn ? 'Phone Number' : 'Nombor Telefon'} <span className="text-black dark:text-white">*</span>
                     </label>
                     <input
-                      type="text"
+                      type="tel"
                       required
+                      aria-invalid={Boolean(fieldErrors.entrepreneurPhone)}
                       value={entrepreneurPhone}
-                      onChange={(e) => setEntrepreneurPhone(e.target.value)}
-                      placeholder="Masukkan nombor telefon"
-                      className={`w-full px-4 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] font-mono focus:outline-none ${roleTheme.inputClass}`}
+                      onChange={(e) => {
+                        const nextVal = e.target.value;
+                        setEntrepreneurPhone(nextVal);
+                        handleFieldChange('entrepreneurPhone', nextVal, { entrepreneurName, entrepreneurPhone: nextVal, businessName });
+                      }}
+                      onBlur={(e) => handleFieldBlur('entrepreneurPhone', e.target.value, { entrepreneurName, entrepreneurPhone: e.target.value, businessName })}
+                      placeholder={isEn ? 'Enter phone number' : 'Masukkan nombor telefon'}
+                      className={`w-full px-4 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] font-mono focus:outline-none ${roleTheme.inputClass} ${
+                        fieldErrors.entrepreneurPhone ? 'border-rose-500 focus:ring-rose-500' : ''
+                      }`}
                     />
+                    {fieldErrors.entrepreneurPhone && (
+                      <p className="mt-1 text-xs font-medium text-rose-700 dark:text-rose-300">
+                        {fieldErrors.entrepreneurPhone}
+                      </p>
+                    )}
                   </div>
                 </div>
 
@@ -258,21 +364,34 @@ export const MentorshipClinicModal: React.FC<MentorshipClinicModalProps> = ({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                   <div>
                     <label className="block text-sm sm:text-[0.9375rem] font-medium text-black dark:text-white mb-2">
-                      Nama Perniagaan <span className="text-black dark:text-white">*</span>
+                      {isEn ? 'Business Name' : 'Nama Perniagaan'} <span className="text-black dark:text-white">*</span>
                     </label>
                     <input
                       type="text"
                       required
+                      aria-invalid={Boolean(fieldErrors.businessName)}
                       value={businessName}
-                      onChange={(e) => setBusinessName(e.target.value)}
-                      placeholder="Masukkan nama perniagaan"
-                      className={`w-full px-4 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] font-medium focus:outline-none ${roleTheme.inputClass}`}
+                      onChange={(e) => {
+                        const nextVal = e.target.value;
+                        setBusinessName(nextVal);
+                        handleFieldChange('businessName', nextVal, { entrepreneurName, entrepreneurPhone, businessName: nextVal });
+                      }}
+                      onBlur={(e) => handleFieldBlur('businessName', e.target.value, { entrepreneurName, entrepreneurPhone, businessName: e.target.value })}
+                      placeholder={isEn ? 'Enter business name' : 'Masukkan nama perniagaan'}
+                      className={`w-full px-4 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] font-medium focus:outline-none ${roleTheme.inputClass} ${
+                        fieldErrors.businessName ? 'border-rose-500 focus:ring-rose-500' : ''
+                      }`}
                     />
+                    {fieldErrors.businessName && (
+                      <p className="mt-1 text-xs font-medium text-rose-700 dark:text-rose-300">
+                        {fieldErrors.businessName}
+                      </p>
+                    )}
                   </div>
 
                   <div>
                     <label className="block text-sm sm:text-[0.9375rem] font-medium text-black dark:text-white mb-2">
-                      Daerah <span className="text-black dark:text-white">*</span>
+                      {isEn ? 'District' : 'Daerah'} <span className="text-black dark:text-white">*</span>
                     </label>
                     <select
                       value={district}
@@ -296,32 +415,44 @@ export const MentorshipClinicModal: React.FC<MentorshipClinicModalProps> = ({
                 {/* Topik Bimbingan */}
                 <div>
                   <label className="block text-sm sm:text-[0.9375rem] font-medium text-black dark:text-white mb-2">
-                    Topik Bimbingan <span className="text-black dark:text-white">*</span>
+                    {isEn ? 'Coaching Topic' : 'Topik Bimbingan'} <span className="text-black dark:text-white">*</span>
                   </label>
                   <select
                     value={topic}
                     onChange={(e) => setTopic(e.target.value)}
                     className={`w-full px-4 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] font-medium focus:outline-none cursor-pointer ${roleTheme.inputClass}`}
                   >
-                    <option value="Strategi Pemasaran Digital & Jualan Langsung" className="dark:bg-slate-900">Strategi Pemasaran Digital &amp; Jualan Langsung</option>
-                    <option value="Pengurusan Aliran Tunai & Penyata Kewangan Kiosk" className="dark:bg-slate-900">Pengurusan Aliran Tunai &amp; Penyata Kewangan Kiosk</option>
-                    <option value="Permohonan Pembiayaan Mikro & Geran Digital" className="dark:bg-slate-900">Permohonan Pembiayaan Mikro &amp; Geran Digital</option>
-                    <option value="Penembusan Pasaran Eksport & Fesyen Batik Warisan" className="dark:bg-slate-900">Penembusan Pasaran Eksport &amp; Fesyen Batik Warisan</option>
-                    <option value="Piawaian Pensijilan Halal & Keselamatan Makanan" className="dark:bg-slate-900">Piawaian Pensijilan Halal &amp; Keselamatan Makanan</option>
-                    <option value="Rundingan Pembekal & Pengurusan Inventori" className="dark:bg-slate-900">Rundingan Pembekal &amp; Pengurusan Inventori</option>
+                    <option value="Strategi Pemasaran Digital & Jualan Langsung" className="dark:bg-slate-900">
+                      {isEn ? 'Digital Marketing & Direct Sales Strategy' : 'Strategi Pemasaran Digital & Jualan Langsung'}
+                    </option>
+                    <option value="Pengurusan Aliran Tunai & Penyata Kewangan Kiosk" className="dark:bg-slate-900">
+                      {isEn ? 'Cashflow Management & Kiosk Financial Statements' : 'Pengurusan Aliran Tunai & Penyata Kewangan Kiosk'}
+                    </option>
+                    <option value="Permohonan Pembiayaan Mikro & Geran Digital" className="dark:bg-slate-900">
+                      {isEn ? 'Micro-Financing & Digital Grant Applications' : 'Permohonan Pembiayaan Mikro & Geran Digital'}
+                    </option>
+                    <option value="Penembusan Pasaran Eksport & Fesyen Batik Warisan" className="dark:bg-slate-900">
+                      {isEn ? 'Export Market Entry & Heritage Batik Fashion' : 'Penembusan Pasaran Eksport & Fesyen Batik Warisan'}
+                    </option>
+                    <option value="Piawaian Pensijilan Halal & Keselamatan Makanan" className="dark:bg-slate-900">
+                      {isEn ? 'Halal Certification & Food Safety Standards' : 'Piawaian Pensijilan Halal & Keselamatan Makanan'}
+                    </option>
+                    <option value="Rundingan Pembekal & Pengurusan Inventori" className="dark:bg-slate-900">
+                      {isEn ? 'Supplier Negotiation & Inventory Management' : 'Rundingan Pembekal & Pengurusan Inventori'}
+                    </option>
                   </select>
                 </div>
 
                 {/* Cabaran Khusus */}
                 <div>
                   <label className="block text-sm sm:text-[0.9375rem] font-medium text-black dark:text-white mb-2">
-                    Keterangan Permohonan
+                    {isEn ? 'Session Notes / Challenges' : 'Keterangan Permohonan'}
                   </label>
                   <textarea
                     rows={2}
                     value={challenges}
                     onChange={(e) => setChallenges(e.target.value)}
-                    placeholder="Masukkan keterangan permohonan"
+                    placeholder={isEn ? 'Describe what you would like to discuss...' : 'Masukkan keterangan permohonan'}
                     className={`w-full px-4 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] focus:outline-none ${roleTheme.inputClass}`}
                   />
                 </div>
@@ -330,20 +461,20 @@ export const MentorshipClinicModal: React.FC<MentorshipClinicModalProps> = ({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                   <div>
                     <label className="block text-sm sm:text-[0.9375rem] font-medium text-black dark:text-white mb-2">
-                      Tarikh Sesi <span className="text-black dark:text-white">*</span>
+                      {isEn ? 'Session Date' : 'Tarikh Sesi'} <span className="text-black dark:text-white">*</span>
                     </label>
                     <ModernDatePicker
                       value={preferredDate}
                       onChange={setPreferredDate}
                       valueFormat="malay-day"
                       minDate={toLocalIsoDate(new Date())}
-                      placeholder="Pilih tarikh sesi"
+                      placeholder={isEn ? 'Select session date' : 'Pilih tarikh sesi'}
                     />
                   </div>
 
                   <div>
                     <label className="block text-sm sm:text-[0.9375rem] font-medium text-black dark:text-white mb-2">
-                      Masa Sesi <span className="text-black dark:text-white">*</span>
+                      {isEn ? 'Session Time' : 'Masa Sesi'} <span className="text-black dark:text-white">*</span>
                     </label>
                     <ModernTimePicker
                       value={preferredTime}
@@ -352,20 +483,22 @@ export const MentorshipClinicModal: React.FC<MentorshipClinicModalProps> = ({
                       allowRangeToggle
                       formatStyle="12h-am"
                       defaultDurationMinutes={60}
-                      placeholder="Pilih masa sesi"
+                      placeholder={isEn ? 'Select session time' : 'Pilih masa sesi'}
                     />
                   </div>
 
                   <div className="sm:col-span-2">
                     <label className="block text-sm sm:text-[0.9375rem] font-medium text-black dark:text-white mb-2">
-                      Mod Sesi <span className="text-black dark:text-white">*</span>
+                      {isEn ? 'Session Mode' : 'Mod Sesi'} <span className="text-black dark:text-white">*</span>
                     </label>
                     <select
                       value={mode}
                       onChange={(e) => setMode(e.target.value as any)}
                       className={`w-full px-4 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] font-medium focus:outline-none cursor-pointer ${roleTheme.inputClass}`}
                     >
-                      <option value="Bersemuka di Kampus" className="dark:bg-slate-900">Bersemuka di Hab Usahawan</option>
+                      <option value="Bersemuka di Kampus" className="dark:bg-slate-900">
+                        {isEn ? 'In-Person at Entrepreneur Hub' : 'Bersemuka di Hab Usahawan'}
+                      </option>
                       <option value="Google Meet" className="dark:bg-slate-900">Google Meet</option>
                     </select>
                   </div>
@@ -378,14 +511,23 @@ export const MentorshipClinicModal: React.FC<MentorshipClinicModalProps> = ({
                     onClick={() => setSelectedMentor(null)}
                     className={`py-2.5 px-5 text-sm sm:text-[0.9375rem] ${roleTheme.secondaryButtonClass}`}
                   >
-                    Kembali
+                    {isEn ? 'Back' : 'Kembali'}
                   </button>
                   <button
                     type="submit"
-                    className={`py-2.5 px-6 text-sm sm:text-[0.9375rem] shadow-sm inline-flex items-center gap-2 ${roleTheme.primaryButtonClass}`}
+                    disabled={isSubmitting}
+                    className={`py-2.5 px-6 text-sm sm:text-[0.9375rem] shadow-sm inline-flex items-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed ${roleTheme.primaryButtonClass}`}
                   >
                     <Send className="w-4 h-4" />
-                    <span>Hantar</span>
+                    <span>
+                      {isSubmitting
+                        ? isEn
+                          ? 'Booking session...'
+                          : 'Menghantar permohonan...'
+                        : isEn
+                        ? 'Submit Booking'
+                        : 'Hantar'}
+                    </span>
                   </button>
                 </div>
               </form>
@@ -394,11 +536,15 @@ export const MentorshipClinicModal: React.FC<MentorshipClinicModalProps> = ({
             /* View 3: Mentor List */
             <div className="space-y-4">
               <p className="text-[0.9375rem] text-black dark:text-white leading-relaxed">
-                Pilih mentor daripada Hab Usahawan KBelia (Mentor Dalaman) dan Pakar Industri untuk mendapatkan maklum balas perniagaan, penetapan harga, atau pelan pensijilan secara percuma.
+                {isEn
+                  ? 'Select a mentor from KBelia Entrepreneur Hub (Internal Mentors) or Industry Experts for free feedback on business strategy, pricing, or certification.'
+                  : 'Pilih mentor daripada Hab Usahawan KBelia (Mentor Dalaman) dan Pakar Industri untuk mendapatkan maklum balas perniagaan, penetapan harga, atau pelan pensijilan secara percuma.'}
               </p>
 
               <div className="flex flex-col gap-3.5">
-                {mentors.map((mentor) => (
+                {mentors.map((mentor) => {
+                  const localizedMentor = localizeMentorDisplay(mentor, language);
+                  return (
                   <div
                     key={mentor.id}
                     className={`p-4 sm:p-5 rounded-xl border ${roleTheme.surfaceClass} transition-all shadow-xs`}
@@ -407,15 +553,15 @@ export const MentorshipClinicModal: React.FC<MentorshipClinicModalProps> = ({
                       <div className="space-y-1">
                         <div className="flex items-center gap-2">
                           <span className={`text-[0.8125rem] font-bold px-2.5 py-0.5 rounded-lg border ${roleTheme.activeMiniBtnClass}`}>
-                            {mentor.agency}
+                            {localizedMentor.agency}
                           </span>
                         </div>
                         
                         <h4 className="text-sm sm:text-base font-bold text-black dark:text-white">
-                          {mentor.name}
+                          {localizedMentor.name}
                         </h4>
                         <p className="text-[0.9375rem] text-black dark:text-white/75">
-                          {mentor.title}
+                          {localizedMentor.title}
                         </p>
                       </div>
 
@@ -424,21 +570,22 @@ export const MentorshipClinicModal: React.FC<MentorshipClinicModalProps> = ({
                         onClick={() => handleStartBooking(mentor)}
                         className={`${roleTheme.compactPrimaryButtonClass} self-start sm:self-auto`}
                       >
-                        <span>Pilih</span>
+                        <span>{isEn ? 'Select' : 'Pilih'}</span>
                         <ChevronRight className="w-3.5 h-3.5" />
                       </button>
                     </div>
 
                     {/* Expertise Tags */}
                     <div className="flex flex-wrap gap-1.5 pt-2.5 border-t border-slate-300 dark:border-slate-600">
-                      {mentor.expertise.map((exp, idx) => (
+                      {localizedMentor.expertise.map((exp, idx) => (
                         <span key={idx} className="text-[0.8125rem] font-medium bg-slate-50 dark:bg-slate-900 text-black dark:text-white px-2 py-0.5 rounded-md border border-slate-300 dark:border-slate-600">
                           {exp}
                         </span>
                       ))}
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}

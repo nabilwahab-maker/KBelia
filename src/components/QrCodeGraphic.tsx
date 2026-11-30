@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Download, Loader2, Check } from 'lucide-react';
 import { downloadQrPng, generateQrSvgString } from '../utils/qrUtils';
 import { showToast } from './ToastNotification';
+import { useLanguage } from '../context/LanguageContext';
 
 interface QrCodeGraphicProps {
   value: string;
@@ -26,10 +27,13 @@ export const QrCodeGraphic: React.FC<QrCodeGraphicProps> = ({
   caption,
   subcaption,
   showDownloadButton = false,
-  downloadFileName = 'Kod_QR_KBelia.png',
+  downloadFileName,
   downloadLabelBottom,
   className = ''
 }) => {
+  const { language } = useLanguage();
+  const isEn = language === 'en';
+  const resolvedDownloadFileName = downloadFileName || (isEn ? 'KBelia_QR_Code.png' : 'Kod_QR_KBelia.png');
   const [isDownloading, setIsDownloading] = useState(false);
   const [downloaded, setDownloaded] = useState(false);
 
@@ -50,26 +54,31 @@ export const QrCodeGraphic: React.FC<QrCodeGraphicProps> = ({
     if (isDownloading) return;
     setIsDownloading(true);
     try {
-      const ok = await downloadQrPng(value, downloadFileName, {
+      const ok = await downloadQrPng(value, resolvedDownloadFileName, {
         darkColor,
         includeMonogram,
         monogramText,
-        labelBottom: downloadLabelBottom || caption || 'PENGESAHAN RASMI PORTAL KBELIA',
+        labelBottom:
+          downloadLabelBottom ||
+          caption ||
+          (isEn ? 'OFFICIAL KBELIA PORTAL VERIFICATION' : 'PENGESAHAN RASMI PORTAL KBELIA'),
         sublabelBottom: subcaption
       });
       if (ok) {
         setDownloaded(true);
         showToast({
           type: 'success',
-          title: 'Kod QR Dimuat Turun',
-          message: 'Imej Kod QR resolusi tinggi (PNG 1024px) berjaya disimpan.'
+          title: isEn ? 'QR Code Downloaded' : 'Kod QR Dimuat Turun',
+          message: isEn
+            ? 'High-resolution QR Code image (PNG 1024px) saved.'
+            : 'Imej Kod QR resolusi tinggi (PNG 1024px) berjaya disimpan.'
         });
         setTimeout(() => setDownloaded(false), 2400);
       } else {
         showToast({
           type: 'error',
-          title: 'Gagal Muat Turun QR',
-          message: 'Tidak dapat mengeksport fail PNG Kod QR.'
+          title: isEn ? 'QR Download Failed' : 'Gagal Muat Turun QR',
+          message: isEn ? 'Unable to export QR Code PNG file.' : 'Tidak dapat mengeksport fail PNG Kod QR.'
         });
       }
     } finally {
@@ -111,7 +120,11 @@ export const QrCodeGraphic: React.FC<QrCodeGraphicProps> = ({
           ) : (
             <Download className="w-3.5 h-3.5" />
           )}
-          <span>{downloaded ? 'PNG Disimpan' : 'Muat Turun PNG QR'}</span>
+          <span>
+            {downloaded
+              ? (isEn ? 'PNG Saved' : 'PNG Disimpan')
+              : (isEn ? 'Download QR PNG' : 'Muat Turun PNG QR')}
+          </span>
         </button>
       )}
     </div>

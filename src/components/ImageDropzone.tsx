@@ -1,6 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { Upload, Image as ImageIcon, X, CheckCircle2 } from 'lucide-react';
 import { useConfirmDelete } from '../context/ConfirmDeleteContext';
+import { useLanguage } from '../context/LanguageContext';
 
 interface ImageDropzoneProps {
   label: string;
@@ -12,11 +13,18 @@ interface ImageDropzoneProps {
 
 export const ImageDropzone: React.FC<ImageDropzoneProps> = ({
   label,
-  sublabel = 'Seret & lepas gambar di sini atau klik untuk pilih dari galeri / fail peranti (JPG, PNG, WebP)',
+  sublabel,
   value,
   onChange,
   aspectRatio = 'landscape'
 }) => {
+  const { language } = useLanguage();
+  const isEn = language === 'en';
+  const resolvedSublabel =
+    sublabel ||
+    (isEn
+      ? 'Drag & drop an image here or click to choose from your gallery / device files (JPG, PNG, WebP)'
+      : 'Seret & lepas gambar di sini atau klik untuk pilih dari galeri / fail peranti (JPG, PNG, WebP)');
   const [isDragging, setIsDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -59,13 +67,13 @@ export const ImageDropzone: React.FC<ImageDropzoneProps> = ({
       }
 
       if (output.length > MAX_DATA_URL_LENGTH) {
-        setError('Imej terlalu kompleks. Sila pilih fail imej bersaiz lebih kecil.');
+        setError(isEn ? 'Image is too complex. Please choose a smaller image file.' : 'Imej terlalu kompleks. Sila pilih fail imej bersaiz lebih kecil.');
         return;
       }
       onDone(output);
     };
     img.onerror = () => {
-      setError('Gagal memproses fail imej.');
+      setError(isEn ? 'Failed to process image file.' : 'Gagal memproses fail imej.');
     };
     img.src = dataUrl;
   };
@@ -73,12 +81,12 @@ export const ImageDropzone: React.FC<ImageDropzoneProps> = ({
   const processFile = (file: File) => {
     setError(null);
     if (!file.type.startsWith('image/')) {
-      setError('Sila pilih fail imej yang sah (JPG, PNG, WebP).');
+      setError(isEn ? 'Please select a valid image file (JPG, PNG, WebP).' : 'Sila pilih fail imej yang sah (JPG, PNG, WebP).');
       return;
     }
     // Limit to 5MB raw upload
     if (file.size > 5 * 1024 * 1024) {
-      setError('Saiz imej terlalu besar. Maksimum 5MB.');
+      setError(isEn ? 'Image size is too large. Maximum 5MB.' : 'Saiz imej terlalu besar. Maksimum 5MB.');
       return;
     }
 
@@ -90,7 +98,7 @@ export const ImageDropzone: React.FC<ImageDropzoneProps> = ({
       }
     };
     reader.onerror = () => {
-      setError('Gagal membaca fail imej.');
+      setError(isEn ? 'Failed to read image file.' : 'Gagal membaca fail imej.');
     };
     reader.readAsDataURL(file);
   };
@@ -122,8 +130,8 @@ export const ImageDropzone: React.FC<ImageDropzoneProps> = ({
   const handleRemove = (e: React.MouseEvent) => {
     e.stopPropagation();
     confirmDelete({
-      itemName: label || 'Imej Muat Naik',
-      itemType: 'Imej',
+      itemName: label || (isEn ? 'Uploaded Image' : 'Imej Muat Naik'),
+      itemType: isEn ? 'Image' : 'Imej',
       onConfirm: () => {
         onChange('');
         if (fileInputRef.current) {
@@ -149,7 +157,7 @@ export const ImageDropzone: React.FC<ImageDropzoneProps> = ({
         {value && (
           <span className="text-[0.8125rem] font-semibold text-black dark:text-white/75 flex items-center gap-1">
             <CheckCircle2 className="w-3.5 h-3.5" />
-            <span>Imej dipilih</span>
+            <span>{isEn ? 'Image selected' : 'Imej dipilih'}</span>
           </span>
         )}
       </div>
@@ -166,7 +174,10 @@ export const ImageDropzone: React.FC<ImageDropzoneProps> = ({
         <div className={`relative w-full ${aspectClass} rounded-2xl overflow-hidden border border-slate-300 dark:border-slate-600 bg-slate-900 group shadow-xs`}>
           <img
             src={value}
-            alt="Pratonton Imej"
+            alt={isEn ? 'Image preview' : 'Pratonton Imej'}
+            width={640}
+            height={360}
+            decoding="async"
             className="w-full h-full object-cover group-hover:scale-102 transition-transform duration-300"
           />
           <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
@@ -175,13 +186,14 @@ export const ImageDropzone: React.FC<ImageDropzoneProps> = ({
               onClick={() => fileInputRef.current?.click()}
               className="px-3 py-1.5 bg-white text-black rounded-xl text-sm font-bold shadow-md hover:bg-slate-100 transition-colors cursor-pointer"
             >
-              Tukar Imej
+              {isEn ? 'Change Image' : 'Tukar Imej'}
             </button>
             <button
               type="button"
               onClick={handleRemove}
-              className="p-1.5 bg-rose-600 text-white rounded-xl text-sm font-bold shadow-md hover:bg-rose-700 transition-colors cursor-pointer"
-              title="Padam Imej"
+              className="kbelia-hit-target p-1.5 bg-rose-600 text-white rounded-xl text-sm font-bold shadow-md hover:bg-rose-700 transition-colors cursor-pointer"
+              title={isEn ? 'Remove Image' : 'Padam Imej'}
+              aria-label={isEn ? 'Remove Image' : 'Padam Imej'}
             >
               <X className="w-4 h-4" />
             </button>
@@ -203,10 +215,10 @@ export const ImageDropzone: React.FC<ImageDropzoneProps> = ({
             <Upload className="w-5 h-5" />
           </div>
           <div className="text-sm font-bold text-black dark:text-white">
-            Tekan untuk muat naik atau heret fail ke sini
+            {isEn ? 'Click to upload or drag image here' : 'Tekan untuk muat naik atau heret fail ke sini'}
           </div>
           <p className="text-[0.875rem] text-black/70 dark:text-white/75 mt-0.5 max-w-sm">
-            {sublabel}
+            {resolvedSublabel}
           </p>
         </div>
       )}

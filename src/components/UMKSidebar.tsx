@@ -144,12 +144,14 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
     setSeenByMenu((prev) => markSidebarMenusSeen(sidebarUserKey, menuKeys, itemIdsByMenu, prev));
   };
 
-  const renderCountBadge = (count: number) => {
+  const renderCountBadge = (count: number, isActive = false) => {
     if (count <= 0) return null;
     return (
       <span
         aria-label={`${count} ${isMs ? 'perkara baharu' : 'pending items'}`}
-        className={`min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-bold tabular-nums inline-flex items-center justify-center shrink-0 leading-none ${roleTheme.badgeClass}`}
+        className={`min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-bold tabular-nums inline-flex items-center justify-center shrink-0 leading-none ${
+          isActive ? roleTheme.badgeOnActiveClass : roleTheme.badgeClass
+        }`}
       >
         {count > 99 ? '99+' : count}
       </span>
@@ -180,14 +182,14 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
   };
 
   const navBtnBase =
-    'w-full flex items-center justify-between gap-2 px-3 py-2.25 text-[0.9375rem] font-medium rounded-xl border transition-all duration-150 text-left cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current/30';
+    'relative w-full flex items-center justify-between gap-2 px-3 py-2.5 text-[0.9375rem] font-medium rounded-xl border transition-all duration-150 text-left cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current/30';
   const navBtnActive = roleTheme.activeNavClass;
   const navBtnIdle =
     'border-transparent text-slate-700 dark:text-stone-300 hover:bg-black/[0.04] dark:hover:bg-white/[0.05] hover:text-slate-950 dark:hover:text-white';
 
   const categoryHeaderClass =
-    'text-[0.78rem] font-semibold tracking-tight text-slate-500 dark:text-stone-400 px-2 pb-1 whitespace-nowrap truncate';
-  const categoryDividerClass = `pt-3 border-t space-y-1 ${roleTheme.dividerClass}`;
+    'text-[0.75rem] font-semibold tracking-wide text-slate-500 dark:text-stone-400 px-2.5 pb-1 whitespace-nowrap truncate';
+  const categoryDividerClass = `pt-3.5 border-t space-y-1 ${roleTheme.dividerClass}`;
 
   const miniBtnBase =
     'relative p-2.5 rounded-xl border transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current/30';
@@ -235,8 +237,8 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
           items: [
             {
               key: 'admin:queue',
-              label: 'Dashboard',
-              keywords: 'dashboard ringkasan utama kelulusan giliran semakan permohonan overview queue',
+              label: isMs ? 'Papan Pemuka' : 'Dashboard',
+              keywords: 'dashboard ringkasan utama kelulusan giliran semakan permohonan overview queue papan pemuka',
               icon: LayoutDashboard,
               isActive:
                 (activeTab === 'home' && isAdmin) ||
@@ -367,7 +369,7 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
           items: [
             {
               key: 'mentor:overview',
-              label: 'Dashboard',
+              label: isMs ? 'Papan Pemuka' : 'Dashboard',
               keywords: 'dashboard ringkasan papan pemuka mentor overview',
               icon: LayoutDashboard,
               isActive:
@@ -458,7 +460,7 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
           items: [
             {
               key: 'youth:overview',
-              label: 'Dashboard',
+              label: isMs ? 'Papan Pemuka' : 'Dashboard',
               keywords: 'dashboard ringkasan papan pemuka usahawan belia overview',
               icon: LayoutDashboard,
               isActive:
@@ -712,13 +714,19 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
                       type="button"
                       onClick={item.onClick}
                       title={item.hint ? `${item.label} — ${item.hint}` : item.label}
-                      className={`${navBtnBase} ${item.isActive ? navBtnActive : navBtnIdle}`}
+                      className={`${navBtnBase} ${item.isActive ? `${navBtnActive} pl-4` : navBtnIdle}`}
                     >
+                      {item.isActive && (
+                        <span
+                          aria-hidden="true"
+                          className={`absolute left-1 top-1/2 -translate-y-1/2 w-1 h-5 rounded-full ${roleTheme.progressFillClass}`}
+                        />
+                      )}
                       <div className="flex items-center gap-2.5 min-w-0">
                         <Icon
                           className={`w-4 h-4 shrink-0 ${
                             item.isActive
-                              ? 'text-black dark:text-white/75'
+                              ? roleTheme.accentTextClass
                               : 'text-black/70 dark:text-white/75 group-hover:text-black dark:group-hover:text-white'
                           }`}
                         />
@@ -728,7 +736,7 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
                           className="min-w-0 max-w-full truncate whitespace-nowrap"
                         />
                       </div>
-                      {renderCountBadge(getCount(item.key))}
+                      {renderCountBadge(getCount(item.key), item.isActive)}
                     </button>
                   );
                 })}
@@ -744,13 +752,19 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
           type="button"
           onClick={() => navigateAndClose(() => setActiveTab('settings'))}
           title={isMs ? 'Tetapan Akaun' : 'Account Settings'}
-          className={`${navBtnBase} ${activeTab === 'settings' ? navBtnActive : navBtnIdle}`}
+          className={`${navBtnBase} ${activeTab === 'settings' ? `${navBtnActive} pl-4` : navBtnIdle}`}
         >
+          {activeTab === 'settings' && (
+            <span
+              aria-hidden="true"
+              className={`absolute left-1 top-1/2 -translate-y-1/2 w-1 h-5 rounded-full ${roleTheme.progressFillClass}`}
+            />
+          )}
           <div className="flex items-center gap-2.5 min-w-0">
             <Settings
               className={`w-4 h-4 shrink-0 ${
                 activeTab === 'settings'
-                  ? 'text-black dark:text-white/75'
+                  ? roleTheme.accentTextClass
                   : 'text-black/70 dark:text-white/75 group-hover:text-black dark:group-hover:text-white'
               }`}
             />

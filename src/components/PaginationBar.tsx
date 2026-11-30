@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import { Tooltip } from './MotionPrimitives';
 
 export const usePagination = <T,>(
@@ -54,6 +55,8 @@ export const PaginationBar: React.FC<PaginationBarProps> = ({
   variant = 'compact'
 }) => {
   const { isAdmin, isMentor } = useAuth();
+  const { language } = useLanguage();
+  const isEn = language === 'en';
   const totalPages = Math.max(1, Math.ceil(totalItems / itemsPerPage));
   if (totalItems === 0) {
     return null;
@@ -90,14 +93,14 @@ export const PaginationBar: React.FC<PaginationBarProps> = ({
   if (variant === 'compact') {
     return (
       <div className="px-4 py-3.5 border-t border-slate-200/75 dark:border-white/10 flex flex-wrap items-center justify-end gap-3 rounded-b-2xl">
-        <nav className="flex flex-wrap items-center gap-1.5" aria-label="Navigasi halaman">
-          <Tooltip side="top" content="Halaman sebelumnya" disabled={safePage <= 1}>
+        <nav className="flex flex-wrap items-center gap-1.5" aria-label={isEn ? 'Page navigation' : 'Navigasi halaman'}>
+          <Tooltip side="top" content={isEn ? 'Previous page' : 'Halaman sebelumnya'} disabled={safePage <= 1}>
             <button
               type="button"
               onClick={() => onPageChange(Math.max(1, safePage - 1))}
               disabled={safePage <= 1}
-              aria-label="Halaman sebelumnya"
-              className="w-9 h-9 rounded-xl border border-slate-200/80 dark:border-white/12 bg-white/60 dark:bg-white/5 text-slate-800 dark:text-[#F5F3EE] hover:bg-slate-100/80 dark:hover:bg-white/10 disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center justify-center cursor-pointer transition-colors"
+              aria-label={isEn ? 'Previous page' : 'Halaman sebelumnya'}
+              className="kbelia-hit-target w-9 h-9 rounded-xl border border-slate-200/80 dark:border-white/12 bg-white/60 dark:bg-white/5 text-slate-800 dark:text-[#F5F3EE] hover:bg-slate-100/80 dark:hover:bg-white/10 disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center justify-center cursor-pointer transition-colors"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -117,7 +120,7 @@ export const PaginationBar: React.FC<PaginationBarProps> = ({
                 type="button"
                 onClick={() => onPageChange(page)}
                 aria-current={safePage === page ? 'page' : undefined}
-                className={`w-9 h-9 rounded-xl text-sm font-semibold border tabular-nums inline-flex items-center justify-center transition-colors cursor-pointer ${
+                className={`kbelia-hit-target w-9 h-9 rounded-xl text-sm font-semibold border tabular-nums inline-flex items-center justify-center transition-colors cursor-pointer ${
                   safePage === page
                     ? `${activeButtonClass}`
                     : 'border-transparent bg-transparent text-slate-700 dark:text-stone-300 hover:bg-slate-100/70 dark:hover:bg-white/8'
@@ -128,13 +131,13 @@ export const PaginationBar: React.FC<PaginationBarProps> = ({
             )
           )}
 
-          <Tooltip side="top" content="Halaman seterusnya" disabled={safePage >= totalPages}>
+          <Tooltip side="top" content={isEn ? 'Next page' : 'Halaman seterusnya'} disabled={safePage >= totalPages}>
             <button
               type="button"
               onClick={() => onPageChange(Math.min(totalPages, safePage + 1))}
               disabled={safePage >= totalPages}
-              aria-label="Halaman seterusnya"
-              className="w-9 h-9 rounded-xl border border-slate-200/80 dark:border-white/12 bg-white/60 dark:bg-white/5 text-slate-800 dark:text-[#F5F3EE] hover:bg-slate-100/80 dark:hover:bg-white/10 disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center justify-center cursor-pointer transition-colors"
+              aria-label={isEn ? 'Next page' : 'Halaman seterusnya'}
+              className="kbelia-hit-target w-9 h-9 rounded-xl border border-slate-200/80 dark:border-white/12 bg-white/60 dark:bg-white/5 text-slate-800 dark:text-[#F5F3EE] hover:bg-slate-100/80 dark:hover:bg-white/10 disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center justify-center cursor-pointer transition-colors"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
@@ -146,7 +149,7 @@ export const PaginationBar: React.FC<PaginationBarProps> = ({
 
   return (
     <div className="pt-3 mt-3 border-t border-slate-200/75 dark:border-white/10 flex flex-wrap items-center justify-end gap-3">
-      <nav className="flex flex-wrap items-center gap-1.5" aria-label="Navigasi halaman">
+      <nav className="flex flex-wrap items-center gap-1.5" aria-label={isEn ? 'Page navigation' : 'Navigasi halaman'}>
         <button
           type="button"
           onClick={() => onPageChange(Math.max(1, safePage - 1))}
@@ -154,7 +157,7 @@ export const PaginationBar: React.FC<PaginationBarProps> = ({
           className="px-3 py-1.5 rounded-xl text-sm font-semibold border border-slate-200/80 dark:border-white/12 bg-white/60 dark:bg-white/5 text-slate-800 dark:text-[#F5F3EE] hover:bg-slate-100/80 dark:hover:bg-white/10 disabled:opacity-45 disabled:cursor-not-allowed inline-flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap"
         >
           <ChevronLeft className="w-4 h-4" />
-          <span>Sebelum</span>
+          <span>{isEn ? 'Previous' : 'Sebelum'}</span>
         </button>
 
         {getPageNumbers().map((page, idx) =>
@@ -188,7 +191,7 @@ export const PaginationBar: React.FC<PaginationBarProps> = ({
           disabled={safePage >= totalPages}
           className="px-3 py-1.5 rounded-xl text-sm font-semibold border border-slate-200/80 dark:border-white/12 bg-white/60 dark:bg-white/5 text-slate-800 dark:text-[#F5F3EE] hover:bg-slate-100/80 dark:hover:bg-white/10 disabled:opacity-45 disabled:cursor-not-allowed inline-flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap"
         >
-          <span>Seterusnya</span>
+          <span>{isEn ? 'Next' : 'Seterusnya'}</span>
           <ChevronRight className="w-4 h-4" />
         </button>
       </nav>

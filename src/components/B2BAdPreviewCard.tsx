@@ -54,9 +54,9 @@ export const B2BAdPreviewCard: React.FC<B2BAdPreviewCardProps> = ({
         <div className="relative aspect-4/3 w-full bg-slate-100 dark:bg-slate-900 overflow-hidden border-b border-slate-300 dark:border-slate-600">
           <PortalImage
             src={previewSrc}
-            alt={title || 'Pratonton Iklan Ruang Niaga'}
+            alt={title || (isEn ? 'Business Network Ad Preview' : 'Pratonton Iklan Ruang Niaga')}
             fallbackType="b2b"
-            fallbackLabel={authorBusiness || 'Ruang Niaga KBelia'}
+            fallbackLabel={authorBusiness || (isEn ? 'KBelia Business Network' : 'Ruang Niaga KBelia')}
             className="w-full h-full object-cover"
           />
           {!hasCustomImage && (

@@ -16,6 +16,8 @@ import {
 } from '../services/dataService';
 import { YouthEvent } from '../types';
 import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
+import { useLanguage } from '../context/LanguageContext';
+import { localizeDistrict, localizeEventDisplay } from '../utils/i18nHelpers';
 
 interface YouthEventsCalendarModalProps {
   isOpen: boolean;
@@ -27,6 +29,8 @@ export const YouthEventsCalendarModal: React.FC<YouthEventsCalendarModalProps> =
   onClose
 }) => {
   const { user, userProfile, isAdmin, isMentor, openLoginModal } = useAuth();
+  const { language } = useLanguage();
+  const isEn = language === 'en';
   const roleTheme = getRoleTheme(getDashboardRole(isAdmin, isMentor));
   const [events, setEvents] = useState<YouthEvent[]>(INITIAL_YOUTH_EVENTS);
   const [bookedEvents, setBookedEvents] = useState<string[]>(() => {
@@ -73,21 +77,29 @@ export const YouthEventsCalendarModal: React.FC<YouthEventsCalendarModalProps> =
         eventId,
         eventTitle,
         user.uid,
-        userProfile?.fullName || user.displayName || 'Usahawan Belia',
+        userProfile?.fullName || user.displayName || (isEn ? 'Youth Entrepreneur' : 'Usahawan Belia'),
         nextStatus
       );
       showToast({
         type: isBooked ? 'info' : 'success',
-        title: isBooked ? 'Permohonan Tapak Dibatalkan' : 'Permohonan Tapak Direkodkan',
+        title: isBooked
+          ? isEn ? 'Booth Application Cancelled' : 'Permohonan Tapak Dibatalkan'
+          : isEn ? 'Booth Application Recorded' : 'Permohonan Tapak Direkodkan',
         message: isBooked
-          ? `Penyertaan tapak bagi ${eventTitle} telah dibatalkan.`
+          ? isEn
+            ? `Your booth participation for ${eventTitle} has been cancelled.`
+            : `Penyertaan tapak bagi ${eventTitle} telah dibatalkan.`
+          : isEn
+          ? `Booth registration for ${eventTitle} was recorded successfully.`
           : `Pendaftaran tapak bagi ${eventTitle} berjaya direkodkan.`
       });
     } catch {
       showToast({
         type: 'error',
-        title: 'Ralat Tempahan Acara',
-        message: 'Gagal mengemaskini penyertaan tapak acara. Sila cuba lagi.'
+        title: isEn ? 'Event Booking Error' : 'Ralat Tempahan Acara',
+        message: isEn
+          ? 'Failed to update event booth participation. Please try again.'
+          : 'Gagal mengemaskini penyertaan tapak acara. Sila cuba lagi.'
       });
     }
   };
@@ -106,17 +118,17 @@ export const YouthEventsCalendarModal: React.FC<YouthEventsCalendarModalProps> =
             </div>
             <div>
               <h3 className="text-base font-bold text-black dark:text-white">
-                Kalendar Ekspo & Karnival Usahawan Belia
+                {isEn ? 'Youth Entrepreneur Expo & Carnival Calendar' : 'Kalendar Ekspo & Karnival Usahawan Belia'}
               </h3>
               <span className="text-[0.8125rem] font-semibold text-black dark:text-white/75">
-                Peluang Jualan Rangkaian Seluruh Negeri Kelantan
+                {isEn ? 'Statewide Kelantan Network Sales Opportunities' : 'Peluang Jualan Rangkaian Seluruh Negeri Kelantan'}
               </span>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Tutup"
+            aria-label={isEn ? 'Close' : 'Tutup'}
             className={roleTheme.iconButtonClass}
           >
             <X className="w-4 h-4" />
@@ -124,7 +136,8 @@ export const YouthEventsCalendarModal: React.FC<YouthEventsCalendarModalProps> =
         </div>
 
         <div className="p-6 sm:p-8 pt-5 overflow-y-auto flex-1 flex flex-col gap-4">
-          {events.map((event) => {
+          {events.map((rawEvent) => {
+            const event = localizeEventDisplay(rawEvent, language);
             const isBooked = bookedEvents.includes(event.id);
             return (
               <div
@@ -137,7 +150,11 @@ export const YouthEventsCalendarModal: React.FC<YouthEventsCalendarModalProps> =
                       {event.date}
                     </span>
                     <span className="text-[0.8125rem] font-semibold text-black dark:text-white/75">
-                      {isBooked ? 'Berdaftar' : `${event.boothsAvailable} Tapak Kosong`}
+                      {isBooked
+                        ? isEn ? 'Registered' : 'Berdaftar'
+                        : isEn
+                        ? `${event.boothsAvailable} Booths Available`
+                        : `${event.boothsAvailable} Tapak Kosong`}
                     </span>
                   </div>
 
@@ -146,18 +163,20 @@ export const YouthEventsCalendarModal: React.FC<YouthEventsCalendarModalProps> =
                   </h4>
                   <p className="text-[0.875rem] text-black/70 dark:text-white/75 flex items-center gap-1 mb-2">
                     <MapPin className="w-3.5 h-3.5 text-black dark:text-white/75 shrink-0" />
-                    {event.location} ({event.district})
+                    {event.location} ({localizeDistrict(event.district, language)})
                   </p>
 
                   <p className="text-[0.9375rem] text-black dark:text-white leading-relaxed mb-3 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600">
-                    <span className="font-semibold block text-black dark:text-white mb-0.5">Pengisian Utama:</span>
+                    <span className="font-semibold block text-black dark:text-white mb-0.5">
+                      {isEn ? 'Key Highlights:' : 'Pengisian Utama:'}
+                    </span>
                     {event.description}
                   </p>
                 </div>
 
                 <div className="pt-2 border-t border-slate-300 dark:border-slate-600 flex items-center justify-between text-sm gap-3">
                   <span className="text-[0.8125rem] text-black/70 dark:text-white/75">
-                    Anjuran: {event.organizer}
+                    {isEn ? 'Organized by:' : 'Anjuran:'} {event.organizer}
                   </span>
 
                   <button
@@ -166,7 +185,7 @@ export const YouthEventsCalendarModal: React.FC<YouthEventsCalendarModalProps> =
                     className={isBooked ? roleTheme.compactSecondaryButtonClass : roleTheme.compactPrimaryButtonClass}
                   >
                     {isBooked && <Check className="w-3.5 h-3.5" />}
-                    <span>{isBooked ? 'Batal' : 'Mohon'}</span>
+                    <span>{isBooked ? (isEn ? 'Cancel' : 'Batal') : (isEn ? 'Apply' : 'Mohon')}</span>
                   </button>
                 </div>
               </div>

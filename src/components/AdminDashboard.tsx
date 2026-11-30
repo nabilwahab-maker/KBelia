@@ -2310,6 +2310,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     <img
                       src={biz.logoUrl || '/assets/generated/product_kelantan_delights_1793924253401.jpg'}
                       alt={biz.businessName}
+                      width={80}
+                      height={80}
+                      decoding="async"
                       className={`w-20 h-20 rounded-xl object-cover border shrink-0 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}
                     />
                     <div className="min-w-0 flex-1 space-y-1">
@@ -2354,6 +2357,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             <img
                               src={selectedBusiness.logoUrl || '/assets/generated/product_kelantan_delights_1793924253401.jpg'}
                               alt={selectedBusiness.businessName}
+                              width={96}
+                              height={96}
+                              decoding="async"
                               className={`w-24 h-24 rounded-xl object-cover border ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}
                             />
                           }
@@ -3471,6 +3477,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       <img
                         src={m.avatarUrl || '/assets/generated/avatar_mentor_umk_1793924250411.jpg'}
                         alt={m.name}
+                        width={48}
+                        height={48}
+                        decoding="async"
                         className={`w-12 h-12 rounded-xl object-cover border shrink-0 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}
                       />
                       <div className="min-w-0 flex-1 space-y-1">
@@ -3513,6 +3522,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                               <img
                                 src={selectedMentorItem.avatarUrl || '/assets/generated/avatar_mentor_umk_1793924250411.jpg'}
                                 alt={selectedMentorItem.name}
+                                width={56}
+                                height={56}
+                                decoding="async"
                                 className={`w-14 h-14 rounded-xl object-cover border ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}
                               />
                             }

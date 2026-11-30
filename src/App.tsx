@@ -71,6 +71,7 @@ import {
 } from './services/realtimeSync';
 import { UMKHeader, UMKTab } from './components/UMKHeader';
 import { UMKSidebar } from './components/UMKSidebar';
+import { MobileBottomNav } from './components/MobileBottomNav';
 import { UMKHomeFeed } from './components/UMKHomeFeed';
 import { UMKRightWidgets } from './components/UMKRightWidgets';
 import { CapsuleGrid } from './components/CapsuleGrid';
@@ -110,6 +111,7 @@ import { YouthEventsCalendarModal } from './components/YouthEventsCalendarModal'
 import { SessionTimeoutModal } from './components/SessionTimeoutModal';
 import { ToastContainer, showToast } from './components/ToastNotification';
 import { TopProgressBar, triggerTopNavigationProgress } from './components/TopProgressBar';
+import { AppErrorBoundary, ErrorRetryPanel } from './components/ErrorRetryPanel';
 import { 
   Building2, 
   Store, 
@@ -261,6 +263,19 @@ function MainApp() {
   const [isCommunityLoading, setIsCommunityLoading] = useState(false);
   const [grantEndorsements, setGrantEndorsements] = useState<GrantEndorsement[]>([]);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
+  const [syncError, setSyncError] = useState<string | null>(null);
+  const [authStalled, setAuthStalled] = useState(false);
+
+  useEffect(() => {
+    if (!authLoading) {
+      setAuthStalled(false);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setAuthStalled(true);
+    }, 8000);
+    return () => window.clearTimeout(timer);
+  }, [authLoading]);
 
   // Filters for Kapsul Niaga
   const [selectedHubFilter, setSelectedHubFilter] = useState('Semua');
@@ -386,8 +401,11 @@ function MainApp() {
     if (updated.status === 'cancelled' && isYouth) {
       showToast({
         type: 'info',
-        title: 'Temu Janji Dibatalkan',
-        message: 'Temu janji bimbingan anda telah dibatalkan. Anda kini boleh memilih mentor lain.'
+        title: language === 'en' ? 'Appointment Cancelled' : 'Temu Janji Dibatalkan',
+        message:
+          language === 'en'
+            ? 'Your coaching appointment has been cancelled. You may now select another mentor.'
+            : 'Temu janji bimbingan anda telah dibatalkan. Anda kini boleh memilih mentor lain.'
       });
     }
   };
@@ -396,8 +414,11 @@ function MainApp() {
     if (isAdmin || isMentor) {
       showToast({
         type: 'warning',
-        title: 'Akses Terhad Mengikut Peranan',
-        message: 'Tempahan klinik bimbingan hanya dibuka untuk akaun Usahawan Belia.'
+        title: language === 'en' ? 'Role Access Restricted' : 'Akses Terhad Mengikut Peranan',
+        message:
+          language === 'en'
+            ? 'Coaching clinic bookings are exclusively for Youth Entrepreneur accounts.'
+            : 'Tempahan klinik bimbingan hanya dibuka untuk akaun Usahawan Belia.'
       });
       return false;
     }
@@ -410,8 +431,11 @@ function MainApp() {
     if (existingActive) {
       showToast({
         type: 'warning',
-        title: 'Had Satu Temu Janji Aktif',
-        message: 'Anda sudah mempunyai satu temu janji aktif. Sila batalkan temu janji sedia ada terlebih dahulu.'
+        title: language === 'en' ? '1 Active Appointment Limit' : 'Had Satu Temu Janji Aktif',
+        message:
+          language === 'en'
+            ? 'You already have an active appointment. Please cancel your existing session first.'
+            : 'Anda sudah mempunyai satu temu janji aktif. Sila batalkan temu janji sedia ada terlebih dahulu.'
       });
       return false;
     }
@@ -424,8 +448,11 @@ function MainApp() {
     saveMentorshipRegistrationRecord(withOwner).catch(() => {});
     showToast({
       type: 'success',
-      title: 'Temu Janji Dihantar',
-      message: `Permohonan sesi bersama ${withOwner.mentorName} telah direkodkan.`
+      title: language === 'en' ? 'Appointment Submitted' : 'Temu Janji Dihantar',
+      message:
+        language === 'en'
+          ? `Session request with ${withOwner.mentorName} has been recorded.`
+          : `Permohonan sesi bersama ${withOwner.mentorName} telah direkodkan.`
     });
     emitAdminOrMentorNotification({
       title: `Tempahan Sesi Mentor Baharu: ${withOwner.businessName}`,
@@ -1213,18 +1240,38 @@ function MainApp() {
           collection(db, 'capsule_bookings'),
           (snap) => {
             prodBookings = snap.docs.map(d => ({ id: d.id, ...d.data() } as CapsuleBooking));
+            setSyncError(null);
             recomputeProtectedState();
           },
-          (err) => console.error('Bookings admin listener error:', err)
+          (err) => {
+            console.error('Bookings admin listener error:', err);
+            if (isProductionAuthenticated()) {
+              setSyncError(
+                language === 'en'
+                  ? 'Unable to sync real-time booking records from the server. Please check your connection and retry.'
+                  : 'Gagal menyegerakkan rekod tempahan masa nyata daripada pelayan. Sila semak sambungan anda dan cuba semula.'
+              );
+            }
+          }
         );
 
         unsubGrants = onSnapshot(
           collection(db, 'grant_applications'),
           (snap) => {
             prodGrants = snap.docs.map(d => ({ id: d.id, ...d.data() } as GrantApplication));
+            setSyncError(null);
             recomputeProtectedState();
           },
-          (err) => console.error('Grants admin listener error:', err)
+          (err) => {
+            console.error('Grants admin listener error:', err);
+            if (isProductionAuthenticated()) {
+              setSyncError(
+                language === 'en'
+                  ? 'Unable to sync grant records from the server. Please retry.'
+                  : 'Gagal menyegerakkan rekod geran daripada pelayan. Sila cuba semula.'
+              );
+            }
+          }
         );
 
         unsubTickets = onSnapshot(
@@ -1251,16 +1298,26 @@ function MainApp() {
             prodEndorsements = snap.docs.map(d => ({ id: d.id, ...d.data() } as GrantEndorsement));
             recomputeProtectedState();
           },
-          (err) => console.error('Mentor endorsements admin listener error:', err)
+          (err) => console.error('Mentor endorsements listener error:', err)
         );
       } else if (isMentor && userProfile?.mentorId) {
         unsubGrants = onSnapshot(
           collection(db, 'grant_applications'),
           (snap) => {
             prodGrants = snap.docs.map(d => ({ id: d.id, ...d.data() } as GrantApplication));
+            setSyncError(null);
             recomputeProtectedState();
           },
-          (err) => console.error('Grants mentor listener error:', err)
+          (err) => {
+            console.error('Grants mentor listener error:', err);
+            if (isProductionAuthenticated()) {
+              setSyncError(
+                language === 'en'
+                  ? 'Unable to sync grant endorsement records. Please retry.'
+                  : 'Gagal menyegerakkan rekod perakuan geran. Sila cuba semula.'
+              );
+            }
+          }
         );
 
         unsubMentorSessions = onSnapshot(
@@ -1285,9 +1342,19 @@ function MainApp() {
           query(collection(db, 'capsule_bookings'), where('applicantId', '==', user.uid)),
           (snap) => {
             prodBookings = snap.docs.map(d => ({ id: d.id, ...d.data() } as CapsuleBooking));
+            setSyncError(null);
             recomputeProtectedState();
           },
-          (err) => console.error('Youth bookings listener error:', err)
+          (err) => {
+            console.error('Youth bookings listener error:', err);
+            if (isProductionAuthenticated()) {
+              setSyncError(
+                language === 'en'
+                  ? 'Unable to sync your kiosk booking records. Please retry.'
+                  : 'Gagal menyegerakkan rekod tempahan kiosk anda. Sila cuba semula.'
+              );
+            }
+          }
         );
 
         unsubGrants = onSnapshot(
@@ -1499,9 +1566,13 @@ function MainApp() {
     if (isAdmin || isMentor) {
       showToast({
         type: 'warning',
-        title: 'Batas Peranan Sistem',
+        title: language === 'en' ? 'Role Access Restricted' : 'Batas Peranan Sistem',
         message: isAdmin
-          ? 'Pentadbir hanya mengurus kelulusan slot dan tidak dibenarkan memohon tapak kiosk.'
+          ? language === 'en'
+            ? 'Admins only manage slot approvals and cannot apply for a kiosk.'
+            : 'Pentadbir hanya mengurus kelulusan slot dan tidak dibenarkan memohon tapak kiosk.'
+          : language === 'en'
+          ? 'Mentors are not permitted to submit entrepreneur kiosk leases.'
           : 'Mentor bimbingan tidak dibenarkan membuat permohonan sewaan kiosk usahawan.'
       });
       return;
@@ -1510,8 +1581,11 @@ function MainApp() {
     if (hasActiveYouthBooking) {
       showToast({
         type: 'warning',
-        title: 'Had 1 Tempahan Kiosk Aktif',
-        message: 'Anda sudah mempunyai 1 tempahan kiosk aktif. Sila batalkan tempahan sedia ada di halaman Urus & Batal Tempahan sebelum memilih unit baharu.'
+        title: language === 'en' ? '1 Active Kiosk Booking Limit' : 'Had 1 Tempahan Kiosk Aktif',
+        message:
+          language === 'en'
+            ? 'You already have 1 active kiosk booking. Please cancel your existing booking in Manage Bookings before selecting a new unit.'
+            : 'Anda sudah mempunyai 1 tempahan kiosk aktif. Sila batalkan tempahan sedia ada di halaman Urus & Batal Tempahan sebelum memilih unit baharu.'
       });
       setKioskPageView('manage');
       navigateWithSkeleton('academic', 'manage');
@@ -1549,8 +1623,11 @@ function MainApp() {
     if (isAdmin || isMentor) {
       showToast({
         type: 'warning',
-        title: 'Batas Peranan Sistem',
-        message: 'Borang permohonan tapak kiosk dikhaskan untuk Usahawan Belia sahaja.'
+        title: language === 'en' ? 'Role Access Restricted' : 'Batas Peranan Sistem',
+        message:
+          language === 'en'
+            ? 'Kiosk application forms are reserved for Youth Entrepreneurs only.'
+            : 'Borang permohonan tapak kiosk dikhaskan untuk Usahawan Belia sahaja.'
       });
       return;
     }
@@ -1558,8 +1635,11 @@ function MainApp() {
     if (hasActiveYouthBooking) {
       showToast({
         type: 'warning',
-        title: 'Had 1 Tempahan Kiosk Aktif',
-        message: 'Anda sudah mempunyai 1 tempahan kiosk aktif. Sila batalkan tempahan sedia ada terlebih dahulu.'
+        title: language === 'en' ? '1 Active Kiosk Booking Limit' : 'Had 1 Tempahan Kiosk Aktif',
+        message:
+          language === 'en'
+            ? 'You already have 1 active kiosk booking. Please cancel your existing booking first.'
+            : 'Anda sudah mempunyai 1 tempahan kiosk aktif. Sila batalkan tempahan sedia ada terlebih dahulu.'
       });
       setKioskPageView('manage');
       navigateWithSkeleton('academic', 'manage');
@@ -1585,9 +1665,13 @@ function MainApp() {
     if (isAdmin || isMentor) {
       showToast({
         type: 'warning',
-        title: 'Batas Peranan Sistem',
+        title: language === 'en' ? 'Role Access Restricted' : 'Batas Peranan Sistem',
         message: isMentor
-          ? 'Mentor menggunakan modul Perakuan Geran di Portal Mentor dan tidak memohon geran sebagai belia.'
+          ? language === 'en'
+            ? 'Mentors use the Grant Endorsements module in the Mentor Portal and do not submit youth grant applications.'
+            : 'Mentor menggunakan modul Perakuan Geran di Portal Mentor dan tidak memohon geran sebagai belia.'
+          : language === 'en'
+          ? 'Admins manage grant approvals and do not submit grant funding applications.'
           : 'Pentadbir hanya mengurus kelulusan geran dan tidak membuat permohonan dana.'
       });
       return;
@@ -1601,8 +1685,11 @@ function MainApp() {
     if (isAdmin || isMentor) {
       showToast({
         type: 'warning',
-        title: 'Batas Peranan Sistem',
-        message: 'Halaman bimbingan mentor hanya dibuka untuk akaun Usahawan Belia.'
+        title: language === 'en' ? 'Role Access Restricted' : 'Batas Peranan Sistem',
+        message:
+          language === 'en'
+            ? 'Mentor coaching booking is reserved for Youth Entrepreneur accounts.'
+            : 'Halaman bimbingan mentor hanya dibuka untuk akaun Usahawan Belia.'
       });
       return;
     }
@@ -1629,6 +1716,7 @@ function MainApp() {
   };
 
   const triggerRefresh = () => {
+    setSyncError(null);
     setRefreshTrigger(prev => prev + 1);
   };
 
@@ -1645,7 +1733,7 @@ function MainApp() {
       showToast({
         type: 'error',
         title: language === 'en' ? 'Cancellation Failed' : 'Gagal Membatalkan',
-        message: err?.message || 'Sila cuba lagi.'
+        message: err?.message || (language === 'en' ? 'Please try again.' : 'Sila cuba lagi.')
       });
     }
   };
@@ -1756,6 +1844,23 @@ function MainApp() {
 
   // Hard Auth Guard: Prevent any unauthenticated access to internal portal/dashboard modules
   if (!user) {
+    if (authLoading && authStalled) {
+      return (
+        <div lang={language === 'en' ? 'en' : 'ms'} className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-black dark:text-white flex items-center justify-center p-6">
+          <div className="max-w-lg w-full">
+            <ErrorRetryPanel
+              title={language === 'en' ? 'Session verification timed out' : 'Pengesahan sesi mengambil masa terlalu lama'}
+              message={
+                language === 'en'
+                  ? 'We could not verify your session automatically. Please retry to reload the portal.'
+                  : 'Pengesahan sesi tidak dapat dilengkapkan secara automatik. Sila cuba semula untuk memuatkan portal.'
+              }
+              onRetry={() => window.location.reload()}
+            />
+          </div>
+        </div>
+      );
+    }
     return (
       <div lang={language === 'en' ? 'en' : 'ms'} className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-black dark:text-white font-sans antialiased transition-colors duration-200">
         <LoginPage
@@ -1852,16 +1957,28 @@ function MainApp() {
         {/* Center/Right Dynamic Body */}
         <main
           ref={mainScrollRef}
-          className={`flex-1 h-full overflow-y-auto overflow-x-hidden p-3 sm:p-5 w-full max-w-none min-w-0 scroll-smooth transition-colors ${
+          className={`flex-1 h-full overflow-y-auto overflow-x-hidden p-3 sm:p-5 pb-24 md:pb-5 w-full max-w-none min-w-0 scroll-smooth transition-colors ${
             getRoleTheme(isAdmin ? 'admin' : isMentor ? 'mentor' : 'belia').canvasClass
           }`}
         >
           <div className="w-full">
+          {syncError && (
+            <ErrorRetryPanel
+              compact
+              className="mb-3"
+              title={language === 'en' ? 'Data synchronization issue' : 'Gangguan penyegerakan data'}
+              message={syncError}
+              onRetry={triggerRefresh}
+            />
+          )}
           {/* Portal Maintenance / Announcement Bar from Admin Settings */}
           {portalSettings.systemStatus === 'maintenance' && !isAdmin && (
             <div className="mb-3 p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-black dark:text-white text-sm flex items-center justify-between gap-3">
               <span className="font-semibold">
-                Mod Penyelenggaraan Sistem Aktif: Sebahagian permohonan baharu ditutup buat sementara waktu. {portalSettings.portalAnnouncement}
+                {language === 'en'
+                  ? 'System Maintenance Mode Active: Some new applications are temporarily paused.'
+                  : 'Mod Penyelenggaraan Sistem Aktif: Sebahagian permohonan baharu ditutup buat sementara waktu.'}{' '}
+                {portalSettings.portalAnnouncement}
               </span>
             </div>
           )}
@@ -1870,7 +1987,7 @@ function MainApp() {
           <DashboardBannerHeader
             activeTab={activeTab}
             role={isAdmin ? 'admin' : isMentor ? 'mentor' : 'belia'}
-            userName={userProfile?.fullName || user?.displayName || 'Pengguna KBelia'}
+            userName={userProfile?.fullName || user?.displayName || (language === 'en' ? 'KBelia User' : 'Pengguna KBelia')}
             onNavigateHome={() => navigateWithSkeleton('home')}
             onNavigateTab={navigateWithSkeleton}
           />
@@ -1982,9 +2099,13 @@ function MainApp() {
                   <Lock className="w-6 h-6" />
                 </div>
                 <div>
-                  <h3 className="text-lg font-semibold text-slate-900 dark:text-[#F5F3EE]">Halaman Ini Khusus untuk Usahawan</h3>
+                  <h3 className="text-lg font-semibold text-slate-900 dark:text-[#F5F3EE]">
+                    {language === 'en' ? 'Reserved for Entrepreneurs' : 'Halaman Ini Khusus untuk Usahawan'}
+                  </h3>
                   <p className="text-sm text-slate-600 dark:text-stone-400 max-w-md mx-auto mt-1.5 leading-relaxed">
-                    Akaun Mentor tertumpu kepada sesi bimbingan, jadual pertemuan, dan surat sokongan usahawan di Portal Mentor.
+                    {language === 'en'
+                      ? 'Mentor accounts focus on coaching sessions, meeting schedules, and entrepreneur endorsement letters in the Mentor Portal.'
+                      : 'Akaun Mentor tertumpu kepada sesi bimbingan, jadual pertemuan, dan surat sokongan usahawan di Portal Mentor.'}
                   </p>
                 </div>
                 <button
@@ -1993,7 +2114,7 @@ function MainApp() {
                   className={`px-5 py-2.5 font-semibold rounded-xl text-sm transition-colors cursor-pointer inline-flex items-center gap-2 ${roleTheme.primaryButtonClass}`}
                 >
                   <GraduationCap className="w-4 h-4" />
-                  <span>Kembali ke Portal Mentor</span>
+                  <span>{language === 'en' ? 'Back to Mentor Portal' : 'Kembali ke Portal Mentor'}</span>
                 </button>
               </div>
             ) : isAdmin ? (
@@ -2054,9 +2175,13 @@ function MainApp() {
                   <Lock className="w-6 h-6" />
                 </div>
                 <div>
-                  <h3 className="text-lg font-semibold text-slate-900 dark:text-[#F5F3EE]">Senarai Usahawan Anda di Portal Mentor</h3>
+                  <h3 className="text-lg font-semibold text-slate-900 dark:text-[#F5F3EE]">
+                    {language === 'en' ? 'Your Entrepreneur List Is in Mentor Portal' : 'Senarai Usahawan Anda di Portal Mentor'}
+                  </h3>
                   <p className="text-sm text-slate-600 dark:text-stone-400 max-w-md mx-auto mt-1.5 leading-relaxed">
-                    Untuk menjaga privasi, Mentor hanya melihat senarai usahawan di bawah bimbingan sendiri terus dari Portal Mentor.
+                    {language === 'en'
+                      ? 'For privacy, Mentors only view entrepreneurs assigned to their coaching directly inside the Mentor Portal.'
+                      : 'Untuk menjaga privasi, Mentor hanya melihat senarai usahawan di bawah bimbingan sendiri terus dari Portal Mentor.'}
                   </p>
                 </div>
                 <button
@@ -2065,13 +2190,14 @@ function MainApp() {
                   className={`px-5 py-2.5 font-semibold rounded-xl text-sm transition-colors cursor-pointer inline-flex items-center gap-2 ${roleTheme.primaryButtonClass}`}
                 >
                   <GraduationCap className="w-4 h-4" />
-                  <span>Kembali ke Portal Mentor</span>
+                  <span>{language === 'en' ? 'Back to Mentor Portal' : 'Kembali ke Portal Mentor'}</span>
                 </button>
               </div>
             ) : (
               <div className="pt-0.5">
                 <DirectorySection
                   businesses={businesses}
+                  products={products}
                   onSelectBusiness={handleOpenBusinessDetail}
                   onRegisterBusiness={isYouth ? () => navigateWithSkeleton('merchant') : undefined}
                 />
@@ -2088,9 +2214,13 @@ function MainApp() {
                   <Lock className="w-6 h-6" />
                 </div>
                 <div>
-                  <h3 className="text-lg font-semibold text-slate-900 dark:text-[#F5F3EE]">Urusan Sokongan Geran di Portal Mentor</h3>
+                  <h3 className="text-lg font-semibold text-slate-900 dark:text-[#F5F3EE]">
+                    {language === 'en' ? 'Grant Endorsements Are in Mentor Portal' : 'Urusan Sokongan Geran di Portal Mentor'}
+                  </h3>
                   <p className="text-sm text-slate-600 dark:text-stone-400 max-w-md mx-auto mt-1.5 leading-relaxed">
-                    Mentor mengurus surat sokongan geran usahawan melalui tab Surat Sokongan Geran di Portal Mentor.
+                    {language === 'en'
+                      ? 'Mentors manage entrepreneur grant endorsement letters through the Grant Endorsements tab in the Mentor Portal.'
+                      : 'Mentor mengurus surat sokongan geran usahawan melalui tab Surat Sokongan Geran di Portal Mentor.'}
                   </p>
                 </div>
                 <button
@@ -2099,7 +2229,7 @@ function MainApp() {
                   className={`px-5 py-2.5 font-semibold rounded-xl text-sm transition-colors cursor-pointer inline-flex items-center gap-2 ${roleTheme.primaryButtonClass}`}
                 >
                   <GraduationCap className="w-4 h-4" />
-                  <span>Kembali ke Portal Mentor</span>
+                  <span>{language === 'en' ? 'Back to Mentor Portal' : 'Kembali ke Portal Mentor'}</span>
                 </button>
               </div>
             ) : (
@@ -2126,9 +2256,13 @@ function MainApp() {
                   <Lock className="w-6 h-6" />
                 </div>
                 <div>
-                  <h3 className="text-lg font-semibold text-slate-900 dark:text-[#F5F3EE]">Penyertaan Acara Khusus untuk Usahawan</h3>
+                  <h3 className="text-lg font-semibold text-slate-900 dark:text-[#F5F3EE]">
+                    {language === 'en' ? 'Event Participation for Youth Entrepreneurs' : 'Penyertaan Acara Khusus untuk Usahawan'}
+                  </h3>
                   <p className="text-sm text-slate-600 dark:text-stone-400 max-w-md mx-auto mt-1.5 leading-relaxed">
-                    Halaman penyertaan acara dan ekspo komuniti ini disediakan khusus untuk akaun Usahawan Belia.
+                    {language === 'en'
+                      ? 'This events and community expo page is reserved for Youth Entrepreneur accounts.'
+                      : 'Halaman penyertaan acara dan ekspo komuniti ini disediakan khusus untuk akaun Usahawan Belia.'}
                   </p>
                 </div>
                 <button
@@ -2136,7 +2270,7 @@ function MainApp() {
                   onClick={() => navigateWithSkeleton(isAdmin ? 'admin' : 'mentor')}
                   className={`px-5 py-2.5 font-semibold rounded-xl text-sm transition-colors cursor-pointer inline-flex items-center gap-2 ${roleTheme.primaryButtonClass}`}
                 >
-                  <span>{isAdmin ? 'Ke Panel Admin' : 'Ke Portal Mentor'}</span>
+                  <span>{isAdmin ? (language === 'en' ? 'Go to Admin Panel' : 'Ke Panel Admin') : (language === 'en' ? 'Go to Mentor Portal' : 'Ke Portal Mentor')}</span>
                 </button>
               </div>
             ) : (
@@ -2155,9 +2289,13 @@ function MainApp() {
                   <Lock className="w-6 h-6" />
                 </div>
                 <div>
-                  <h3 className="text-lg font-semibold text-slate-900 dark:text-[#F5F3EE]">Rangkaian Pembekal B2B Khusus untuk Usahawan</h3>
+                  <h3 className="text-lg font-semibold text-slate-900 dark:text-[#F5F3EE]">
+                    {language === 'en' ? 'B2B Supplier Network for Youth' : 'Rangkaian Pembekal B2B Khusus untuk Usahawan'}
+                  </h3>
                   <p className="text-sm text-slate-600 dark:text-stone-400 max-w-md mx-auto mt-1.5 leading-relaxed">
-                    Senarai pembekal dan kerjasama B2B ini dikhaskan untuk usahawan belia Kelantan.
+                    {language === 'en'
+                      ? 'This supplier directory and B2B partnership hub is reserved for Kelantan youth entrepreneurs.'
+                      : 'Senarai pembekal dan kerjasama B2B ini dikhaskan untuk usahawan belia Kelantan.'}
                   </p>
                 </div>
                 <button
@@ -2165,7 +2303,7 @@ function MainApp() {
                   onClick={() => navigateWithSkeleton(isAdmin ? 'admin' : 'mentor')}
                   className={`px-5 py-2.5 font-semibold rounded-xl text-sm transition-colors cursor-pointer inline-flex items-center gap-2 ${roleTheme.primaryButtonClass}`}
                 >
-                  <span>{isAdmin ? 'Ke Panel Admin' : 'Ke Portal Mentor'}</span>
+                  <span>{isAdmin ? (language === 'en' ? 'Go to Admin Panel' : 'Ke Panel Admin') : (language === 'en' ? 'Go to Mentor Portal' : 'Ke Portal Mentor')}</span>
                 </button>
               </div>
             ) : (
@@ -2184,9 +2322,13 @@ function MainApp() {
                   <Lock className="w-6 h-6" />
                 </div>
                 <div>
-                  <h3 className="text-lg font-semibold text-slate-900 dark:text-[#F5F3EE]">Kalkulator Geran Khusus untuk Usahawan</h3>
+                  <h3 className="text-lg font-semibold text-slate-900 dark:text-[#F5F3EE]">
+                    {language === 'en' ? 'Grant Calculator for Youth Entrepreneurs' : 'Kalkulator Geran Khusus untuk Usahawan'}
+                  </h3>
                   <p className="text-sm text-slate-600 dark:text-stone-400 max-w-md mx-auto mt-1.5 leading-relaxed">
-                    Alat semakan kelayakan geran ini dikhaskan untuk pemohon Usahawan Belia.
+                    {language === 'en'
+                      ? 'This grant eligibility tool is reserved for Youth Entrepreneur applicants.'
+                      : 'Alat semakan kelayakan geran ini dikhaskan untuk pemohon Usahawan Belia.'}
                   </p>
                 </div>
                 <button
@@ -2194,7 +2336,7 @@ function MainApp() {
                   onClick={() => navigateWithSkeleton(isAdmin ? 'admin' : 'mentor')}
                   className={`px-5 py-2.5 font-semibold rounded-xl text-sm transition-colors cursor-pointer inline-flex items-center gap-2 ${roleTheme.primaryButtonClass}`}
                 >
-                  <span>{isAdmin ? 'Ke Panel Admin' : 'Ke Portal Mentor'}</span>
+                  <span>{isAdmin ? (language === 'en' ? 'Go to Admin Panel' : 'Ke Panel Admin') : (language === 'en' ? 'Go to Mentor Portal' : 'Ke Portal Mentor')}</span>
                 </button>
               </div>
             ) : (
@@ -2221,8 +2363,12 @@ function MainApp() {
                   </h3>
                   <p className="text-sm text-slate-600 dark:text-stone-400 max-w-md mx-auto mt-1.5 leading-relaxed">
                     {isMentor 
-                      ? 'Akaun anda ialah akaun Mentor. Panel pentadbiran ini dikhaskan untuk pihak admin.'
-                      : 'Halaman ini dikhaskan kepada Pentadbir Portal KBelia.'}
+                      ? language === 'en'
+                        ? 'Your account is a Mentor account. This administration panel is reserved for admins.'
+                        : 'Akaun anda ialah akaun Mentor. Panel pentadbiran ini dikhaskan untuk pihak admin.'
+                      : language === 'en'
+                        ? 'This page is reserved exclusively for KBelia Portal Administrators.'
+                        : 'Halaman ini dikhaskan kepada Pentadbir Portal KBelia.'}
                   </p>
                 </div>
                 <button
@@ -2231,7 +2377,7 @@ function MainApp() {
                   className={`px-5 py-2.5 font-semibold rounded-xl text-sm transition-colors cursor-pointer inline-flex items-center gap-2 ${roleTheme.primaryButtonClass}`}
                 >
                   <ShieldCheck className="w-4 h-4" />
-                  <span>{isMentor ? 'Kembali ke Portal Mentor' : 'Laman Utama'}</span>
+                  <span>{isMentor ? (language === 'en' ? 'Back to Mentor Portal' : 'Kembali ke Portal Mentor') : (language === 'en' ? 'Home' : 'Laman Utama')}</span>
                 </button>
               </div>
             ) : (
@@ -2276,8 +2422,12 @@ function MainApp() {
                   </h3>
                   <p className="text-sm text-slate-600 dark:text-stone-400 max-w-md mx-auto mt-1.5 leading-relaxed">
                     {isAdmin
-                      ? 'Pentadbir mengurus senarai mentor melalui tab Mentor di Panel Admin, manakala Portal Mentor ini dikhaskan untuk Mentor.'
-                      : 'Portal Mentor ini dikhaskan untuk panel mentor dan pembimbing keusahawanan KBelia.'}
+                      ? language === 'en'
+                        ? 'Administrators manage the mentor roster via the Mentors tab in the Admin Panel, while this Mentor Portal is reserved for Mentors.'
+                        : 'Pentadbir mengurus senarai mentor melalui tab Mentor di Panel Admin, manakala Portal Mentor ini dikhaskan untuk Mentor.'
+                      : language === 'en'
+                        ? 'The Mentor Portal is reserved for KBelia entrepreneurship mentors and coaches.'
+                        : 'Portal Mentor ini dikhaskan untuk panel mentor dan pembimbing keusahawanan KBelia.'}
                   </p>
                 </div>
                 <button
@@ -2286,7 +2436,7 @@ function MainApp() {
                   className={`px-5 py-2.5 font-semibold rounded-xl text-sm transition-colors cursor-pointer inline-flex items-center gap-2 ${roleTheme.primaryButtonClass}`}
                 >
                   <GraduationCap className="w-4 h-4" />
-                  <span>{isAdmin ? 'Ke Panel Admin' : 'Laman Utama'}</span>
+                  <span>{isAdmin ? (language === 'en' ? 'Go to Admin Panel' : 'Ke Panel Admin') : (language === 'en' ? 'Home' : 'Laman Utama')}</span>
                 </button>
               </div>
             ) : (
@@ -2425,7 +2575,7 @@ function MainApp() {
                   className={`px-5 py-2.5 font-semibold rounded-xl text-sm transition-colors cursor-pointer inline-flex items-center gap-2 ${roleTheme.primaryButtonClass}`}
                 >
                   <GraduationCap className="w-4 h-4" />
-                  <span>{isAdmin ? 'Ke Panel Admin' : 'Ke Portal Mentor'}</span>
+                  <span>{isAdmin ? (language === 'en' ? 'Go to Admin Panel' : 'Ke Panel Admin') : (language === 'en' ? 'Go to Mentor Portal' : 'Ke Portal Mentor')}</span>
                 </button>
               </div>
             ) : (
@@ -2435,9 +2585,9 @@ function MainApp() {
                   registrations={scopedMentorRegistrations}
                   onBookMentorship={handleAddMentorshipRegistration}
                   onCancelMentorship={handleUpdateMentorshipRegistration}
-                  defaultEntrepreneurName={userProfile?.fullName || user?.displayName || 'Usahawan Belia'}
+                  defaultEntrepreneurName={userProfile?.fullName || user?.displayName || (language === 'en' ? 'Youth Entrepreneur' : 'Usahawan Belia')}
                   defaultEntrepreneurEmail={user?.email || userProfile?.email || 'usahawan@kbelia.my'}
-                  defaultBusinessName={myBusiness?.businessName || userProfile?.businessName || 'Perniagaan Anda'}
+                  defaultBusinessName={myBusiness?.businessName || userProfile?.businessName || (language === 'en' ? 'Your Business' : 'Perniagaan Anda')}
                   defaultPhone={userProfile?.phone || userProfile?.whatsapp || ''}
                   defaultDistrict={(userProfile?.district as KelantanDistrict) || 'Kota Bharu'}
                 />
@@ -2488,6 +2638,28 @@ function MainApp() {
           </div>
         </main>
       </div>
+
+      {/* Mobile Sticky Bottom Quick-Navigation Bar */}
+      <MobileBottomNav
+        activeTab={activeTab}
+        setActiveTab={(tab) => navigateWithSkeleton(tab)}
+        role={isAdmin ? 'admin' : isMentor ? 'mentor' : 'belia'}
+        merchantSubTab={merchantSubTab}
+        onSelectMerchantSubTab={(sub) => {
+          setMerchantSubTab(sub);
+          navigateWithSkeleton('merchant', sub);
+        }}
+        adminSubTab={adminSubTab}
+        onSelectAdminSubTab={(sub) => {
+          setAdminSubTab(sub);
+          navigateWithSkeleton('admin', sub);
+        }}
+        mentorSubTab={mentorSubTab}
+        onSelectMentorSubTab={(sub) => {
+          setMentorSubTab(sub);
+          navigateWithSkeleton('mentor', sub);
+        }}
+      />
 
       {/* Global Modals */}
       {/* Capsule Tenant & Premises Details Modal */}
@@ -2584,8 +2756,8 @@ function MainApp() {
       <KioskCashflowModal
         isOpen={isCashflowModalOpen}
         onClose={() => setIsCashflowModalOpen(false)}
-        kioskName={myBookings[0]?.slotName || 'Kiosk Modular KBelia'}
-        businessName={myBusiness?.businessName || userProfile?.businessName || 'Perniagaan Anda'}
+        kioskName={myBookings[0]?.slotName || (language === 'en' ? 'KBelia Modular Kiosk' : 'Kiosk Modular KBelia')}
+        businessName={myBusiness?.businessName || userProfile?.businessName || (language === 'en' ? 'Your Business' : 'Perniagaan Anda')}
       />
 
       {/* 8. Micro-Learning Academy Modal */}
@@ -2598,7 +2770,7 @@ function MainApp() {
       <KioskMaintenanceModal
         isOpen={isMaintenanceModalOpen}
         defaultSlotCode={myBookings[0]?.slotCode || 'CAP-BCH-01'}
-        defaultKioskName={myBookings[0]?.slotName || 'Kiosk Modular KBelia'}
+        defaultKioskName={myBookings[0]?.slotName || (language === 'en' ? 'KBelia Modular Kiosk' : 'Kiosk Modular KBelia')}
         onClose={() => setIsMaintenanceModalOpen(false)}
       />
 
@@ -2660,7 +2832,9 @@ export function App() {
                   </button>
                 </div>
               )}
-              <MainApp />
+              <AppErrorBoundary>
+                <MainApp />
+              </AppErrorBoundary>
               <PrintFallbackModal />
               <SessionTimeoutModal />
               <ToastContainer />

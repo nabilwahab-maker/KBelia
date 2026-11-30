@@ -3,6 +3,7 @@ import { ArrowUpRight } from 'lucide-react';
 import { useAnimatedMetric } from '../hooks/useMotion';
 import { DashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { AcronymText } from './TypographyPrimitives';
+import { useLanguage } from '../context/LanguageContext';
 
 export interface EditorialMetricItem {
   id: string;
@@ -72,11 +73,13 @@ const MetricCell: React.FC<{
 };
 
 export const EditorialMetricStrip: React.FC<EditorialMetricStripProps> = ({ role, items }) => {
+  const { language } = useLanguage();
+  const isEn = language === 'en';
   const theme = getRoleTheme(role);
 
   return (
     <section
-      aria-label="Ringkasan Utama"
+      aria-label={isEn ? 'Key Summary' : 'Ringkasan Utama'}
       className={`rounded-2xl border backdrop-blur-xs overflow-hidden transition-colors ${theme.surfaceClass}`}
     >
       <div

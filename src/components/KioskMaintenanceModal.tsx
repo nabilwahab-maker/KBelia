@@ -17,6 +17,9 @@ import { createMaintenanceTicket } from '../services/dataService';
 import { emitAdminOrMentorNotification } from '../services/notificationStore';
 import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { showToast } from './ToastNotification';
+import { useFormValidation, bilingualRules } from '../hooks/useFormValidation';
+import { ErrorRetryPanel } from './ErrorRetryPanel';
+import { validateMalaysianPhone } from '../utils/securityUtils';
 
 interface KioskMaintenanceModalProps {
   isOpen: boolean;
@@ -40,34 +43,59 @@ export const KioskMaintenanceModal: React.FC<KioskMaintenanceModalProps> = ({
   const [reporterPhone, setReporterPhone] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [submitFailed, setSubmitFailed] = useState(false);
   const [ticketId, setTicketId] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const {
+    errors: fieldErrors,
+    handleFieldBlur,
+    handleFieldChange,
+    validateAll,
+    resetValidation,
+  } = useFormValidation<{ description: string; reporterName: string; reporterPhone: string }>(
+    {
+      description: bilingualRules.required('butiran kerosakan kiosk anda', 'the maintenance issue details'),
+      reporterName: bilingualRules.required('nama penuh pengadu', 'reporter full name'),
+      reporterPhone: (value, _vals, lang) => {
+        if (!value.trim()) {
+          return lang === 'en' ? 'Please enter your phone number.' : 'Sila masukkan nombor telefon anda.';
+        }
+        if (!validateMalaysianPhone(value)) {
+          return lang === 'en'
+            ? 'Please enter a valid Malaysian phone number.'
+            : 'Sila masukkan nombor telefon Malaysia yang sah.';
+        }
+        return undefined;
+      },
+    },
+    language
+  );
 
   useEffect(() => {
     if (isOpen) {
       setSubmitted(false);
       setErrorMsg(null);
+      setSubmitFailed(false);
+      resetValidation();
       setDescription('');
       setReporterName(userProfile?.fullName || user?.displayName || '');
       setReporterPhone(userProfile?.phone || '');
     }
-  }, [isOpen, userProfile, user]);
+  }, [isOpen, userProfile, user, resetValidation]);
 
   if (!isOpen) return null;
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const executeTicketSubmit = async () => {
     setErrorMsg(null);
-    if (!description.trim()) {
-      setErrorMsg(language === 'en'
-        ? 'Please describe the maintenance or repair issue encountered.'
-        : 'Sila nyatakan butiran kerosakan yang dihadapi pada kiosk anda.');
-      return;
-    }
-    if (!reporterName.trim() || !reporterPhone.trim()) {
-      setErrorMsg(language === 'en'
-        ? 'Please provide reporter name and contact phone number.'
-        : 'Sila masukkan nama pengadu dan nombor telefon yang sah.');
+    setSubmitFailed(false);
+    const nextErrors = validateAll({ description, reporterName, reporterPhone });
+    if (Object.keys(nextErrors).length > 0) {
+      setErrorMsg(
+        language === 'en'
+          ? 'Please complete the highlighted fields below.'
+          : 'Sila lengkapkan maklumat bertanda merah di bawah.'
+      );
       return;
     }
 
@@ -85,27 +113,39 @@ export const KioskMaintenanceModal: React.FC<KioskMaintenanceModalProps> = ({
       setTicketId(created.id);
       setSubmitted(true);
       emitAdminOrMentorNotification({
-        title: `Tiket Penyelenggaraan Baharu: ${defaultSlotCode}`,
-        message: `${reporterName.trim()} melaporkan isu “${category}” di ${defaultKioskName}.`,
+        title:
+          language === 'en'
+            ? `New Maintenance Ticket: ${defaultSlotCode}`
+            : `Tiket Penyelenggaraan Baharu: ${defaultSlotCode}`,
+        message:
+          language === 'en'
+            ? `${reporterName.trim()} reported a “${category}” issue at ${defaultKioskName}.`
+            : `${reporterName.trim()} melaporkan isu “${category}” di ${defaultKioskName}.`,
         senderRole: 'user',
         targetRole: 'admin',
         targetUserId: '',
-        sender: reporterName.trim() || 'Usahawan Belia',
+        sender: reporterName.trim() || (language === 'en' ? 'Youth Entrepreneur' : 'Usahawan Belia'),
         type: 'kiosk',
         actionTab: 'admin'
       });
       showToast({
         type: 'success',
         title: language === 'en' ? 'Maintenance Ticket Submitted' : 'Tiket Aduan Diterima',
-        message: `Nombor Rujukan: ${created.id}`
+        message: `${language === 'en' ? 'Reference No' : 'Nombor Rujukan'}: ${created.id}`
       });
     } catch (err: any) {
+      setSubmitFailed(true);
       setErrorMsg(err?.message || (language === 'en'
-        ? 'Failed to submit ticket. Please try again.'
-        : 'Gagal menghantar tiket aduan. Sila cuba lagi.'));
+        ? 'Failed to submit ticket. Please check your connection and retry.'
+        : 'Gagal menghantar tiket aduan. Sila semak sambungan dan cuba semula.'));
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await executeTicketSubmit();
   };
 
   return (
@@ -143,14 +183,17 @@ export const KioskMaintenanceModal: React.FC<KioskMaintenanceModalProps> = ({
         {/* Modal Body */}
         <div className="p-6 overflow-y-auto">
           {errorMsg && (
-            <div className="mb-4 p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-black dark:text-white text-sm sm:text-[0.9375rem] font-medium border border-rose-200 dark:border-rose-900 flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0" />
-              <span>{errorMsg}</span>
-            </div>
+            <ErrorRetryPanel
+              compact
+              className="mb-4"
+              message={errorMsg}
+              onRetry={submitFailed ? () => void executeTicketSubmit() : undefined}
+              isRetrying={submitting}
+            />
           )}
 
           {!submitted ? (
-            <form onSubmit={handleSubmit} className="space-y-5">
+            <form noValidate onSubmit={handleSubmit} className="space-y-5">
               <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 flex items-center justify-between">
                 <div>
                   <span className="text-black/70 dark:text-white/75 block text-[0.8125rem] kbelia-small-caps">
@@ -202,11 +245,25 @@ export const KioskMaintenanceModal: React.FC<KioskMaintenanceModalProps> = ({
                 <textarea
                   rows={3}
                   required
+                  aria-invalid={Boolean(fieldErrors.description)}
                   value={description}
-                  onChange={(e) => setDescription(e.target.value)}
+                  onChange={(e) => {
+                    const nextVal = e.target.value;
+                    setDescription(nextVal);
+                    handleFieldChange('description', nextVal, { description: nextVal, reporterName, reporterPhone });
+                  }}
+                  onBlur={(e) => handleFieldBlur('description', e.target.value, { description: e.target.value, reporterName, reporterPhone })}
                   placeholder={language === 'en' ? 'Enter issue details' : 'Masukkan penerangan masalah'}
-                  className="w-full px-4 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600 transition-all dark:focus:border-blue-500"
+                  className={`w-full px-4 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] bg-slate-50 dark:bg-slate-900 border ${
+                    fieldErrors.description ? 'border-rose-500 focus:ring-rose-500' : 'border-slate-300 dark:border-slate-600 focus:bg-white dark:focus:bg-slate-800 focus:border-blue-600 focus:ring-blue-500/30 dark:focus:border-blue-500'
+                  } text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:outline-none focus:ring-2 transition-all`}
                 />
+                {fieldErrors.description && (
+                  <p className="mt-1.5 text-[0.875rem] text-rose-700 dark:text-rose-300 flex items-center gap-1 font-medium">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                    {fieldErrors.description}
+                  </p>
+                )}
               </div>
 
               {/* 2-Column Paired Inputs */}
@@ -218,11 +275,25 @@ export const KioskMaintenanceModal: React.FC<KioskMaintenanceModalProps> = ({
                   <input
                     type="text"
                     required
+                    aria-invalid={Boolean(fieldErrors.reporterName)}
                     placeholder={language === 'en' ? 'Enter full name' : 'Masukkan nama penuh'}
                     value={reporterName}
-                    onChange={(e) => setReporterName(e.target.value)}
-                    className="w-full px-4 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600 transition-all dark:focus:border-blue-500"
+                    onChange={(e) => {
+                      const nextVal = e.target.value;
+                      setReporterName(nextVal);
+                      handleFieldChange('reporterName', nextVal, { description, reporterName: nextVal, reporterPhone });
+                    }}
+                    onBlur={(e) => handleFieldBlur('reporterName', e.target.value, { description, reporterName: e.target.value, reporterPhone })}
+                    className={`w-full px-4 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] bg-slate-50 dark:bg-slate-900 border ${
+                      fieldErrors.reporterName ? 'border-rose-500 focus:ring-rose-500' : 'border-slate-300 dark:border-slate-600 focus:bg-white dark:focus:bg-slate-800 focus:border-blue-600 focus:ring-blue-500/30 dark:focus:border-blue-500'
+                    } text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:outline-none focus:ring-2 transition-all`}
                   />
+                  {fieldErrors.reporterName && (
+                    <p className="mt-1.5 text-[0.875rem] text-rose-700 dark:text-rose-300 flex items-center gap-1 font-medium">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                      {fieldErrors.reporterName}
+                    </p>
+                  )}
                 </div>
                 <div>
                   <label className="text-sm sm:text-[0.9375rem] font-medium text-black dark:text-white block mb-2">
@@ -231,11 +302,25 @@ export const KioskMaintenanceModal: React.FC<KioskMaintenanceModalProps> = ({
                   <input
                     type="tel"
                     required
+                    aria-invalid={Boolean(fieldErrors.reporterPhone)}
                     placeholder={language === 'en' ? 'Enter phone number' : 'Masukkan nombor telefon'}
                     value={reporterPhone}
-                    onChange={(e) => setReporterPhone(e.target.value)}
-                    className="w-full px-4 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] font-mono bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600 transition-all dark:focus:border-blue-500"
+                    onChange={(e) => {
+                      const nextVal = e.target.value;
+                      setReporterPhone(nextVal);
+                      handleFieldChange('reporterPhone', nextVal, { description, reporterName, reporterPhone: nextVal });
+                    }}
+                    onBlur={(e) => handleFieldBlur('reporterPhone', e.target.value, { description, reporterName, reporterPhone: e.target.value })}
+                    className={`w-full px-4 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] font-mono bg-slate-50 dark:bg-slate-900 border ${
+                      fieldErrors.reporterPhone ? 'border-rose-500 focus:ring-rose-500' : 'border-slate-300 dark:border-slate-600 focus:bg-white dark:focus:bg-slate-800 focus:border-blue-600 focus:ring-blue-500/30 dark:focus:border-blue-500'
+                    } text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:outline-none focus:ring-2 transition-all`}
                   />
+                  {fieldErrors.reporterPhone && (
+                    <p className="mt-1.5 text-[0.875rem] text-rose-700 dark:text-rose-300 flex items-center gap-1 font-medium">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                      {fieldErrors.reporterPhone}
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -251,10 +336,10 @@ export const KioskMaintenanceModal: React.FC<KioskMaintenanceModalProps> = ({
                 <button
                   type="submit"
                   disabled={submitting}
-                  className={`py-2.5 px-6 text-sm sm:text-[0.9375rem] disabled:opacity-50 shadow-sm inline-flex items-center gap-2 ${roleTheme.primaryButtonClass}`}
+                  className={`py-2.5 px-6 text-sm sm:text-[0.9375rem] disabled:opacity-50 disabled:cursor-not-allowed shadow-sm inline-flex items-center gap-2 ${roleTheme.primaryButtonClass}`}
                 >
                   <Send className="w-4 h-4" />
-                  <span>{submitting ? (language === 'en' ? 'Submitting...' : 'Menghantar...') : (language === 'en' ? 'Submit' : 'Hantar')}</span>
+                  <span>{submitting ? (language === 'en' ? 'Submitting ticket...' : 'Menghantar tiket...') : (language === 'en' ? 'Submit Ticket' : 'Hantar')}</span>
                 </button>
               </div>
             </form>

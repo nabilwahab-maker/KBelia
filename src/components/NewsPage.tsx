@@ -16,6 +16,8 @@ import { AdminNewsManager } from './AdminNewsManager';
 import { savePortalNewsRecord } from '../services/dataService';
 import { showToast } from './ToastNotification';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
+import { localizeNewsCategory, localizeNewsDisplay } from '../utils/i18nHelpers';
 import { ReferenceTableToolbar } from './ReferenceTableKit';
 import { PaginationBar, usePagination } from './PaginationBar';
 import { ToolbarSortOption } from '../utils/sortUtils';
@@ -50,6 +52,9 @@ const NewsImage: React.FC<{
     <img
       src={src}
       alt={alt}
+      width={800}
+      height={450}
+      decoding="async"
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
       className={className}
@@ -63,6 +68,8 @@ export const NewsPage: React.FC<NewsPageProps> = ({
   onOpenAdminNewsTab
 }) => {
   const { isAdmin, isMentor } = useAuth();
+  const { language } = useLanguage();
+  const isEn = language === 'en';
   const roleTheme = getRoleTheme(getDashboardRole(isAdmin, isMentor));
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<'Semua' | NewsCategory>('Semua');
@@ -80,19 +87,21 @@ export const NewsPage: React.FC<NewsPageProps> = ({
       ? newsItems.filter(item => adminStatusView === 'all' || item.status === adminStatusView)
       : newsItems.filter(item => item.status === 'published');
 
-    return [...base].sort((a, b) => {
-      if (a.isPinned !== b.isPinned) return a.isPinned ? -1 : 1;
-      return getArticleTimestamp(b) - getArticleTimestamp(a);
-    });
-  }, [newsItems, isAdmin, adminStatusView]);
+    return [...base]
+      .sort((a, b) => {
+        if (a.isPinned !== b.isPinned) return a.isPinned ? -1 : 1;
+        return getArticleTimestamp(b) - getArticleTimestamp(a);
+      })
+      .map(item => localizeNewsDisplay(item, language));
+  }, [newsItems, isAdmin, adminStatusView, language]);
 
   // Top spotlight: pinned or newest as Main News, followed by 3 latest highlights
   const featuredArticle = useMemo(() => roleScopedNews[0] || null, [roleScopedNews]);
   const highlightArticles = useMemo(() => roleScopedNews.slice(1, 4), [roleScopedNews]);
 
   const sortOptions: ToolbarSortOption[] = [
-    { value: 'date_desc', label: 'Tarikh (Terbaru Dahulu)' },
-    { value: 'date_asc', label: 'Tarikh (Terlama Dahulu)' }
+    { value: 'date_desc', label: isEn ? 'Date (Newest First)' : 'Tarikh (Terbaru Dahulu)' },
+    { value: 'date_asc', label: isEn ? 'Date (Oldest First)' : 'Tarikh (Terlama Dahulu)' }
   ];
 
   const filteredNews = useMemo(() => {
@@ -127,9 +136,9 @@ export const NewsPage: React.FC<NewsPageProps> = ({
     (isAdmin && adminStatusView !== 'all' ? 1 : 0);
 
   const formatReadableDate = (iso?: string) => {
-    if (!iso) return 'Draf Belum Disiar';
+    if (!iso) return isEn ? 'Unpublished Draft' : 'Draf Belum Disiar';
     try {
-      return new Intl.DateTimeFormat('ms-MY', {
+      return new Intl.DateTimeFormat(isEn ? 'en-MY' : 'ms-MY', {
         day: '2-digit',
         month: 'short',
         year: 'numeric'
@@ -144,14 +153,21 @@ export const NewsPage: React.FC<NewsPageProps> = ({
     if (!isAdmin) return;
     const nextStatus = item.status === 'published' ? 'draft' : 'published';
     try {
-      await savePortalNewsRecord({ ...item, status: nextStatus });
+      const rawItem = newsItems.find(n => n.id === item.id) || item;
+      await savePortalNewsRecord({ ...rawItem, status: nextStatus });
       showToast(
-        nextStatus === 'published' ? 'Berita disiarkan kepada semua pengguna.' : 'Berita dipindahkan ke Draf.',
+        nextStatus === 'published'
+          ? isEn
+            ? 'News published to all users.'
+            : 'Berita disiarkan kepada semua pengguna.'
+          : isEn
+          ? 'News moved to Draft.'
+          : 'Berita dipindahkan ke Draf.',
         'success'
       );
       onRefresh();
     } catch {
-      showToast('Gagal menukar status berita.', 'error');
+      showToast(isEn ? 'Failed to update news status.' : 'Gagal menukar status berita.', 'error');
     }
   };
 
@@ -159,11 +175,21 @@ export const NewsPage: React.FC<NewsPageProps> = ({
     e.stopPropagation();
     if (!isAdmin) return;
     try {
-      await savePortalNewsRecord({ ...item, isPinned: !item.isPinned });
-      showToast(!item.isPinned ? 'Berita dipin sebagai sorotan utama.' : 'Berita dinyahpin.', 'info');
+      const rawItem = newsItems.find(n => n.id === item.id) || item;
+      await savePortalNewsRecord({ ...rawItem, isPinned: !item.isPinned });
+      showToast(
+        !item.isPinned
+          ? isEn
+            ? 'News pinned as main headline.'
+            : 'Berita dipin sebagai sorotan utama.'
+          : isEn
+          ? 'News unpinned.'
+          : 'Berita dinyahpin.',
+        'info'
+      );
       onRefresh();
     } catch {
-      showToast('Gagal mengubah status pin.', 'error');
+      showToast(isEn ? 'Failed to update pin status.' : 'Gagal mengubah status pin.', 'error');
     }
   };
 
@@ -173,7 +199,7 @@ export const NewsPage: React.FC<NewsPageProps> = ({
       <div className="bg-slate-50/80 dark:bg-zinc-950/80 p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-zinc-700">
         <div className="space-y-1">
           <h1 className="font-display text-fluid-portal font-extrabold text-black dark:text-white tracking-tight text-balance kbelia-trim">
-            Berita &amp; Pengumuman KBelia Kelantan
+            {isEn ? 'KBelia Kelantan News & Announcements' : 'Berita & Pengumuman KBelia Kelantan'}
           </h1>
         </div>
       </div>
@@ -187,7 +213,7 @@ export const NewsPage: React.FC<NewsPageProps> = ({
             className={`px-4 py-2 text-sm inline-flex items-center gap-2 shadow-xs ${roleTheme.primaryButtonClass}`}
           >
             <SlidersHorizontal className="w-4 h-4" />
-            <span>Urus Berita</span>
+            <span>{isEn ? 'Manage News' : 'Urus Berita'}</span>
           </button>
           {onOpenAdminNewsTab && (
             <button
@@ -195,7 +221,7 @@ export const NewsPage: React.FC<NewsPageProps> = ({
               onClick={onOpenAdminNewsTab}
               className={`px-3.5 py-2 text-sm inline-flex items-center gap-1.5 ${roleTheme.secondaryButtonClass}`}
             >
-              <span>Panel Admin</span>
+              <span>{isEn ? 'Admin Panel' : 'Panel Admin'}</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           )}
@@ -221,7 +247,14 @@ export const NewsPage: React.FC<NewsPageProps> = ({
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent pointer-events-none" />
                 <div className="absolute bottom-4 left-4 right-4 text-white">
                   <div className="text-[0.8125rem] kbelia-small-caps text-blue-200">
-                    {featuredArticle.isPinned ? 'Berita Dipin Utama' : 'Berita Utama'} · {featuredArticle.category}
+                    {featuredArticle.isPinned
+                      ? isEn
+                        ? 'Pinned Headline'
+                        : 'Berita Dipin Utama'
+                      : isEn
+                      ? 'Top Story'
+                      : 'Berita Utama'}{' '}
+                    · {localizeNewsCategory(featuredArticle.category, language)}
                   </div>
                   <div className="text-sm font-medium text-white/90 mt-0.5 tabular-nums">
                     {formatReadableDate(featuredArticle.publishedAt || featuredArticle.updatedAt)}
@@ -232,13 +265,13 @@ export const NewsPage: React.FC<NewsPageProps> = ({
               <div className="lg:col-span-6 p-5 sm:p-6 flex flex-col justify-between gap-4">
                 <div className="space-y-3">
                   <div className={`flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.8125rem] font-semibold tabular-nums ${roleTheme.accentTextClass}`}>
-                    <span>{featuredArticle.category}</span>
+                    <span>{localizeNewsCategory(featuredArticle.category, language)}</span>
                     <span aria-hidden="true">·</span>
                     <span>{formatReadableDate(featuredArticle.publishedAt || featuredArticle.updatedAt)}</span>
                     {isAdmin && featuredArticle.status === 'draft' && (
                       <>
                         <span aria-hidden="true">·</span>
-                        <span className="text-amber-700 dark:text-amber-400">Draf (Admin)</span>
+                        <span className="text-amber-700 dark:text-amber-400">{isEn ? 'Draft (Admin)' : 'Draf (Admin)'}</span>
                       </>
                     )}
                   </div>
@@ -257,7 +290,7 @@ export const NewsPage: React.FC<NewsPageProps> = ({
 
                 <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-200 dark:border-zinc-700">
                   <span className={`py-2 px-4 text-sm inline-flex items-center gap-2 ${roleTheme.primaryButtonClass}`}>
-                    <span>Baca Artikel</span>
+                    <span>{isEn ? 'Read Article' : 'Baca Artikel'}</span>
                     <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
                   </span>
 
@@ -269,7 +302,7 @@ export const NewsPage: React.FC<NewsPageProps> = ({
                         className={roleTheme.compactSecondaryButtonClass}
                       >
                         <Pin className="w-3.5 h-3.5" />
-                        <span>{featuredArticle.isPinned ? 'Nyahpin' : 'Pin'}</span>
+                        <span>{featuredArticle.isPinned ? (isEn ? 'Unpin' : 'Nyahpin') : 'Pin'}</span>
                       </button>
                       <button
                         type="button"
@@ -277,7 +310,15 @@ export const NewsPage: React.FC<NewsPageProps> = ({
                         className={roleTheme.compactSecondaryButtonClass}
                       >
                         {featuredArticle.status === 'published' ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
-                        <span>{featuredArticle.status === 'published' ? 'Siar' : 'Draf'}</span>
+                        <span>
+                          {featuredArticle.status === 'published'
+                            ? isEn
+                              ? 'Published'
+                              : 'Siar'
+                            : isEn
+                            ? 'Draft'
+                            : 'Draf'}
+                        </span>
                       </button>
                     </div>
                   )}
@@ -291,7 +332,7 @@ export const NewsPage: React.FC<NewsPageProps> = ({
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2 px-0.5">
                 <h2 className="text-lg sm:text-xl font-extrabold text-black dark:text-white tracking-tight">
-                  Sorotan Berita Terkini
+                  {isEn ? 'Latest News Highlights' : 'Sorotan Berita Terkini'}
                 </h2>
               </div>
 
@@ -314,13 +355,15 @@ export const NewsPage: React.FC<NewsPageProps> = ({
                     <div className="p-4 flex-1 flex flex-col justify-between gap-3">
                       <div className="space-y-2">
                         <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[0.8125rem] font-semibold text-black/65 dark:text-white/70 tabular-nums">
-                          <span className={roleTheme.accentTextClass}>{article.category}</span>
+                          <span className={roleTheme.accentTextClass}>
+                            {localizeNewsCategory(article.category, language)}
+                          </span>
                           <span aria-hidden="true">·</span>
                           <span>{formatReadableDate(article.publishedAt || article.updatedAt)}</span>
                           {isAdmin && article.status === 'draft' && (
                             <>
                               <span aria-hidden="true">·</span>
-                              <span className="text-amber-700 dark:text-amber-400">Draf</span>
+                              <span className="text-amber-700 dark:text-amber-400">{isEn ? 'Draft' : 'Draf'}</span>
                             </>
                           )}
                         </div>
@@ -339,7 +382,7 @@ export const NewsPage: React.FC<NewsPageProps> = ({
 
                       <div className="pt-3 border-t border-slate-200 dark:border-zinc-800 flex items-center justify-between gap-2">
                         <span className={`text-sm font-bold inline-flex items-center gap-1.5 whitespace-nowrap ${roleTheme.accentTextClass}`}>
-                          <span>Baca</span>
+                          <span>{isEn ? 'Read' : 'Baca'}</span>
                           <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
                         </span>
                       </div>
@@ -357,7 +400,7 @@ export const NewsPage: React.FC<NewsPageProps> = ({
         <ReferenceTableToolbar
           searchValue={searchQuery}
           onSearchChange={setSearchQuery}
-          searchPlaceholder="Cari tajuk berita atau ringkasan..."
+          searchPlaceholder={isEn ? 'Search headline or summary...' : 'Cari tajuk berita atau ringkasan...'}
           filterCount={activeFilterCount}
           onResetFilters={() => {
             setSelectedCategory('Semua');
@@ -367,14 +410,14 @@ export const NewsPage: React.FC<NewsPageProps> = ({
           sortOptions={sortOptions}
           sortValue={sortBy}
           onSortChange={(val) => setSortBy(val === 'date_asc' ? 'date_asc' : 'date_desc')}
-          sortLabel="Susun Mengikut Tarikh"
+          sortLabel={isEn ? 'Sort by Date' : 'Susun Mengikut Tarikh'}
           rightSlot={
             isAdmin ? (
               <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-zinc-950 rounded-xl border border-slate-200 dark:border-zinc-700">
                 {([
-                  { id: 'all', label: 'Semua' },
-                  { id: 'published', label: 'Siar' },
-                  { id: 'draft', label: 'Draf' }
+                  { id: 'all', label: isEn ? 'All' : 'Semua' },
+                  { id: 'published', label: isEn ? 'Published' : 'Siar' },
+                  { id: 'draft', label: isEn ? 'Draft' : 'Draf' }
                 ] as const).map(opt => (
                   <button
                     key={opt.id}
@@ -395,17 +438,17 @@ export const NewsPage: React.FC<NewsPageProps> = ({
           filterContent={
             <div>
               <label className="block text-[0.8125rem] font-bold text-black/70 dark:text-white/75 mb-1.5">
-                Kategori Berita
+                {isEn ? 'News Category' : 'Kategori Berita'}
               </label>
               <select
                 value={selectedCategory}
                 onChange={(e) => setSelectedCategory(e.target.value as 'Semua' | NewsCategory)}
                 className="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-700 text-black dark:text-white cursor-pointer"
               >
-                <option value="Semua">Semua Kategori</option>
+                <option value="Semua">{isEn ? 'All Categories' : 'Semua Kategori'}</option>
                 {NEWS_CATEGORIES.map(cat => (
                   <option key={cat} value={cat}>
-                    {cat}
+                    {localizeNewsCategory(cat, language)}
                   </option>
                 ))}
               </select>
@@ -417,11 +460,15 @@ export const NewsPage: React.FC<NewsPageProps> = ({
           <div className="p-12 text-center space-y-3">
             <Newspaper className="w-10 h-10 text-black/35 dark:text-white/35 mx-auto" />
             <h3 className="text-base font-bold text-black dark:text-white">
-              Tiada berita yang sepadan ditemui
+              {isEn ? 'No matching news found' : 'Tiada berita yang sepadan ditemui'}
             </h3>
             <p className="text-[0.9375rem] text-black/70 dark:text-white/75 max-w-md mx-auto leading-relaxed">
               {searchQuery || selectedCategory !== 'Semua'
-                ? 'Cuba tukar kata kunci carian atau pilih kategori berita yang lain.'
+                ? isEn
+                  ? 'Try changing your search keywords or selecting a different news category.'
+                  : 'Cuba tukar kata kunci carian atau pilih kategori berita yang lain.'
+                : isEn
+                ? 'No official news articles have been published by Admin yet.'
                 : 'Belum ada berita rasmi yang disiarkan oleh pihak Pentadbir buat masa ini.'}
             </p>
             {(searchQuery || selectedCategory !== 'Semua' || adminStatusView !== 'all' || sortBy !== 'date_desc') && (
@@ -436,7 +483,7 @@ export const NewsPage: React.FC<NewsPageProps> = ({
                 className={roleTheme.compactPrimaryButtonClass}
               >
                 <RotateCcw className="w-3.5 h-3.5" />
-                <span>Set Semula</span>
+                <span>{isEn ? 'Reset' : 'Set Semula'}</span>
               </button>
             )}
           </div>
@@ -468,12 +515,14 @@ export const NewsPage: React.FC<NewsPageProps> = ({
                         </h3>
                         {article.isPinned && (
                           <span className="text-[0.8125rem] font-bold text-amber-700 dark:text-amber-400 shrink-0">
-                            · Utama
+                            · {isEn ? 'Pinned' : 'Utama'}
                           </span>
                         )}
                       </div>
                       <p className="text-sm text-black/70 dark:text-white/75 truncate tabular-nums">
-                        <span className={`font-semibold ${roleTheme.accentTextClass}`}>{article.category}</span>
+                        <span className={`font-semibold ${roleTheme.accentTextClass}`}>
+                          {localizeNewsCategory(article.category, language)}
+                        </span>
                         <span aria-hidden="true"> · </span>
                         <span className="inline-flex items-center gap-1">
                           <Calendar className="w-3 h-3 inline" />
@@ -482,7 +531,9 @@ export const NewsPage: React.FC<NewsPageProps> = ({
                         {isAdmin && article.status === 'draft' && (
                           <>
                             <span aria-hidden="true"> · </span>
-                            <span className="font-semibold text-amber-700 dark:text-amber-400">Draf</span>
+                            <span className="font-semibold text-amber-700 dark:text-amber-400">
+                              {isEn ? 'Draft' : 'Draf'}
+                            </span>
                           </>
                         )}
                       </p>
@@ -496,7 +547,15 @@ export const NewsPage: React.FC<NewsPageProps> = ({
                           type="button"
                           onClick={(e) => handleAdminQuickPinToggle(e, article)}
                           className={roleTheme.iconButtonClass}
-                          title={article.isPinned ? 'Nyahpin Berita' : 'Pin Berita Utama'}
+                          title={
+                            article.isPinned
+                              ? isEn
+                                ? 'Unpin News'
+                                : 'Nyahpin Berita'
+                              : isEn
+                              ? 'Pin Headline'
+                              : 'Pin Berita Utama'
+                          }
                         >
                           <Pin className="w-3.5 h-3.5" />
                         </button>
@@ -504,14 +563,22 @@ export const NewsPage: React.FC<NewsPageProps> = ({
                           type="button"
                           onClick={(e) => handleAdminQuickStatusToggle(e, article)}
                           className={roleTheme.iconButtonClass}
-                          title={article.status === 'published' ? 'Tukar kepada Draf' : 'Siarkan Berita'}
+                          title={
+                            article.status === 'published'
+                              ? isEn
+                                ? 'Move to Draft'
+                                : 'Tukar kepada Draf'
+                              : isEn
+                              ? 'Publish News'
+                              : 'Siarkan Berita'
+                          }
                         >
                           {article.status === 'published' ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
                         </button>
                       </>
                     )}
                     <span className={roleTheme.compactPrimaryButtonClass}>
-                      <span>Baca</span>
+                      <span>{isEn ? 'Read' : 'Baca'}</span>
                       <ArrowRight className="w-3.5 h-3.5" />
                     </span>
                   </div>
@@ -524,7 +591,7 @@ export const NewsPage: React.FC<NewsPageProps> = ({
               totalItems={pagination.totalItems}
               itemsPerPage={7}
               onPageChange={pagination.setCurrentPage}
-              itemLabel="berita"
+              itemLabel={isEn ? 'articles' : 'berita'}
             />
           </>
         )}
@@ -542,13 +609,17 @@ export const NewsPage: React.FC<NewsPageProps> = ({
           >
             <div className="sticky top-0 z-10 px-5 sm:px-6 py-4 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-sm border-b border-slate-300 dark:border-zinc-600 flex items-center justify-between gap-4">
               <div className="flex flex-wrap items-center gap-2 text-sm text-black/70 dark:text-white/75 tabular-nums min-w-0">
-                <span className="font-bold text-black dark:text-white/75">{selectedArticle.category}</span>
+                <span className="font-bold text-black dark:text-white/75">
+                  {localizeNewsCategory(selectedArticle.category, language)}
+                </span>
                 <span aria-hidden="true">·</span>
                 <span>{formatReadableDate(selectedArticle.publishedAt || selectedArticle.updatedAt)}</span>
                 {selectedArticle.status === 'draft' && (
                   <>
                     <span aria-hidden="true">·</span>
-                    <span className="font-bold text-black dark:text-white/75">Draf Admin</span>
+                    <span className="font-bold text-black dark:text-white/75">
+                      {isEn ? 'Admin Draft' : 'Draf Admin'}
+                    </span>
                   </>
                 )}
               </div>
@@ -557,7 +628,7 @@ export const NewsPage: React.FC<NewsPageProps> = ({
                 type="button"
                 onClick={() => setSelectedArticle(null)}
                 className="p-2 rounded-xl border border-slate-300 dark:border-zinc-600 text-black/70 dark:text-white hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer shrink-0"
-                aria-label="Tutup artikel"
+                aria-label={isEn ? 'Close article' : 'Tutup artikel'}
               >
                 <X className="w-4 h-4" />
               </button>
@@ -597,11 +668,11 @@ export const NewsPage: React.FC<NewsPageProps> = ({
                   }}
                   className={`px-4 py-2 text-sm ${roleTheme.secondaryButtonClass}`}
                 >
-                  Urus Artikel
+                  {isEn ? 'Manage Article' : 'Urus Artikel'}
                 </button>
               ) : (
                 <span className="text-sm text-black/70 dark:text-white/75">
-                  Pengumuman rasmi Portal KBelia Negeri Kelantan
+                  {isEn ? 'Official KBelia Kelantan Portal Announcement' : 'Pengumuman rasmi Portal KBelia Negeri Kelantan'}
                 </span>
               )}
 
@@ -610,7 +681,7 @@ export const NewsPage: React.FC<NewsPageProps> = ({
                 onClick={() => setSelectedArticle(null)}
                 className={`px-5 py-2 text-sm ${roleTheme.primaryButtonClass}`}
               >
-                Tutup
+                {isEn ? 'Close' : 'Tutup'}
               </button>
             </div>
           </div>
@@ -629,13 +700,13 @@ export const NewsPage: React.FC<NewsPageProps> = ({
           >
             <div className="flex items-center justify-between mb-4">
               <span className="text-[0.8125rem] kbelia-small-caps text-black/70 dark:text-white/75">
-                Pengurusan Berita Langsung (Admin)
+                {isEn ? 'Direct News Management (Admin)' : 'Pengurusan Berita Langsung (Admin)'}
               </span>
               <button
                 type="button"
                 onClick={() => setShowAdminManagerModal(false)}
                 className="p-2 rounded-xl bg-white dark:bg-zinc-900 border border-slate-300 dark:border-zinc-600 text-black dark:text-white hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer"
-                aria-label="Tutup pengurusan berita"
+                aria-label={isEn ? 'Close news manager' : 'Tutup pengurusan berita'}
               >
                 <X className="w-4 h-4" />
               </button>

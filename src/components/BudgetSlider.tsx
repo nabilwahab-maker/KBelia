@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { animate, motion, useMotionValue, useTransform } from 'motion/react';
 import { usePrefersReducedMotion } from '../hooks/useMotion';
+import { useLanguage } from '../context/LanguageContext';
 
 interface BudgetSliderProps {
   value: number;
@@ -17,8 +18,11 @@ export const BudgetSlider: React.FC<BudgetSliderProps> = ({
   max = 500,
   step = 25,
   onChange,
-  label = 'Had Bajet Sewa'
+  label
 }) => {
+  const { language } = useLanguage();
+  const isEn = language === 'en';
+  const resolvedLabel = label || (isEn ? 'Rent Budget Limit' : 'Had Bajet Sewa');
   const prefersReducedMotion = usePrefersReducedMotion();
   const [isDragging, setIsDragging] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
@@ -178,9 +182,9 @@ export const BudgetSlider: React.FC<BudgetSliderProps> = ({
     <div className="relative pt-6 pb-1.5 w-full max-w-xs select-none">
       {/* Header Label and Current Value */}
       <div className="flex items-center justify-between text-sm font-bold text-black dark:text-white mb-2">
-        <span>{label}:</span>
+        <span>{resolvedLabel}:</span>
         <span className="font-extrabold text-black dark:text-white bg-amber-100 dark:bg-emerald-600 border border-emerald-200 dark:border-emerald-800/70 px-2 py-0.5 rounded font-mono tabular-nums">
-          RM {clampedValue} /bulan
+          RM {clampedValue} {isEn ? '/mo' : '/bulan'}
         </span>
       </div>
 
@@ -224,7 +228,7 @@ export const BudgetSlider: React.FC<BudgetSliderProps> = ({
           max={max}
           step={step}
           value={clampedValue}
-          aria-label={label}
+          aria-label={resolvedLabel}
           onFocus={() => setIsFocused(true)}
           onBlur={() => setIsFocused(false)}
           onChange={(e) => onChange(Number(e.target.value))}

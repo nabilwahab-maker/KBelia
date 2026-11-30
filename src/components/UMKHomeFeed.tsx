@@ -42,6 +42,11 @@ import { BusinessSubsidyCalculator } from './BusinessSubsidyCalculator';
 import { PortalImage } from './PortalImage';
 import { resolveSlotImage } from '../utils/visualAssets';
 import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
+import {
+  localizeBusinessCategory,
+  localizeDistrict,
+  localizeSlotDisplay
+} from '../utils/i18nHelpers';
 
 interface UMKHomeFeedProps {
   setActiveTab: (tab: UMKTab) => void;
@@ -630,7 +635,8 @@ export const UMKHomeFeed: React.FC<UMKHomeFeedProps> = ({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-300 dark:divide-slate-600 text-sm">
-              {filteredSlots.slice(0, 5).map((slot) => {
+              {filteredSlots.slice(0, 5).map((rawSlot) => {
+                const slot = localizeSlotDisplay(rawSlot, language);
                 const isAvail = slot.status === 'available';
                 return (
                   <tr key={slot.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
@@ -657,7 +663,7 @@ export const UMKHomeFeed: React.FC<UMKHomeFeedProps> = ({
                       <div className="flex items-center gap-2">
                         <span className="font-semibold text-black dark:text-white">{slot.hubLocation}</span>
                         <a
-                          href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${slot.hubLocation}, ${slot.district}, Kelantan`)}`}
+                          href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${rawSlot.hubLocation}, ${rawSlot.district}, Kelantan`)}`}
                           target="_blank"
                           rel="noopener noreferrer"
                           onClick={(e) => e.stopPropagation()}
@@ -668,7 +674,9 @@ export const UMKHomeFeed: React.FC<UMKHomeFeedProps> = ({
                           <span>GPS</span>
                         </a>
                       </div>
-                      <div className="text-[0.8125rem] text-black/70 dark:text-white/75">{slot.district} · {slot.size}</div>
+                      <div className="text-[0.8125rem] text-black/70 dark:text-white/75">
+                        {localizeDistrict(slot.district, language)} · {slot.size}
+                      </div>
                     </td>
                     <td className="py-3.5 px-4 font-mono font-bold text-black dark:text-white/75">
                       RM{slot.monthlyRate}<span className="text-[0.8125rem] text-black/70 dark:text-white/75 font-normal">{t('per_month')}</span>
@@ -685,7 +693,7 @@ export const UMKHomeFeed: React.FC<UMKHomeFeedProps> = ({
                     <td className="py-3.5 px-4 text-right">
                       <button
                         type="button"
-                        onClick={() => onSelectSlot(slot)}
+                        onClick={() => onSelectSlot(rawSlot)}
                         className={
                           isAvail
                             ? roleTheme.compactPrimaryButtonClass
@@ -728,6 +736,9 @@ export const UMKHomeFeed: React.FC<UMKHomeFeedProps> = ({
                   <img
                     src={biz.logoUrl || '/assets/generated/product_kelantan_delights_1793924253401.jpg'}
                     alt={biz.businessName}
+                    width={96}
+                    height={96}
+                    decoding="async"
                     referrerPolicy="no-referrer"
                     className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl object-cover border border-slate-300 dark:border-slate-600 shrink-0 group-hover:scale-105 transition-transform"
                   />
@@ -744,11 +755,11 @@ export const UMKHomeFeed: React.FC<UMKHomeFeedProps> = ({
                       </span>
                     </div>
                     <div className="text-[0.8125rem] text-black dark:text-white font-semibold truncate mt-0.5">
-                      {formatBusinessCategory(biz.category)}
+                      {localizeBusinessCategory(biz.category, language)}
                     </div>
                     <div className="text-[0.8125rem] text-black/70 dark:text-white/75 truncate flex items-center gap-1 mt-1">
                       <MapPin className="w-3 h-3 text-black dark:text-white/75 shrink-0" />
-                      <span>{biz.district || 'Kelantan'}</span>
+                      <span>{localizeDistrict(biz.district || 'Kelantan', language)}</span>
                     </div>
                   </div>
                 </div>

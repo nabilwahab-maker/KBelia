@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { X, Save, Loader2, Edit3, AlertCircle } from 'lucide-react';
+import { X, Save, Loader2, Edit3 } from 'lucide-react';
 import { KioskDailySale } from '../types';
 import { saveCashflowRecord } from '../services/dataService';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { ModernDatePicker, addDaysIso, toLocalIsoDate } from './ModernDateTimePicker';
+import { ErrorRetryPanel } from './ErrorRetryPanel';
 
 interface EditCashflowModalProps {
   isOpen: boolean;
@@ -24,6 +26,8 @@ export const EditCashflowModal: React.FC<EditCashflowModalProps> = ({
   onSaved
 }) => {
   const { isAdmin, isMentor } = useAuth();
+  const { language } = useLanguage();
+  const isEn = language === 'en';
   const roleTheme = getRoleTheme(getDashboardRole(isAdmin, isMentor));
 
   const [date, setDate] = useState('');
@@ -62,20 +66,27 @@ export const EditCashflowModal: React.FC<EditCashflowModalProps> = ({
   const expVal = parseFloat(expenses) || 0;
   const previewNet = cashVal + qrVal - expVal;
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const executeSave = async () => {
     setError(null);
 
     if (!date.trim()) {
-      setError('Sila pilih tarikh rekod.');
+      setError(isEn ? 'Please choose a record date.' : 'Sila pilih tarikh rekod.');
       return;
     }
     if (cashVal < 0 || qrVal < 0 || expVal < 0) {
-      setError('Nilai jualan dan belanja tidak boleh kurang daripada RM0.');
+      setError(
+        isEn
+          ? 'Sales and expense amounts cannot be less than RM0.'
+          : 'Nilai jualan dan belanja tidak boleh kurang daripada RM0.'
+      );
       return;
     }
     if (cashVal === 0 && qrVal === 0 && expVal === 0) {
-      setError('Sila masukkan sekurang-kurangnya satu jumlah jualan atau belanja.');
+      setError(
+        isEn
+          ? 'Please enter at least one sales or expense amount.'
+          : 'Sila masukkan sekurang-kurangnya satu jumlah jualan atau belanja.'
+      );
       return;
     }
 
@@ -84,21 +95,30 @@ export const EditCashflowModal: React.FC<EditCashflowModalProps> = ({
       const updated = await saveCashflowRecord({
         id: record.id,
         ownerId: record.ownerId || ownerId,
-        businessName: record.businessName || businessName || 'Perniagaan Anda',
+        businessName: record.businessName || businessName || (isEn ? 'Your Business' : 'Perniagaan Anda'),
         date: date.trim(),
         cashSales: cashVal,
         qrSales: qrVal,
         expenses: expVal,
-        notes: notes.trim() || 'Rekod jualan harian',
+        notes: notes.trim() || (isEn ? 'Daily sales record' : 'Rekod jualan harian'),
         createdAt: record.createdAt
       });
       onSaved(updated);
     } catch (err) {
       console.error('Gagal mengemas kini rekod jualan:', err);
-      setError('Gagal menyimpan perubahan. Sila cuba lagi.');
+      setError(
+        isEn
+          ? 'Could not save changes. Please check your connection and try again.'
+          : 'Gagal menyimpan perubahan. Sila semak sambungan anda dan cuba lagi.'
+      );
     } finally {
       setIsSaving(false);
     }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await executeSave();
   };
 
   return (
@@ -122,10 +142,12 @@ export const EditCashflowModal: React.FC<EditCashflowModalProps> = ({
             </div>
             <div className="min-w-0">
               <h3 id="edit-cashflow-modal-title" className="text-sm sm:text-base font-bold text-black dark:text-white truncate">
-                Edit Rekod Jualan Harian
+                {isEn ? 'Edit Daily Sales Record' : 'Edit Rekod Jualan Harian'}
               </h3>
               <p className="text-[0.875rem] text-black/70 dark:text-white/75 truncate">
-                Kemaskini rekod jualan, perbelanjaan dan catatan harian.
+                {isEn
+                  ? 'Update daily sales, expenses, and operational notes.'
+                  : 'Kemaskini rekod jualan, perbelanjaan dan catatan harian.'}
               </p>
             </div>
           </div>
@@ -134,90 +156,106 @@ export const EditCashflowModal: React.FC<EditCashflowModalProps> = ({
             type="button"
             disabled={isSaving}
             onClick={onClose}
-            aria-label="Tutup tetingkap edit"
+            aria-label={isEn ? 'Close edit dialog' : 'Tutup tetingkap edit'}
             className={`${roleTheme.iconButtonClass} disabled:opacity-40`}
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        <form noValidate onSubmit={handleSubmit} className="p-6 space-y-4">
           {error && (
-            <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-sm font-medium text-black dark:text-white flex items-start gap-2">
-              <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
-              <span>{error}</span>
-            </div>
+            <ErrorRetryPanel
+              compact
+              message={error}
+              onRetry={() => {
+                void executeSave();
+              }}
+              isRetrying={isSaving}
+            />
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Tarikh</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">
+                {isEn ? 'Date' : 'Tarikh'}
+              </label>
               <ModernDatePicker
                 value={date}
                 onChange={setDate}
                 valueFormat="iso"
                 quickDates={[
-                  { label: 'Hari Ini', value: toLocalIsoDate(new Date()) },
-                  { label: 'Semalam', value: addDaysIso(toLocalIsoDate(new Date()), -1) }
+                  { label: isEn ? 'Today' : 'Hari Ini', value: toLocalIsoDate(new Date()) },
+                  { label: isEn ? 'Yesterday' : 'Semalam', value: addDaysIso(toLocalIsoDate(new Date()), -1) }
                 ]}
-                placeholder="Pilih tarikh"
+                placeholder={isEn ? 'Select date' : 'Pilih tarikh'}
               />
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Jualan Tunai</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">
+                {isEn ? 'Cash Sales' : 'Jualan Tunai'}
+              </label>
               <input
                 type="number"
                 min="0"
                 step="0.01"
                 value={cashSales}
                 onChange={(e) => setCashSales(e.target.value)}
-                placeholder="Masukkan jumlah"
+                placeholder={isEn ? 'Enter amount' : 'Masukkan jumlah'}
                 className={`w-full px-3.5 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] font-mono tabular-nums focus:outline-none ${roleTheme.inputClass}`}
               />
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Jualan QR</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">
+                {isEn ? 'QR Sales' : 'Jualan QR'}
+              </label>
               <input
                 type="number"
                 min="0"
                 step="0.01"
                 value={qrSales}
                 onChange={(e) => setQrSales(e.target.value)}
-                placeholder="Masukkan jumlah"
+                placeholder={isEn ? 'Enter amount' : 'Masukkan jumlah'}
                 className={`w-full px-3.5 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] font-mono tabular-nums focus:outline-none ${roleTheme.inputClass}`}
               />
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Perbelanjaan</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">
+                {isEn ? 'Expenses' : 'Perbelanjaan'}
+              </label>
               <input
                 type="number"
                 min="0"
                 step="0.01"
                 value={expenses}
                 onChange={(e) => setExpenses(e.target.value)}
-                placeholder="Masukkan jumlah"
+                placeholder={isEn ? 'Enter amount' : 'Masukkan jumlah'}
                 className={`w-full px-3.5 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] font-mono tabular-nums focus:outline-none ${roleTheme.inputClass}`}
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Catatan</label>
+            <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">
+              {isEn ? 'Notes' : 'Catatan'}
+            </label>
             <input
               type="text"
               maxLength={500}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="Masukkan catatan"
+              placeholder={isEn ? 'Enter notes' : 'Masukkan catatan'}
               className={`w-full px-3.5 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] focus:outline-none ${roleTheme.inputClass}`}
             />
           </div>
 
           <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 flex items-center justify-between text-sm">
-            <span className="font-medium text-black/70 dark:text-white/75">Untung Bersih Dikira:</span>
+            <span className="font-medium text-black/70 dark:text-white/75">
+              {isEn ? 'Calculated Net Profit:' : 'Untung Bersih Dikira:'}
+            </span>
             <span className="font-bold font-mono tabular-nums text-black dark:text-white">
               RM {previewNet.toFixed(2)}
             </span>
@@ -230,7 +268,7 @@ export const EditCashflowModal: React.FC<EditCashflowModalProps> = ({
               onClick={onClose}
               className={`w-full sm:w-auto min-h-[42px] px-5 py-2.5 text-sm sm:text-[0.9375rem] disabled:opacity-50 ${roleTheme.secondaryButtonClass}`}
             >
-              Batal
+              {isEn ? 'Cancel' : 'Batal'}
             </button>
             <button
               type="submit"
@@ -240,12 +278,12 @@ export const EditCashflowModal: React.FC<EditCashflowModalProps> = ({
               {isSaving ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin shrink-0" />
-                  <span>Menyimpan...</span>
+                  <span>{isEn ? 'Saving changes...' : 'Menyimpan perubahan...'}</span>
                 </>
               ) : (
                 <>
                   <Save className="w-4 h-4 shrink-0" />
-                  <span>Simpan</span>
+                  <span>{isEn ? 'Save' : 'Simpan'}</span>
                 </>
               )}
             </button>

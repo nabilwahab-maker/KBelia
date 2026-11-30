@@ -20,6 +20,13 @@ import {
 } from 'lucide-react';
 import { CapsuleSlot, BusinessListing, ProductItem } from '../types';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
+import {
+  localizeBusinessCategory,
+  localizeBusinessDisplay,
+  localizeDistrict,
+  localizeSlotDisplay
+} from '../utils/i18nHelpers';
 import { loadLocalPortalSettings } from '../services/dataService';
 import { showToast } from './ToastNotification';
 import { PortalImage } from './PortalImage';
@@ -46,6 +53,8 @@ export const CapsuleTenantDetailModal: React.FC<CapsuleTenantDetailModalProps> =
   onSelectBusiness
 }) => {
   const { user, isAdmin, isMentor } = useAuth();
+  const { language } = useLanguage();
+  const isEn = language === 'en';
   const roleTheme = getRoleTheme(getDashboardRole(isAdmin, isMentor));
   const alertStorageKey = `kbelia_slot_interest_alerts_${user?.uid || 'guest'}`;
   const [interestSaved, setInterestSaved] = useState(false);
@@ -63,20 +72,25 @@ export const CapsuleTenantDetailModal: React.FC<CapsuleTenantDetailModalProps> =
 
   if (!isOpen || !slot) return null;
 
+  const displaySlot = localizeSlotDisplay(slot, language);
+
   // Find matching business profile for the current tenant
   const tenantBusiness = businesses.find(b => 
     (slot.currentTenantBusinessName && b.businessName?.toLowerCase().trim() === slot.currentTenantBusinessName.toLowerCase().trim()) ||
     (slot.currentTenantId && (b.id === slot.currentTenantId || b.ownerId === slot.currentTenantId))
   ) || null;
+  const displayTenantBusiness = tenantBusiness ? localizeBusinessDisplay(tenantBusiness, language) : null;
 
-  const tenantName = tenantBusiness?.ownerName || 'Penyewa Berdaftar';
-  const businessName = slot.currentTenantBusinessName || tenantBusiness?.businessName || 'Perniagaan Belia Berdaftar';
+  const tenantName = tenantBusiness?.ownerName || (isEn ? 'Registered Tenant' : 'Penyewa Berdaftar');
+  const businessName = slot.currentTenantBusinessName || tenantBusiness?.businessName || (isEn ? 'Registered Youth Business' : 'Perniagaan Belia Berdaftar');
   const tenantPhone = tenantBusiness?.whatsapp || tenantBusiness?.ownerPhone || '';
   const cleanPhone = tenantPhone.replace(/[^0-9]/g, '');
 
   const whatsappHref = cleanPhone
     ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent(
-        `Assalamualaikum/Hai ${businessName}, saya melihat premis kiosk anda di ${slot.name} (${slot.code}) melalui Portal KBelia Kelantan dan berminat untuk membuat pertanyaan mengenai produk / perkhidmatan anda.`
+        isEn
+          ? `Hello ${businessName}, I saw your kiosk unit at ${displaySlot.name} (${slot.code}) on the KBelia Kelantan Portal and would like to inquire about your products or services.`
+          : `Assalamualaikum/Hai ${businessName}, saya melihat premis kiosk anda di ${displaySlot.name} (${slot.code}) melalui Portal KBelia Kelantan dan berminat untuk membuat pertanyaan mengenai produk / perkhidmatan anda.`
       )}`
     : '#';
 
@@ -90,8 +104,10 @@ export const CapsuleTenantDetailModal: React.FC<CapsuleTenantDetailModalProps> =
     }
     setInterestSaved(true);
     showToast({
-      title: 'Minat Berjaya Direkodkan',
-      message: `Pemberitahuan kekosongan bagi Kiosk ${slot.code} (${slot.name}) akan dihantar kepada anda jika terdapat pembukaan slot kelak.`,
+      title: isEn ? 'Interest Recorded' : 'Minat Berjaya Direkodkan',
+      message: isEn
+        ? `We will notify you if Kiosk ${slot.code} (${displaySlot.name}) becomes available in the future.`
+        : `Pemberitahuan kekosongan bagi Kiosk ${slot.code} (${displaySlot.name}) akan dihantar kepada anda jika terdapat pembukaan slot kelak.`,
       type: 'success'
     });
   };
@@ -99,15 +115,19 @@ export const CapsuleTenantDetailModal: React.FC<CapsuleTenantDetailModalProps> =
   const handleShare = () => {
     if (navigator.share) {
       navigator.share({
-        title: `${slot.name} - ${businessName}`,
-        text: `Lihat premis kiosk beroperasi ${businessName} di ${slot.hubLocation} melalui Portal KBelia Kelantan`,
+        title: `${displaySlot.name} - ${businessName}`,
+        text: isEn
+          ? `View active kiosk unit ${businessName} at ${displaySlot.hubLocation} on KBelia Kelantan`
+          : `Lihat premis kiosk beroperasi ${businessName} di ${displaySlot.hubLocation} melalui Portal KBelia Kelantan`,
         url: window.location.href,
       }).catch(console.error);
     } else {
       navigator.clipboard.writeText(window.location.href);
       showToast({
-        title: 'Pautan Disalin',
-        message: 'Pautan premis kiosk telah disalin ke papan keratan.',
+        title: isEn ? 'Link Copied' : 'Pautan Disalin',
+        message: isEn
+          ? 'Kiosk unit link has been copied to clipboard.'
+          : 'Pautan premis kiosk telah disalin ke papan keratan.',
         type: 'info'
       });
     }
@@ -129,32 +149,32 @@ export const CapsuleTenantDetailModal: React.FC<CapsuleTenantDetailModalProps> =
                   {slot.code}
                 </span>
                 <span className="inline-flex items-center gap-1 text-[0.8125rem] font-bold text-black dark:text-white bg-emerald-100/80 dark:bg-emerald-900/40 px-2.5 py-0.5 rounded-lg border border-emerald-200 dark:border-emerald-700">
-                  Berpenyewa &amp; Aktif
+                  {isEn ? 'Occupied & Active' : 'Berpenyewa & Aktif'}
                 </span>
               </div>
               <h2 className="text-base font-bold text-black dark:text-white mt-0.5">
-                Butiran Kiosk & Profil Penyewa
+                {isEn ? 'Kiosk Details & Tenant Profile' : 'Butiran Kiosk & Profil Penyewa'}
               </h2>
             </div>
           </div>
 
           <div className="flex items-center gap-1.5">
-            <Tooltip side="bottom" content="Kongsi Maklumat Premis">
+            <Tooltip side="bottom" content={isEn ? 'Share Unit Info' : 'Kongsi Maklumat Premis'}>
               <button
                 type="button"
                 onClick={handleShare}
                 className={roleTheme.iconButtonClass}
-                aria-label="Kongsi"
+                aria-label={isEn ? 'Share' : 'Kongsi'}
               >
                 <Share2 className="w-4 h-4" />
               </button>
             </Tooltip>
-            <Tooltip side="bottom" content="Tutup">
+            <Tooltip side="bottom" content={isEn ? 'Close' : 'Tutup'}>
               <button
                 type="button"
                 onClick={onClose}
                 className={roleTheme.iconButtonClass}
-                aria-label="Tutup"
+                aria-label={isEn ? 'Close' : 'Tutup'}
               >
                 <X className="w-5 h-5" />
               </button>
@@ -170,7 +190,7 @@ export const CapsuleTenantDetailModal: React.FC<CapsuleTenantDetailModalProps> =
             <div className="h-48 sm:h-56 w-full relative">
               <PortalImage
                 src={resolveSlotImage(slot)}
-                alt={slot.name}
+                alt={displaySlot.name}
                 fallbackType="kiosk"
                 fallbackLabel={slot.code}
                 className="w-full h-full object-cover"
@@ -178,34 +198,44 @@ export const CapsuleTenantDetailModal: React.FC<CapsuleTenantDetailModalProps> =
               <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent" />
               <div className="absolute bottom-4 left-4 right-4 text-white">
                 <span className="px-2 py-0.5 rounded text-[0.8125rem] kbelia-small-caps bg-amber-300 text-black inline-block mb-1">
-                  Kiosk Belia Modular Negeri Kelantan
+                  {isEn ? 'Kelantan State Modular Youth Kiosk' : 'Kiosk Belia Modular Negeri Kelantan'}
                 </span>
                 <h3 className="text-lg sm:text-xl font-black text-white leading-tight drop-shadow-xs">
-                  {slot.name}
+                  {displaySlot.name}
                 </h3>
                 <div className="flex items-center gap-2 text-sm text-white mt-1">
                   <MapPin className="w-3.5 h-3.5 text-white/90 shrink-0" />
-                  <span>{slot.hubLocation} ({slot.district})</span>
+                  <span>{displaySlot.hubLocation} ({localizeDistrict(slot.district, language)})</span>
                 </div>
               </div>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 p-3 bg-white dark:bg-slate-800 text-sm border-t border-slate-300 dark:border-slate-600">
               <div>
-                <span className="text-[0.8125rem] text-black/70 dark:text-white/75 block kbelia-small-caps">Saiz Pod:</span>
-                <strong className="text-black dark:text-white font-bold">{slot.size || '10ft x 10ft Pod'}</strong>
+                <span className="text-[0.8125rem] text-black/70 dark:text-white/75 block kbelia-small-caps">
+                  {isEn ? 'Pod Size:' : 'Saiz Pod:'}
+                </span>
+                <strong className="text-black dark:text-white font-bold">{displaySlot.size}</strong>
               </div>
               <div>
-                <span className="text-[0.8125rem] text-black/70 dark:text-white/75 block kbelia-small-caps">Kadar Sewa:</span>
-                <strong className="text-black dark:text-white/75 font-bold tabular-nums">RM{slot.monthlyRate}/bulan</strong>
+                <span className="text-[0.8125rem] text-black/70 dark:text-white/75 block kbelia-small-caps">
+                  {isEn ? 'Rental Rate:' : 'Kadar Sewa:'}
+                </span>
+                <strong className="text-black dark:text-white/75 font-bold tabular-nums">
+                  RM{slot.monthlyRate}/{isEn ? 'mo' : 'bulan'}
+                </strong>
               </div>
               <div>
-                <span className="text-[0.8125rem] text-black/70 dark:text-white/75 block kbelia-small-caps">Jajahan:</span>
-                <strong className="text-black dark:text-white font-bold">{slot.district}</strong>
+                <span className="text-[0.8125rem] text-black/70 dark:text-white/75 block kbelia-small-caps">
+                  {isEn ? 'District:' : 'Jajahan:'}
+                </span>
+                <strong className="text-black dark:text-white font-bold">{localizeDistrict(slot.district, language)}</strong>
               </div>
               <div>
-                <span className="text-[0.8125rem] text-black/70 dark:text-white/75 block kbelia-small-caps">Status Premis:</span>
-                <strong className="text-black dark:text-white/75 font-bold">Beroperasi</strong>
+                <span className="text-[0.8125rem] text-black/70 dark:text-white/75 block kbelia-small-caps">
+                  {isEn ? 'Unit Status:' : 'Status Premis:'}
+                </span>
+                <strong className="text-black dark:text-white/75 font-bold">{isEn ? 'Operating' : 'Beroperasi'}</strong>
               </div>
             </div>
           </div>
@@ -219,14 +249,14 @@ export const CapsuleTenantDetailModal: React.FC<CapsuleTenantDetailModalProps> =
                 </div>
                 <div>
                   <div className="text-[0.8125rem] kbelia-small-caps text-black dark:text-white/75">
-                    Penyewa Aktif Berdaftar
+                    {isEn ? 'Registered Active Tenant' : 'Penyewa Aktif Berdaftar'}
                   </div>
                   <h4 className="text-base sm:text-lg font-black text-black dark:text-white leading-tight">
                     {businessName}
                   </h4>
-                  {tenantBusiness?.tagline && (
+                  {displayTenantBusiness?.tagline && (
                     <p className="text-[0.9375rem] text-black dark:text-white italic">
-                      &ldquo;{tenantBusiness.tagline}&rdquo;
+                      &ldquo;{displayTenantBusiness.tagline}&rdquo;
                     </p>
                   )}
                 </div>
@@ -234,56 +264,86 @@ export const CapsuleTenantDetailModal: React.FC<CapsuleTenantDetailModalProps> =
 
               <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[0.8125rem] font-bold bg-white dark:bg-slate-800 text-black dark:text-white border border-emerald-200 dark:border-emerald-800 shadow-2xs">
                 <ShieldCheck className="w-3.5 h-3.5 text-black dark:text-white" />
-                Penyewa Sah KBelia
+                {isEn ? 'Verified KBelia Tenant' : 'Penyewa Sah KBelia'}
               </span>
             </div>
 
             {/* Tenant Specific Details */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
               <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 space-y-1">
-                <span className="text-[0.8125rem] text-black/70 dark:text-white/75 kbelia-small-caps">Pengusaha / Pemilik Belia:</span>
+                <span className="text-[0.8125rem] text-black/70 dark:text-white/75 kbelia-small-caps">
+                  {isEn ? 'Youth Owner / Operator:' : 'Pengusaha / Pemilik Belia:'}
+                </span>
                 <div className="font-bold text-black dark:text-white">{tenantName}</div>
-                <div className="text-[0.8125rem] text-black/70 dark:text-white/75">Usahawan Anak Muda Jajahan {slot.district}</div>
+                <div className="text-[0.8125rem] text-black/70 dark:text-white/75">
+                  {isEn
+                    ? `Youth Entrepreneur in ${localizeDistrict(slot.district, language)} District`
+                    : `Usahawan Anak Muda Jajahan ${localizeDistrict(slot.district, language)}`}
+                </div>
               </div>
 
               <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 space-y-1">
-                <span className="text-[0.8125rem] text-black/70 dark:text-white/75 kbelia-small-caps">Kategori Perniagaan:</span>
+                <span className="text-[0.8125rem] text-black/70 dark:text-white/75 kbelia-small-caps">
+                  {isEn ? 'Business Category:' : 'Kategori Perniagaan:'}
+                </span>
                 <div className="font-bold text-black dark:text-white">
-                  <AcronymText text={tenantBusiness?.category || 'Makanan & Minuman / Agrotek'} />
+                  <AcronymText
+                    text={
+                      tenantBusiness?.category
+                        ? localizeBusinessCategory(tenantBusiness.category, language)
+                        : isEn
+                        ? 'Food & Beverages / Agrotech'
+                        : 'Makanan & Minuman / Agrotek'
+                    }
+                  />
                 </div>
                 <div className="text-[0.8125rem] text-black/70 dark:text-white/75 font-mono">
                   <span className="kbelia-acro font-sans">SSM</span>:{' '}
                   {tenantBusiness?.ssmNumber ? (
                     <MiddleTruncate text={tenantBusiness.ssmNumber} startChars={9} endChars={5} />
                   ) : (
-                    'Berdaftar / Dalam Pengesahan'
+                    isEn ? 'Registered / Under Verification' : 'Berdaftar / Dalam Pengesahan'
                   )}
                 </div>
               </div>
 
               <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 space-y-1">
-                <span className="text-[0.8125rem] text-black/70 dark:text-white/75 kbelia-small-caps">Perjanjian Sewaan:</span>
-                <div className="font-bold text-black dark:text-white">Tempoh Kontrak 12 Bulan</div>
-                <div className="text-[0.8125rem] text-black dark:text-white/75 font-semibold">Menerima Subsidi Sewa {subsidyRate}% Negeri</div>
+                <span className="text-[0.8125rem] text-black/70 dark:text-white/75 kbelia-small-caps">
+                  {isEn ? 'Tenancy Agreement:' : 'Perjanjian Sewaan:'}
+                </span>
+                <div className="font-bold text-black dark:text-white">
+                  {isEn ? '12-Month Contract Term' : 'Tempoh Kontrak 12 Bulan'}
+                </div>
+                <div className="text-[0.8125rem] text-black dark:text-white/75 font-semibold">
+                  {isEn ? `Receiving ${subsidyRate}% State Rent Subsidy` : `Menerima Subsidi Sewa ${subsidyRate}% Negeri`}
+                </div>
               </div>
 
               <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 space-y-1">
-                <span className="text-[0.8125rem] text-black/70 dark:text-white/75 kbelia-small-caps">Waktu Operasi Kiosk:</span>
-                <div className="font-bold text-black dark:text-white">9:00 Pagi - 10:00 Malam</div>
-                <div className="text-[0.8125rem] text-black/70 dark:text-white/75">Dibuka Setiap Hari Termasuk Cuti Umum</div>
+                <span className="text-[0.8125rem] text-black/70 dark:text-white/75 kbelia-small-caps">
+                  {isEn ? 'Kiosk Operating Hours:' : 'Waktu Operasi Kiosk:'}
+                </span>
+                <div className="font-bold text-black dark:text-white">
+                  {isEn ? '9:00 AM – 10:00 PM' : '9:00 Pagi - 10:00 Malam'}
+                </div>
+                <div className="text-[0.8125rem] text-black/70 dark:text-white/75">
+                  {isEn ? 'Open Daily Including Public Holidays' : 'Dibuka Setiap Hari Termasuk Cuti Umum'}
+                </div>
               </div>
             </div>
 
             {/* Tenant Business Description */}
             <div className="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 text-sm">
               <span className="text-[0.8125rem] text-black/70 dark:text-white/75 kbelia-small-caps block mb-1">
-                Skop Produk &amp; Servis di Kiosk Ini:
+                {isEn ? 'Products & Services at This Kiosk:' : 'Skop Produk & Servis di Kiosk Ini:'}
               </span>
               <p className="text-black dark:text-white leading-relaxed kbelia-prose">
                 <AcronymText
                   text={
-                    tenantBusiness?.description ||
-                    'Perusahaan belia tempatan yang mengusahakan produk berkualiti di premis pod pintar ini. Menawarkan produk makanan, minuman dan hasil kraf tempatan sedia beli dengan pembayaran tanpa tunai DuitNow QR.'
+                    displayTenantBusiness?.description ||
+                    (isEn
+                      ? 'Local youth enterprise offering quality products at this smart pod premises, including ready-to-buy food, beverages, and local crafts with DuitNow QR cashless payments.'
+                      : 'Perusahaan belia tempatan yang mengusahakan produk berkualiti di premis pod pintar ini. Menawarkan produk makanan, minuman dan hasil kraf tempatan sedia beli dengan pembayaran tanpa tunai DuitNow QR.')
                   }
                 />
               </p>
@@ -299,8 +359,10 @@ export const CapsuleTenantDetailModal: React.FC<CapsuleTenantDetailModalProps> =
                   if (!cleanPhone) {
                     e.preventDefault();
                     showToast({
-                      title: 'Nombor WhatsApp Tiada',
-                      message: 'Penyewa ini belum melengkapkan nombor telefon WhatsApp pada profil direktori.',
+                      title: isEn ? 'WhatsApp Number Unavailable' : 'Nombor WhatsApp Tiada',
+                      message: isEn
+                        ? 'This tenant has not added a WhatsApp number to their directory profile yet.'
+                        : 'Penyewa ini belum melengkapkan nombor telefon WhatsApp pada profil direktori.',
                       type: 'warning'
                     });
                   }
@@ -308,7 +370,7 @@ export const CapsuleTenantDetailModal: React.FC<CapsuleTenantDetailModalProps> =
                 className={`px-4 py-2.5 text-sm inline-flex items-center gap-2 shadow-xs ${roleTheme.primaryButtonClass}`}
               >
                 <MessageCircle className="w-4 h-4" />
-                <span>Hubungi WhatsApp</span>
+                <span>{isEn ? 'Contact via WhatsApp' : 'Hubungi WhatsApp'}</span>
               </a>
 
               {tenantBusiness && onSelectBusiness && (
@@ -321,7 +383,7 @@ export const CapsuleTenantDetailModal: React.FC<CapsuleTenantDetailModalProps> =
                   className={`px-4 py-2.5 text-sm inline-flex items-center gap-1.5 ${roleTheme.secondaryButtonClass}`}
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
-                  <span>Direktori</span>
+                  <span>{isEn ? 'Directory' : 'Direktori'}</span>
                 </button>
               )}
             </div>
@@ -330,10 +392,10 @@ export const CapsuleTenantDetailModal: React.FC<CapsuleTenantDetailModalProps> =
           {/* 3. Fasiliti & Kemudahan Kiosk Pod */}
           <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 space-y-2">
             <span className="text-sm font-bold text-black dark:text-white block">
-              Kemudahan & Utiliti Termasuk Dalam Pod Kiosk Ini:
+              {isEn ? 'Facilities & Utilities Included in This Kiosk Pod:' : 'Kemudahan & Utiliti Termasuk Dalam Pod Kiosk Ini:'}
             </span>
             <div className="flex flex-wrap gap-1.5">
-              {(slot.amenities || []).map((amenity, idx) => (
+              {(displaySlot.amenities || []).map((amenity, idx) => (
                 <span
                   key={idx}
                   className="text-[0.8125rem] font-medium bg-white dark:bg-slate-800 text-black dark:text-white border border-slate-300 dark:border-slate-600 px-2.5 py-1 rounded-lg flex items-center gap-1.5"
@@ -352,10 +414,18 @@ export const CapsuleTenantDetailModal: React.FC<CapsuleTenantDetailModalProps> =
             </div>
             <div className="text-sm space-y-1">
               <strong className="font-bold text-black dark:text-white block">
-                Status Permohonan Sewaan Pod Ini
+                {isEn ? 'Rental Application Status for This Pod' : 'Status Permohonan Sewaan Pod Ini'}
               </strong>
               <p className="text-black dark:text-white leading-relaxed">
-                Unit <strong>{slot.code}</strong> sedang disewa dan beroperasi oleh usahawan berdaftar. Permohonan sewaan baharu bagi pod ini tidak dibuka buat masa ini. Untuk menyewa kiosk, anda boleh memilih unit yang berstatus <strong>Tersedia</strong> dalam direktori kiosk.
+                {isEn ? (
+                  <>
+                    Unit <strong>{slot.code}</strong> is currently leased and operated by a registered entrepreneur. New applications for this pod are currently closed. To rent a kiosk, select any unit marked <strong>Available</strong> in the kiosk directory.
+                  </>
+                ) : (
+                  <>
+                    Unit <strong>{slot.code}</strong> sedang disewa dan beroperasi oleh usahawan berdaftar. Permohonan sewaan baharu bagi pod ini tidak dibuka buat masa ini. Untuk menyewa kiosk, anda boleh memilih unit yang berstatus <strong>Kosong</strong> dalam direktori kiosk.
+                  </>
+                )}
               </p>
             </div>
           </div>
@@ -374,7 +444,7 @@ export const CapsuleTenantDetailModal: React.FC<CapsuleTenantDetailModalProps> =
             }`}
           >
             <BellRing className="w-3.5 h-3.5" />
-            <span>{interestSaved ? 'Direkodkan' : 'Beritahu Saya'}</span>
+            <span>{interestSaved ? (isEn ? 'Saved' : 'Direkodkan') : (isEn ? 'Notify Me' : 'Beritahu Saya')}</span>
           </button>
 
           <button
@@ -382,7 +452,7 @@ export const CapsuleTenantDetailModal: React.FC<CapsuleTenantDetailModalProps> =
             onClick={onClose}
             className={`px-5 py-2.5 text-sm shadow-xs ${roleTheme.primaryButtonClass}`}
           >
-            Tutup
+            {isEn ? 'Close' : 'Tutup'}
           </button>
         </div>
 

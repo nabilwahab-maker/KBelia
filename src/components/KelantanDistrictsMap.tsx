@@ -36,6 +36,7 @@ import {
   getModifiedTimestamp,
   sortRecords
 } from '../utils/sortUtils';
+import { localizeSlotDisplay } from '../utils/i18nHelpers';
 
 interface KelantanDistrictsMapProps {
   slots: CapsuleSlot[];
@@ -176,6 +177,22 @@ const KELANTAN_DISTRICTS: DistrictGeoData[] = [
   }
 ];
 
+const HUB_NAME_EN_MAP: Record<string, string> = {
+  TPT: 'Tumpat Craft & Culture Hub (Pantai Sri Tujoh)',
+  KBR: 'Kota Bharu Youth Transformation Center (Kota Bharu Sentral)',
+  BCK: 'Bachok Entrepreneur Hub (Entrepreneurship Zone)',
+  PMS: 'Pasir Mas Town Youth Business Hub',
+  PPH: 'Tok Bali Agromart Hub',
+  MCH: 'Machang Student Entrepreneur Hub',
+  TMR: 'Tanah Merah Transit Business Hub',
+  JLI: 'Jeli Entrepreneur Hub (Community Zone)',
+  KKR: 'Kuala Krai Agrotech Hub',
+  GMS: 'Gua Musang Town Commercial Hub'
+};
+
+const getHubDisplayName = (geo: DistrictGeoData, isEn: boolean): string =>
+  isEn ? HUB_NAME_EN_MAP[geo.code] || geo.mainHubName : geo.mainHubName;
+
 interface DistrictStats {
   total: number;
   available: number;
@@ -208,9 +225,12 @@ const HubAdvancedMarker: React.FC<HubMarkerProps> = ({
   onBookHub
 }) => {
   const { isAdmin, isMentor } = useAuth();
+  const { language } = useLanguage();
+  const isEn = language === 'en';
   const roleTheme = getRoleTheme(getDashboardRole(isAdmin, isMentor));
   const [markerRef, marker] = useAdvancedMarkerRef();
   const firstAvailable = stats.districtSlots.find((s) => s.status === 'available');
+  const hubLabel = getHubDisplayName(geo, isEn);
 
   const pinColors = isSelected
     ? { background: '#EA4335', borderColor: '#B31412', glyphColor: '#FFFFFF', scale: 1.25 }
@@ -226,7 +246,7 @@ const HubAdvancedMarker: React.FC<HubMarkerProps> = ({
         ref={markerRef}
         position={{ lat: geo.lat, lng: geo.lng }}
         zIndex={zIndex}
-        title={`${geo.mainHubName} (${stats.available} tersedia)`}
+        title={`${hubLabel} (${stats.available} ${isEn ? 'available' : 'tersedia'})`}
         collisionBehavior={
           isSelected
             ? CollisionBehavior.REQUIRED
@@ -251,16 +271,17 @@ const HubAdvancedMarker: React.FC<HubMarkerProps> = ({
                 {geo.name}
               </div>
               <h4 className="text-sm font-bold text-slate-900 leading-snug mt-0.5">
-                {geo.mainHubName}
+                {hubLabel}
               </h4>
             </div>
 
             <div className="flex items-center justify-between gap-2 text-xs bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 tabular-nums">
               <span>
-                <strong className="text-emerald-700">{stats.available}</strong> tersedia
+                <strong className="text-emerald-700">{stats.available}</strong>{' '}
+                {isEn ? 'available' : 'tersedia'}
               </span>
               <span className="font-bold text-slate-800">
-                RM {stats.minMonthlyRate}/bln
+                RM {stats.minMonthlyRate}/{isEn ? 'mo' : 'bln'}
               </span>
             </div>
 
@@ -269,7 +290,9 @@ const HubAdvancedMarker: React.FC<HubMarkerProps> = ({
               onClick={() => onBookHub(geo.district, firstAvailable)}
               className={`w-full py-2 px-3 text-xs ${roleTheme.primaryButtonClass}`}
             >
-              {stats.available > 0 ? 'Mohon Unit' : 'Lihat Hab'}
+              {stats.available > 0
+                ? (isEn ? 'Apply Unit' : 'Mohon Unit')
+                : (isEn ? 'View Hub' : 'Lihat Hab')}
             </button>
           </div>
         </InfoWindow>
@@ -357,76 +380,115 @@ const LiveMapCanvas: React.FC<LiveMapCanvasProps> = ({
   onSwitchToGrid
 }) => {
   const { isAdmin, isMentor } = useAuth();
+  const { language } = useLanguage();
+  const isEn = language === 'en';
   const roleTheme = getRoleTheme(getDashboardRole(isAdmin, isMentor));
   const apiStatus = useApiLoadingStatus();
+  const [mapLoadTimedOut, setMapLoadTimedOut] = useState(false);
+  const [mapRetrySeed, setMapRetrySeed] = useState(0);
+
+  useEffect(() => {
+    if (apiStatus === APILoadingStatus.LOADED) {
+      setMapLoadTimedOut(false);
+      return;
+    }
+    if (apiStatus === APILoadingStatus.FAILED || apiStatus === APILoadingStatus.AUTH_FAILURE) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setMapLoadTimedOut(true);
+    }, 8000);
+    return () => window.clearTimeout(timer);
+  }, [apiStatus, mapRetrySeed]);
 
   const sortedDistricts = useMemo(
     () => [...visibleDistricts].sort((a, b) => b.lat - a.lat),
     [visibleDistricts]
   );
 
-  if (apiStatus === APILoadingStatus.FAILED || apiStatus === APILoadingStatus.AUTH_FAILURE) {
+  if (
+    apiStatus === APILoadingStatus.FAILED ||
+    apiStatus === APILoadingStatus.AUTH_FAILURE ||
+    (mapLoadTimedOut && apiStatus !== APILoadingStatus.LOADED)
+  ) {
     return (
-      <div className="w-full h-[460px] sm:h-[520px] flex flex-col items-center justify-center p-6 text-center bg-slate-50 dark:bg-slate-900 gap-3">
+      <div className="w-full h-[460px] sm:h-[520px] flex flex-col items-center justify-center p-6 text-center bg-slate-50 dark:bg-slate-900 gap-4">
         <div className="w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 flex items-center justify-center text-amber-600 dark:text-amber-400">
           <AlertTriangle className="w-6 h-6" />
         </div>
         <div className="max-w-md space-y-1">
           <h4 className="text-base font-bold text-black dark:text-white">
-            Paparan Peta Langsung Tidak Dapat Dimuatkan
+            {isEn
+              ? 'Live Map Failed to Load'
+              : 'Paparan Peta Langsung Tidak Dapat Dimuatkan'}
           </h4>
           <p className="text-sm text-black/75 dark:text-white/80">
-            Anda masih boleh memilih mana-mana jajahan melalui menu Penapis di atas untuk menyemak unit kiosk pada panel sisi atau bertukar ke mod senarai.
+            {isEn
+              ? 'The interactive map service timed out or could not be reached. Retry loading the map or switch to district list mode.'
+              : 'Perkhidmatan peta interaktif gagal disambungkan atau tamat masa. Cuba muat semula peta atau tukar ke mod senarai jajahan.'}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={onSwitchToGrid}
-          className={`px-4 py-2 text-sm ${roleTheme.primaryButtonClass}`}
-        >
-          Mod Senarai
-        </button>
+        <div className="flex flex-wrap items-center justify-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => {
+              setMapLoadTimedOut(false);
+              setMapRetrySeed((s) => s + 1);
+            }}
+            className={`px-4 py-2 text-sm inline-flex items-center gap-1.5 ${roleTheme.primaryButtonClass}`}
+          >
+            <RotateCcw className="w-4 h-4" />
+            <span>{isEn ? 'Retry' : 'Cuba Semula'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={onSwitchToGrid}
+            className={`px-4 py-2 text-sm ${roleTheme.secondaryButtonClass}`}
+          >
+            {isEn ? 'List Mode' : 'Mod Senarai'}
+          </button>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="relative w-full h-[460px] sm:h-[520px]">
+    <div key={mapRetrySeed} className="relative w-full h-[460px] sm:h-[520px]">
       {apiStatus !== APILoadingStatus.LOADED && (
         <div className="absolute inset-0 z-10 flex items-center justify-center bg-slate-100/80 dark:bg-slate-900/80 backdrop-blur-xs pointer-events-none">
           <div className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 shadow-sm text-sm font-bold text-black dark:text-white">
             <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
-            <span>Memuatkan peta...</span>
+            <span>{isEn ? 'Loading map...' : 'Memuatkan peta...'}</span>
           </div>
         </div>
       )}
 
       {/* Floating Zoom & Reset Controls */}
-      <div className="absolute bottom-24 right-3 z-20 flex flex-col gap-1.5">
+      <div className="absolute bottom-24 right-3 z-20 flex flex-col gap-2">
         <button
           type="button"
           onClick={onZoomIn}
-          title="Zum Masuk"
-          aria-label="Zum Masuk"
-          className="w-9 h-9 rounded-xl bg-white/95 dark:bg-zinc-900/95 hover:bg-slate-50 dark:hover:bg-zinc-800 text-black dark:text-white shadow-xs border border-slate-200 dark:border-zinc-700 flex items-center justify-center transition-colors cursor-pointer"
+          title={isEn ? 'Zoom In' : 'Zum Masuk'}
+          aria-label={isEn ? 'Zoom In' : 'Zum Masuk'}
+          className="kbelia-hit-target w-9 h-9 rounded-xl bg-white/95 dark:bg-zinc-900/95 hover:bg-slate-50 dark:hover:bg-zinc-800 text-black dark:text-white shadow-xs border border-slate-200 dark:border-zinc-700 flex items-center justify-center transition-colors cursor-pointer"
         >
           <Plus className="w-4 h-4" />
         </button>
         <button
           type="button"
           onClick={onZoomOut}
-          title="Zum Keluar"
-          aria-label="Zum Keluar"
-          className="w-9 h-9 rounded-xl bg-white/95 dark:bg-zinc-900/95 hover:bg-slate-50 dark:hover:bg-zinc-800 text-black dark:text-white shadow-xs border border-slate-200 dark:border-zinc-700 flex items-center justify-center transition-colors cursor-pointer"
+          title={isEn ? 'Zoom Out' : 'Zum Keluar'}
+          aria-label={isEn ? 'Zoom Out' : 'Zum Keluar'}
+          className="kbelia-hit-target w-9 h-9 rounded-xl bg-white/95 dark:bg-zinc-900/95 hover:bg-slate-50 dark:hover:bg-zinc-800 text-black dark:text-white shadow-xs border border-slate-200 dark:border-zinc-700 flex items-center justify-center transition-colors cursor-pointer"
         >
           <Minus className="w-4 h-4" />
         </button>
         <button
           type="button"
           onClick={onResetView}
-          title="Pusat Peta Seluruh Kelantan"
-          aria-label="Pusat Peta Seluruh Kelantan"
-          className="w-9 h-9 rounded-xl bg-white/95 dark:bg-zinc-900/95 hover:bg-slate-50 dark:hover:bg-zinc-800 text-black dark:text-white shadow-xs border border-slate-200 dark:border-zinc-700 flex items-center justify-center transition-colors cursor-pointer"
+          title={isEn ? 'Reset Kelantan View' : 'Pusat Peta Seluruh Kelantan'}
+          aria-label={isEn ? 'Reset Kelantan View' : 'Pusat Peta Seluruh Kelantan'}
+          className="kbelia-hit-target w-9 h-9 rounded-xl bg-white/95 dark:bg-zinc-900/95 hover:bg-slate-50 dark:hover:bg-zinc-800 text-black dark:text-white shadow-xs border border-slate-200 dark:border-zinc-700 flex items-center justify-center transition-colors cursor-pointer"
         >
           <RotateCcw className="w-3.5 h-3.5" />
         </button>
@@ -696,7 +758,7 @@ export const KelantanDistrictsMap: React.FC<KelantanDistrictsMapProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200 dark:border-zinc-700">
         <div className="min-w-0">
           <h2 className="text-lg sm:text-xl font-extrabold text-black dark:text-white tracking-tight">
-            Peta Hab Kios
+            {isEn ? 'Kiosk Hub Map' : 'Peta Hab Kiosk'}
           </h2>
           <p className="text-xs sm:text-sm text-black/60 dark:text-white/65 mt-0.5">
             {isEn
@@ -948,10 +1010,12 @@ export const KelantanDistrictsMap: React.FC<KelantanDistrictsMapProps> = ({
                   </div>
                   <div className="max-w-md space-y-1">
                     <h4 className="text-base font-bold text-black dark:text-white">
-                      Peta Google Maps Belum Dikonfigurasi
+                      {isEn ? 'Google Maps Not Configured' : 'Peta Google Maps Belum Dikonfigurasi'}
                     </h4>
                     <p className="text-sm text-black/70 dark:text-white/75">
-                      Kunci API peta belum tersedia dalam persekitaran ini. Anda masih boleh meneroka semua hab dan unit kiosk melalui panel butiran di sisi atau mod senarai.
+                      {isEn
+                        ? 'A map API key is not configured in this environment. You can still browse all hubs and kiosk units via the side panel or list mode.'
+                        : 'Kunci API peta belum tersedia dalam persekitaran ini. Anda masih boleh meneroka semua hab dan unit kiosk melalui panel butiran di sisi atau mod senarai.'}
                     </p>
                   </div>
                   <button
@@ -959,7 +1023,7 @@ export const KelantanDistrictsMap: React.FC<KelantanDistrictsMapProps> = ({
                     onClick={() => setViewMode('grid')}
                     className={`px-4 py-2 text-sm ${roleTheme.primaryButtonClass}`}
                   >
-                    Senarai Jajahan
+                    {isEn ? 'District List' : 'Senarai Jajahan'}
                   </button>
                 </div>
               )}
@@ -997,7 +1061,7 @@ export const KelantanDistrictsMap: React.FC<KelantanDistrictsMapProps> = ({
                       {activeDistrictData.name}
                     </h3>
                     <p className="text-sm text-black/65 dark:text-white/70 mt-0.5 leading-snug">
-                      {activeDistrictData.mainHubName}
+                      {getHubDisplayName(activeDistrictData, isEn)}
                     </p>
                   </div>
 
@@ -1007,7 +1071,7 @@ export const KelantanDistrictsMap: React.FC<KelantanDistrictsMapProps> = ({
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 shrink-0 whitespace-nowrap pt-1 transition-colors"
                   >
-                    <span>Peta Google</span>
+                    <span>{isEn ? 'Google Maps' : 'Peta Google'}</span>
                     <ExternalLink className="w-3 h-3" />
                   </a>
                 </div>
@@ -1037,7 +1101,7 @@ export const KelantanDistrictsMap: React.FC<KelantanDistrictsMapProps> = ({
                         RM {activeStats.minMonthlyRate}
                       </span>
                       <span className="text-xs sm:text-sm text-black/65 dark:text-white/70 font-medium">
-                        / bln
+                        {isEn ? '/ mo' : '/ bln'}
                       </span>
                     </div>
                   </div>
@@ -1048,7 +1112,9 @@ export const KelantanDistrictsMap: React.FC<KelantanDistrictsMapProps> = ({
                   <div className="flex items-center justify-between text-xs font-semibold text-black/55 dark:text-white/60">
                     <span>{isEn ? 'Available Units' : 'Unit Tersedia'}</span>
                     {availableDistrictSlots.length > 0 && (
-                      <span className="tabular-nums">{availableDistrictSlots.length} pilihan</span>
+                      <span className="tabular-nums">
+                        {availableDistrictSlots.length} {isEn ? 'options' : 'pilihan'}
+                      </span>
                     )}
                   </div>
 
@@ -1060,6 +1126,7 @@ export const KelantanDistrictsMap: React.FC<KelantanDistrictsMapProps> = ({
                     >
                       {availableDistrictSlots.map((slot) => {
                         const isSlotSelected = activeSelectedSlot?.id === slot.id;
+                        const displaySlot = localizeSlotDisplay(slot, language);
                         return (
                           <button
                             key={slot.id}
@@ -1086,11 +1153,11 @@ export const KelantanDistrictsMap: React.FC<KelantanDistrictsMapProps> = ({
                                 </span>
                                 <span className="text-black/35 dark:text-white/35">·</span>
                                 <span className="font-semibold text-black dark:text-white truncate">
-                                  {slot.name}
+                                  {displaySlot.name}
                                 </span>
                               </div>
                               <div className="text-xs text-black/60 dark:text-white/65 truncate tabular-nums mt-0.5">
-                                {slot.size} · RM {slot.monthlyRate}/bln
+                                {displaySlot.size} · RM {slot.monthlyRate}/{isEn ? 'mo' : 'bln'}
                               </div>
                             </div>
 
@@ -1125,7 +1192,7 @@ export const KelantanDistrictsMap: React.FC<KelantanDistrictsMapProps> = ({
                   onClick={onGoToManageBooking}
                   className={`w-full py-2.5 px-4 text-sm shadow-2xs flex items-center justify-center gap-2 whitespace-nowrap ${roleTheme.primaryButtonClass}`}
                 >
-                  <span>Urus Kiosk Saya</span>
+                  <span>{isEn ? 'Manage My Kiosk' : 'Urus Kiosk Saya'}</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
               ) : (
@@ -1144,8 +1211,8 @@ export const KelantanDistrictsMap: React.FC<KelantanDistrictsMapProps> = ({
                 >
                   <span>
                     {activeSelectedSlot
-                      ? `Mohon ${activeSelectedSlot.code}`
-                      : 'Penuh'}
+                      ? `${isEn ? 'Apply' : 'Mohon'} ${activeSelectedSlot.code}`
+                      : (isEn ? 'Full' : 'Penuh')}
                   </span>
                   {activeSelectedSlot && <ArrowRight className="w-4 h-4" />}
                 </button>
@@ -1178,9 +1245,9 @@ export const KelantanDistrictsMap: React.FC<KelantanDistrictsMapProps> = ({
                     <div className="flex items-center justify-between gap-2 mb-1.5 text-xs">
                       <span className="font-semibold text-black/60 dark:text-white/65">
                         {geo.terrainType === 'urban'
-                          ? 'Bandar'
+                          ? (isEn ? 'Urban' : 'Bandar')
                           : geo.terrainType === 'coastal'
-                            ? 'Pesisir'
+                            ? (isEn ? 'Coastal' : 'Pesisir')
                             : 'Agro'}
                       </span>
                       <span
@@ -1190,23 +1257,23 @@ export const KelantanDistrictsMap: React.FC<KelantanDistrictsMapProps> = ({
                             : 'text-black/50 dark:text-white/55'
                         }`}
                       >
-                        {stats.available} kosong
+                        {stats.available} {isEn ? 'available' : 'kosong'}
                       </span>
                     </div>
                     <h4 className="text-base font-bold text-black dark:text-white mb-1 tracking-tight">
                       {geo.name}
                     </h4>
                     <p className="text-sm text-black/65 dark:text-white/70 line-clamp-2 mb-3">
-                      {geo.mainHubName}
+                      {getHubDisplayName(geo, isEn)}
                     </p>
                   </div>
 
                   <div className="pt-2.5 border-t border-slate-200 dark:border-zinc-700 flex items-center justify-between text-xs sm:text-sm">
                     <span className="text-black/70 dark:text-white/75 font-medium tabular-nums">
-                      RM {stats.minMonthlyRate}/bln
+                      RM {stats.minMonthlyRate}/{isEn ? 'mo' : 'bln'}
                     </span>
                     <span className="font-semibold text-blue-600 dark:text-blue-400 inline-flex items-center gap-0.5">
-                      Lihat <ArrowRight className="w-3.5 h-3.5" />
+                      {isEn ? 'View' : 'Lihat'} <ArrowRight className="w-3.5 h-3.5" />
                     </span>
                   </div>
                 </div>
@@ -1220,10 +1287,12 @@ export const KelantanDistrictsMap: React.FC<KelantanDistrictsMapProps> = ({
             </div>
             <div className="space-y-1">
               <h4 className="text-base font-bold text-black dark:text-white">
-                Tiada Jajahan Sepadan
+                {isEn ? 'No Matching Districts' : 'Tiada Jajahan Sepadan'}
               </h4>
               <p className="text-sm text-black/65 dark:text-white/70 max-w-md mx-auto">
-                Cuba laraskan kata kunci carian atau penapis di atas.
+                {isEn
+                  ? 'Try adjusting your search keywords or filters above.'
+                  : 'Cuba laraskan kata kunci carian atau penapis di atas.'}
               </p>
             </div>
             <button
@@ -1231,7 +1300,7 @@ export const KelantanDistrictsMap: React.FC<KelantanDistrictsMapProps> = ({
               onClick={handleResetMapFilters}
               className={`px-4 py-2 text-sm ${roleTheme.primaryButtonClass}`}
             >
-              Set Semula
+              {isEn ? 'Reset' : 'Set Semula'}
             </button>
           </div>
         )

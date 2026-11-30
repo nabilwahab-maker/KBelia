@@ -83,6 +83,13 @@ import { downloadHtmlAsPdf } from '../utils/pdfGenerator';
 import { useAuth } from '../context/AuthContext';
 import { useConfirmDelete } from '../context/ConfirmDeleteContext';
 import { useLanguage } from '../context/LanguageContext';
+import {
+  localizeBusinessCategory,
+  localizeDistrict,
+  localizeMentorDisplay,
+  localizeMentorshipMode,
+  localizeMentorshipStatus
+} from '../utils/i18nHelpers';
 import { MentorProfileEditModal } from './MentorProfileEditModal';
 import { MentorScheduleCalendar } from './MentorScheduleCalendar';
 import { emitAdminOrMentorNotification } from '../services/notificationStore';
@@ -123,107 +130,203 @@ import { AcronymText, MiddleTruncate } from './TypographyPrimitives';
 
 const mentorTheme = getRoleTheme('mentor');
 
-const LOGBOOK_QUICK_TEMPLATES: {
+const getLogbookQuickTemplates = (
+  isEn: boolean
+): {
   id: string;
   label: string;
   topic: string;
   minutes: string;
   tasks: string[];
-}[] = [
-  {
-    id: 'cashflow',
-    label: 'Semakan Aliran Tunai',
-    topic: 'Semakan Aliran Tunai, Kos Operasi & Pemisahan Akaun Perniagaan',
-    minutes:
-      'Menyemak rekod jualan tunai dan DuitNow QR bulanan bersama usahawan. Mengasingkan akaun bank perniagaan daripada perbelanjaan peribadi serta menetapkan sasaran margin keuntungan bersih sekurang-kurangnya 30%.',
-    tasks: [
-      'Asingkan rekod jualan harian & kos bahan mentah dalam lejar aliran tunai',
-      'Gunakan akaun bank berasingan bagi semua terimaan pembayaran QR',
-      'Sediakan ringkasan untung rugi bulanan untuk semakan sesi berikutnya'
-    ]
-  },
-  {
-    id: 'marketing',
-    label: 'Strategi Pemasaran Digital',
-    topic: 'Pecutan Pemasaran Digital, Katalog WhatsApp & Konten Video Pendek',
-    minutes:
-      'Membincangkan strategi penjenamaan semula di media sosial serta pengoptimuman WhatsApp Business Catalog. Menetapkan jadual kandungan mingguan dan tawaran pakej kombo untuk meningkatkan kadar belian ulang.',
-    tasks: [
-      'Kemaskini katalog produk lengkap dengan harga & gambar di WhatsApp Business',
-      'Hasilkan 3 video pendek demonstrasi produk atau testimoni pelanggan',
-      'Aktifkan pautan kad digital KBelia pada bio semua saluran sosial'
-    ]
-  },
-  {
-    id: 'packaging',
-    label: 'Pembungkusan & Label',
-    topic: 'Penambahbaikan Pembungkusan, Pematuhan Label & Daya Tahan Produk',
-    minutes:
-      'Menilai kualiti pembungkusan semasa untuk kesesuaian jualan di kiosk modular dan penghantaran pos. Menasihatkan penambahan maklumat tarikh luput, berat bersih, ramuan dan nombor hubungan pada label.',
-    tasks: [
-      'Dapatkan sebut harga daripada 2 pembekal pembungkusan atau pelekat label',
-      'Kemaskini reka bentuk label dengan maklumat pemakanan & tarikh luput',
-      'Uji ketahanan pembungkusan untuk penghantaran kurier luar daerah'
-    ]
-  },
-  {
-    id: 'grant-prep',
-    label: 'Persediaan Geran KBelia',
-    topic: 'Audit Dokumen & Persediaan Permohonan Geran Usahawan Belia',
-    minutes:
-      'Menyemak kelengkapan 4 syarat asas kelayakan geran termasuk sijil SSM aktif, penyata jualan 3 bulan, pelan penggunaan dana peralatan dan unjuran peningkatan kapasiti pengeluaran.',
-    tasks: [
-      'Muat naik salinan sijil SSM terkini & penyata bank 3 bulan',
-      'Lengkapkan sebut harga rasmi peralatan atau mesin yang dipohon',
-      'Semak draf unjuran pulangan pelaburan sebelum permohonan dihantar'
-    ]
-  }
-];
+}[] =>
+  isEn
+    ? [
+        {
+          id: 'cashflow',
+          label: 'Cashflow Review',
+          topic: 'Cashflow Audit, Operating Costs & Business Account Separation',
+          minutes:
+            'Reviewed monthly cash and DuitNow QR sales records with the entrepreneur. Separated business banking from personal expenses and set a minimum 30% net profit margin target.',
+          tasks: [
+            'Separate daily sales records and raw material costs in the cashflow ledger',
+            'Use a dedicated bank account for all business QR payment receipts',
+            'Prepare a monthly profit and loss summary for the next coaching review'
+          ]
+        },
+        {
+          id: 'marketing',
+          label: 'Digital Marketing Strategy',
+          topic: 'Digital Marketing Acceleration, WhatsApp Catalog & Short Video Content',
+          minutes:
+            'Discussed social media rebranding strategy and WhatsApp Business Catalog optimization. Established a weekly content calendar and combo bundle offers to boost repeat purchases.',
+          tasks: [
+            'Update full product catalog with pricing and photos on WhatsApp Business',
+            'Produce 3 short product demo or customer testimonial videos',
+            'Add the KBelia digital business card link to all social media bios'
+          ]
+        },
+        {
+          id: 'packaging',
+          label: 'Packaging & Labeling',
+          topic: 'Packaging Upgrade, Label Compliance & Product Shelf Life',
+          minutes:
+            'Evaluated current packaging quality for modular kiosk retail and parcel delivery. Advised adding expiry dates, net weight, ingredients, and contact details on product labels.',
+          tasks: [
+            'Obtain quotations from 2 packaging or sticker label suppliers',
+            'Update label artwork with nutritional facts and expiry date',
+            'Test parcel packaging durability for out-of-district courier shipping'
+          ]
+        },
+        {
+          id: 'grant-prep',
+          label: 'KBelia Grant Preparation',
+          topic: 'Document Audit & Youth Entrepreneur Grant Application Readiness',
+          minutes:
+            'Verified all 4 core grant eligibility criteria including active SSM certificate, 3-month sales statements, equipment fund utilization plan, and production capacity projections.',
+          tasks: [
+            'Upload latest SSM certificate copy and 3-month bank statements',
+            'Finalize official quotations for requested machinery or equipment',
+            'Review projected ROI draft before submitting the grant application'
+          ]
+        }
+      ]
+    : [
+        {
+          id: 'cashflow',
+          label: 'Semakan Aliran Tunai',
+          topic: 'Semakan Aliran Tunai, Kos Operasi & Pemisahan Akaun Perniagaan',
+          minutes:
+            'Menyemak rekod jualan tunai dan DuitNow QR bulanan bersama usahawan. Mengasingkan akaun bank perniagaan daripada perbelanjaan peribadi serta menetapkan sasaran margin keuntungan bersih sekurang-kurangnya 30%.',
+          tasks: [
+            'Asingkan rekod jualan harian & kos bahan mentah dalam lejar aliran tunai',
+            'Gunakan akaun bank berasingan bagi semua terimaan pembayaran QR',
+            'Sediakan ringkasan untung rugi bulanan untuk semakan sesi berikutnya'
+          ]
+        },
+        {
+          id: 'marketing',
+          label: 'Strategi Pemasaran Digital',
+          topic: 'Pecutan Pemasaran Digital, Katalog WhatsApp & Konten Video Pendek',
+          minutes:
+            'Membincangkan strategi penjenamaan semula di media sosial serta pengoptimuman WhatsApp Business Catalog. Menetapkan jadual kandungan mingguan dan tawaran pakej kombo untuk meningkatkan kadar belian ulang.',
+          tasks: [
+            'Kemaskini katalog produk lengkap dengan harga & gambar di WhatsApp Business',
+            'Hasilkan 3 video pendek demonstrasi produk atau testimoni pelanggan',
+            'Aktifkan pautan kad digital KBelia pada bio semua saluran sosial'
+          ]
+        },
+        {
+          id: 'packaging',
+          label: 'Pembungkusan & Label',
+          topic: 'Penambahbaikan Pembungkusan, Pematuhan Label & Daya Tahan Produk',
+          minutes:
+            'Menilai kualiti pembungkusan semasa untuk kesesuaian jualan di kiosk modular dan penghantaran pos. Menasihatkan penambahan maklumat tarikh luput, berat bersih, ramuan dan nombor hubungan pada label.',
+          tasks: [
+            'Dapatkan sebut harga daripada 2 pembekal pembungkusan atau pelekat label',
+            'Kemaskini reka bentuk label dengan maklumat pemakanan & tarikh luput',
+            'Uji ketahanan pembungkusan untuk penghantaran kurier luar daerah'
+          ]
+        },
+        {
+          id: 'grant-prep',
+          label: 'Persediaan Geran KBelia',
+          topic: 'Audit Dokumen & Persediaan Permohonan Geran Usahawan Belia',
+          minutes:
+            'Menyemak kelengkapan 4 syarat asas kelayakan geran termasuk sijil SSM aktif, penyata jualan 3 bulan, pelan penggunaan dana peralatan dan unjuran peningkatan kapasiti pengeluaran.',
+          tasks: [
+            'Muat naik salinan sijil SSM terkini & penyata bank 3 bulan',
+            'Lengkapkan sebut harga rasmi peralatan atau mesin yang dipohon',
+            'Semak draf unjuran pulangan pelaburan sebelum permohonan dihantar'
+          ]
+        }
+      ];
 
-const ENDORSEMENT_JUSTIFICATION_TEMPLATES: {
+const getEndorsementJustificationTemplates = (
+  isEn: boolean
+): {
   id: string;
   label: string;
   category: string;
   justification: string;
   readiness: string;
-}[] = [
-  {
-    id: 'fnb',
-    label: 'F&B & Retort',
-    category: 'Makanan & Minuman (F&B)',
-    justification:
-      'Usahawan menunjukkan prestasi jualan harian yang konsisten serta permintaan berulang daripada pelanggan setempat. Perolehan peralatan pemprosesan dan pembungkusan retort akan meningkatkan kapasiti pengeluaran serta memanjangkan jangka hayat produk untuk pasaran lebih luas.',
-    readiness:
-      'SSM aktif, mempunyai rekod jualan tunai & QR yang teratur, serta mematuhi piawaian kebersihan penyediaan makanan.'
-  },
-  {
-    id: 'digital',
-    label: 'Digital & Perisian',
-    category: 'Teknologi & Servis Digital',
-    justification:
-      'Usahawan menawarkan penyelesaian digital yang praktikal dan telah diuji oleh pelanggan perniagaan tempatan. Dana geran disyorkan bagi menaik taraf infrastruktur awan, lesen perisian, dan pemasaran pemerolehan pelanggan B2B.',
-    readiness:
-      'Prototaip aktif beroperasi dengan pelanggan berbayar serta struktur harga langganan yang mampan.'
-  },
-  {
-    id: 'craft',
-    label: 'Batik & Kraf',
-    category: 'Fesyen, Batik & Kraf Kelantan',
-    justification:
-      'Produk mengekalkan identiti warisan Kelantan dengan sentuhan rekaan moden yang diminati segmen pelancongan dan belia. Bantuan modal amat diperlukan bagi pembelian bahan mentah berkualiti dan penghasilan kandungan promosi digital.',
-    readiness:
-      'Mempunyai bengkel operasi tetap, sampel produk siap dipasarkan, dan rekod tempahan berkala.'
-  },
-  {
-    id: 'agro',
-    label: 'Pertanian & Agro',
-    category: 'Pertanian & Agrotek',
-    justification:
-      'Usahawan mengamalkan pengurusan ladang dan hasil tani yang tersusun dengan kebolehan pembekalan terus ke pasaran tempatan. Sokongan geran akan digunakan bagi kelengkapan sistem fertigasi dan pembungkusan hasil segar.',
-    readiness:
-      'Tapak projek beroperasi aktif, pendaftaran perniagaan lengkap, serta mempunyai pembeli tetap mingguan.'
-  }
-];
+}[] =>
+  isEn
+    ? [
+        {
+          id: 'fnb',
+          label: 'F&B & Retort',
+          category: 'Makanan & Minuman (F&B)',
+          justification:
+            'The entrepreneur demonstrates consistent daily sales performance and strong repeat demand from local customers. Acquiring retort processing and packaging equipment will scale production capacity and extend shelf life for wider market distribution.',
+          readiness:
+            'Active SSM registration, organized cash & QR sales records, and full compliance with food preparation hygiene standards.'
+        },
+        {
+          id: 'digital',
+          label: 'Digital & Software',
+          category: 'Teknologi & Servis Digital',
+          justification:
+            'The entrepreneur provides a practical digital solution validated by local business clients. Grant funding is recommended to upgrade cloud infrastructure, software licensing, and B2B customer acquisition.',
+          readiness:
+            'Live active prototype with paying customers and a sustainable subscription pricing model.'
+        },
+        {
+          id: 'craft',
+          label: 'Batik & Crafts',
+          category: 'Fesyen, Batik & Kraf Kelantan',
+          justification:
+            'Products preserve Kelantan heritage identity with modern styling popular among youth and tourism segments. Capital assistance is needed to source quality raw materials and produce digital promotional content.',
+          readiness:
+            'Operates a dedicated production workshop with market-ready product samples and recurring order records.'
+        },
+        {
+          id: 'agro',
+          label: 'Agriculture & Agro',
+          category: 'Pertanian & Agrotek',
+          justification:
+            'The entrepreneur applies structured farm and harvest management with direct supply capability to local markets. Grant support will fund fertigation system upgrades and fresh produce packaging.',
+          readiness:
+            'Active project site, complete business registration, and confirmed weekly recurring buyers.'
+        }
+      ]
+    : [
+        {
+          id: 'fnb',
+          label: 'F&B & Retort',
+          category: 'Makanan & Minuman (F&B)',
+          justification:
+            'Usahawan menunjukkan prestasi jualan harian yang konsisten serta permintaan berulang daripada pelanggan setempat. Perolehan peralatan pemprosesan dan pembungkusan retort akan meningkatkan kapasiti pengeluaran serta memanjangkan jangka hayat produk untuk pasaran lebih luas.',
+          readiness:
+            'SSM aktif, mempunyai rekod jualan tunai & QR yang teratur, serta mematuhi piawaian kebersihan penyediaan makanan.'
+        },
+        {
+          id: 'digital',
+          label: 'Digital & Perisian',
+          category: 'Teknologi & Servis Digital',
+          justification:
+            'Usahawan menawarkan penyelesaian digital yang praktikal dan telah diuji oleh pelanggan perniagaan tempatan. Dana geran disyorkan bagi menaik taraf infrastruktur awan, lesen perisian, dan pemasaran pemerolehan pelanggan B2B.',
+          readiness:
+            'Prototaip aktif beroperasi dengan pelanggan berbayar serta struktur harga langganan yang mampan.'
+        },
+        {
+          id: 'craft',
+          label: 'Batik & Kraf',
+          category: 'Fesyen, Batik & Kraf Kelantan',
+          justification:
+            'Produk mengekalkan identiti warisan Kelantan dengan sentuhan rekaan moden yang diminati segmen pelancongan dan belia. Bantuan modal amat diperlukan bagi pembelian bahan mentah berkualiti dan penghasilan kandungan promosi digital.',
+          readiness:
+            'Mempunyai bengkel operasi tetap, sampel produk siap dipasarkan, dan rekod tempahan berkala.'
+        },
+        {
+          id: 'agro',
+          label: 'Pertanian & Agro',
+          category: 'Pertanian & Agrotek',
+          justification:
+            'Usahawan mengamalkan pengurusan ladang dan hasil tani yang tersusun dengan kebolehan pembekalan terus ke pasaran tempatan. Sokongan geran akan digunakan bagi kelengkapan sistem fertigasi dan pembungkusan hasil segar.',
+          readiness:
+            'Tapak projek beroperasi aktif, pendaftaran perniagaan lengkap, serta mempunyai pembeli tetap mingguan.'
+        }
+      ];
 
 interface MentorPortalProps {
   mentors: MentorProfile[];
@@ -369,6 +472,8 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
   const isEn = language === 'en';
   const prefersReducedMotion = usePrefersReducedMotion();
   const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
+  const logbookTemplates = getLogbookQuickTemplates(isEn);
+  const endorsementTemplates = getEndorsementJustificationTemplates(isEn);
 
   // Sub-Tab State synchronized with parent UMKSidebar
   const [currentSubTab, setCurrentSubTab] = useState<MentorSubTab>(activeSubTab);
@@ -563,27 +668,27 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
   const [logsSortPreset, setLogsSortPreset] = useState<string>(DEFAULT_SORT_VALUE);
 
   const overviewSortOptions: ToolbarSortOption[] = buildStandardSortOptions([
-    { value: 'status_pending', label: 'Status (Menunggu Dahulu)' },
-    { value: 'district_asc', label: 'Daerah (A - Z)' },
-    { value: 'topic_asc', label: 'Topik Bimbingan (A - Z)' }
-  ]);
+    { value: 'status_pending', label: isEn ? 'Status (Pending First)' : 'Status (Menunggu Dahulu)' },
+    { value: 'district_asc', label: isEn ? 'District (A - Z)' : 'Daerah (A - Z)' },
+    { value: 'topic_asc', label: isEn ? 'Coaching Topic (A - Z)' : 'Topik Bimbingan (A - Z)' }
+  ], isEn);
 
   const applicationsSortOptions: ToolbarSortOption[] = buildStandardSortOptions([
-    { value: 'status_pending', label: 'Status (Menunggu Dahulu)' },
-    { value: 'session_date_asc', label: 'Tarikh Sesi (Terawal)' },
-    { value: 'district_asc', label: 'Daerah (A - Z)' }
-  ]);
+    { value: 'status_pending', label: isEn ? 'Status (Pending First)' : 'Status (Menunggu Dahulu)' },
+    { value: 'session_date_asc', label: isEn ? 'Session Date (Earliest)' : 'Tarikh Sesi (Terawal)' },
+    { value: 'district_asc', label: isEn ? 'District (A - Z)' : 'Daerah (A - Z)' }
+  ], isEn);
 
   const endorsementsSortOptions: ToolbarSortOption[] = buildStandardSortOptions([
-    { value: 'amount_desc', label: 'Jumlah Geran (Tertinggi)' },
-    { value: 'district_asc', label: 'Daerah (A - Z)' }
-  ]);
+    { value: 'amount_desc', label: isEn ? 'Grant Amount (Highest)' : 'Jumlah Geran (Tertinggi)' },
+    { value: 'district_asc', label: isEn ? 'District (A - Z)' : 'Daerah (A - Z)' }
+  ], isEn);
 
   const logsSortOptions: ToolbarSortOption[] = buildStandardSortOptions([
-    { value: 'session_desc', label: 'Tarikh Sesi (Terbaru)' },
-    { value: 'progress_asc', label: 'Tugasan Belum Selesai Dahulu' },
-    { value: 'topic_asc', label: 'Topik Bimbingan (A - Z)' }
-  ]);
+    { value: 'session_desc', label: isEn ? 'Session Date (Newest)' : 'Tarikh Sesi (Terbaru)' },
+    { value: 'progress_asc', label: isEn ? 'Pending Tasks First' : 'Tugasan Belum Selesai Dahulu' },
+    { value: 'topic_asc', label: isEn ? 'Coaching Topic (A - Z)' : 'Topik Bimbingan (A - Z)' }
+  ], isEn);
 
   // Modals state
   const [selectedMenteeForNotes, setSelectedMenteeForNotes] = useState<MentorshipRegistration | null>(null);
@@ -813,7 +918,12 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
     }
     broadcastSyncUpdate('all');
     if (!silent) {
-      triggerToast(`Semakan geran untuk ${activeCheckMentee.menteeName} disimpan.`, 'success');
+      triggerToast(
+        isEn
+          ? `Grant readiness check for ${activeCheckMentee.menteeName} saved.`
+          : `Semakan geran untuk ${activeCheckMentee.menteeName} disimpan.`,
+        'success'
+      );
     }
     return record;
   };
@@ -1024,7 +1134,11 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
       actionTab: 'merchant'
     });
     setSelectedMenteeForNotes(null);
-    showToast('Nota bimbingan & cadangan tindakan berjaya dihantar kepada usahawan!');
+    showToast(
+      isEn
+        ? 'Mentorship notes and action plan sent to the entrepreneur!'
+        : 'Nota bimbingan & cadangan tindakan berjaya dihantar kepada usahawan!'
+    );
   };
 
   const handleStatusChange = (mentee: MentorshipRegistration, newStatus: MentorshipRegistration['status']) => {
@@ -1043,7 +1157,11 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
       sender: currentMentor.name,
       actionTab: 'merchant'
     });
-    showToast(`Status temujanji ${mentee.entrepreneurName} dikemas kini kepada: ${newStatus === 'confirmed' ? 'Disahkan' : newStatus === 'completed' ? 'Selesai' : 'Dibatalkan'}`);
+    showToast(
+      isEn
+        ? `Session status for ${mentee.entrepreneurName} updated to: ${localizeMentorshipStatus(newStatus, language)}`
+        : `Status temujanji ${mentee.entrepreneurName} dikemas kini kepada: ${localizeMentorshipStatus(newStatus, language)}`
+    );
   };
 
   const handleOpenCreateSlotWithPrefill = (prefillDate?: string, prefillTime?: string) => {
@@ -1119,7 +1237,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
           task.id === taskId ? { ...task, completed: !task.completed } : task
         )
       }),
-      'Status semakan tugasan usahawan dikemaskini!'
+      isEn ? 'Mentee action item status updated!' : 'Status semakan tugasan usahawan dikemaskini!'
     );
   };
 
@@ -1139,7 +1257,10 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
     if (!editingInlineTask) return;
     const trimmedTask = editingInlineTask.task.trim();
     if (!trimmedTask) {
-      triggerToast('Sila masukkan penerangan tugasan sebelum menyimpan.', 'error');
+      triggerToast(
+        isEn ? 'Please enter a task description before saving.' : 'Sila masukkan penerangan tugasan sebelum menyimpan.',
+        'error'
+      );
       return;
     }
     const { logId, taskId, dueDate } = editingInlineTask;
@@ -1154,7 +1275,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
             : item
         )
       }),
-      'Tugasan berjaya dikemaskini!'
+      isEn ? 'Action item updated!' : 'Tugasan berjaya dikemaskini!'
     );
     setEditingInlineTask(null);
   };
@@ -1170,7 +1291,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
         updatedAt: new Date().toISOString(),
         actionItems: (log.actionItems || []).filter(item => item.id !== taskId)
       }),
-      'Tugasan berjaya dipadam.'
+      isEn ? 'Action item removed.' : 'Tugasan berjaya dipadam.'
     );
   };
 
@@ -1189,12 +1310,15 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
     const draft = inlineNewTaskDrafts[logId];
     const trimmedTask = draft?.task.trim() || '';
     if (!trimmedTask) {
-      triggerToast('Sila masukkan penerangan tugasan baharu.', 'error');
+      triggerToast(isEn ? 'Please enter a new task description.' : 'Sila masukkan penerangan tugasan baharu.', 'error');
       return;
     }
     const targetLog = logEntries.find(l => l.id === logId && l.mentorId === currentMentor.id);
     if (targetLog && (targetLog.actionItems?.length || 0) >= 30) {
-      triggerToast('Maksimum 30 tugasan bagi setiap rekod sesi telah dicapai.', 'warning');
+      triggerToast(
+        isEn ? 'Maximum of 30 action items per session record reached.' : 'Maksimum 30 tugasan bagi setiap rekod sesi telah dicapai.',
+        'warning'
+      );
       return;
     }
     const newTaskItem = {
@@ -1210,7 +1334,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
         updatedAt: new Date().toISOString(),
         actionItems: [...(log.actionItems || []), newTaskItem]
       }),
-      'Tugasan baharu berjaya ditambah!'
+      isEn ? 'New action item added!' : 'Tugasan baharu berjaya ditambah!'
     );
     setInlineNewTaskDrafts(prev => ({
       ...prev,
@@ -1256,11 +1380,21 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
   const handleCreateGrantEndorsement = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newEndorsementMenteeName || !newEndorsementBusinessName || !newEndorsementJustification) {
-      triggerToast('Sila lengkapkan nama usahawan, nama perniagaan dan ulasan justifikasi perakuan.', 'error');
+      triggerToast(
+        isEn
+          ? 'Please enter the entrepreneur name, business name, and endorsement justification.'
+          : 'Sila lengkapkan nama usahawan, nama perniagaan dan ulasan justifikasi perakuan.',
+        'error'
+      );
       return;
     }
     if (!isEndorsementConfirmed) {
-      triggerToast('Sila tandakan kotak perakuan integriti profesional mentor.', 'warning');
+      triggerToast(
+        isEn
+          ? 'Please tick the mentor professional integrity declaration box.'
+          : 'Sila tandakan kotak perakuan integriti profesional mentor.',
+        'warning'
+      );
       return;
     }
 
@@ -1348,7 +1482,11 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
     setActiveEndorsementGrantId(null);
     setSelectedEndorsementId(newEndorsement.id);
     setSelectedEndorsementForView(newEndorsement);
-    showToast(`Sokongan Mentor & Surat Perakuan ${uniqueCode} berjaya dijana!`);
+    showToast(
+      isEn
+        ? `Mentor Support & Endorsement Letter ${uniqueCode} generated!`
+        : `Sokongan Mentor & Surat Perakuan ${uniqueCode} berjaya dijana!`
+    );
 
     // Reset form
     setNewEndorsementMenteeName('');
@@ -1359,7 +1497,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
   };
 
   const openCreateLogFromTemplate = (
-    template: (typeof LOGBOOK_QUICK_TEMPLATES)[number],
+    template: ReturnType<typeof getLogbookQuickTemplates>[number],
     menteeName = '',
     businessName = ''
   ) => {
@@ -1425,7 +1563,10 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
 
   const handleAddModalTaskRow = () => {
     if (newLogTasks.length >= 30) {
-      triggerToast('Maksimum 30 tugasan bagi setiap rekod sesi telah dicapai.', 'warning');
+      triggerToast(
+        isEn ? 'Maximum of 30 action items per session record reached.' : 'Maksimum 30 tugasan bagi setiap rekod sesi telah dicapai.',
+        'warning'
+      );
       return;
     }
     setNewLogTasks(prev => [...prev, createEmptyTaskDraft(prev.length + 1)]);
@@ -1448,7 +1589,12 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
   const handleSaveLogEntry = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newLogMenteeName.trim() || !newLogBusinessName.trim() || !newLogTopic.trim() || !newLogMinutes.trim()) {
-      triggerToast('Sila isi nama belia, bisnes, topik dan minit bimbingan.', 'error');
+      triggerToast(
+        isEn
+          ? 'Please enter youth name, business name, topic, and session minutes.'
+          : 'Sila isi nama belia, bisnes, topik dan minit bimbingan.',
+        'error'
+      );
       return;
     }
 
@@ -1485,7 +1631,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
       setSelectedLogId(editingLogId);
       setIsNewLogModalOpen(false);
       setEditingLogId(null);
-      showToast('Rekod sesi bimbingan & tugasan berjaya dikemaskini!');
+      showToast(isEn ? 'Coaching session record & tasks updated!' : 'Rekod sesi bimbingan & tugasan berjaya dikemaskini!');
       return;
     }
 
@@ -1507,16 +1653,18 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
     void saveMentoringLogRecord(newEntry).catch(console.error);
     setSelectedLogId(newEntry.id);
     setIsNewLogModalOpen(false);
-    showToast('Rekod sesi bimbingan berjaya disimpan!');
+    showToast(isEn ? 'Coaching session record saved!' : 'Rekod sesi bimbingan berjaya disimpan!');
   };
 
   const handleDeleteLogEntry = (log: MentoringLogEntry) => {
     confirmDelete({
-      title: 'Padam Rekod Sesi Bimbingan?',
+      title: isEn ? 'Delete Coaching Session Record?' : 'Padam Rekod Sesi Bimbingan?',
       itemName: `${log.menteeName} - ${log.topic}`,
-      itemType: 'Rekod Sesi Mentor',
-      description: 'Semua minit perbincangan dan senarai tugasan di bawah rekod sesi ini akan dipadamkan secara kekal.',
-      confirmLabel: 'Padam Rekod',
+      itemType: isEn ? 'Mentor Session Record' : 'Rekod Sesi Mentor',
+      description: isEn
+        ? 'All discussion minutes and follow-up action items under this session record will be permanently deleted.'
+        : 'Semua minit perbincangan dan senarai tugasan di bawah rekod sesi ini akan dipadamkan secara kekal.',
+      confirmLabel: isEn ? 'Delete Record' : 'Padam Rekod',
       onConfirm: async () => {
         saveLogEntries(logEntries.filter(item => item.id !== log.id));
         if (editingInlineTask?.logId === log.id) {
@@ -1528,7 +1676,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
           return next;
         });
         await deleteMentoringLogRecord(log.id);
-        showToast('Rekod sesi bimbingan berjaya dipadam.');
+        showToast(isEn ? 'Coaching session record deleted.' : 'Rekod sesi bimbingan berjaya dipadam.');
       }
     });
   };
@@ -1544,13 +1692,21 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
 
           <div className="max-w-xl mx-auto space-y-2">
             <p className={`text-xs font-semibold kbelia-small-caps ${mentorTheme.accentTextClass}`}>
-              Akses Eksklusif Peranan Mentor
+              {isEn ? 'Exclusive Mentor Role Access' : 'Akses Eksklusif Peranan Mentor'}
             </p>
             <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-[#F1F6FA] tracking-tight">
-              Portal Bimbingan Mentor
+              {isEn ? 'Mentor Coaching Portal' : 'Portal Bimbingan Mentor'}
             </h2>
             <p className="text-[0.9375rem] text-slate-600 dark:text-slate-300 leading-relaxed">
-              Bahagian ini disediakan untuk <strong>Mentor Dalaman &amp; Pakar Industri Berdaftar</strong> menguruskan sesi bimbingan usahawan, berkongsi nota susulan, serta mengeluarkan surat sokongan rasmi.
+              {isEn ? (
+                <>
+                  This workspace is exclusively for <strong>Registered Internal Mentors &amp; Industry Experts</strong> to manage entrepreneur coaching sessions, share follow-up notes, and issue official grant support letters.
+                </>
+              ) : (
+                <>
+                  Bahagian ini disediakan untuk <strong>Mentor Dalaman &amp; Pakar Industri Berdaftar</strong> menguruskan sesi bimbingan usahawan, berkongsi nota susulan, serta mengeluarkan surat sokongan rasmi.
+                </>
+              )}
             </p>
           </div>
 
@@ -1561,7 +1717,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
               className={`w-full sm:w-auto px-6 py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer ${mentorTheme.primaryButtonClass}`}
             >
               <GraduationCap className="w-4 h-4" />
-              <span>Log Masuk Mentor</span>
+              <span>{isEn ? 'Mentor Sign In' : 'Log Masuk Mentor'}</span>
             </button>
           </div>
         </div>
@@ -1726,22 +1882,22 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
             : `RM${totalEndorsedRm}`;
         const endorsementTierSegments = [
           {
-            name: 'Tahap Asas (RM3,000)',
+            name: isEn ? 'Starter Tier (RM3,000)' : 'Tahap Asas (RM3,000)',
             value: tier3kCount,
             color: mentorTheme.chartPrimary,
-            secondaryLabel: `RM ${(tier3kCount * 3000).toLocaleString('ms-MY')}`
+            secondaryLabel: `RM ${(tier3kCount * 3000).toLocaleString(isEn ? 'en-MY' : 'ms-MY')}`
           },
           {
-            name: 'Tahap Sederhana (RM5,000)',
+            name: isEn ? 'Catalyst Tier (RM5,000)' : 'Tahap Sederhana (RM5,000)',
             value: tier5kCount,
             color: mentorTheme.chartSecondary,
-            secondaryLabel: `RM ${(tier5kCount * 5000).toLocaleString('ms-MY')}`
+            secondaryLabel: `RM ${(tier5kCount * 5000).toLocaleString(isEn ? 'en-MY' : 'ms-MY')}`
           },
           {
-            name: 'Tahap Lanjutan (RM10,000)',
+            name: isEn ? 'Growth Tier (RM10,000)' : 'Tahap Lanjutan (RM10,000)',
             value: tier10kCount,
             color: '#94A3B8',
-            secondaryLabel: `RM ${(tier10kCount * 10000).toLocaleString('ms-MY')}`
+            secondaryLabel: `RM ${(tier10kCount * 10000).toLocaleString(isEn ? 'en-MY' : 'ms-MY')}`
           }
         ];
 
@@ -1847,11 +2003,11 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                 <div className="flex items-center gap-2">
                   <BarChart3 className={`w-5 h-5 shrink-0 ${mentorTheme.accentTextClass}`} />
                   <h3 className="font-display text-base sm:text-lg font-bold text-slate-900 dark:text-[#F1F5F9] tracking-tight">
-                    Perkembangan Bimbingan Mengikut Lokasi
+                    {isEn ? 'Mentoring Progress by District' : 'Perkembangan Bimbingan Mengikut Lokasi'}
                   </h3>
                 </div>
                 <span className={`text-[0.8125rem] font-medium ${mentorTheme.accentTextClass}`}>
-                  Seluruh Negeri Kelantan
+                  {isEn ? 'Across Kelantan' : 'Seluruh Negeri Kelantan'}
                 </span>
               </div>
 
@@ -1875,8 +2031,8 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                           return (
                             <div className={`px-3.5 py-2.5 rounded-xl text-sm font-mono shadow-xl border ${mentorTheme.tooltipBgClass}`}>
                               <div className="font-bold mb-1">{d.fullName || d.district}</div>
-                              <div className="opacity-90">Sesi Bimbingan: {d.sesi}</div>
-                              <div className="opacity-90">Sokongan Geran: {d.perakuan}</div>
+                              <div className="opacity-90">{isEn ? 'Coaching Sessions' : 'Sesi Bimbingan'}: {d.sesi}</div>
+                              <div className="opacity-90">{isEn ? 'Grant Support' : 'Sokongan Geran'}: {d.perakuan}</div>
                             </div>
                           );
                         }
@@ -1885,7 +2041,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                     />
                     <Bar
                       dataKey="sesi"
-                      name="Sesi Bimbingan"
+                      name={isEn ? 'Coaching Sessions' : 'Sesi Bimbingan'}
                       fill={mentorTheme.chartPrimary}
                       radius={[6, 6, 0, 0]}
                       maxBarSize={38}
@@ -1911,7 +2067,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                     </Bar>
                     <Bar
                       dataKey="perakuan"
-                      name="Sokongan Geran"
+                      name={isEn ? 'Grant Support' : 'Sokongan Geran'}
                       fill={mentorTheme.chartSecondary}
                       radius={[6, 6, 0, 0]}
                       maxBarSize={38}
@@ -1944,20 +2100,37 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
             <RoleDonutCard
               className="lg:col-span-1 h-full"
               role="mentor"
-              title="Pecahan Tahap Sokongan"
+              title={isEn ? 'Support Tier Breakdown' : 'Pecahan Tahap Sokongan'}
               icon={Award}
               segments={endorsementTierSegments}
               centerValue={centerEndorsedDisplay}
-              centerLabel="Nilai Sokongan"
-              valueUnit="surat"
+              centerLabel={isEn ? 'Support Value' : 'Nilai Sokongan'}
+              valueUnit={isEn ? 'letters' : 'surat'}
               summaryPairs={[
-                { label: 'Sokongan Aktif', value: activeEndorsementsList.length > 0 ? `${activeEndorsementsList.length} Surat` : 'Tiada', dotColor: mentorTheme.chartPrimary },
-                { label: 'Purata Nilai', value: `RM ${avgEndorsedRm.toLocaleString('ms-MY')}`, dotColor: mentorTheme.chartSecondary }
+                {
+                  label: isEn ? 'Active Support' : 'Sokongan Aktif',
+                  value:
+                    activeEndorsementsList.length > 0
+                      ? isEn
+                        ? `${activeEndorsementsList.length} Letters`
+                        : `${activeEndorsementsList.length} Surat`
+                      : isEn
+                      ? 'None'
+                      : 'Tiada',
+                  dotColor: mentorTheme.chartPrimary
+                },
+                {
+                  label: isEn ? 'Average Value' : 'Purata Nilai',
+                  value: `RM ${avgEndorsedRm.toLocaleString(isEn ? 'en-MY' : 'ms-MY')}`,
+                  dotColor: mentorTheme.chartSecondary
+                }
               ]}
               emptyState={{
-                title: 'Tiada Sokongan Aktif',
-                description: 'Keluarkan syor sokongan untuk memaparkan pecahan tahap asas, sederhana dan lanjutan.',
-                actionLabel: 'Buka Sokongan',
+                title: isEn ? 'No Active Support' : 'Tiada Sokongan Aktif',
+                description: isEn
+                  ? 'Issue a grant endorsement recommendation to display the starter, catalyst, and growth tier breakdown.'
+                  : 'Keluarkan syor sokongan untuk memaparkan pecahan tahap asas, sederhana dan lanjutan.',
+                actionLabel: isEn ? 'Open Endorsements' : 'Buka Sokongan',
                 onAction: () => handleSubTabChange('endorsements')
               }}
               staggerIndex={5}
@@ -1975,7 +2148,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
               <div className={`flex items-center gap-2 pb-3 border-b mb-1 ${mentorTheme.dividerClass}`}>
                 <Calendar className={`w-4.5 h-4.5 shrink-0 ${mentorTheme.accentTextClass}`} />
                 <h3 className="font-display text-base sm:text-lg font-bold text-slate-900 dark:text-[#F1F5F9] tracking-tight">
-                  Jadual Sesi Terdekat
+                  {isEn ? 'Upcoming Sessions' : 'Jadual Sesi Terdekat'}
                 </h3>
               </div>
 
@@ -2019,17 +2192,17 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                             </span>
                             <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">&middot;</span>
                             <span className={`text-xs font-semibold shrink-0 ${statusTone}`}>
-                              {reg.status === 'confirmed' ? 'Disahkan' : reg.status === 'completed' ? 'Selesai' : 'Menunggu'}
+                              {localizeMentorshipStatus(reg.status, language)}
                             </span>
                           </div>
                           <p className="text-[0.875rem] text-slate-600 dark:text-slate-300 leading-relaxed break-words">
-                            {reg.businessName} &middot; <span className="font-medium text-slate-900 dark:text-[#F1F6FA]">{reg.district}</span>
+                            {reg.businessName} &middot; <span className="font-medium text-slate-900 dark:text-[#F1F6FA]">{localizeDistrict(reg.district, language)}</span>
                           </p>
                           <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500 dark:text-slate-400 pt-0.5">
                             <Clock className="w-3 h-3 shrink-0" />
-                            <span>{reg.preferredDate || 'Akan ditetapkan'} &middot; {reg.preferredTime || '10:00 AM'}</span>
+                            <span>{reg.preferredDate || (isEn ? 'To be scheduled' : 'Akan ditetapkan')} &middot; {reg.preferredTime || '10:00 AM'}</span>
                             <span>&middot;</span>
-                            <span>{normalizeMentorshipMode(reg.mode) === 'Google Meet' ? 'Google Meet' : 'Bersemuka Kampus'}</span>
+                            <span>{localizeMentorshipMode(reg.mode, language)}</span>
                           </div>
                         </div>
                       </div>
@@ -2041,7 +2214,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                             onClick={() => handleStatusChange(reg, 'confirmed')}
                             className={`px-3.5 py-2 rounded-xl text-[0.8125rem] font-semibold shadow-2xs ${mentorTheme.primaryButtonClass}`}
                           >
-                            Sahkan
+                            {isEn ? 'Confirm' : 'Sahkan'}
                           </button>
                         ) : reg.meetingLink ? (
                           <a
@@ -2064,7 +2237,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                             }}
                             className={`px-3.5 py-2 rounded-xl text-[0.8125rem] font-semibold ${mentorTheme.secondaryButtonClass}`}
                           >
-                            Butiran
+                            {isEn ? 'Details' : 'Butiran'}
                           </button>
                         )}
                       </div>
@@ -2074,7 +2247,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
 
                 {mentorRegistrations.length === 0 && (
                   <div className="py-8 text-center text-sm text-slate-500 dark:text-slate-400">
-                    Tiada temujanji aktif buat masa ini.
+                    {isEn ? 'No active appointments at the moment.' : 'Tiada temujanji aktif buat masa ini.'}
                   </div>
                 )}
               </div>
@@ -2088,7 +2261,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
               <div className={`flex items-center gap-2 pb-3 border-b mb-1 ${mentorTheme.dividerClass}`}>
                 <Award className={`w-4.5 h-4.5 shrink-0 ${mentorTheme.accentStrongTextClass}`} />
                 <h3 className="font-display text-base sm:text-lg font-bold text-slate-900 dark:text-[#F1F5F9] tracking-tight">
-                  Senarai Sokongan Terkini
+                  {isEn ? 'Recent Grant Endorsements' : 'Senarai Sokongan Terkini'}
                 </h3>
               </div>
 
@@ -2109,10 +2282,10 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                         </span>
                       </div>
                       <p className="text-[0.875rem] text-slate-700 dark:text-slate-300 leading-relaxed break-words">
-                        {end.businessName} &middot; <span className="text-slate-500 dark:text-slate-400">{end.district}</span>
+                        {end.businessName} &middot; <span className="text-slate-500 dark:text-slate-400">{localizeDistrict(end.district, language)}</span>
                       </p>
                       <p className="text-xs font-mono text-slate-500 dark:text-slate-400 pt-0.5 break-words">
-                        Rujukan: {end.endorsementCode} &middot; Tarikh: {end.issuedAt}
+                        {isEn ? 'Ref' : 'Rujukan'}: {end.endorsementCode} &middot; {isEn ? 'Date' : 'Tarikh'}: {end.issuedAt}
                       </p>
                     </div>
 
@@ -2125,7 +2298,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                         }}
                         className={`px-3.5 py-2 rounded-xl text-[0.8125rem] font-semibold shadow-2xs ${mentorTheme.secondaryButtonClass}`}
                       >
-                        Lihat
+                        {isEn ? 'View' : 'Lihat'}
                       </button>
                     </div>
                   </div>
@@ -2133,7 +2306,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
 
                 {mentorEndorsements.length === 0 && (
                   <div className="py-8 text-center text-sm text-slate-500 dark:text-slate-400">
-                    Belum ada rekod sokongan dikeluarkan.
+                    {isEn ? 'No support letters issued yet.' : 'Belum ada rekod sokongan dikeluarkan.'}
                   </div>
                 )}
               </div>
@@ -2145,7 +2318,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
           <div className="space-y-3">
             <div className="flex items-center gap-2">
               <h3 className="font-display text-base sm:text-lg font-bold text-slate-900 dark:text-[#F1F5F9] tracking-tight">
-                Senarai Usahawan Dalam Bimbingan
+                {isEn ? 'Entrepreneurs Under Mentorship' : 'Senarai Usahawan Dalam Bimbingan'}
               </h3>
             </div>
 
@@ -2153,7 +2326,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
               <ReferenceTableToolbar
                 searchValue={overviewSearch}
                 onSearchChange={setOverviewSearch}
-                searchPlaceholder="Cari usahawan, topik atau daerah..."
+                searchPlaceholder={isEn ? 'Search entrepreneur, topic, or district...' : 'Cari usahawan, topik atau daerah...'}
                 filterCount={
                   (overviewStatusFilter !== 'all' ? 1 : 0) +
                   (overviewDistrictFilter !== 'all' ? 1 : 0) +
@@ -2166,7 +2339,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                 }}
                 sortOptions={
                   overviewSortPreset === 'table_column'
-                    ? [{ value: '', label: 'Ikut Lajur Jadual' }, ...overviewSortOptions]
+                    ? [{ value: '', label: isEn ? 'By Table Column' : 'Ikut Lajur Jadual' }, ...overviewSortOptions]
                     : overviewSortOptions
                 }
                 sortValue={overviewSortPreset === 'table_column' ? '' : overviewSortPreset}
@@ -2177,29 +2350,29 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                   <>
                     <div>
                       <label className="block text-[0.8125rem] font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                        Status Bimbingan
+                        {isEn ? 'Coaching Status' : 'Status Bimbingan'}
                       </label>
                       <select
                         value={overviewStatusFilter}
                         onChange={(e) => setOverviewStatusFilter(e.target.value as 'all' | 'pending' | 'confirmed' | 'completed')}
                         className="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-[#0E151C] border border-slate-200 dark:border-[#213345] text-slate-900 dark:text-[#F1F6FA] cursor-pointer"
                       >
-                        <option value="all">Semua Status</option>
-                        <option value="pending">Menunggu Pengesahan</option>
-                        <option value="confirmed">Disahkan</option>
-                        <option value="completed">Selesai</option>
+                        <option value="all">{isEn ? 'All Statuses' : 'Semua Status'}</option>
+                        <option value="pending">{isEn ? 'Pending Confirmation' : 'Menunggu Pengesahan'}</option>
+                        <option value="confirmed">{isEn ? 'Confirmed' : 'Disahkan'}</option>
+                        <option value="completed">{isEn ? 'Completed' : 'Selesai'}</option>
                       </select>
                     </div>
                     <div>
                       <label className="block text-[0.8125rem] font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                        Daerah
+                        {isEn ? 'District' : 'Daerah'}
                       </label>
                       <select
                         value={overviewDistrictFilter}
                         onChange={(e) => setOverviewDistrictFilter(e.target.value as 'all' | KelantanDistrict)}
                         className="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-[#0E151C] border border-slate-200 dark:border-[#213345] text-slate-900 dark:text-[#F1F6FA] cursor-pointer"
                       >
-                        <option value="all">Semua Daerah</option>
+                        <option value="all">{isEn ? 'All Districts' : 'Semua Daerah'}</option>
                         {uniqueMentorDistricts.map(d => (
                           <option key={d} value={d}>{d}</option>
                         ))}
@@ -2211,7 +2384,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
 
               {overviewRegistrations.length === 0 ? (
                 <div className="py-10 text-center text-[0.9375rem] text-slate-500 dark:text-slate-400">
-                  Tiada rekod usahawan dalam bimbingan dijumpai.
+                  {isEn ? 'No mentees under coaching found.' : 'Tiada rekod usahawan dalam bimbingan dijumpai.'}
                 </div>
               ) : (
                 <div className="overflow-x-auto">
@@ -2228,7 +2401,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                             }}
                             className="inline-flex items-center gap-1 hover:text-slate-900 dark:hover:text-white cursor-pointer"
                           >
-                            <span>Usahawan &amp; Perniagaan</span>
+                            <span>{isEn ? 'Entrepreneur & Business' : 'Usahawan & Perniagaan'}</span>
                             <ArrowUpDown className="w-3 h-3" />
                           </button>
                         </th>
@@ -2242,12 +2415,12 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                             }}
                             className="inline-flex items-center gap-1 hover:text-slate-900 dark:hover:text-white cursor-pointer"
                           >
-                            <span>Lokasi &amp; Topik</span>
+                            <span>{isEn ? 'Location & Topic' : 'Lokasi & Topik'}</span>
                             <ArrowUpDown className="w-3 h-3" />
                           </button>
                         </th>
                         <th className="py-3 px-4 text-[0.8125rem] font-semibold text-slate-600 dark:text-slate-400">
-                          Sokongan
+                          {isEn ? 'Endorsement' : 'Sokongan'}
                         </th>
                         <th className="py-3 px-4 text-[0.8125rem] font-semibold text-slate-600 dark:text-slate-400">
                           <button
@@ -2259,12 +2432,12 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                             }}
                             className="inline-flex items-center gap-1 hover:text-slate-900 dark:hover:text-white cursor-pointer"
                           >
-                            <span>Status</span>
+                            <span>{isEn ? 'Status' : 'Status'}</span>
                             <ArrowUpDown className="w-3 h-3" />
                           </button>
                         </th>
                         <th className="py-3 px-4 w-14 text-right text-[0.8125rem] font-semibold text-slate-600 dark:text-slate-400">
-                          <span className="sr-only">Tindakan</span>
+                          <span className="sr-only">{isEn ? 'Actions' : 'Tindakan'}</span>
                         </th>
                       </tr>
                     </thead>
@@ -2299,7 +2472,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                               </div>
                             </td>
                             <td className="py-3.5 px-4 max-w-xs">
-                              <div className="text-slate-800 dark:text-slate-200 font-medium truncate">{mentee.district}</div>
+                              <div className="text-slate-800 dark:text-slate-200 font-medium truncate">{localizeDistrict(mentee.district, language)}</div>
                               <div className="text-[0.8125rem] text-slate-500 dark:text-slate-400 truncate">{mentee.topic}</div>
                             </td>
                             <td className="py-3.5 px-4 whitespace-nowrap">
@@ -2308,7 +2481,13 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                                   ? 'text-emerald-600 dark:text-emerald-400'
                                   : 'text-slate-500 dark:text-slate-400'
                               }`}>
-                                {hasEndorsement ? 'Sokongan Disahkan' : 'Belum Disokong'}
+                                {hasEndorsement
+                                  ? isEn
+                                    ? 'Verified Endorsement'
+                                    : 'Sokongan Disahkan'
+                                  : isEn
+                                  ? 'Not Yet Endorsed'
+                                  : 'Belum Disokong'}
                               </span>
                             </td>
                             <td className="py-3.5 px-4 whitespace-nowrap">
@@ -2319,15 +2498,15 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                                   ? 'text-emerald-600 dark:text-emerald-400'
                                   : 'text-amber-600 dark:text-amber-400'
                               }`}>
-                                {mentee.status === 'confirmed' ? 'Disahkan' : mentee.status === 'completed' ? 'Selesai' : 'Menunggu'}
+                                {localizeMentorshipStatus(mentee.status, language)}
                               </span>
                             </td>
                             <td className="py-3.5 px-4 text-right whitespace-nowrap">
                               <RowActionMenu
-                                ariaLabel={`Tindakan untuk ${mentee.entrepreneurName}`}
+                                ariaLabel={`${isEn ? 'Actions for' : 'Tindakan untuk'} ${mentee.entrepreneurName}`}
                                 items={[
                                   {
-                                    label: 'Buka Sesi',
+                                    label: isEn ? 'Open Session' : 'Buka Sesi',
                                     onClick: () => {
                                       setSelectedSessionId(mentee.id);
                                       if (mentee.status === 'completed') setStatusFilter('completed');
@@ -2337,11 +2516,17 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                                     tone: 'accent'
                                   },
                                   {
-                                    label: mentee.mentorActionPlan ? 'Kemaskini Nota' : 'Tambah Nota',
+                                    label: mentee.mentorActionPlan
+                                      ? isEn
+                                        ? 'Update Notes'
+                                        : 'Kemaskini Nota'
+                                      : isEn
+                                      ? 'Add Notes'
+                                      : 'Tambah Nota',
                                     onClick: () => handleOpenNotesModal(mentee)
                                   },
                                   {
-                                    label: 'Syor Sokongan',
+                                    label: isEn ? 'Issue Endorsement' : 'Syor Sokongan',
                                     onClick: () => {
                                       setNewEndorsementMenteeName(mentee.entrepreneurName);
                                       setNewEndorsementBusinessName(mentee.businessName);
@@ -2366,7 +2551,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                   totalItems={overviewPagination.totalItems}
                   itemsPerPage={7}
                   onPageChange={overviewPagination.setCurrentPage}
-                  itemLabel="usahawan"
+                  itemLabel={isEn ? 'entrepreneurs' : 'usahawan'}
                 />
               )}
             </div>
@@ -2570,20 +2755,20 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                                       : 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300'
                                   }`}
                                 >
-                                  {isCompleted ? 'Selesai' : isConfirmed ? 'Disahkan' : isPending ? 'Menunggu' : 'Dibatalkan'}
+                                  {localizeMentorshipStatus(mentee.status, language)}
                                 </span>
                               </div>
                               <p className="text-xs font-medium text-slate-600 dark:text-slate-400 truncate">
-                                {mentee.businessName} &middot; {mentee.district || 'Kelantan'}
+                                {mentee.businessName} &middot; {localizeDistrict(mentee.district, language)}
                               </p>
                               <p className="text-xs text-slate-800 dark:text-slate-200 truncate font-medium">
                                 {mentee.topic}
                               </p>
                               <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                                 <Clock className="w-3 h-3 shrink-0" />
-                                <span>{mentee.preferredDate || 'Fleksibel'} &middot; {mentee.preferredTime || '10:00 AM'}</span>
+                                <span>{mentee.preferredDate || (isEn ? 'Flexible' : 'Fleksibel')} &middot; {mentee.preferredTime || '10:00 AM'}</span>
                                 <span>&middot;</span>
-                                <span>{mentee.meetingLink || normalizeMentorshipMode(mentee.mode) === 'Google Meet' ? 'Google Meet' : 'Bersemuka'}</span>
+                                <span>{localizeMentorshipMode(mentee.meetingLink ? 'Google Meet' : mentee.mode, language)}</span>
                               </div>
                             </div>
                           </button>
@@ -2596,7 +2781,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                       totalItems={applicationsPagination.totalItems}
                       itemsPerPage={7}
                       onPageChange={applicationsPagination.setCurrentPage}
-                      itemLabel="sesi"
+                      itemLabel={isEn ? 'sessions' : 'sesi'}
                     />
                   </>
                 )}
@@ -2643,11 +2828,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                                   : 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300'
                               }`}
                             >
-                              {activeSession.status === 'completed'
-                                ? 'Selesai'
-                                : activeSession.status === 'confirmed'
-                                ? 'Disahkan'
-                                : 'Menunggu Pengesahan'}
+                              {localizeMentorshipStatus(activeSession.status, language)}
                             </span>
                           </div>
                           <p className={`text-sm font-semibold ${mentorTheme.accentTextClass}`}>
@@ -2656,10 +2837,10 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600 dark:text-slate-400">
                             <span className="inline-flex items-center gap-1">
                               <MapPin className="w-3.5 h-3.5" />
-                              <span>{activeSession.district || 'Kelantan'}</span>
+                              <span>{localizeDistrict(activeSession.district, language)}</span>
                             </span>
                             <span>&middot;</span>
-                            <span>{activeSession.businessCategory || 'Perniagaan Belia'}</span>
+                            <span>{localizeBusinessCategory(activeSession.businessCategory, language)}</span>
                           </div>
                         </div>
                       </div>
@@ -2667,7 +2848,11 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                       <div className="flex flex-wrap items-center gap-2 shrink-0">
                         {activeCleanPhone && (
                           <a
-                            href={`https://wa.me/${activeCleanPhone}?text=${encodeURIComponent(`Salam ${activeSession.entrepreneurName}, saya mentor anda dari Hab Usahawan KBelia.`)}`}
+                            href={`https://wa.me/${activeCleanPhone}?text=${encodeURIComponent(
+                              isEn
+                                ? `Hi ${activeSession.entrepreneurName}, I am your mentor from KBelia Entrepreneur Hub.`
+                                : `Salam ${activeSession.entrepreneurName}, saya mentor anda dari Hab Usahawan KBelia.`
+                            )}`}
                             target="_blank"
                             rel="noopener noreferrer"
                             className={`px-3.5 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 ${mentorTheme.secondaryButtonClass}`}
@@ -2685,7 +2870,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                       <div className={`grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 rounded-xl border ${mentorTheme.surfaceMutedClass} ${mentorTheme.dividerClass}`}>
                         <div>
                           <span className="text-[11px] font-semibold kbelia-small-caps text-slate-500 dark:text-slate-400 block">
-                            Topik Utama
+                            {isEn ? 'Main Topic' : 'Topik Utama'}
                           </span>
                           <span className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9] mt-0.5 block">
                             {activeSession.topic}
@@ -2693,19 +2878,19 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                         </div>
                         <div>
                           <span className="text-[11px] font-semibold kbelia-small-caps text-slate-500 dark:text-slate-400 block">
-                            Tarikh &amp; Masa
+                            {isEn ? 'Date & Time' : 'Tarikh & Masa'}
                           </span>
                           <span className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9] mt-0.5 block tabular-nums">
-                            {activeSession.preferredDate || 'Fleksibel'} &middot; {activeSession.preferredTime || '10:00 AM'}
+                            {activeSession.preferredDate || (isEn ? 'Flexible' : 'Fleksibel')} &middot; {activeSession.preferredTime || '10:00 AM'}
                           </span>
                         </div>
                         <div>
                           <span className="text-[11px] font-semibold kbelia-small-caps text-slate-500 dark:text-slate-400 block">
-                            Mod Bimbingan
+                            {isEn ? 'Session Mode' : 'Mod Bimbingan'}
                           </span>
                           <span className={`text-sm font-semibold mt-0.5 inline-flex items-center gap-1.5 ${mentorTheme.accentTextClass}`}>
                             {activeMode === 'Google Meet' ? <Video className="w-3.5 h-3.5" /> : <Building2 className="w-3.5 h-3.5" />}
-                            <span>{activeMode === 'Google Meet' ? 'Google Meet' : 'Bersemuka di Hab'}</span>
+                            <span>{localizeMentorshipMode(activeMode, language)}</span>
                           </span>
                         </div>
                       </div>
@@ -2715,7 +2900,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                         <div className={`p-3.5 rounded-xl border flex flex-wrap items-center justify-between gap-3 ${mentorTheme.surfaceMutedClass} ${mentorTheme.dividerClass}`}>
                           <div className="min-w-0">
                             <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 block">
-                              Pautan Panggilan Video Google Meet
+                              {isEn ? 'Google Meet Video Call Link' : 'Pautan Panggilan Video Google Meet'}
                             </span>
                             <span className={`text-xs font-mono truncate block ${mentorTheme.accentTextClass}`}>
                               {activeSession.meetingLink}
@@ -2726,12 +2911,12 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                               type="button"
                               onClick={() => {
                                 navigator.clipboard?.writeText(activeSession.meetingLink || '');
-                                showToast('Pautan Google Meet disalin.');
+                                showToast(isEn ? 'Google Meet link copied.' : 'Pautan Google Meet disalin.');
                               }}
                               className={`px-3 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 ${mentorTheme.secondaryButtonClass}`}
                             >
                               <Copy className="w-3.5 h-3.5" />
-                              <span>Salin</span>
+                              <span>{isEn ? 'Copy' : 'Salin'}</span>
                             </button>
                             <a
                               href={activeSession.meetingLink}
@@ -2740,7 +2925,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                               className={`px-3.5 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 ${mentorTheme.primaryButtonClass}`}
                             >
                               <Video className="w-3.5 h-3.5" />
-                              <span>Buka Meet</span>
+                              <span>{isEn ? 'Open Meet' : 'Buka Meet'}</span>
                               <ExternalLink className="w-3 h-3" />
                             </a>
                           </div>
@@ -2751,11 +2936,13 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                       <div className="space-y-1.5">
                         <h5 className="text-xs font-semibold kbelia-small-caps text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
                           <MessageSquare className={`w-3.5 h-3.5 ${mentorTheme.accentTextClass}`} />
-                          <span>Mesej Permohonan &amp; Cabaran Usahawan</span>
+                          <span>{isEn ? 'Entrepreneur Request & Challenges' : 'Mesej Permohonan & Cabaran Usahawan'}</span>
                         </h5>
                         <div className={`p-3.5 rounded-xl border text-sm text-slate-800 dark:text-slate-200 leading-relaxed whitespace-pre-line kbelia-prose ${mentorTheme.surfaceMutedClass} ${mentorTheme.dividerClass}`}>
                           {activeSession.challenges
                             ? `“${activeSession.challenges}”`
+                            : isEn
+                            ? 'Entrepreneur requested a dedicated coaching session covering marketing strategy, operating cost management, and youth grant application preparation.'
                             : 'Usahawan memohon sesi bimbingan khusus bagi strategi pemasaran, pengurusan kos operasi, dan persediaan dokumentasi permohonan geran belia.'}
                         </div>
                       </div>
@@ -2765,14 +2952,20 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                         <div className="flex items-center justify-between gap-2">
                           <h5 className="text-xs font-semibold kbelia-small-caps text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
                             <FileText className={`w-3.5 h-3.5 ${mentorTheme.accentTextClass}`} />
-                            <span>Nota Bimbingan &amp; Pelan Tindakan</span>
+                            <span>{isEn ? 'Coaching Notes & Action Plan' : 'Nota Bimbingan & Pelan Tindakan'}</span>
                           </h5>
                           <button
                             type="button"
                             onClick={() => handleOpenNotesModal(activeSession)}
                             className={`text-xs font-semibold hover:underline cursor-pointer ${mentorTheme.accentTextClass}`}
                           >
-                            {activeSession.mentorActionPlan ? 'Kemaskini Nota' : '+ Tambah Nota'}
+                            {activeSession.mentorActionPlan
+                              ? isEn
+                                ? 'Update Notes'
+                                : 'Kemaskini Nota'
+                              : isEn
+                              ? '+ Add Notes'
+                              : '+ Tambah Nota'}
                           </button>
                         </div>
                         {activeSession.mentorActionPlan || activeSession.notes ? (
@@ -2782,13 +2975,13 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                             )}
                             {activeSession.notes && (
                               <p className={`text-xs text-slate-600 dark:text-slate-400 pt-1 border-t ${mentorTheme.dividerClass}`}>
-                                Catatan Mentor: {activeSession.notes}
+                                {isEn ? 'Mentor Notes' : 'Catatan Mentor'}: {activeSession.notes}
                               </p>
                             )}
                           </div>
                         ) : (
                           <p className="text-xs text-slate-500 dark:text-slate-400 italic">
-                            Belum ada nota pelan tindakan direkodkan bagi sesi ini.
+                            {isEn ? 'No action plan notes recorded for this session yet.' : 'Belum ada nota pelan tindakan direkodkan bagi sesi ini.'}
                           </p>
                         )}
                       </div>
@@ -2804,7 +2997,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                             className={`px-3.5 py-2 text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 ${mentorTheme.secondaryButtonClass}`}
                           >
                             <FileText className="w-3.5 h-3.5" />
-                            <span>Tulis Rekod Sesi</span>
+                            <span>{isEn ? 'Write Session Note' : 'Tulis Rekod Sesi'}</span>
                           </button>
                           <button
                             type="button"
@@ -2817,7 +3010,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                             className={`px-3.5 py-2 text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 ${mentorTheme.secondaryButtonClass}`}
                           >
                             <Award className={`w-3.5 h-3.5 ${mentorTheme.accentStrongTextClass}`} />
-                            <span>Sokongan Geran</span>
+                            <span>{isEn ? 'Grant Support' : 'Sokongan Geran'}</span>
                           </button>
                         </div>
 
@@ -2829,7 +3022,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                               className={`px-4 py-2 text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 ${mentorTheme.primaryButtonClass}`}
                             >
                               <Calendar className="w-3.5 h-3.5" />
-                              <span>Sahkan Sesi</span>
+                              <span>{isEn ? 'Confirm Session' : 'Sahkan Sesi'}</span>
                             </button>
                           )}
                           {activeSession.status === 'confirmed' && (
@@ -2839,7 +3032,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                               className={`px-4 py-2 text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 ${mentorTheme.primaryButtonClass}`}
                             >
                               <CheckCircle2 className="w-3.5 h-3.5" />
-                              <span>Tandakan Selesai</span>
+                              <span>{isEn ? 'Mark Completed' : 'Tandakan Selesai'}</span>
                             </button>
                           )}
                           <button
@@ -2848,7 +3041,15 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                             className={`px-3.5 py-2 text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 ${mentorTheme.secondaryButtonClass}`}
                           >
                             <Edit3 className="w-3.5 h-3.5" />
-                            <span>{activeSession.mentorActionPlan ? 'Kemaskini Nota' : 'Tambah Nota'}</span>
+                            <span>
+                              {activeSession.mentorActionPlan
+                                ? isEn
+                                  ? 'Update Notes'
+                                  : 'Kemaskini Nota'
+                                : isEn
+                                ? 'Add Notes'
+                                : 'Tambah Nota'}
+                            </span>
                           </button>
                         </div>
                       </div>
@@ -2926,7 +3127,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                   <button
                     type="button"
                     onClick={() => setMenteeViewMode('list')}
-                    aria-label="Paparan Senarai"
+                    aria-label={isEn ? 'List View' : 'Paparan Senarai'}
                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
                       menteeViewMode === 'list'
                         ? mentorTheme.segmentedActiveClass
@@ -2934,12 +3135,12 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                     }`}
                   >
                     <List className="w-3.5 h-3.5" />
-                    <span className="hidden sm:inline">Senarai</span>
+                    <span className="hidden sm:inline">{isEn ? 'List' : 'Senarai'}</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setMenteeViewMode('cards')}
-                    aria-label="Paparan Kad"
+                    aria-label={isEn ? 'Card View' : 'Paparan Kad'}
                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
                       menteeViewMode === 'cards'
                         ? mentorTheme.segmentedActiveClass
@@ -2947,7 +3148,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                     }`}
                   >
                     <LayoutGrid className="w-3.5 h-3.5" />
-                    <span className="hidden sm:inline">Kad</span>
+                    <span className="hidden sm:inline">{isEn ? 'Cards' : 'Kad'}</span>
                   </button>
                 </div>
               }
@@ -3043,20 +3244,24 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                                   {m.menteeName}
                                 </span>
                                 <span className="text-xs font-semibold text-slate-600 dark:text-slate-400 truncate block">
-                                  {m.businessName} &middot; {m.district}
+                                  {m.businessName} &middot; {localizeDistrict(m.district, language)}
                                 </span>
                               </div>
                               {m.hasEndorsement ? (
                                 <span className="px-2.5 py-0.5 rounded-lg text-[11px] font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 shrink-0">
-                                  Disokong
+                                  {isEn ? 'Endorsed' : 'Disokong'}
                                 </span>
                               ) : checkScore === 4 ? (
                                 <span className={`px-2.5 py-0.5 rounded-lg text-[11px] font-semibold shrink-0 border ${mentorTheme.activeNavClass}`}>
-                                  Layak Penuh
+                                  {isEn ? 'Fully Eligible' : 'Layak Penuh'}
                                 </span>
                               ) : (
                                 <span className="text-xs font-medium text-slate-500 dark:text-slate-400 tabular-nums shrink-0">
-                                  {m.completedSessions > 0 ? `${m.completedSessions} Sesi` : 'Belum Bermula'}
+                                  {m.completedSessions > 0
+                                    ? `${m.completedSessions} ${isEn ? 'Sessions' : 'Sesi'}`
+                                    : isEn
+                                    ? 'Not Started'
+                                    : 'Belum Bermula'}
                                 </span>
                               )}
                             </div>
@@ -3129,16 +3334,22 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                                 {m.businessName}
                               </p>
                               <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                                {m.district} &middot; {m.category}
+                                {localizeDistrict(m.district, language)} &middot; {localizeBusinessCategory(m.category, language)}
                               </p>
                             </div>
                           </div>
 
                           <div className="space-y-1">
                             <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                              <span>Kemajuan Bimbingan</span>
+                              <span>{isEn ? 'Coaching Progress' : 'Kemajuan Bimbingan'}</span>
                               <span className="tabular-nums">
-                                {completedStages > 0 ? `${completedStages} Tahap Selesai` : 'Belum Bermula'}
+                                {completedStages > 0
+                                  ? isEn
+                                    ? `${completedStages} Stages Done`
+                                    : `${completedStages} Tahap Selesai`
+                                  : isEn
+                                  ? 'Not Started'
+                                  : 'Belum Bermula'}
                               </span>
                             </div>
                             <div className="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-700/70 overflow-hidden">
@@ -3161,7 +3372,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                   <div className="py-16 px-6 text-center space-y-2">
                     <Users className="w-10 h-10 text-slate-400 dark:text-slate-500 mx-auto opacity-50" />
                     <p className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
-                      Tiada belia dipilih
+                      {isEn ? 'No youth selected' : 'Tiada belia dipilih'}
                     </p>
                   </div>
                 ) : (
@@ -3185,7 +3396,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                           {activeMentee.businessName}
                         </p>
                         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-slate-600 dark:text-slate-400">
-                          <span>{activeMentee.district}</span>
+                          <span>{localizeDistrict(activeMentee.district, language)}</span>
                           <span>&middot;</span>
                           <span>
                             {activeMentee.ssmNumber ? (
@@ -3195,7 +3406,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                               </>
                             ) : (
                               <>
-                                Tiada <span className="kbelia-acro">SSM</span>
+                                {isEn ? 'No' : 'Tiada'} <span className="kbelia-acro">SSM</span>
                               </>
                             )}
                           </span>
@@ -3208,21 +3419,29 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                       <div className="grid grid-cols-2 gap-2.5">
                         <div className={`p-3 rounded-xl border ${mentorTheme.surfaceMutedClass} ${mentorTheme.dividerClass}`}>
                           <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block">
-                            Sesi Selesai
+                            {isEn ? 'Sessions Completed' : 'Sesi Selesai'}
                           </span>
                           <span className="font-display text-lg font-bold text-slate-900 dark:text-[#F1F5F9] tabular-nums">
-                            {activeMentee.completedSessions > 0 ? `${activeMentee.completedSessions} Sesi` : 'Belum Ada Sesi'}
+                            {activeMentee.completedSessions > 0
+                              ? `${activeMentee.completedSessions} ${isEn ? 'Sessions' : 'Sesi'}`
+                              : isEn
+                              ? 'No Sessions Yet'
+                              : 'Belum Ada Sesi'}
                           </span>
                         </div>
                         <div className={`p-3 rounded-xl border ${mentorTheme.surfaceMutedClass} ${mentorTheme.dividerClass}`}>
                           <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block">
-                            Skor Kelayakan Geran
+                            {isEn ? 'Grant Eligibility Score' : 'Skor Kelayakan Geran'}
                           </span>
                           <span className={`font-display text-lg font-bold tabular-nums ${activeMenteeScore === 4 ? 'text-emerald-600 dark:text-emerald-400' : mentorTheme.accentTextClass}`}>
                             {activeMenteeScore !== null
                               ? activeMenteeScore === 4
-                                ? 'Layak Penuh'
-                                : `${activeMenteeScore} Kriteria`
+                                ? isEn
+                                  ? 'Fully Eligible'
+                                  : 'Layak Penuh'
+                                : `${activeMenteeScore} ${isEn ? 'Criteria' : 'Kriteria'}`
+                              : isEn
+                              ? 'Not Checked'
                               : 'Belum Disemak'}
                           </span>
                         </div>
@@ -3232,20 +3451,20 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                       <div className="space-y-2">
                         <div className="flex items-center justify-between">
                           <span className="text-xs font-semibold kbelia-small-caps text-slate-500 dark:text-slate-400">
-                            Rekod Sesi Terkini ({activeMenteeLogs.length})
+                            {isEn ? `Recent Session Logs (${activeMenteeLogs.length})` : `Rekod Sesi Terkini (${activeMenteeLogs.length})`}
                           </span>
                           <button
                             type="button"
                             onClick={() => openCreateLogForMentee(activeMentee.menteeName, activeMentee.businessName)}
                             className={`text-xs font-semibold hover:underline cursor-pointer ${mentorTheme.accentTextClass}`}
                           >
-                            + Tambah Rekod
+                            {isEn ? '+ Add Record' : '+ Tambah Rekod'}
                           </button>
                         </div>
 
                         {activeMenteeLogs.length === 0 ? (
                           <div className={`p-3.5 rounded-xl border text-xs text-slate-500 dark:text-slate-400 ${mentorTheme.surfaceMutedClass} ${mentorTheme.dividerClass}`}>
-                            Belum ada minit rekod sesi bagi usahawan ini.
+                            {isEn ? 'No session log minutes recorded for this entrepreneur yet.' : 'Belum ada minit rekod sesi bagi usahawan ini.'}
                           </div>
                         ) : (
                           <div className={`divide-y rounded-xl border overflow-hidden ${mentorTheme.dividerClass}`}>
@@ -3278,7 +3497,11 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                       <div className={`pt-3 border-t flex flex-wrap items-center gap-2 ${mentorTheme.dividerClass}`}>
                         {activeMenteeCleanPhone && (
                           <a
-                            href={`https://wa.me/${activeMenteeCleanPhone}?text=${encodeURIComponent(`Salam ${activeMentee.menteeName}, saya mentor anda dari KBelia.`)}`}
+                            href={`https://wa.me/${activeMenteeCleanPhone}?text=${encodeURIComponent(
+                              isEn
+                                ? `Hi ${activeMentee.menteeName}, I am your mentor from KBelia.`
+                                : `Salam ${activeMentee.menteeName}, saya mentor anda dari KBelia.`
+                            )}`}
                             target="_blank"
                             rel="noopener noreferrer"
                             className={`px-3.5 py-2 text-xs font-semibold inline-flex items-center gap-1.5 ${mentorTheme.secondaryButtonClass}`}
@@ -3293,7 +3516,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                           className={`px-3.5 py-2 text-xs font-semibold inline-flex items-center gap-1.5 ${mentorTheme.secondaryButtonClass}`}
                         >
                           <FileText className="w-3.5 h-3.5" />
-                          <span>Rekod Sesi</span>
+                          <span>{isEn ? 'Session Log' : 'Rekod Sesi'}</span>
                         </button>
                         <button
                           type="button"
@@ -3304,7 +3527,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                           className={`px-4 py-2 text-xs font-semibold inline-flex items-center gap-1.5 ml-auto ${mentorTheme.primaryButtonClass}`}
                         >
                           <ClipboardCheck className="w-3.5 h-3.5" />
-                          <span>Semak Geran</span>
+                          <span>{isEn ? 'Grant Check' : 'Semak Geran'}</span>
                         </button>
                       </div>
                     </div>
@@ -3383,27 +3606,27 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
         }[] = [
           {
             key: 'hasSsm',
-            title: '1. Ada pendaftaran SSM',
+            title: isEn ? '1. Valid SSM registration' : '1. Ada pendaftaran SSM',
             hint: activeCheckMentee?.ssmNumber
-              ? `No. SSM direkod: ${activeCheckMentee.ssmNumber}`
-              : 'Sijil pendaftaran perniagaan SSM aktif dan sah.'
+              ? (isEn ? `Recorded SSM No.: ${activeCheckMentee.ssmNumber}` : `No. SSM direkod: ${activeCheckMentee.ssmNumber}`)
+              : (isEn ? 'Active and valid SSM business registration certificate.' : 'Sijil pendaftaran perniagaan SSM aktif dan sah.')
           },
           {
             key: 'hasSalesRecord',
-            title: '2. Ada rekod jualan harian',
-            hint: 'Buku tunai, penyata bank atau lejar aliran tunai 1–3 bulan.'
+            title: isEn ? '2. Daily sales records' : '2. Ada rekod jualan harian',
+            hint: isEn ? 'Cash book, bank statement, or 1–3 months cashflow ledger.' : 'Buku tunai, penyata bank atau lejar aliran tunai 1–3 bulan.'
           },
           {
             key: 'attendedSession',
-            title: '3. Pernah hadir sesi bimbingan',
+            title: isEn ? '3. Attended mentoring session' : '3. Pernah hadir sesi bimbingan',
             hint: activeCheckMentee
-              ? `${activeCheckMentee.completedSessions > 0 ? `${activeCheckMentee.completedSessions} sesi selesai` : 'Belum ada sesi'} · ${activeCheckMentee.totalLogs > 0 ? `${activeCheckMentee.totalLogs} catatan` : 'Tiada catatan'}`
-              : 'Sekurang-kurangnya 1 sesi bimbingan disempurnakan.'
+              ? `${activeCheckMentee.completedSessions > 0 ? (isEn ? `${activeCheckMentee.completedSessions} sessions done` : `${activeCheckMentee.completedSessions} sesi selesai`) : (isEn ? 'No sessions yet' : 'Belum ada sesi')} · ${activeCheckMentee.totalLogs > 0 ? (isEn ? `${activeCheckMentee.totalLogs} logs` : `${activeCheckMentee.totalLogs} catatan`) : (isEn ? 'No logs' : 'Tiada catatan')}`
+              : (isEn ? 'At least 1 mentoring session completed.' : 'Sekurang-kurangnya 1 sesi bimbingan disempurnakan.')
           },
           {
             key: 'productReady',
-            title: '4. Produk atau servis siap dijual',
-            hint: 'Pembungkusan asas, harga jualan jelas dan sedia untuk pasaran.'
+            title: isEn ? '4. Market-ready product or service' : '4. Produk atau servis siap dijual',
+            hint: isEn ? 'Basic packaging, clear pricing, and ready for sale.' : 'Pembungkusan asas, harga jualan jelas dan sedia untuk pasaran.'
           }
         ];
 
@@ -3418,10 +3641,10 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
         const readinessPercent = Math.round((readyCount / 4) * 100);
 
         const readinessSegments = [
-          { name: 'Layak Penuh', value: readinessStats.ready, color: mentorTheme.chartPrimary, secondaryLabel: readinessStats.ready > 0 ? `${readinessStats.ready} belia` : 'Tiada' },
-          { name: 'Dalam Semakan', value: readinessStats.inProgress, color: '#D97706', secondaryLabel: readinessStats.inProgress > 0 ? `${readinessStats.inProgress} belia` : 'Tiada' },
-          { name: 'Sudah Disokong', value: readinessStats.endorsed, color: mentorTheme.chartSecondary, secondaryLabel: readinessStats.endorsed > 0 ? `${readinessStats.endorsed} belia` : 'Tiada' },
-          { name: 'Belum Disemak', value: readinessStats.unreviewed, color: '#94A3B8', secondaryLabel: readinessStats.unreviewed > 0 ? `${readinessStats.unreviewed} belia` : 'Tiada' }
+          { name: isEn ? 'Fully Eligible' : 'Layak Penuh', value: readinessStats.ready, color: mentorTheme.chartPrimary, secondaryLabel: readinessStats.ready > 0 ? `${readinessStats.ready} ${isEn ? 'youth' : 'belia'}` : (isEn ? 'None' : 'Tiada') },
+          { name: isEn ? 'Under Review' : 'Dalam Semakan', value: readinessStats.inProgress, color: '#D97706', secondaryLabel: readinessStats.inProgress > 0 ? `${readinessStats.inProgress} ${isEn ? 'youth' : 'belia'}` : (isEn ? 'None' : 'Tiada') },
+          { name: isEn ? 'Endorsed' : 'Sudah Disokong', value: readinessStats.endorsed, color: mentorTheme.chartSecondary, secondaryLabel: readinessStats.endorsed > 0 ? `${readinessStats.endorsed} ${isEn ? 'youth' : 'belia'}` : (isEn ? 'None' : 'Tiada') },
+          { name: isEn ? 'Unreviewed' : 'Belum Disemak', value: readinessStats.unreviewed, color: '#94A3B8', secondaryLabel: readinessStats.unreviewed > 0 ? `${readinessStats.unreviewed} ${isEn ? 'youth' : 'belia'}` : (isEn ? 'None' : 'Tiada') }
         ];
 
         const activeYouthGrants = grantApplications.filter(g => g.status !== 'cancelled');
@@ -3442,10 +3665,12 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                   <Award className={`w-5 h-5 shrink-0 mt-0.5 ${mentorTheme.accentTextClass}`} />
                   <div>
                     <h3 className="font-display text-base sm:text-lg font-bold text-slate-900 dark:text-[#F1F5F9] tracking-tight">
-                      Permohonan Geran Belia Untuk Sokongan Mentor
+                      {isEn ? 'Youth Grant Applications for Mentor Endorsement' : 'Permohonan Geran Belia Untuk Sokongan Mentor'}
                     </h3>
                     <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
-                      Semak permohonan geran daripada usahawan belia dan keluarkan Surat Sokongan sebelum Pentadbir membuat kelulusan akhir.
+                      {isEn
+                        ? 'Review grant applications from youth entrepreneurs and issue an Endorsement Letter prior to final Admin approval.'
+                        : 'Semak permohonan geran daripada usahawan belia dan keluarkan Surat Sokongan sebelum Pentadbir membuat kelulusan akhir.'}
                     </p>
                   </div>
                 </div>
@@ -3453,9 +3678,9 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                 <div className={`inline-flex items-center p-1 rounded-xl border self-start sm:self-center ${mentorTheme.surfaceClass} ${mentorTheme.dividerClass}`}>
                   {(
                     [
-                      { id: 'pending_endorsement', label: `Perlu Sokongan (${pendingMentorGrants.length})` },
-                      { id: 'endorsed', label: `Sudah Disokong (${endorsedYouthGrants.length})` },
-                      { id: 'all', label: `Semua (${activeYouthGrants.length})` }
+                      { id: 'pending_endorsement', label: isEn ? `Needs Endorsement (${pendingMentorGrants.length})` : `Perlu Sokongan (${pendingMentorGrants.length})` },
+                      { id: 'endorsed', label: isEn ? `Endorsed (${endorsedYouthGrants.length})` : `Sudah Disokong (${endorsedYouthGrants.length})` },
+                      { id: 'all', label: isEn ? `All (${activeYouthGrants.length})` : `Semua (${activeYouthGrants.length})` }
                     ] as const
                   ).map((tab) => (
                     <button
@@ -3479,8 +3704,8 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                   <FileCheck className="w-8 h-8 text-slate-400 dark:text-slate-500 mx-auto opacity-60" />
                   <p className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
                     {grantReviewFilterTab === 'pending_endorsement'
-                      ? 'Tiada permohonan geran baharu menunggu sokongan mentor.'
-                      : 'Tiada rekod permohonan geran dalam kategori ini.'}
+                      ? (isEn ? 'No new grant applications awaiting mentor endorsement.' : 'Tiada permohonan geran baharu menunggu sokongan mentor.')
+                      : (isEn ? 'No grant applications found in this category.' : 'Tiada rekod permohonan geran dalam kategori ini.')}
                   </p>
                 </div>
               ) : (
@@ -3513,12 +3738,12 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                               }`}
                             >
                               {grant.status === 'approved'
-                                ? 'Diluluskan Admin'
+                                ? (isEn ? 'Admin Approved' : 'Diluluskan Admin')
                                 : grant.status === 'rejected'
-                                ? 'Ditolak Admin'
+                                ? (isEn ? 'Admin Rejected' : 'Ditolak Admin')
                                 : isEndorsed
-                                ? 'Disokong Mentor · Menunggu Admin'
-                                : 'Perlu Sokongan Mentor'}
+                                ? (isEn ? 'Mentor Endorsed · Awaiting Admin' : 'Disokong Mentor · Menunggu Admin')
+                                : (isEn ? 'Needs Mentor Endorsement' : 'Perlu Sokongan Mentor')}
                             </span>
                             {grant.endorsementCode && (
                               <span className="text-xs font-mono text-slate-500 dark:text-slate-400">
@@ -3531,7 +3756,10 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                             {grant.businessName} — {grant.programTitle}
                           </h4>
                           <p className="text-xs text-slate-600 dark:text-slate-400">
-                            Pemohon: <strong className="text-slate-800 dark:text-slate-200">{grant.applicantName}</strong> &middot; {grant.district || 'Kelantan'} &middot; {grant.businessCategory}
+                            {isEn ? 'Applicant:' : 'Pemohon:'}{' '}
+                            <strong className="text-slate-800 dark:text-slate-200">{grant.applicantName}</strong> &middot;{' '}
+                            {localizeDistrict(grant.district || 'Kelantan', language)} &middot;{' '}
+                            {localizeBusinessCategory(grant.businessCategory, language)}
                             {grant.ssmNumber ? ` · SSM: ${grant.ssmNumber}` : ''}
                           </p>
                           {grant.fundPurpose && (
@@ -3541,7 +3769,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                           )}
                           {isEndorsed && grant.endorsedByMentorName && (
                             <p className="text-xs text-emerald-700 dark:text-emerald-400 font-medium">
-                              Disokong oleh {grant.endorsedByMentorName}
+                              {isEn ? `Endorsed by ${grant.endorsedByMentorName}` : `Disokong oleh ${grant.endorsedByMentorName}`}
                             </p>
                           )}
                         </div>
@@ -3556,7 +3784,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                                   className={`px-3.5 py-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${mentorTheme.secondaryButtonClass}`}
                                 >
                                   <Eye className="w-3.5 h-3.5" />
-                                  <span>Lihat Surat</span>
+                                  <span>{isEn ? 'View Letter' : 'Lihat Surat'}</span>
                                 </button>
                               )}
                               <button
@@ -3586,15 +3814,25 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                                   const html = generateMentorEndorsementOfficialHtml(letterPayload);
                                   const ok = await downloadHtmlAsPdf(html, `Surat_Sokongan_Geran_${letterPayload.endorsementCode}`);
                                   if (ok) {
-                                    triggerToast('Surat Sokongan Geran berjaya dimuat turun sebagai PDF.', 'success');
+                                    triggerToast(
+                                      isEn
+                                        ? 'Grant Endorsement Letter downloaded as PDF.'
+                                        : 'Surat Sokongan Geran berjaya dimuat turun sebagai PDF.',
+                                      'success'
+                                    );
                                   } else {
-                                    triggerToast('Gagal menjana PDF Surat Sokongan Geran.', 'error');
+                                    triggerToast(
+                                      isEn
+                                        ? 'Failed to generate Grant Endorsement PDF.'
+                                        : 'Gagal menjana PDF Surat Sokongan Geran.',
+                                      'error'
+                                    );
                                   }
                                 }}
                                 className={`px-3.5 py-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${mentorTheme.primaryButtonClass}`}
                               >
                                 <Download className="w-3.5 h-3.5" />
-                                <span>Muat Turun Surat Sokongan (PDF)</span>
+                                <span>{isEn ? 'Download Endorsement (PDF)' : 'Muat Turun Surat Sokongan (PDF)'}</span>
                               </button>
                             </>
                           ) : (
@@ -3604,7 +3842,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                               className={`px-4 py-2 text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer ${mentorTheme.primaryButtonClass}`}
                             >
                               <Award className="w-4 h-4" />
-                              <span>Sahkan Sokongan &amp; Jana Surat</span>
+                              <span>{isEn ? 'Confirm Endorsement & Generate' : 'Sahkan Sokongan & Jana Surat'}</span>
                             </button>
                           )}
                         </div>
@@ -3622,35 +3860,45 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                   <ClipboardCheck className={`w-5 h-5 shrink-0 ${mentorTheme.accentTextClass}`} />
                   <div>
                     <h3 className="font-display text-base sm:text-lg font-bold text-slate-900 dark:text-[#F1F5F9] tracking-tight">
-                      Semak Kelayakan Asas Geran
+                      {isEn ? 'Basic Grant Eligibility Check' : 'Semak Kelayakan Asas Geran'}
                     </h3>
                     <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
-                      Penilaian 4 syarat teras sebelum pengeluaran Surat Sokongan Geran KBelia.
+                      {isEn
+                        ? 'Evaluation of 4 core criteria before issuing the KBelia Grant Endorsement Letter.'
+                        : 'Penilaian 4 syarat teras sebelum pengeluaran Surat Sokongan Geran KBelia.'}
                     </p>
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   <div className={`p-3.5 rounded-xl border ${mentorTheme.surfaceMutedClass} ${mentorTheme.dividerClass}`}>
-                    <span className="text-xs font-medium text-slate-600 dark:text-slate-400 block">Jumlah Belia</span>
+                    <span className="text-xs font-medium text-slate-600 dark:text-slate-400 block">
+                      {isEn ? 'Total Youth' : 'Jumlah Belia'}
+                    </span>
                     <span className="font-display text-2xl font-bold text-slate-900 dark:text-[#F1F5F9] tabular-nums mt-0.5 block">
                       {menteeDirectory.length}
                     </span>
                   </div>
                   <div className={`p-3.5 rounded-xl border ${mentorTheme.surfaceMutedClass} ${mentorTheme.dividerClass}`}>
-                    <span className="text-xs font-medium text-slate-600 dark:text-slate-400 block">Layak Penuh</span>
+                    <span className="text-xs font-medium text-slate-600 dark:text-slate-400 block">
+                      {isEn ? 'Fully Eligible' : 'Layak Penuh'}
+                    </span>
                     <span className={`font-display text-2xl font-bold tabular-nums mt-0.5 block ${mentorTheme.accentTextClass}`}>
                       {readinessStats.ready}
                     </span>
                   </div>
                   <div className={`p-3.5 rounded-xl border ${mentorTheme.surfaceMutedClass} ${mentorTheme.dividerClass}`}>
-                    <span className="text-xs font-medium text-slate-600 dark:text-slate-400 block">Belum Lengkap</span>
+                    <span className="text-xs font-medium text-slate-600 dark:text-slate-400 block">
+                      {isEn ? 'Incomplete' : 'Belum Lengkap'}
+                    </span>
                     <span className="font-display text-2xl font-bold text-amber-600 dark:text-amber-400 tabular-nums mt-0.5 block">
                       {readinessStats.inProgress + readinessStats.unreviewed}
                     </span>
                   </div>
                   <div className={`p-3.5 rounded-xl border ${mentorTheme.surfaceMutedClass} ${mentorTheme.dividerClass}`}>
-                    <span className="text-xs font-medium text-slate-600 dark:text-slate-400 block">Sudah Disokong</span>
+                    <span className="text-xs font-medium text-slate-600 dark:text-slate-400 block">
+                      {isEn ? 'Endorsed' : 'Sudah Disokong'}
+                    </span>
                     <span className="font-display text-2xl font-bold text-emerald-600 dark:text-emerald-400 tabular-nums mt-0.5 block">
                       {readinessStats.endorsed}
                     </span>
@@ -3661,19 +3909,19 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
               <RoleDonutCard
                 className="h-full"
                 role="mentor"
-                title="Status Kesiapsiagaan"
+                title={isEn ? 'Readiness Status' : 'Status Kesiapsiagaan'}
                 icon={Award}
                 segments={readinessSegments}
                 centerValue={menteeDirectory.length}
-                centerLabel="Belia"
-                valueUnit="orang"
+                centerLabel={isEn ? 'Youth' : 'Belia'}
+                valueUnit={isEn ? 'youth' : 'orang'}
                 summaryPairs={[
-                  { label: 'Layak Penuh', value: readinessStats.ready > 0 ? `${readinessStats.ready} Belia` : 'Tiada', dotColor: mentorTheme.chartPrimary },
-                  { label: 'Disokong', value: readinessStats.endorsed > 0 ? `${readinessStats.endorsed} Belia` : 'Tiada', dotColor: mentorTheme.chartSecondary }
+                  { label: isEn ? 'Fully Eligible' : 'Layak Penuh', value: readinessStats.ready > 0 ? `${readinessStats.ready} ${isEn ? 'Youth' : 'Belia'}` : (isEn ? 'None' : 'Tiada'), dotColor: mentorTheme.chartPrimary },
+                  { label: isEn ? 'Endorsed' : 'Disokong', value: readinessStats.endorsed > 0 ? `${readinessStats.endorsed} ${isEn ? 'Youth' : 'Belia'}` : (isEn ? 'None' : 'Tiada'), dotColor: mentorTheme.chartSecondary }
                 ]}
                 emptyState={{
-                  title: 'Belum Ada Belia',
-                  description: 'Senarai kelayakan akan dipaparkan apabila sesi belia direkodkan.'
+                  title: isEn ? 'No Youth Yet' : 'Belum Ada Belia',
+                  description: isEn ? 'Eligibility list will appear once youth sessions are recorded.' : 'Senarai kelayakan akan dipaparkan apabila sesi belia direkodkan.'
                 }}
               />
             </div>
@@ -3681,14 +3929,14 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
             {menteeDirectory.length === 0 ? (
               <div className={`rounded-2xl border backdrop-blur-xs p-8 text-center space-y-3 ${mentorTheme.surfaceClass}`}>
                 <p className="text-sm text-slate-600 dark:text-slate-400">
-                  Belum ada rekod belia untuk disemak.
+                  {isEn ? 'No youth records to review yet.' : 'Belum ada rekod belia untuk disemak.'}
                 </p>
                 <button
                   type="button"
                   onClick={() => handleSubTabChange('sessions')}
                   className={`px-4 py-2 text-sm font-semibold cursor-pointer ${mentorTheme.primaryButtonClass}`}
                 >
-                  Lihat Sesi
+                  {isEn ? 'View Sessions' : 'Lihat Sesi'}
                 </button>
               </div>
             ) : (
@@ -3699,21 +3947,21 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                     accent="blue"
                     searchValue={readinessSearch}
                     onSearchChange={setReadinessSearch}
-                    searchPlaceholder="Cari nama atau bisnes..."
+                    searchPlaceholder={isEn ? 'Search name or business...' : 'Cari nama atau bisnes...'}
                     filterCount={readinessFilterTab !== 'all' ? 1 : 0}
                     onResetFilters={() => setReadinessFilterTab('all')}
                     filterContent={
                       <div>
                         <span className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                          Status Kesediaan
+                          {isEn ? 'Readiness Status' : 'Status Kesediaan'}
                         </span>
                         <div className="grid grid-cols-2 gap-1.5">
                           {(
                             [
-                              { id: 'all', label: 'Semua' },
-                              { id: 'ready', label: 'Layak Penuh' },
-                              { id: 'incomplete', label: 'Belum Lengkap' },
-                              { id: 'endorsed', label: 'Sudah Disokong' }
+                              { id: 'all', label: isEn ? 'All' : 'Semua' },
+                              { id: 'ready', label: isEn ? 'Fully Eligible' : 'Layak Penuh' },
+                              { id: 'incomplete', label: isEn ? 'Incomplete' : 'Belum Lengkap' },
+                              { id: 'endorsed', label: isEn ? 'Endorsed' : 'Sudah Disokong' }
                             ] as const
                           ).map((opt) => (
                             <button
@@ -3736,7 +3984,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                   <div className={`divide-y max-h-[460px] overflow-y-auto ${mentorTheme.dividerClass}`}>
                     {filteredCheckList.length === 0 ? (
                       <div className="py-8 px-4 text-center text-xs text-slate-600 dark:text-slate-400">
-                        Tiada belia dalam kategori ini.
+                        {isEn ? 'No youth in this category.' : 'Tiada belia dalam kategori ini.'}
                       </div>
                     ) : (
                       filteredCheckList.map((m) => {
@@ -3776,12 +4024,12 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                                 : 'text-slate-500 dark:text-slate-400'
                             }`}>
                               {m.hasEndorsement
-                                ? 'Disokong'
+                                ? (isEn ? 'Endorsed' : 'Disokong')
                                 : score !== null
                                 ? score === 4
-                                  ? 'Layak Penuh'
-                                  : `${score} Kriteria`
-                                : 'Baru'}
+                                  ? (isEn ? 'Fully Eligible' : 'Layak Penuh')
+                                  : `${score} ${isEn ? 'Criteria' : 'Kriteria'}`
+                                : (isEn ? 'New' : 'Baru')}
                             </span>
                           </button>
                         );
@@ -3800,7 +4048,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                             {activeCheckMentee.menteeName}
                           </h4>
                           <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
-                            {activeCheckMentee.businessName} &middot; {activeCheckMentee.district}
+                            {activeCheckMentee.businessName} &middot; {localizeDistrict(activeCheckMentee.district, language)}
                           </p>
                         </div>
                         <span className={`text-sm font-bold tabular-nums ${
@@ -3808,7 +4056,10 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                             ? 'text-emerald-700 dark:text-emerald-400'
                             : 'text-amber-700 dark:text-amber-400'
                         }`}>
-                          {readinessPercent}% &middot; {isFullyReady ? 'Layak Disokong' : 'Belum Lengkap'}
+                          {readinessPercent}% &middot;{' '}
+                          {isFullyReady
+                            ? (isEn ? 'Eligible for Endorsement' : 'Layak Disokong')
+                            : (isEn ? 'Incomplete' : 'Belum Lengkap')}
                         </span>
                       </div>
 
@@ -3836,8 +4087,12 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                           )}
                           <span>
                             {isFullyReady
-                              ? 'Semua 4 kriteria asas telah dipenuhi. Usahawan ini sedia untuk menerima Surat Sokongan Geran Rasmi.'
-                              : `Lengkapkan baki ${4 - readyCount} kriteria asas lagi sebelum mengesyorkan surat sokongan geran penuh.`}
+                              ? (isEn
+                                ? 'All 4 core criteria met. Entrepreneur is ready to receive the Official Grant Endorsement Letter.'
+                                : 'Semua 4 kriteria asas telah dipenuhi. Usahawan ini sedia untuk menerima Surat Sokongan Geran Rasmi.')
+                              : (isEn
+                                ? `Complete ${4 - readyCount} remaining core criteria before recommending a full grant endorsement letter.`
+                                : `Lengkapkan baki ${4 - readyCount} kriteria asas lagi sebelum mengesyorkan surat sokongan geran penuh.`)}
                           </span>
                         </div>
                       </div>
@@ -3871,7 +4126,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-[#F1F5F9]'
                                 }`}
                               >
-                                Ya
+                                {isEn ? 'Yes' : 'Ya'}
                               </button>
                               <button
                                 type="button"
@@ -3884,7 +4139,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-[#F1F5F9]'
                                 }`}
                               >
-                                Belum
+                                {isEn ? 'Not Yet' : 'Belum'}
                               </button>
                             </div>
                           </div>
@@ -3895,7 +4150,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                     <div className={`p-4 sm:p-5 border-t space-y-4 ${mentorTheme.dividerClass}`}>
                       <div>
                         <label className="block text-xs font-semibold text-slate-800 dark:text-slate-200 mb-1.5">
-                          Catatan Ringkas (Pilihan)
+                          {isEn ? 'Brief Notes (Optional)' : 'Catatan Ringkas (Pilihan)'}
                         </label>
                         <input
                           type="text"
@@ -3903,7 +4158,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                           onChange={(e) =>
                             setDraftGrantCheck((prev) => ({ ...prev, notes: e.target.value }))
                           }
-                          placeholder="Contoh: Dokumen SSM lengkap, sedia mohon geran RM3,000."
+                          placeholder={isEn ? 'Example: SSM documents complete, ready to apply for RM3,000 grant.' : 'Contoh: Dokumen SSM lengkap, sedia mohon geran RM3,000.'}
                           className={`w-full px-3.5 py-2 rounded-xl text-sm ${mentorTheme.inputClass}`}
                         />
                       </div>
@@ -3914,7 +4169,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                           onClick={() => saveMenteeGrantCheck(false)}
                           className={`px-4 py-2 text-sm font-semibold cursor-pointer ${mentorTheme.secondaryButtonClass}`}
                         >
-                          Simpan Semakan
+                          {isEn ? 'Save Check' : 'Simpan Semakan'}
                         </button>
                         <button
                           type="button"
@@ -3941,7 +4196,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                           className={`px-4 py-2 text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer ${mentorTheme.primaryButtonClass}`}
                         >
                           <Award className="w-4 h-4" />
-                          <span>Beri Sokongan</span>
+                          <span>{isEn ? 'Endorse' : 'Beri Sokongan'}</span>
                         </button>
                       </div>
                     </div>
@@ -3978,7 +4233,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
             <div className={`grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x rounded-2xl border backdrop-blur-xs ${mentorTheme.surfaceClass} ${mentorTheme.dividerClass}`}>
               <div className="p-4 sm:p-5">
                 <span className="text-xs font-semibold text-slate-600 dark:text-slate-400 block">
-                  Surat Perakuan Aktif
+                  {isEn ? 'Active Endorsement Letters' : 'Surat Perakuan Aktif'}
                 </span>
                 <span className="font-display text-2xl font-bold text-slate-900 dark:text-[#F1F5F9] mt-1 tabular-nums block">
                   {activeEndorsements.length}
@@ -3986,15 +4241,15 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
               </div>
               <div className="p-4 sm:p-5">
                 <span className="text-xs font-semibold text-slate-600 dark:text-slate-400 block">
-                  Jumlah Nilai Disyor
+                  {isEn ? 'Total Recommended Value' : 'Jumlah Nilai Disyor'}
                 </span>
                 <span className={`font-display text-2xl font-bold mt-1 tabular-nums block ${mentorTheme.accentTextClass}`}>
-                  RM {totalRecommendedValue.toLocaleString('ms-MY')}
+                  RM {totalRecommendedValue.toLocaleString(isEn ? 'en-MY' : 'ms-MY')}
                 </span>
               </div>
               <div className="p-4 sm:p-5">
                 <span className="text-xs font-semibold text-slate-600 dark:text-slate-400 block">
-                  Geran Permulaan (RM3,000)
+                  {isEn ? 'Startup Grant (RM3,000)' : 'Geran Permulaan (RM3,000)'}
                 </span>
                 <span className="font-display text-2xl font-bold text-slate-900 dark:text-[#F1F5F9] mt-1 tabular-nums block">
                   {count3k}
@@ -4002,7 +4257,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
               </div>
               <div className="p-4 sm:p-5">
                 <span className="text-xs font-semibold text-slate-600 dark:text-slate-400 block">
-                  Pemangkin &amp; Skala
+                  {isEn ? 'Catalyst & Scale-Up' : 'Pemangkin & Skala'}
                 </span>
                 <span className="font-display text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums block">
                   {count5k10k}
@@ -4015,10 +4270,14 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
               icon={<Award className="w-5 h-5" />}
               title={
                 <>
-                  Sokongan &amp; Perakuan Geran Usahawan
+                  {isEn ? 'Entrepreneur Grant Endorsements & Letters' : 'Sokongan & Perakuan Geran Usahawan'}
                 </>
               }
-              subtitle="Pilih rekod di kiri untuk menyemak surat rasmi berkod pengesahan secara langsung di kanan."
+              subtitle={
+                isEn
+                  ? 'Select a record on the left to review the verified official endorsement letter live on the right.'
+                  : 'Pilih rekod di kiri untuk menyemak surat rasmi berkod pengesahan secara langsung di kanan.'
+              }
               rightActions={
                 <button
                   type="button"
@@ -4029,12 +4288,12 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                   className={`px-4 py-2 text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 shrink-0 ${mentorTheme.primaryButtonClass}`}
                 >
                   <Plus className="w-4 h-4" />
-                  <span>Tambah Perakuan</span>
+                  <span>{isEn ? 'Add Endorsement' : 'Tambah Perakuan'}</span>
                 </button>
               }
               searchValue={endorsementsSearch}
               onSearchChange={setEndorsementsSearch}
-              searchPlaceholder="Cari usahawan, kod atau daerah..."
+              searchPlaceholder={isEn ? 'Search entrepreneur, code or district...' : 'Cari usahawan, kod atau daerah...'}
               filterCount={
                 (endorsementsGrantFilter !== 'all' ? 1 : 0) +
                 (endorsementsSortPreset !== DEFAULT_SORT_VALUE ? 1 : 0)
@@ -4049,12 +4308,12 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
               filterContent={
                 <div>
                   <span className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                    Tahap Geran
+                    {isEn ? 'Grant Tier' : 'Tahap Geran'}
                   </span>
                   <div className="grid grid-cols-2 gap-1.5">
                     {(
                       [
-                        { id: 'all', label: 'Semua Tahap' },
+                        { id: 'all', label: isEn ? 'All Tiers' : 'Semua Tahap' },
                         { id: 'RM3,000', label: 'RM3,000' },
                         { id: 'RM5,000', label: 'RM5,000' },
                         { id: 'RM10,000', label: 'RM10,000' }
@@ -4086,7 +4345,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                   <div className="py-12 px-4 text-center space-y-2">
                     <FileCheck className="w-9 h-9 text-slate-400 dark:text-slate-500 mx-auto opacity-50" />
                     <p className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
-                      Tiada surat perakuan ditemui.
+                      {isEn ? 'No endorsement letters found.' : 'Tiada surat perakuan ditemui.'}
                     </p>
                   </div>
                 ) : (
@@ -4118,7 +4377,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                                 </span>
                               </div>
                               <p className="text-xs font-medium text-slate-600 dark:text-slate-400 truncate">
-                                {item.businessName} &middot; {item.district}
+                                {item.businessName} &middot; {localizeDistrict(item.district, language)}
                               </p>
                               <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-slate-500 dark:text-slate-400">
                                 <MiddleTruncate text={item.endorsementCode} startChars={11} endChars={5} className="truncate" />
@@ -4135,7 +4394,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                       totalItems={endorsementsPagination.totalItems}
                       itemsPerPage={7}
                       onPageChange={endorsementsPagination.setCurrentPage}
-                      itemLabel="perakuan"
+                      itemLabel={isEn ? 'endorsements' : 'perakuan'}
                     />
                   </>
                 )}
@@ -4147,7 +4406,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                   <div className="py-16 px-6 text-center space-y-2">
                     <Award className="w-10 h-10 text-slate-400 dark:text-slate-500 mx-auto opacity-50" />
                     <p className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
-                      Tiada Surat Perakuan Dipilih
+                      {isEn ? 'No Endorsement Letter Selected' : 'Tiada Surat Perakuan Dipilih'}
                     </p>
                   </div>
                 ) : (
@@ -4165,12 +4424,16 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                           type="button"
                           onClick={() => {
                             navigator.clipboard?.writeText(activeEndorsement.endorsementCode);
-                            showToast(`Kod ${activeEndorsement.endorsementCode} disalin.`);
+                            showToast(
+                              isEn
+                                ? `Code ${activeEndorsement.endorsementCode} copied.`
+                                : `Kod ${activeEndorsement.endorsementCode} disalin.`
+                            );
                           }}
                           className={`px-3 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 ${mentorTheme.secondaryButtonClass}`}
                         >
                           <Copy className="w-3.5 h-3.5" />
-                          <span>Salin Kod</span>
+                          <span>{isEn ? 'Copy Code' : 'Salin Kod'}</span>
                         </button>
                         <button
                           type="button"
@@ -4181,7 +4444,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                           className={`px-3 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 ${mentorTheme.secondaryButtonClass}`}
                         >
                           <Printer className="w-3.5 h-3.5" />
-                          <span>Cetak</span>
+                          <span>{isEn ? 'Print' : 'Cetak'}</span>
                         </button>
                         <button
                           type="button"
@@ -4189,9 +4452,19 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                             const html = generateMentorEndorsementOfficialHtml(activeEndorsement);
                             const ok = await downloadHtmlAsPdf(html, `Perakuan_Geran_${activeEndorsement.endorsementCode}`);
                             if (ok) {
-                              triggerToast('Surat perakuan rasmi berjaya dimuat turun sebagai PDF.', 'success');
+                              triggerToast(
+                                isEn
+                                  ? 'Official endorsement letter downloaded as PDF.'
+                                  : 'Surat perakuan rasmi berjaya dimuat turun sebagai PDF.',
+                                'success'
+                              );
                             } else {
-                              triggerToast('Gagal menjana PDF surat perakuan.', 'error');
+                              triggerToast(
+                                isEn
+                                  ? 'Failed to generate endorsement letter PDF.'
+                                  : 'Gagal menjana PDF surat perakuan.',
+                                'error'
+                              );
                             }
                           }}
                           className={`px-3.5 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 ${mentorTheme.primaryButtonClass}`}
@@ -4205,7 +4478,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                           className={`px-3 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 ${mentorTheme.secondaryButtonClass}`}
                         >
                           <Eye className="w-3.5 h-3.5" />
-                          <span>Skrin Penuh</span>
+                          <span>{isEn ? 'Fullscreen' : 'Skrin Penuh'}</span>
                         </button>
                       </div>
                     </div>
@@ -4215,19 +4488,19 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                       <div className="max-w-xl mx-auto bg-white text-slate-900 rounded-xl border border-slate-200 p-5 sm:p-6 space-y-4 shadow-2xs">
                         <div className="text-center pb-3 border-b-2 border-slate-900 space-y-1">
                           <p className="text-[11px] font-bold kbelia-small-caps text-[#1D4ED8]">
-                            Hab Pembangunan Usahawan Belia Kelantan (<span className="kbelia-acro">KBelia</span>)
+                            {isEn ? 'Kelantan Youth Entrepreneur Development Hub' : 'Hab Pembangunan Usahawan Belia Kelantan'} (<span className="kbelia-acro">KBelia</span>)
                           </p>
                           <h4 className="font-display text-sm sm:text-base font-black kbelia-small-caps tracking-tight text-slate-900">
-                            Surat Perakuan Sokongan Mentor
+                            {isEn ? 'Mentor Grant Endorsement Letter' : 'Surat Perakuan Sokongan Mentor'}
                           </h4>
                           <p className="text-xs text-slate-600">
-                            Panel Bimbingan Mentor &amp; Keusahawanan Negeri Kelantan
+                            {isEn ? 'Kelantan State Mentoring & Entrepreneurship Panel' : 'Panel Bimbingan Mentor & Keusahawanan Negeri Kelantan'}
                           </p>
                         </div>
 
                         <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-slate-700">
-                          <span>Ruj: <MiddleTruncate text={activeEndorsement.endorsementCode} startChars={11} endChars={5} className="font-bold text-slate-900" /></span>
-                          <span>Tarikh: <strong className="text-slate-900">{activeEndorsement.issuedAt}</strong></span>
+                          <span>{isEn ? 'Ref:' : 'Ruj:'} <MiddleTruncate text={activeEndorsement.endorsementCode} startChars={11} endChars={5} className="font-bold text-slate-900" /></span>
+                          <span>{isEn ? 'Date:' : 'Tarikh:'} <strong className="text-slate-900">{activeEndorsement.issuedAt}</strong></span>
                         </div>
 
                         <div className="p-3 rounded-lg bg-[#EFF6FF] border border-[#1D4ED8]/20 text-center">
@@ -4241,32 +4514,36 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 p-3.5 rounded-lg bg-slate-50 border border-slate-200 text-xs">
                           <div>
-                            <span className="text-slate-500 block">Nama Usahawan</span>
+                            <span className="text-slate-500 block">{isEn ? 'Entrepreneur Name' : 'Nama Usahawan'}</span>
                             <strong className="text-slate-900">{activeEndorsement.menteeName}</strong>
                           </div>
                           <div>
-                            <span className="text-slate-500 block">Nama Perniagaan</span>
+                            <span className="text-slate-500 block">{isEn ? 'Business Name' : 'Nama Perniagaan'}</span>
                             <strong className="text-slate-900">{activeEndorsement.businessName}</strong>
                           </div>
                           <div>
-                            <span className="text-slate-500 block">Kategori Sektor</span>
-                            <strong className="text-slate-900">{activeEndorsement.businessCategory}</strong>
+                            <span className="text-slate-500 block">{isEn ? 'Sector Category' : 'Kategori Sektor'}</span>
+                            <strong className="text-slate-900">{localizeBusinessCategory(activeEndorsement.businessCategory, language)}</strong>
                           </div>
                           <div>
-                            <span className="text-slate-500 block">Daerah Operasi</span>
-                            <strong className="text-slate-900">{activeEndorsement.district}</strong>
+                            <span className="text-slate-500 block">{isEn ? 'Operating District' : 'Daerah Operasi'}</span>
+                            <strong className="text-slate-900">{localizeDistrict(activeEndorsement.district, language)}</strong>
                           </div>
                         </div>
 
                         <div className="space-y-1 text-xs sm:text-sm">
-                          <span className="font-bold text-slate-900 block">Ulasan Justifikasi Mentor:</span>
+                          <span className="font-bold text-slate-900 block">
+                            {isEn ? 'Mentor Justification Remarks:' : 'Ulasan Justifikasi Mentor:'}
+                          </span>
                           <p className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-slate-700 italic leading-relaxed kbelia-prose">
                             &ldquo;<AcronymText text={activeEndorsement.justification} />&rdquo;
                           </p>
                         </div>
 
                         <div className="space-y-1 text-xs sm:text-sm">
-                          <span className="font-bold text-slate-900 block">Tahap Kesediaan Operasi:</span>
+                          <span className="font-bold text-slate-900 block">
+                            {isEn ? 'Operational Readiness Level:' : 'Tahap Kesediaan Operasi:'}
+                          </span>
                           <p className="text-slate-700 leading-relaxed kbelia-prose">
                             <AcronymText text={activeEndorsement.businessReadinessRemark} />
                           </p>
@@ -4294,7 +4571,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                             />
                             <div>
                               <span className="font-bold kbelia-small-caps block text-[11px] text-[#1E3A8A]">
-                                Sah Diperakukan
+                                {isEn ? 'Verified Endorsement' : 'Sah Diperakukan'}
                               </span>
                               <MiddleTruncate
                                 text={activeEndorsement.endorsementCode}
@@ -4334,7 +4611,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
             <div className={`grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x rounded-2xl border backdrop-blur-xs ${mentorTheme.surfaceClass} ${mentorTheme.dividerClass}`}>
               <div className="p-4">
                 <span className="text-xs font-semibold text-slate-600 dark:text-slate-400 block">
-                  Jumlah Rekod Sesi
+                  {isEn ? 'Total Session Logs' : 'Jumlah Rekod Sesi'}
                 </span>
                 <p className="font-display text-2xl font-bold text-slate-900 dark:text-[#F1F5F9] mt-1 tabular-nums">
                   {mentorLogs.length}
@@ -4342,7 +4619,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
               </div>
               <div className="p-4">
                 <span className="text-xs font-semibold text-slate-600 dark:text-slate-400 block">
-                  Tugasan Selesai
+                  {isEn ? 'Tasks Completed' : 'Tugasan Selesai'}
                 </span>
                 <p className="font-display text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums">
                   {doneLogTasks}
@@ -4350,7 +4627,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
               </div>
               <div className="p-4">
                 <span className="text-xs font-semibold text-slate-600 dark:text-slate-400 block">
-                  Tugasan Tertunda
+                  {isEn ? 'Pending Tasks' : 'Tugasan Tertunda'}
                 </span>
                 <p className="font-display text-2xl font-bold text-amber-600 dark:text-amber-400 mt-1 tabular-nums">
                   {pendingLogTasks}
@@ -4359,7 +4636,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
               <div className="p-4">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                    % Penyelesaian
+                    {isEn ? '% Completion' : '% Penyelesaian'}
                   </span>
                   <span className={`font-display text-sm font-bold tabular-nums ${mentorTheme.accentStrongTextClass}`}>
                     {taskCompletionPct}%
@@ -4380,9 +4657,9 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
             <div className={`p-3.5 sm:px-5 rounded-2xl border backdrop-blur-xs flex flex-wrap items-center justify-between gap-3 ${mentorTheme.surfaceClass}`}>
               <div className="flex flex-wrap items-center gap-2 min-w-0">
                 <span className="text-xs font-semibold kbelia-small-caps text-slate-500 dark:text-slate-400 mr-1">
-                  Templat Pantas:
+                  {isEn ? 'Quick Templates:' : 'Templat Pantas:'}
                 </span>
-                {LOGBOOK_QUICK_TEMPLATES.map((tpl) => (
+                {logbookTemplates.map((tpl) => (
                   <button
                     key={tpl.id}
                     type="button"
@@ -4401,7 +4678,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                 className={`interactive-press px-4 py-2 font-semibold text-sm flex items-center justify-center gap-1.5 shrink-0 cursor-pointer whitespace-nowrap ${mentorTheme.primaryButtonClass}`}
               >
                 <Plus className="w-4 h-4" />
-                <span>Tambah Rekod</span>
+                <span>{isEn ? 'Add Record' : 'Tambah Rekod'}</span>
               </button>
             </div>
 
@@ -4413,7 +4690,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                   accent="blue"
                   searchValue={logsSearch}
                   onSearchChange={setLogsSearch}
-                  searchPlaceholder="Cari usahawan, topik..."
+                  searchPlaceholder={isEn ? 'Search entrepreneur, topic...' : 'Cari usahawan, topik...'}
                   filterCount={
                     (logsStatusFilter !== 'all' ? 1 : 0) +
                     (logsSortPreset !== DEFAULT_SORT_VALUE ? 1 : 0)
@@ -4428,14 +4705,14 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                   filterContent={
                     <div>
                       <span className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                        Status Rekod
+                        {isEn ? 'Record Status' : 'Status Rekod'}
                       </span>
                       <div className="grid grid-cols-3 gap-1.5">
                         {(
                           [
-                            { id: 'all', label: 'Semua' },
-                            { id: 'pending', label: 'Berjalan' },
-                            { id: 'done', label: 'Selesai' }
+                            { id: 'all', label: isEn ? 'All' : 'Semua' },
+                            { id: 'pending', label: isEn ? 'In Progress' : 'Berjalan' },
+                            { id: 'done', label: isEn ? 'Done' : 'Selesai' }
                           ] as const
                         ).map((opt) => (
                           <button
@@ -4458,7 +4735,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
 
                 {filteredLogs.length === 0 ? (
                   <div className="py-12 px-4 text-center text-sm text-slate-600 dark:text-slate-400">
-                    Tiada rekod sesi bimbingan untuk tapisan ini.
+                    {isEn ? 'No coaching session logs match this filter.' : 'Tiada rekod sesi bimbingan untuk tapisan ini.'}
                   </div>
                 ) : (
                   <div className={`divide-y ${mentorTheme.dividerClass}`}>
@@ -4512,11 +4789,11 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                               >
                                 {totalTasks > 0
                                   ? doneTasks === totalTasks
-                                    ? `${totalTasks} Tugasan Selesai`
+                                    ? (isEn ? `${totalTasks} Tasks Done` : `${totalTasks} Tugasan Selesai`)
                                     : doneTasks > 0
-                                    ? `${doneTasks} Selesai · ${totalTasks - doneTasks} Baki`
-                                    : `${totalTasks} Tugasan`
-                                  : 'Direkodkan'}
+                                    ? (isEn ? `${doneTasks} Done · ${totalTasks - doneTasks} Left` : `${doneTasks} Selesai · ${totalTasks - doneTasks} Baki`)
+                                    : `${totalTasks} ${isEn ? 'Tasks' : 'Tugasan'}`
+                                  : (isEn ? 'Recorded' : 'Direkodkan')}
                               </span>
                             </div>
                           </div>
@@ -4532,7 +4809,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                     totalItems={logsPagination.totalItems}
                     itemsPerPage={7}
                     onPageChange={logsPagination.setCurrentPage}
-                    itemLabel="rekod sesi"
+                    itemLabel={isEn ? 'session logs' : 'rekod sesi'}
                   />
                 )}
               </div>
@@ -4543,7 +4820,9 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                   <div className="p-10 text-center space-y-3">
                     <FileText className={`w-8 h-8 mx-auto ${mentorTheme.accentTextClass}`} />
                     <p className="text-sm font-medium text-slate-600 dark:text-slate-400">
-                      Tiada rekod sesi dipilih. Anda boleh menambah rekod baharu di atas.
+                      {isEn
+                        ? 'No session record selected. You can add a new record above.'
+                        : 'Tiada rekod sesi dipilih. Anda boleh menambah rekod baharu di atas.'}
                     </p>
                     <button
                       type="button"
@@ -4551,7 +4830,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                       className={`px-4 py-2 text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer ${mentorTheme.primaryButtonClass}`}
                     >
                       <Plus className="w-4 h-4" />
-                      <span>Tambah Rekod Baharu</span>
+                      <span>{isEn ? 'Add New Record' : 'Tambah Rekod Baharu'}</span>
                     </button>
                   </div>
                 ) : (() => {
@@ -4604,7 +4883,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                               className={`px-3 py-1.5 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap ${mentorTheme.secondaryButtonClass}`}
                             >
                               <Printer className="w-3.5 h-3.5" />
-                              <span>Cetak</span>
+                              <span>{isEn ? 'Print' : 'Cetak'}</span>
                             </button>
                             <button
                               type="button"
@@ -4620,9 +4899,19 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                                   `Rekod_Sesi_${activeLog.menteeName.replace(/\s+/g, '_')}`
                                 );
                                 if (ok) {
-                                  triggerToast('Rekod sesi bimbingan berjaya dimuat turun sebagai PDF.', 'success');
+                                  triggerToast(
+                                    isEn
+                                      ? 'Coaching session log downloaded as PDF.'
+                                      : 'Rekod sesi bimbingan berjaya dimuat turun sebagai PDF.',
+                                    'success'
+                                  );
                                 } else {
-                                  triggerToast('Gagal menjana PDF rekod sesi.', 'error');
+                                  triggerToast(
+                                    isEn
+                                      ? 'Failed to generate session log PDF.'
+                                      : 'Gagal menjana PDF rekod sesi.',
+                                    'error'
+                                  );
                                 }
                               }}
                               className={`px-3 py-1.5 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap ${mentorTheme.secondaryButtonClass}`}
@@ -4636,7 +4925,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                               className={`px-3 py-1.5 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap ${mentorTheme.secondaryButtonClass}`}
                             >
                               <Edit3 className="w-3.5 h-3.5" />
-                              <span>Sunting</span>
+                              <span>{isEn ? 'Edit' : 'Sunting'}</span>
                             </button>
                             <button
                               type="button"
@@ -4644,14 +4933,14 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                               className={`px-3 py-1.5 text-xs inline-flex items-center gap-1 cursor-pointer whitespace-nowrap ${mentorTheme.dangerOutlineButtonClass}`}
                             >
                               <Trash2 className="w-3.5 h-3.5" />
-                              <span>Padam</span>
+                              <span>{isEn ? 'Delete' : 'Padam'}</span>
                             </button>
                           </div>
                         </div>
 
                         <div className="pt-1">
                           <span className={`text-xs font-semibold ${mentorTheme.accentTextClass} block`}>
-                            Topik Bimbingan
+                            {isEn ? 'Coaching Topic' : 'Topik Bimbingan'}
                           </span>
                           <p className="text-sm font-bold text-slate-900 dark:text-[#F1F5F9] mt-0.5">
                             {activeLog.topic}
@@ -4663,7 +4952,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                       <div className="p-4 sm:p-5 space-y-5">
                         <div className="space-y-1.5">
                           <span className="text-xs font-semibold kbelia-small-caps text-slate-500 dark:text-slate-400 block">
-                            Ringkasan Perbincangan Sesi
+                            {isEn ? 'Session Discussion Summary' : 'Ringkasan Perbincangan Sesi'}
                           </span>
                           <p className="text-[0.9375rem] text-slate-900 dark:text-[#F1F5F9] leading-relaxed font-sans whitespace-pre-line kbelia-prose">
                             {activeLog.minutes}
@@ -4676,10 +4965,14 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                             <div className="flex items-center gap-2">
                               <CheckSquare className={`w-4 h-4 ${mentorTheme.accentTextClass}`} />
                               <span className="text-sm font-bold text-slate-900 dark:text-[#F1F5F9]">
-                                Senarai Semak Tugasan Susulan
+                                {isEn ? 'Follow-up Action Checklist' : 'Senarai Semak Tugasan Susulan'}
                               </span>
                               <span className="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400">
-                                {totalTasks === 0 ? '(Tiada tugasan)' : doneTasks === 0 ? '(Belum selesai)' : `(${doneTasks} selesai)`}
+                                {totalTasks === 0
+                                  ? (isEn ? '(No tasks)' : '(Tiada tugasan)')
+                                  : doneTasks === 0
+                                  ? (isEn ? '(Pending)' : '(Belum selesai)')
+                                  : (isEn ? `(${doneTasks} done)` : `(${doneTasks} selesai)`)}
                               </span>
                             </div>
 
@@ -4690,21 +4983,21 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                                 className={`inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold cursor-pointer whitespace-nowrap ${mentorTheme.primaryButtonClass}`}
                               >
                                 <Plus className="w-3.5 h-3.5" />
-                                <span>Tambah Tugasan</span>
+                                <span>{isEn ? 'Add Task' : 'Tambah Tugasan'}</span>
                               </button>
                             )}
                           </div>
 
                           {(!activeLog.actionItems || activeLog.actionItems.length === 0) ? (
                             <div className={`py-3 text-[0.8125rem] text-slate-600 dark:text-slate-400 flex items-center justify-between gap-2 flex-wrap border-t ${mentorTheme.dividerClass}`}>
-                              <span>Belum ada tugasan direkodkan untuk sesi ini.</span>
+                              <span>{isEn ? 'No tasks recorded for this session yet.' : 'Belum ada tugasan direkodkan untuk sesi ini.'}</span>
                               {!inlineNewTaskDrafts[activeLog.id]?.isOpen && (
                                 <button
                                   type="button"
                                   onClick={() => handleOpenInlineNewTask(activeLog.id)}
                                   className={`font-bold hover:underline cursor-pointer ${mentorTheme.accentTextClass}`}
                                 >
-                                  + Tambah tugasan pertama
+                                  {isEn ? '+ Add first task' : '+ Tambah tugasan pertama'}
                                 </button>
                               )}
                             </div>
@@ -4717,7 +5010,14 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
 
                                 if (isEditingThis && editingInlineTask) {
                                   return (
-                                    <div key={task.id} className="py-3 space-y-2.5">
+                                    <form
+                                      key={task.id}
+                                      onSubmit={(e) => {
+                                        e.preventDefault();
+                                        handleSaveInlineTaskEdit();
+                                      }}
+                                      className="py-3 space-y-2.5"
+                                    >
                                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 items-center">
                                         <input
                                           type="text"
@@ -4728,14 +5028,11 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                                             )
                                           }
                                           onKeyDown={(e) => {
-                                            if (e.key === 'Enter') {
-                                              e.preventDefault();
-                                              handleSaveInlineTaskEdit();
-                                            } else if (e.key === 'Escape') {
+                                            if (e.key === 'Escape') {
                                               setEditingInlineTask(null);
                                             }
                                           }}
-                                          placeholder="Masukkan penerangan tugasan"
+                                          placeholder={isEn ? 'Enter task description' : 'Masukkan penerangan tugasan'}
                                           autoFocus
                                           className={`sm:col-span-2 px-3 py-2 rounded-xl text-sm ${mentorTheme.inputClass}`}
                                         />
@@ -4748,7 +5045,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                                           }
                                           valueFormat="iso"
                                           accentColor="blue"
-                                          placeholder="Tarikh sasaran"
+                                          placeholder={isEn ? 'Target date' : 'Tarikh sasaran'}
                                         />
                                       </div>
                                       <div className="flex items-center justify-end gap-2">
@@ -4757,17 +5054,16 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                                           onClick={() => setEditingInlineTask(null)}
                                           className={`px-3.5 py-1.5 text-xs font-semibold cursor-pointer ${mentorTheme.secondaryButtonClass}`}
                                         >
-                                          Batal
+                                          {isEn ? 'Cancel' : 'Batal'}
                                         </button>
                                         <button
-                                          type="button"
-                                          onClick={handleSaveInlineTaskEdit}
+                                          type="submit"
                                           className={`px-3.5 py-1.5 text-xs font-semibold cursor-pointer ${mentorTheme.primaryButtonClass}`}
                                         >
-                                          Simpan
+                                          {isEn ? 'Save' : 'Simpan'}
                                         </button>
                                       </div>
-                                    </div>
+                                    </form>
                                   );
                                 }
 
@@ -4807,21 +5103,21 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                                             : 'text-slate-500 dark:text-slate-400'
                                         }`}
                                       >
-                                        Sasaran: {task.dueDate}
+                                        {isEn ? 'Due:' : 'Sasaran:'} {task.dueDate}
                                       </span>
                                       <button
                                         type="button"
                                         onClick={() => handleStartInlineTaskEdit(activeLog.id, task)}
-                                        aria-label={`Sunting tugasan ${task.task}`}
-                                        className={`p-1.5 rounded-xl text-slate-500 dark:text-slate-400 transition-colors cursor-pointer ${mentorTheme.rowHoverClass}`}
+                                        aria-label={isEn ? `Edit task ${task.task}` : `Sunting tugasan ${task.task}`}
+                                        className={`kbelia-hit-target p-1.5 rounded-xl text-slate-500 dark:text-slate-400 transition-colors cursor-pointer ${mentorTheme.rowHoverClass}`}
                                       >
                                         <Edit3 className="w-3.5 h-3.5" />
                                       </button>
                                       <button
                                         type="button"
                                         onClick={() => handleDeleteInlineTask(activeLog.id, task.id)}
-                                        aria-label={`Padam tugasan ${task.task}`}
-                                        className="p-1.5 rounded-xl text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors cursor-pointer"
+                                        aria-label={isEn ? `Delete task ${task.task}` : `Padam tugasan ${task.task}`}
+                                        className="kbelia-hit-target p-1.5 rounded-xl text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors cursor-pointer"
                                       >
                                         <Trash2 className="w-3.5 h-3.5" />
                                       </button>
@@ -4833,9 +5129,15 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                           )}
 
                           {inlineNewTaskDrafts[activeLog.id]?.isOpen && (
-                            <div className={`pt-3 border-t space-y-2.5 ${mentorTheme.dividerClass}`}>
+                            <form
+                              onSubmit={(e) => {
+                                e.preventDefault();
+                                handleSaveInlineNewTask(activeLog.id);
+                              }}
+                              className={`pt-3 border-t space-y-2.5 ${mentorTheme.dividerClass}`}
+                            >
                               <div className="text-xs font-bold text-slate-900 dark:text-[#F1F5F9]">
-                                Tambah Tugasan Baharu
+                                {isEn ? 'Add New Task' : 'Tambah Tugasan Baharu'}
                               </div>
                               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 items-center">
                                 <input
@@ -4851,17 +5153,14 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                                     }))
                                   }
                                   onKeyDown={(e) => {
-                                    if (e.key === 'Enter') {
-                                      e.preventDefault();
-                                      handleSaveInlineNewTask(activeLog.id);
-                                    } else if (e.key === 'Escape') {
+                                    if (e.key === 'Escape') {
                                       setInlineNewTaskDrafts((prev) => ({
                                         ...prev,
                                         [activeLog.id]: { isOpen: false, task: '', dueDate: '' }
                                       }));
                                     }
                                   }}
-                                  placeholder="Masukkan tugasan baharu untuk usahawan"
+                                  placeholder={isEn ? 'Enter new task for entrepreneur' : 'Masukkan tugasan baharu untuk usahawan'}
                                   autoFocus
                                   className={`sm:col-span-2 px-3 py-2 rounded-xl text-sm ${mentorTheme.inputClass}`}
                                 />
@@ -4871,7 +5170,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                                     setInlineNewTaskDrafts((prev) => ({
                                       ...prev,
                                       [activeLog.id]: {
-                                        ...(prev[activeLog.id] || { isOpen: true, task: '' }),
+                                        ...(prev[activeLog.id] || { isOpen: true, dueDate: '' }),
                                         dueDate: val
                                       }
                                     }))
@@ -4879,7 +5178,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                                   valueFormat="iso"
                                   minDate={toLocalIsoDate(new Date())}
                                   accentColor="blue"
-                                  placeholder="Tarikh sasaran"
+                                  placeholder={isEn ? 'Target date' : 'Tarikh sasaran'}
                                 />
                               </div>
                               <div className="flex items-center justify-end gap-2">
@@ -4893,17 +5192,16 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                                   }
                                   className={`px-3.5 py-1.5 text-xs font-semibold cursor-pointer ${mentorTheme.secondaryButtonClass}`}
                                 >
-                                  Batal
+                                  {isEn ? 'Cancel' : 'Batal'}
                                 </button>
                                 <button
-                                  type="button"
-                                  onClick={() => handleSaveInlineNewTask(activeLog.id)}
+                                  type="submit"
                                   className={`px-3.5 py-1.5 text-xs font-semibold cursor-pointer ${mentorTheme.primaryButtonClass}`}
                                 >
-                                  Tambah
+                                  {isEn ? 'Add' : 'Tambah'}
                                 </button>
                               </div>
-                            </div>
+                            </form>
                           )}
                         </div>
                       </div>
@@ -4945,10 +5243,10 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
 
         const SECTOR_PALETTE = ['#2563EB', '#0D9488', '#D97706', '#4F46E5', '#64748B'];
         const sectorSegments = sectorRows.slice(0, 5).map((row, idx) => ({
-          name: row.sector,
+          name: localizeBusinessCategory(row.sector, language),
           value: row.count,
           color: SECTOR_PALETTE[idx % SECTOR_PALETTE.length],
-          secondaryLabel: `${row.count} belia`
+          secondaryLabel: `${row.count} ${isEn ? 'youth' : 'belia'}`
         }));
 
         const chartDistrictData = districtRows.slice(0, 8).map((row) => ({
@@ -4966,14 +5264,14 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
               : row.district === 'Gua Musang'
               ? 'G. Musang'
               : row.district,
-          fullName: row.district,
+          fullName: localizeDistrict(row.district, language),
           mentees: row.mentees,
           sessions: row.sessions,
           endorsements: row.endorsements
         }));
 
         const buildSummaryReportHtml = () => {
-          const todayLabel = new Date().toLocaleDateString('ms-MY', {
+          const todayLabel = new Date().toLocaleDateString(isEn ? 'en-MY' : 'ms-MY', {
             day: 'numeric',
             month: 'long',
             year: 'numeric'
@@ -5004,10 +5302,12 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                 <BarChart3 className={`w-5 h-5 shrink-0 ${mentorTheme.accentTextClass}`} />
                 <div>
                   <h3 className="font-display text-base sm:text-lg font-bold text-slate-900 dark:text-[#F1F5F9] tracking-tight">
-                    Laporan Ringkas Bimbingan
+                    {isEn ? 'Coaching Summary Report' : 'Laporan Ringkas Bimbingan'}
                   </h3>
                   <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-0.5">
-                    Ringkasan jumlah belia, sesi selesai, pecahan daerah, sektor dan eksport laporan.
+                    {isEn
+                      ? 'Summary of youth mentored, completed sessions, district & sector breakdown, and report exports.'
+                      : 'Ringkasan jumlah belia, sesi selesai, pecahan daerah, sektor dan eksport laporan.'}
                   </p>
                 </div>
               </div>
@@ -5027,23 +5327,29 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                         districtRows,
                         sectorRows
                       });
-                      triggerToast('Laporan Excel (.xlsx) berjaya dimuat turun.', 'success');
+                      triggerToast(
+                        isEn ? 'Excel report (.xlsx) downloaded.' : 'Laporan Excel (.xlsx) berjaya dimuat turun.',
+                        'success'
+                      );
                     } catch {
-                      triggerToast('Gagal menjana fail Excel laporan.', 'error');
+                      triggerToast(
+                        isEn ? 'Failed to generate Excel report.' : 'Gagal menjana fail Excel laporan.',
+                        'error'
+                      );
                     }
                   }}
                   className={`px-4 py-2 text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${mentorTheme.secondaryButtonClass}`}
                 >
                   <FileSpreadsheet className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                  <span>Eksport Excel (.xlsx)</span>
+                  <span>{isEn ? 'Export Excel (.xlsx)' : 'Eksport Excel (.xlsx)'}</span>
                 </button>
                 <button
                   type="button"
-                  onClick={() => openAndPrintDocument(buildSummaryReportHtml(), 'Laporan Ringkas Mentor KBelia')}
+                  onClick={() => openAndPrintDocument(buildSummaryReportHtml(), isEn ? 'KBelia Mentor Summary Report' : 'Laporan Ringkas Mentor KBelia')}
                   className={`px-4 py-2 text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${mentorTheme.secondaryButtonClass}`}
                 >
                   <Printer className="w-4 h-4" />
-                  <span>Cetak Laporan</span>
+                  <span>{isEn ? 'Print Report' : 'Cetak Laporan'}</span>
                 </button>
                 <button
                   type="button"
@@ -5053,15 +5359,21 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                         buildSummaryReportHtml(),
                         `Laporan_Mentor_${currentMentor.name.replace(/\s+/g, '_')}`
                       );
-                      triggerToast('Laporan PDF berjaya dimuat turun.', 'success');
+                      triggerToast(
+                        isEn ? 'PDF report downloaded.' : 'Laporan PDF berjaya dimuat turun.',
+                        'success'
+                      );
                     } catch {
-                      triggerToast('Gagal menjana PDF laporan.', 'error');
+                      triggerToast(
+                        isEn ? 'Failed to generate PDF report.' : 'Gagal menjana PDF laporan.',
+                        'error'
+                      );
                     }
                   }}
                   className={`px-4 py-2 text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${mentorTheme.primaryButtonClass}`}
                 >
                   <Download className="w-4 h-4" />
-                  <span>Muat Turun PDF</span>
+                  <span>{isEn ? 'Download PDF' : 'Muat Turun PDF'}</span>
                 </button>
               </div>
             </div>
@@ -5070,7 +5382,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
             <div className={`grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x rounded-2xl border backdrop-blur-xs ${mentorTheme.surfaceClass} ${mentorTheme.dividerClass}`}>
               <div className="p-4 sm:p-5">
                 <span className="text-xs font-semibold text-slate-600 dark:text-slate-400 block">
-                  Jumlah Belia
+                  {isEn ? 'Total Youth' : 'Jumlah Belia'}
                 </span>
                 <p className="font-display text-2xl font-bold text-slate-900 dark:text-[#F1F5F9] mt-1 tabular-nums">
                   {menteeDirectory.length}
@@ -5078,7 +5390,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
               </div>
               <div className="p-4 sm:p-5">
                 <span className="text-xs font-semibold text-slate-600 dark:text-slate-400 block">
-                  Sesi Selesai
+                  {isEn ? 'Sessions Completed' : 'Sesi Selesai'}
                 </span>
                 <p className="font-display text-2xl font-bold text-slate-900 dark:text-[#F1F5F9] mt-1 tabular-nums">
                   {completedSessionsCount}
@@ -5086,7 +5398,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
               </div>
               <div className="p-4 sm:p-5">
                 <span className="text-xs font-semibold text-slate-600 dark:text-slate-400 block">
-                  Nota Sesi
+                  {isEn ? 'Session Notes' : 'Nota Sesi'}
                 </span>
                 <p className="font-display text-2xl font-bold text-slate-900 dark:text-[#F1F5F9] mt-1 tabular-nums">
                   {mentorLogs.length}
@@ -5094,7 +5406,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
               </div>
               <div className="p-4 sm:p-5">
                 <span className="text-xs font-semibold text-slate-600 dark:text-slate-400 block">
-                  Surat Sokongan
+                  {isEn ? 'Endorsement Letters' : 'Surat Sokongan'}
                 </span>
                 <p className={`font-display text-2xl font-bold mt-1 tabular-nums ${mentorTheme.accentTextClass}`}>
                   {activeEndorsementCount}
@@ -5107,16 +5419,16 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
               <div className={`lg:col-span-7 rounded-2xl border backdrop-blur-xs p-4 sm:p-5 flex flex-col min-w-0 ${mentorTheme.surfaceClass}`}>
                 <div className={`flex flex-wrap items-center justify-between gap-2 pb-3 border-b mb-3 shrink-0 ${mentorTheme.dividerClass}`}>
                   <h4 className="font-display text-sm sm:text-base font-bold text-slate-900 dark:text-[#F1F5F9]">
-                    Prestasi Daerah (Belia, Sesi &amp; Sokongan)
+                    {isEn ? 'District Performance (Youth, Sessions & Endorsements)' : 'Prestasi Daerah (Belia, Sesi & Sokongan)'}
                   </h4>
                   <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                    {districtRows.length} daerah aktif
+                    {districtRows.length} {isEn ? 'active districts' : 'daerah aktif'}
                   </span>
                 </div>
 
                 {chartDistrictData.length === 0 ? (
                   <div className="flex-1 min-h-[230px] flex items-center justify-center text-sm text-slate-600 dark:text-slate-400">
-                    Tiada data daerah untuk dipaparkan.
+                    {isEn ? 'No district data to display.' : 'Tiada data daerah untuk dipaparkan.'}
                   </div>
                 ) : (
                   <div className="relative flex-1 min-h-[230px] w-full min-w-0 [&_.recharts-cartesian-axis-tick_text]:fill-slate-600 dark:[&_.recharts-cartesian-axis-tick_text]:fill-slate-300">
@@ -5144,18 +5456,18 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                               return (
                                 <div className={`px-3 py-2 rounded-xl text-xs font-mono shadow-xl border ${mentorTheme.tooltipBgClass}`}>
                                   <div className="font-bold mb-1">{d.fullName}</div>
-                                  <div>Belia: {d.mentees}</div>
-                                  <div>Sesi Selesai: {d.sessions}</div>
-                                  <div>Sokongan Geran: {d.endorsements}</div>
+                                  <div>{isEn ? 'Youth' : 'Belia'}: {d.mentees}</div>
+                                  <div>{isEn ? 'Sessions Done' : 'Sesi Selesai'}: {d.sessions}</div>
+                                  <div>{isEn ? 'Grant Endorsements' : 'Sokongan Geran'}: {d.endorsements}</div>
                                 </div>
                               );
                             }
                             return null;
                           }}
                         />
-                        <Bar dataKey="mentees" name="Belia" fill="#2563EB" radius={[5, 5, 0, 0]} maxBarSize={24} />
-                        <Bar dataKey="sessions" name="Sesi" fill="#0D9488" radius={[5, 5, 0, 0]} maxBarSize={24} />
-                        <Bar dataKey="endorsements" name="Sokongan" fill="#D97706" radius={[5, 5, 0, 0]} maxBarSize={24} />
+                        <Bar dataKey="mentees" name={isEn ? 'Youth' : 'Belia'} fill="#2563EB" radius={[5, 5, 0, 0]} maxBarSize={24} />
+                        <Bar dataKey="sessions" name={isEn ? 'Sessions' : 'Sesi'} fill="#0D9488" radius={[5, 5, 0, 0]} maxBarSize={24} />
+                        <Bar dataKey="endorsements" name={isEn ? 'Endorsements' : 'Sokongan'} fill="#D97706" radius={[5, 5, 0, 0]} maxBarSize={24} />
                       </BarChart>
                     </ResponsiveContainer>
                     </div>
@@ -5166,27 +5478,27 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
               <RoleDonutCard
                 className="lg:col-span-5 h-full"
                 role="mentor"
-                title="Komposisi Sektor Perniagaan"
+                title={isEn ? 'Business Sector Composition' : 'Komposisi Sektor Perniagaan'}
                 icon={Sparkles}
                 segments={sectorSegments}
                 centerValue={menteeDirectory.length}
-                centerLabel="Belia"
-                valueUnit="usahawan"
+                centerLabel={isEn ? 'Youth' : 'Belia'}
+                valueUnit={isEn ? 'entrepreneurs' : 'usahawan'}
                 summaryPairs={[
                   {
-                    label: sectorRows[0]?.sector || 'Sektor Utama',
-                    value: sectorRows[0]?.count ? `${sectorRows[0].count} Belia` : 'Tiada',
+                    label: sectorRows[0]?.sector ? localizeBusinessCategory(sectorRows[0].sector, language) : (isEn ? 'Primary Sector' : 'Sektor Utama'),
+                    value: sectorRows[0]?.count ? `${sectorRows[0].count} ${isEn ? 'Youth' : 'Belia'}` : (isEn ? 'None' : 'Tiada'),
                     dotColor: SECTOR_PALETTE[0]
                   },
                   {
-                    label: sectorRows[1]?.sector || 'Sektor Kedua',
-                    value: sectorRows[1]?.count ? `${sectorRows[1].count} Belia` : 'Tiada',
+                    label: sectorRows[1]?.sector ? localizeBusinessCategory(sectorRows[1].sector, language) : (isEn ? 'Secondary Sector' : 'Sektor Kedua'),
+                    value: sectorRows[1]?.count ? `${sectorRows[1].count} ${isEn ? 'Youth' : 'Belia'}` : (isEn ? 'None' : 'Tiada'),
                     dotColor: SECTOR_PALETTE[1]
                   }
                 ]}
                 emptyState={{
-                  title: 'Tiada Data Sektor',
-                  description: 'Komposisi sektor akan dipaparkan apabila belia didaftarkan.'
+                  title: isEn ? 'No Sector Data' : 'Tiada Data Sektor',
+                  description: isEn ? 'Sector composition will appear when youth entrepreneurs are registered.' : 'Komposisi sektor akan dipaparkan apabila belia didaftarkan.'
                 }}
               />
             </div>
@@ -5196,29 +5508,29 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
               <div className={`rounded-2xl border backdrop-blur-xs overflow-hidden flex flex-col ${mentorTheme.surfaceClass}`}>
                 <div className={`px-4 py-3 border-b ${mentorTheme.surfaceMutedClass} ${mentorTheme.dividerClass}`}>
                   <h4 className="font-display text-sm font-bold text-slate-900 dark:text-[#F1F5F9]">
-                    Pecahan Mengikut Daerah
+                    {isEn ? 'Breakdown by District' : 'Pecahan Mengikut Daerah'}
                   </h4>
                 </div>
                 {districtRows.length === 0 ? (
                   <p className="p-6 text-sm text-slate-600 dark:text-slate-400 text-center">
-                    Tiada rekod daerah lagi.
+                    {isEn ? 'No district records yet.' : 'Tiada rekod daerah lagi.'}
                   </p>
                 ) : (
                   <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse">
                       <thead>
                         <tr className={`border-b text-xs font-semibold text-slate-600 dark:text-slate-400 ${mentorTheme.dividerClass}`}>
-                          <th className="py-2.5 px-4">Daerah</th>
-                          <th className="py-2.5 px-3 text-right">Belia</th>
-                          <th className="py-2.5 px-3 text-right">Sesi</th>
-                          <th className="py-2.5 px-4 text-right">Sokongan</th>
+                          <th className="py-2.5 px-4">{isEn ? 'District' : 'Daerah'}</th>
+                          <th className="py-2.5 px-3 text-right">{isEn ? 'Youth' : 'Belia'}</th>
+                          <th className="py-2.5 px-3 text-right">{isEn ? 'Sessions' : 'Sesi'}</th>
+                          <th className="py-2.5 px-4 text-right">{isEn ? 'Endorsements' : 'Sokongan'}</th>
                         </tr>
                       </thead>
                       <tbody className={`divide-y text-sm ${mentorTheme.dividerClass}`}>
                         {districtRows.map((row) => (
                           <tr key={row.district} className={mentorTheme.rowHoverClass}>
                             <td className="py-2.5 px-4 font-semibold text-slate-900 dark:text-[#F1F5F9]">
-                              <div>{row.district}</div>
+                              <div>{localizeDistrict(row.district, language)}</div>
                               <div className="w-24 h-1.5 rounded-full bg-slate-200 dark:bg-slate-700/70 overflow-hidden mt-1.5">
                                 <div
                                   className={`h-full rounded-full transition-[width] duration-500 ${mentorTheme.progressFillClass}`}
@@ -5246,12 +5558,12 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
               <div className={`rounded-2xl border backdrop-blur-xs overflow-hidden flex flex-col ${mentorTheme.surfaceClass}`}>
                 <div className={`px-4 py-3 border-b ${mentorTheme.surfaceMutedClass} ${mentorTheme.dividerClass}`}>
                   <h4 className="font-display text-sm font-bold text-slate-900 dark:text-[#F1F5F9]">
-                    Pecahan Mengikut Sektor
+                    {isEn ? 'Breakdown by Sector' : 'Pecahan Mengikut Sektor'}
                   </h4>
                 </div>
                 {sectorRows.length === 0 ? (
                   <p className="p-6 text-sm text-slate-600 dark:text-slate-400 text-center">
-                    Tiada rekod sektor lagi.
+                    {isEn ? 'No sector records yet.' : 'Tiada rekod sektor lagi.'}
                   </p>
                 ) : (
                   <div className={`divide-y ${mentorTheme.dividerClass}`}>
@@ -5259,10 +5571,10 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                       <div key={row.sector} className="px-4 py-2.5 space-y-1.5">
                         <div className="flex items-center justify-between gap-3">
                           <span className="text-sm font-medium text-slate-900 dark:text-[#F1F5F9] truncate">
-                            {row.sector}
+                            {localizeBusinessCategory(row.sector, language)}
                           </span>
                           <span className="text-sm font-bold tabular-nums text-slate-900 dark:text-[#F1F5F9] shrink-0">
-                            {row.count} belia
+                            {row.count} {isEn ? 'youth' : 'belia'}
                           </span>
                         </div>
                         <div className="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-700/70 overflow-hidden">
@@ -5285,12 +5597,13 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
       {/* TAB 4: PROFIL MENTOR (2-COLUMN EDITORIAL + LIVE MENTEE PREVIEW)       */}
       {/* ===================================================================== */}
       {currentSubTab === 'profile' && (() => {
+        const localizedMentor = localizeMentorDisplay(currentMentor, language);
         const profileChecklist = [
-          { label: 'Nama Penuh', done: Boolean(currentMentor.name?.trim()) },
-          { label: 'Jawatan & Agensi', done: Boolean(currentMentor.title?.trim() && currentMentor.agency?.trim()) },
-          { label: 'Telefon & Emel', done: Boolean(currentMentor.phone?.trim() && currentMentor.email?.trim()) },
-          { label: 'Bidang Kepakaran', done: Boolean(currentMentor.expertise && currentMentor.expertise.length > 0) },
-          { label: 'Ringkasan Profil', done: Boolean(currentMentor.bio?.trim() && currentMentor.bio.trim().length >= 20) }
+          { label: isEn ? 'Full Name' : 'Nama Penuh', done: Boolean(currentMentor.name?.trim()) },
+          { label: isEn ? 'Role & Agency' : 'Jawatan & Agensi', done: Boolean(currentMentor.title?.trim() && currentMentor.agency?.trim()) },
+          { label: isEn ? 'Phone & Email' : 'Telefon & Emel', done: Boolean(currentMentor.phone?.trim() && currentMentor.email?.trim()) },
+          { label: isEn ? 'Areas of Expertise' : 'Bidang Kepakaran', done: Boolean(currentMentor.expertise && currentMentor.expertise.length > 0) },
+          { label: isEn ? 'Profile Summary' : 'Ringkasan Profil', done: Boolean(currentMentor.bio?.trim() && currentMentor.bio.trim().length >= 20) }
         ];
         const completedChecklistCount = profileChecklist.filter((c) => c.done).length;
         const profilePct = Math.round((completedChecklistCount / profileChecklist.length) * 100);
@@ -5302,10 +5615,12 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
               <div className={`pb-4 border-b flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${mentorTheme.dividerClass}`}>
                 <div>
                   <h3 className="font-display text-lg font-bold text-slate-900 dark:text-[#F1F5F9]">
-                    Profil &amp; Maklumat Mentor
+                    {isEn ? 'Mentor Profile & Details' : 'Profil & Maklumat Mentor'}
                   </h3>
                   <p className="text-sm text-slate-600 dark:text-slate-400 mt-0.5">
-                    Maklumat rasmi yang dipaparkan kepada usahawan belia untuk tempahan sesi.
+                    {isEn
+                      ? 'Official details displayed to youth entrepreneurs for session bookings.'
+                      : 'Maklumat rasmi yang dipaparkan kepada usahawan belia untuk tempahan sesi.'}
                   </p>
                 </div>
                 <button
@@ -5314,7 +5629,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                   className={`interactive-press px-4 py-2 font-semibold text-sm flex items-center gap-2 shrink-0 self-start sm:self-auto cursor-pointer whitespace-nowrap ${mentorTheme.primaryButtonClass}`}
                 >
                   <Edit3 className="w-4 h-4" />
-                  <span>Sunting Profil</span>
+                  <span>{isEn ? 'Edit Profile' : 'Sunting Profil'}</span>
                 </button>
               </div>
 
@@ -5322,7 +5637,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
               <div className={`p-4 rounded-xl border space-y-3 ${mentorTheme.surfaceMutedClass} ${mentorTheme.dividerClass}`}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-sm font-bold text-slate-900 dark:text-[#F1F5F9]">
-                    Tahap Kelengkapan Profil
+                    {isEn ? 'Profile Completeness' : 'Tahap Kelengkapan Profil'}
                   </span>
                   <span className={`font-display text-sm font-bold tabular-nums ${profilePct === 100 ? 'text-emerald-600 dark:text-emerald-400' : mentorTheme.accentStrongTextClass}`}>
                     {profilePct}%
@@ -5357,45 +5672,45 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
               <div className={`divide-y ${mentorTheme.dividerClass}`}>
                 <div className="py-3 first:pt-0 grid grid-cols-1 sm:grid-cols-[148px_1fr] gap-1 sm:gap-4 items-baseline">
                   <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                    Nama Penuh
+                    {isEn ? 'Full Name' : 'Nama Penuh'}
                   </span>
                   <p className="text-sm font-bold text-slate-900 dark:text-[#F1F5F9]">
-                    {currentMentor.name}
+                    {localizedMentor.name}
                   </p>
                 </div>
 
                 <div className="py-3 grid grid-cols-1 sm:grid-cols-[148px_1fr] gap-1 sm:gap-4 items-baseline">
                   <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                    Jawatan &amp; Agensi
+                    {isEn ? 'Role & Agency' : 'Jawatan & Agensi'}
                   </span>
                   <p className="text-sm font-medium text-slate-900 dark:text-[#F1F5F9]">
-                    {currentMentor.title} &middot;{' '}
-                    <span className={`font-semibold ${mentorTheme.accentTextClass}`}>{currentMentor.agency}</span>
+                    {localizedMentor.title} &middot;{' '}
+                    <span className={`font-semibold ${mentorTheme.accentTextClass}`}>{localizedMentor.agency}</span>
                   </p>
                 </div>
 
                 <div className="py-3 grid grid-cols-1 sm:grid-cols-[148px_1fr] gap-1 sm:gap-4 items-baseline">
                   <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                    Saluran Perhubungan
+                    {isEn ? 'Contact Channels' : 'Saluran Perhubungan'}
                   </span>
                   <div className="space-y-1">
                     <div className="flex items-center gap-2 text-sm text-slate-900 dark:text-[#F1F5F9]">
                       <Phone className={`w-4 h-4 shrink-0 ${mentorTheme.accentTextClass}`} />
-                      <span className="font-mono tabular-nums">+{currentMentor.phone}</span>
+                      <span className="font-mono tabular-nums">+{localizedMentor.phone}</span>
                     </div>
                     <div className="flex items-center gap-2 text-sm text-slate-900 dark:text-[#F1F5F9]">
                       <Mail className={`w-4 h-4 shrink-0 ${mentorTheme.accentTextClass}`} />
-                      <span>{currentMentor.email}</span>
+                      <span>{localizedMentor.email}</span>
                     </div>
                   </div>
                 </div>
 
                 <div className="py-3 grid grid-cols-1 sm:grid-cols-[148px_1fr] gap-1 sm:gap-4 items-baseline">
                   <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                    Bidang Kepakaran
+                    {isEn ? 'Areas of Expertise' : 'Bidang Kepakaran'}
                   </span>
                   <div className="flex flex-wrap gap-2">
-                    {currentMentor.expertise.map((exp, idx) => (
+                    {localizedMentor.expertise.map((exp, idx) => (
                       <span
                         key={idx}
                         className={`px-2.5 py-1 rounded-lg text-xs font-semibold ${mentorTheme.activeNavClass}`}
@@ -5408,10 +5723,10 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
 
                 <div className="py-3 last:pb-0 grid grid-cols-1 sm:grid-cols-[148px_1fr] gap-1 sm:gap-4 items-baseline">
                   <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                    Ringkasan Profil
+                    {isEn ? 'Profile Summary' : 'Ringkasan Profil'}
                   </span>
                   <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed font-sans">
-                    {currentMentor.bio}
+                    {localizedMentor.bio}
                   </p>
                 </div>
               </div>
@@ -5423,11 +5738,11 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                 <div className="flex items-center gap-2">
                   <Eye className={`w-4 h-4 shrink-0 ${mentorTheme.accentTextClass}`} />
                   <h4 className="font-display text-sm font-bold text-slate-900 dark:text-[#F1F5F9]">
-                    Pratonton Kad Pandangan Usahawan
+                    {isEn ? 'Entrepreneur Card Preview' : 'Pratonton Kad Pandangan Usahawan'}
                   </h4>
                 </div>
                 <span className="text-[11px] font-semibold kbelia-small-caps text-slate-500 dark:text-slate-400">
-                  Paparan Awam
+                  {isEn ? 'Public View' : 'Paparan Awam'}
                 </span>
               </div>
 
@@ -5435,32 +5750,32 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                 <div className="flex items-start gap-3.5">
                   <div className={`w-14 h-14 rounded-full overflow-hidden border shrink-0 bg-white dark:bg-slate-900 ${mentorTheme.dividerClass}`}>
                     <PortalImage
-                      src={currentMentor.avatarUrl}
-                      alt={currentMentor.name}
+                      src={localizedMentor.avatarUrl}
+                      alt={localizedMentor.name}
                       fallbackType="avatar"
                       className="w-full h-full object-cover"
                     />
                   </div>
                   <div className="min-w-0 flex-1 space-y-1">
                     <span className={`inline-block px-2.5 py-0.5 rounded-lg text-[11px] font-semibold ${mentorTheme.activeNavClass}`}>
-                      Aktif Membimbing
+                      {isEn ? 'Actively Mentoring' : 'Aktif Membimbing'}
                     </span>
                     <div className="font-display text-base font-bold text-slate-900 dark:text-[#F1F5F9]">
-                      {currentMentor.name}
+                      {localizedMentor.name}
                     </div>
                     <div className="text-xs text-slate-600 dark:text-slate-400">
-                      {currentMentor.title} &bull;{' '}
-                      <span className={`font-semibold ${mentorTheme.accentTextClass}`}>{currentMentor.agency}</span>
+                      {localizedMentor.title} &bull;{' '}
+                      <span className={`font-semibold ${mentorTheme.accentTextClass}`}>{localizedMentor.agency}</span>
                     </div>
                   </div>
                 </div>
 
                 <p className="text-sm text-slate-900 dark:text-[#F1F5F9] leading-relaxed">
-                  {currentMentor.bio}
+                  {localizedMentor.bio}
                 </p>
 
                 <div className="flex flex-wrap gap-1.5">
-                  {currentMentor.expertise.map((exp, idx) => (
+                  {localizedMentor.expertise.map((exp, idx) => (
                     <span
                       key={idx}
                       className={`px-2.5 py-1 rounded-lg border text-xs font-medium bg-white dark:bg-slate-900 text-slate-900 dark:text-[#F1F5F9] ${mentorTheme.dividerClass}`}
@@ -5472,7 +5787,13 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
 
                 <div className={`pt-3 border-t flex flex-wrap items-center justify-end gap-2 text-xs text-slate-500 dark:text-slate-400 ${mentorTheme.dividerClass}`}>
                   <span className={`font-semibold ${mentorTheme.accentTextClass}`}>
-                    {menteeDirectory.length > 0 ? `${menteeDirectory.length} belia aktif` : 'Belum ada belia aktif'}
+                    {menteeDirectory.length > 0
+                      ? isEn
+                        ? `${menteeDirectory.length} active youth`
+                        : `${menteeDirectory.length} belia aktif`
+                      : isEn
+                        ? 'No active youth yet'
+                        : 'Belum ada belia aktif'}
                   </span>
                 </div>
               </div>
@@ -5495,10 +5816,10 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                 </div>
                 <div>
                   <h3 className="font-display font-bold text-base text-slate-900 dark:text-[#F1F6FA]">
-                    Borang Perakuan Rasmi Geran Belia
+                    {isEn ? 'Official Youth Grant Endorsement Form' : 'Borang Perakuan Rasmi Geran Belia'}
                   </h3>
                   <p className="text-[0.875rem] text-slate-600 dark:text-slate-300">
-                    Hab Usahawan Belia Kelantan (KBelia) &bull; Panel Bimbingan Mentor
+                    {isEn ? 'Kelantan Youth Entrepreneur Hub (KBelia) • Mentor Coaching Panel' : 'Hab Usahawan Belia Kelantan (KBelia) • Panel Bimbingan Mentor'}
                   </p>
                 </div>
               </div>
@@ -5518,10 +5839,14 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
               {activeEndorsementGrant && (
                 <div className="p-3 rounded-xl border border-blue-200 bg-blue-50/70 dark:border-blue-800/60 dark:bg-blue-950/35 text-xs text-slate-700 dark:text-slate-200 space-y-0.5">
                   <div className="font-bold text-[#1D4ED8] dark:text-blue-300">
-                    Permohonan Geran Berpaut: {activeEndorsementGrant.programTitle} ({activeEndorsementGrant.grantAmount})
+                    {isEn ? 'Linked Grant Application:' : 'Permohonan Geran Berpaut:'} {activeEndorsementGrant.programTitle} ({activeEndorsementGrant.grantAmount})
                   </div>
                   <p>
-                    Setelah perakuan dijana, permohonan ini akan ditanda <strong>Disokong Mentor</strong> dan dibuka kepada Pentadbir untuk kelulusan akhir.
+                    {isEn ? (
+                      <>Once generated, this application will be marked <strong>Mentor Endorsed</strong> and opened for final Admin approval.</>
+                    ) : (
+                      <>Setelah perakuan dijana, permohonan ini akan ditanda <strong>Disokong Mentor</strong> dan dibuka kepada Pentadbir untuk kelulusan akhir.</>
+                    )}
                   </p>
                 </div>
               )}
@@ -5529,7 +5854,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
               {menteeDirectory.length > 0 && !activeEndorsementGrant && (
                 <div>
                   <label className="block text-sm font-semibold text-slate-800 dark:text-slate-200 mb-1">
-                    Pilih Belia Sedia Ada (Isi Pantas)
+                    {isEn ? 'Select Existing Youth (Quick Fill)' : 'Pilih Belia Sedia Ada (Isi Pantas)'}
                   </label>
                   <select
                     defaultValue=""
@@ -5543,10 +5868,10 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                     }}
                     className={`w-full px-3 py-2 rounded-xl text-sm cursor-pointer ${mentorTheme.inputClass}`}
                   >
-                    <option value="">-- Pilih belia seliaan atau taip di bawah --</option>
+                    <option value="">{isEn ? '-- Select a mentee or type below --' : '-- Pilih belia seliaan atau taip di bawah --'}</option>
                     {menteeDirectory.map((m) => (
                       <option key={m.key} value={m.key}>
-                        {m.menteeName} — {m.businessName} ({m.district})
+                        {m.menteeName} — {m.businessName} ({localizeDistrict(m.district, language)})
                       </option>
                     ))}
                   </select>
@@ -5556,28 +5881,28 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-sm font-semibold text-slate-800 dark:text-slate-200 mb-1">
-                    Nama Penuh *
+                    {isEn ? 'Full Name *' : 'Nama Penuh *'}
                   </label>
                   <input
                     type="text"
                     required
                     value={newEndorsementMenteeName}
                     onChange={(e) => setNewEndorsementMenteeName(e.target.value)}
-                    placeholder="Masukkan nama penuh"
+                    placeholder={isEn ? 'Enter full name' : 'Masukkan nama penuh'}
                     className={`w-full px-3 py-2 rounded-xl text-sm ${mentorTheme.inputClass}`}
                   />
                 </div>
 
                 <div>
                   <label className="block text-sm font-semibold text-slate-800 dark:text-slate-200 mb-1">
-                    Nama Perniagaan *
+                    {isEn ? 'Business Name *' : 'Nama Perniagaan *'}
                   </label>
                   <input
                     type="text"
                     required
                     value={newEndorsementBusinessName}
                     onChange={(e) => setNewEndorsementBusinessName(e.target.value)}
-                    placeholder="Masukkan nama perniagaan"
+                    placeholder={isEn ? 'Enter business name' : 'Masukkan nama perniagaan'}
                     className={`w-full px-3 py-2 rounded-xl text-sm ${mentorTheme.inputClass}`}
                   />
                 </div>
@@ -5586,25 +5911,25 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-sm font-semibold text-slate-800 dark:text-slate-200 mb-1">
-                    Kategori Perniagaan
+                    {isEn ? 'Business Category' : 'Kategori Perniagaan'}
                   </label>
                   <select
                     value={newEndorsementCategory}
                     onChange={(e) => setNewEndorsementCategory(e.target.value)}
                     className={`w-full px-3 py-2 rounded-xl text-sm ${mentorTheme.inputClass}`}
                   >
-                    <option value="Makanan & Minuman (F&B)">Makanan &amp; Minuman</option>
-                    <option value="Fesyen, Batik & Kraf Kelantan">Fesyen, Batik &amp; Kraf Kelantan</option>
-                    <option value="Teknologi & Servis Digital">Teknologi &amp; Servis Digital</option>
-                    <option value="Kecantikan & Kesihatan">Kecantikan &amp; Kesihatan</option>
-                    <option value="Pertanian & Agrotek">Pertanian &amp; Agrotek</option>
-                    <option value="Runcit & Gaya Hidup">Runcit &amp; Gaya Hidup</option>
+                    <option value="Makanan & Minuman (F&B)">{localizeBusinessCategory('Makanan & Minuman (F&B)', language)}</option>
+                    <option value="Fesyen, Batik & Kraf Kelantan">{localizeBusinessCategory('Fesyen, Batik & Kraf Kelantan', language)}</option>
+                    <option value="Teknologi & Servis Digital">{localizeBusinessCategory('Teknologi & Servis Digital', language)}</option>
+                    <option value="Kecantikan & Kesihatan">{localizeBusinessCategory('Kecantikan & Kesihatan', language)}</option>
+                    <option value="Pertanian & Agrotek">{localizeBusinessCategory('Pertanian & Agrotek', language)}</option>
+                    <option value="Runcit & Gaya Hidup">{localizeBusinessCategory('Runcit & Gaya Hidup', language)}</option>
                   </select>
                 </div>
 
                 <div>
                   <label className="block text-sm font-semibold text-slate-800 dark:text-slate-200 mb-1">
-                    Daerah
+                    {isEn ? 'District' : 'Daerah'}
                   </label>
                   <select
                     value={newEndorsementDistrict}
@@ -5627,7 +5952,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
 
               <div>
                 <label className="block text-sm font-semibold text-slate-800 dark:text-slate-200 mb-1">
-                  Jenis Geran Bantuan
+                  {isEn ? 'Grant Assistance Type' : 'Jenis Geran Bantuan'}
                 </label>
                 <div className="grid grid-cols-3 gap-2">
                   <button
@@ -5639,7 +5964,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                         : mentorTheme.secondaryButtonClass
                     }`}
                   >
-                    <div className="text-[0.8125rem] kbelia-small-caps font-semibold">Geran Permulaan</div>
+                    <div className="text-[0.8125rem] kbelia-small-caps font-semibold">{isEn ? 'Startup Grant' : 'Geran Permulaan'}</div>
                     <div className="text-sm font-black">RM3,000</div>
                   </button>
 
@@ -5652,7 +5977,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                         : mentorTheme.secondaryButtonClass
                     }`}
                   >
-                    <div className="text-[0.8125rem] kbelia-small-caps font-semibold">Geran Pemangkin</div>
+                    <div className="text-[0.8125rem] kbelia-small-caps font-semibold">{isEn ? 'Catalyst Grant' : 'Geran Pemangkin'}</div>
                     <div className="text-sm font-black">RM5,000</div>
                   </button>
 
@@ -5665,7 +5990,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                         : mentorTheme.secondaryButtonClass
                     }`}
                   >
-                    <div className="text-[0.8125rem] kbelia-small-caps font-semibold">Dana Pertumbuhan</div>
+                    <div className="text-[0.8125rem] kbelia-small-caps font-semibold">{isEn ? 'Growth Fund' : 'Dana Pertumbuhan'}</div>
                     <div className="text-sm font-black">RM10,000</div>
                   </button>
                 </div>
@@ -5674,14 +5999,14 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <label className="block text-sm font-semibold text-slate-800 dark:text-slate-200">
-                    Justifikasi Perakuan *
+                    {isEn ? 'Endorsement Justification *' : 'Justifikasi Perakuan *'}
                   </label>
                   <span className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400">
-                    {newEndorsementJustification.length} aksara
+                    {newEndorsementJustification.length} {isEn ? 'chars' : 'aksara'}
                   </span>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
-                  {ENDORSEMENT_JUSTIFICATION_TEMPLATES.map((tpl) => (
+                  {endorsementTemplates.map((tpl) => (
                     <button
                       key={tpl.id}
                       type="button"
@@ -5701,20 +6026,20 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                   rows={3}
                   value={newEndorsementJustification}
                   onChange={(e) => setNewEndorsementJustification(e.target.value)}
-                  placeholder="Masukkan justifikasi perakuan"
+                  placeholder={isEn ? 'Enter endorsement justification' : 'Masukkan justifikasi perakuan'}
                   className={`w-full p-2.5 rounded-xl text-sm leading-relaxed font-sans ${mentorTheme.inputClass}`}
                 />
               </div>
 
               <div>
                 <label className="block text-sm font-semibold text-slate-800 dark:text-slate-200 mb-1">
-                  Catatan Kesediaan Operasi
+                  {isEn ? 'Operational Readiness Remarks' : 'Catatan Kesediaan Operasi'}
                 </label>
                 <input
                   type="text"
                   value={newEndorsementReadiness}
                   onChange={(e) => setNewEndorsementReadiness(e.target.value)}
-                  placeholder="Masukkan catatan kesediaan operasi"
+                  placeholder={isEn ? 'Enter operational readiness remarks' : 'Masukkan catatan kesediaan operasi'}
                   className={`w-full px-3 py-2 rounded-xl text-sm ${mentorTheme.inputClass}`}
                 />
               </div>
@@ -5728,7 +6053,9 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                     className="mt-0.5 rounded w-4 h-4 accent-[#1D4ED8] dark:accent-[#3B82F6] cursor-pointer"
                   />
                   <span className="leading-relaxed">
-                    Saya mengesahkan bahawa saya telah menyemak dokumen perniagaan dan membimbing usahawan belia ini. Perakuan ini dibuat dengan penuh integriti untuk semakan pihak pentadbir.
+                    {isEn
+                      ? 'I confirm that I have reviewed the business documents and coached this youth entrepreneur. This endorsement is issued with full integrity for Admin review.'
+                      : 'Saya mengesahkan bahawa saya telah menyemak dokumen perniagaan dan membimbing usahawan belia ini. Perakuan ini dibuat dengan penuh integriti untuk semakan pihak pentadbir.'}
                   </span>
                 </label>
               </div>
@@ -5742,14 +6069,14 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                   }}
                   className={`px-4 py-2 text-sm font-semibold cursor-pointer ${mentorTheme.secondaryButtonClass}`}
                 >
-                  Batal
+                  {isEn ? 'Cancel' : 'Batal'}
                 </button>
                 <button
                   type="submit"
                   className={`px-5 py-2.5 text-sm font-bold shadow-xs flex items-center gap-1.5 cursor-pointer ${mentorTheme.primaryButtonClass}`}
                 >
                   <Award className="w-4 h-4" />
-                  <span>Jana Perakuan</span>
+                  <span>{isEn ? 'Generate Endorsement' : 'Jana Perakuan'}</span>
                 </button>
               </div>
 
@@ -5770,7 +6097,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
             <div className="flex items-center justify-between pb-3 border-b border-slate-300">
               <span className="text-[0.8125rem] font-bold text-black kbelia-small-caps flex items-center gap-1.5">
                 <Award className="w-4 h-4 text-black" />
-                Dokumen Rasmi Sokongan Geran Belia
+                {isEn ? 'Official Youth Grant Endorsement Document' : 'Dokumen Rasmi Sokongan Geran Belia'}
               </span>
               <div className="flex items-center gap-2">
                 <button
@@ -5782,7 +6109,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                   className="px-3.5 py-2 bg-slate-50 hover:bg-slate-100 text-black border border-slate-300 text-sm font-semibold rounded-xl flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
                 >
                   <Printer className="w-3.5 h-3.5" />
-                  <span>Cetak</span>
+                  <span>{isEn ? 'Print' : 'Cetak'}</span>
                 </button>
                 <button
                   type="button"
@@ -5790,15 +6117,25 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                     const html = generateMentorEndorsementOfficialHtml(selectedEndorsementForView);
                     const ok = await downloadHtmlAsPdf(html, `Perakuan_Geran_${selectedEndorsementForView.endorsementCode}`);
                     if (ok) {
-                      triggerToast('Surat perakuan rasmi berjaya dimuat turun sebagai PDF.', 'success');
+                      triggerToast(
+                        isEn
+                          ? 'Official endorsement letter downloaded as PDF.'
+                          : 'Surat perakuan rasmi berjaya dimuat turun sebagai PDF.',
+                        'success'
+                      );
                     } else {
-                      triggerToast('Gagal menjana PDF surat perakuan.', 'error');
+                      triggerToast(
+                        isEn
+                          ? 'Failed to generate endorsement letter PDF.'
+                          : 'Gagal menjana PDF surat perakuan.',
+                        'error'
+                      );
                     }
                   }}
                   className={`px-3.5 py-2 text-sm font-semibold rounded-xl flex items-center gap-1.5 ${mentorTheme.primaryButtonClass}`}
                 >
                   <Download className="w-3.5 h-3.5" />
-                  <span>Muat Turun PDF</span>
+                  <span>{isEn ? 'Download PDF' : 'Muat Turun PDF'}</span>
                 </button>
                 <button
                   type="button"
@@ -5818,41 +6155,52 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                 </div>
                 <div className="text-left">
                   <h3 className="font-black text-base tracking-tight text-black kbelia-small-caps">
-                    Hab Pembangunan Usahawan Belia Kelantan
+                    {isEn ? 'Kelantan Youth Entrepreneur Development Hub' : 'Hab Pembangunan Usahawan Belia Kelantan'}
                   </h3>
                   <p className="text-[0.875rem] font-semibold text-black kbelia-small-caps">
-                    Panel Bimbingan Mentor &amp; Keusahawanan &bull; Portal <span className="kbelia-acro">KBelia</span>
+                    {isEn ? 'Mentor Coaching & Entrepreneurship Panel' : 'Panel Bimbingan Mentor & Keusahawanan'} &bull;{' '}
+                    {isEn ? 'Portal' : 'Portal'} <span className="kbelia-acro">KBelia</span>
                   </p>
                 </div>
               </div>
               <p className="text-[0.875rem] text-black/70 pt-1">
-                Pusat Operasi Hab Usahawan Belia Kelantan, 15000 Kota Bharu, Kelantan &bull; Tel: +609-771 7000
+                {isEn
+                  ? 'Kelantan Youth Entrepreneur Hub Operations Centre, 15000 Kota Bharu, Kelantan • Tel: +609-771 7000'
+                  : 'Pusat Operasi Hab Usahawan Belia Kelantan, 15000 Kota Bharu, Kelantan • Tel: +609-771 7000'}
               </p>
             </div>
 
             {/* Reference Header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between text-[0.8125rem] gap-2 pt-1 font-mono">
               <div>
-                <span className="text-black/70 font-sans">Nombor Rujukan: </span>
+                <span className="text-black/70 font-sans">{isEn ? 'Reference No.: ' : 'Nombor Rujukan: '}</span>
                 <MiddleTruncate text={selectedEndorsementForView.endorsementCode} startChars={11} endChars={5} className="font-bold text-black" />
               </div>
               <div>
-                <span className="text-black/70 font-sans">Tarikh Perakuan: </span>
+                <span className="text-black/70 font-sans">{isEn ? 'Endorsement Date: ' : 'Tarikh Perakuan: '}</span>
                 <strong>{selectedEndorsementForView.issuedAt}</strong>
               </div>
             </div>
 
             {/* Recipient */}
             <div className="text-sm space-y-1">
-              <p className="font-semibold text-black">Kepada:</p>
-              <p className="font-bold text-black">Urus Setia Jawatankuasa Penilaian Geran Usahawan Belia Kelantan</p>
-              <p className="text-black">Pusat Pembangunan Usahawan Belia &amp; Majlis Tindakan Ekonomi Negeri</p>
+              <p className="font-semibold text-black">{isEn ? 'To:' : 'Kepada:'}</p>
+              <p className="font-bold text-black">
+                {isEn
+                  ? 'Secretariat of the Kelantan Youth Entrepreneur Grant Evaluation Committee'
+                  : 'Urus Setia Jawatankuasa Penilaian Geran Usahawan Belia Kelantan'}
+              </p>
+              <p className="text-black">
+                {isEn
+                  ? 'Youth Entrepreneur Development Centre & State Economic Action Council'
+                  : 'Pusat Pembangunan Usahawan Belia & Majlis Tindakan Ekonomi Negeri'}
+              </p>
             </div>
 
             {/* Title */}
             <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-200 text-center">
               <h4 className="font-bold text-sm text-black kbelia-small-caps">
-                Surat Perakuan Sokongan Mentor
+                {isEn ? 'Mentor Grant Endorsement Letter' : 'Surat Perakuan Sokongan Mentor'}
               </h4>
               <p className="text-[0.9375rem] font-semibold text-black mt-0.5">
                 {selectedEndorsementForView.grantProgramTitle} ({selectedEndorsementForView.recommendedAmount})
@@ -5862,35 +6210,46 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
             {/* Letter Body */}
             <div className="text-sm text-black space-y-3 leading-relaxed font-serif">
               <p>
-                Dengan segala hormatnya dimaklumkan bahawa saya, <strong>{selectedEndorsementForView.mentorName}</strong>, 
-                selaku Mentor di bawah <strong>{selectedEndorsementForView.mentorAgency}</strong> telah membimbing dan 
-                menilai potensi perniagaan penama di bawah:
+                {isEn ? (
+                  <>
+                    Please be informed that I, <strong>{selectedEndorsementForView.mentorName}</strong>, serving as a Mentor under{' '}
+                    <strong>{selectedEndorsementForView.mentorAgency}</strong>, have coached and assessed the business potential of the applicant below:
+                  </>
+                ) : (
+                  <>
+                    Dengan segala hormatnya dimaklumkan bahawa saya, <strong>{selectedEndorsementForView.mentorName}</strong>,
+                    selaku Mentor di bawah <strong>{selectedEndorsementForView.mentorAgency}</strong> telah membimbing dan
+                    menilai potensi perniagaan penama di bawah:
+                  </>
+                )}
               </p>
 
               <div className="p-3 bg-slate-50 rounded-xl border border-slate-300 font-sans space-y-1 text-sm">
-                <div><strong>Nama Usahawan Belia:</strong> {selectedEndorsementForView.menteeName}</div>
-                <div><strong>Nama Syarikat / Jenama:</strong> {selectedEndorsementForView.businessName}</div>
-                <div><strong>Kategori Perniagaan:</strong> {selectedEndorsementForView.businessCategory}</div>
-                <div><strong>Jajahan Operasi:</strong> {selectedEndorsementForView.district}</div>
-                <div><strong>Nilai Bantuan Diperakukan:</strong> <span className="font-bold text-black">{selectedEndorsementForView.recommendedAmount}</span></div>
+                <div><strong>{isEn ? 'Youth Entrepreneur Name:' : 'Nama Usahawan Belia:'}</strong> {selectedEndorsementForView.menteeName}</div>
+                <div><strong>{isEn ? 'Company / Brand Name:' : 'Nama Syarikat / Jenama:'}</strong> {selectedEndorsementForView.businessName}</div>
+                <div><strong>{isEn ? 'Business Category:' : 'Kategori Perniagaan:'}</strong> {localizeBusinessCategory(selectedEndorsementForView.businessCategory, language)}</div>
+                <div><strong>{isEn ? 'Operating District:' : 'Jajahan Operasi:'}</strong> {localizeDistrict(selectedEndorsementForView.district, language)}</div>
+                <div><strong>{isEn ? 'Recommended Grant Amount:' : 'Nilai Bantuan Diperakukan:'}</strong> <span className="font-bold text-black">{selectedEndorsementForView.recommendedAmount}</span></div>
               </div>
 
               <div className="space-y-1 font-sans">
-                <strong className="text-black">Ulasan Justifikasi Mentor:</strong>
+                <strong className="text-black">{isEn ? 'Mentor Justification Remarks:' : 'Ulasan Justifikasi Mentor:'}</strong>
                 <p className="p-3 bg-amber-50/50 rounded-xl border border-amber-200/60 italic text-black leading-relaxed kbelia-prose">
                   &ldquo;<AcronymText text={selectedEndorsementForView.justification} />&rdquo;
                 </p>
               </div>
 
               <div className="space-y-1 font-sans">
-                <strong className="text-black">Penilaian Tahap Kesediaan Operasi:</strong>
+                <strong className="text-black">{isEn ? 'Operational Readiness Assessment:' : 'Penilaian Tahap Kesediaan Operasi:'}</strong>
                 <p className="text-black kbelia-prose">
                   <AcronymText text={selectedEndorsementForView.businessReadinessRemark} />
                 </p>
               </div>
 
               <p className="font-sans text-black">
-                Sehubungan itu, pihak kami memperakui penuh permohonan ini untuk pertimbangan kelulusan dana geran oleh pihak urus setia.
+                {isEn
+                  ? 'Accordingly, we fully endorse this application for grant funding approval consideration by the committee secretariat.'
+                  : 'Sehubungan itu, pihak kami memperakui penuh permohonan ini untuk pertimbangan kelulusan dana geran oleh pihak urus setia.'}
               </p>
             </div>
 
@@ -5918,7 +6277,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                 <QrCodeGraphic
                   value={buildVerificationQrPayload(selectedEndorsementForView.endorsementCode)}
                   size={96}
-                  caption="SAH DIPERAKUKAN"
+                  caption={isEn ? 'VERIFIED ENDORSEMENT' : 'SAH DIPERAKUKAN'}
                   subcaption={selectedEndorsementForView.endorsementCode}
                   showDownloadButton
                   downloadFileName={`QR_Perakuan_${selectedEndorsementForView.endorsementCode}.png`}
@@ -5944,12 +6303,22 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                 </div>
                 <div>
                   <h3 className="font-display font-bold text-base text-slate-900 dark:text-[#F1F6FA]">
-                    {editingLogId ? 'Sunting Rekod Sesi Bimbingan' : 'Tambah Rekod Sesi Bimbingan'}
+                    {editingLogId
+                      ? isEn
+                        ? 'Edit Coaching Session Record'
+                        : 'Sunting Rekod Sesi Bimbingan'
+                      : isEn
+                        ? 'Add Coaching Session Record'
+                        : 'Tambah Rekod Sesi Bimbingan'}
                   </h3>
                   <p className="text-[0.875rem] text-slate-600 dark:text-slate-300">
                     {editingLogId
-                      ? 'Kemas kini minit perbincangan dan senarai tugasan usahawan'
-                      : 'Simpan nota perbincangan dan senarai tugasan usahawan'}
+                      ? isEn
+                        ? 'Update discussion minutes and entrepreneur task list'
+                        : 'Kemas kini minit perbincangan dan senarai tugasan usahawan'
+                      : isEn
+                        ? 'Save discussion notes and entrepreneur action items'
+                        : 'Simpan nota perbincangan dan senarai tugasan usahawan'}
                   </p>
                 </div>
               </div>
@@ -5970,9 +6339,9 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                 <div className="space-y-3">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span className="text-xs font-semibold text-slate-600 dark:text-slate-400 mr-1">
-                      Templat:
+                      {isEn ? 'Templates:' : 'Templat:'}
                     </span>
-                    {LOGBOOK_QUICK_TEMPLATES.map((tpl) => (
+                    {logbookTemplates.map((tpl) => (
                       <button
                         key={tpl.id}
                         type="button"
@@ -5998,7 +6367,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                   {menteeDirectory.length > 0 && (
                     <div>
                       <label className="block text-sm font-semibold text-slate-800 dark:text-slate-200 mb-1">
-                        Pilih Belia Sedia Ada (Isi Pantas)
+                        {isEn ? 'Select Existing Youth (Quick Fill)' : 'Pilih Belia Sedia Ada (Isi Pantas)'}
                       </label>
                       <select
                         defaultValue=""
@@ -6010,7 +6379,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                         }}
                         className={`w-full px-3 py-2 rounded-xl text-sm cursor-pointer ${mentorTheme.inputClass}`}
                       >
-                        <option value="">-- Pilih belia seliaan atau taip di bawah --</option>
+                        <option value="">{isEn ? '-- Select a mentee or type below --' : '-- Pilih belia seliaan atau taip di bawah --'}</option>
                         {menteeDirectory.map((m) => (
                           <option key={m.key} value={m.key}>
                             {m.menteeName} — {m.businessName}
@@ -6025,28 +6394,28 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-sm font-semibold text-slate-800 dark:text-slate-200 mb-1">
-                    Nama Usahawan *
+                    {isEn ? 'Entrepreneur Name *' : 'Nama Usahawan *'}
                   </label>
                   <input
                     type="text"
                     required
                     value={newLogMenteeName}
                     onChange={(e) => setNewLogMenteeName(e.target.value)}
-                    placeholder="Masukkan nama usahawan"
+                    placeholder={isEn ? 'Enter entrepreneur name' : 'Masukkan nama usahawan'}
                     className={`w-full px-3 py-2 rounded-xl text-sm ${mentorTheme.inputClass}`}
                   />
                 </div>
 
                 <div>
                   <label className="block text-sm font-semibold text-slate-800 dark:text-slate-200 mb-1">
-                    Nama Perniagaan *
+                    {isEn ? 'Business Name *' : 'Nama Perniagaan *'}
                   </label>
                   <input
                     type="text"
                     required
                     value={newLogBusinessName}
                     onChange={(e) => setNewLogBusinessName(e.target.value)}
-                    placeholder="Masukkan nama perniagaan"
+                    placeholder={isEn ? 'Enter business name' : 'Masukkan nama perniagaan'}
                     className={`w-full px-3 py-2 rounded-xl text-sm ${mentorTheme.inputClass}`}
                   />
                 </div>
@@ -6055,42 +6424,42 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="sm:col-span-2">
                   <label className="block text-sm font-semibold text-slate-800 dark:text-slate-200 mb-1">
-                    Topik Bimbingan *
+                    {isEn ? 'Coaching Topic *' : 'Topik Bimbingan *'}
                   </label>
                   <input
                     type="text"
                     required
                     value={newLogTopic}
                     onChange={(e) => setNewLogTopic(e.target.value)}
-                    placeholder="Masukkan topik bimbingan"
+                    placeholder={isEn ? 'Enter coaching topic' : 'Masukkan topik bimbingan'}
                     className={`w-full px-3 py-2 rounded-xl text-sm ${mentorTheme.inputClass}`}
                   />
                 </div>
 
                 <div>
                   <label className="block text-sm font-semibold text-slate-800 dark:text-slate-200 mb-1">
-                    Tarikh Sesi
+                    {isEn ? 'Session Date' : 'Tarikh Sesi'}
                   </label>
                   <ModernDatePicker
                     value={newLogSessionDate}
                     onChange={setNewLogSessionDate}
                     valueFormat="iso"
                     accentColor="blue"
-                    placeholder="Tarikh sesi"
+                    placeholder={isEn ? 'Session date' : 'Tarikh sesi'}
                   />
                 </div>
               </div>
 
               <div>
                 <label className="block text-sm font-semibold text-slate-800 dark:text-slate-200 mb-1">
-                  Ringkasan Perbincangan *
+                  {isEn ? 'Discussion Summary *' : 'Ringkasan Perbincangan *'}
                 </label>
                 <textarea
                   required
                   rows={3}
                   value={newLogMinutes}
                   onChange={(e) => setNewLogMinutes(e.target.value)}
-                  placeholder="Masukkan ringkasan perbincangan"
+                  placeholder={isEn ? 'Enter discussion summary' : 'Masukkan ringkasan perbincangan'}
                   className={`w-full p-2.5 rounded-xl text-sm font-sans leading-relaxed ${mentorTheme.inputClass}`}
                 />
               </div>
@@ -6098,7 +6467,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
               <div className={`space-y-2.5 pt-3 border-t ${mentorTheme.dividerClass}`}>
                 <div className="flex items-center justify-between gap-2 flex-wrap">
                   <label className="block text-sm font-bold text-slate-900 dark:text-[#F1F6FA]">
-                    Senarai Tugasan ({newLogTasks.length})
+                    {isEn ? `Action Items (${newLogTasks.length})` : `Senarai Tugasan (${newLogTasks.length})`}
                   </label>
                   <button
                     type="button"
@@ -6106,19 +6475,23 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                     className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-[0.8125rem] font-semibold shadow-2xs transition-colors cursor-pointer whitespace-nowrap ${mentorTheme.primaryButtonClass}`}
                   >
                     <Plus className="w-3.5 h-3.5" />
-                    <span>Tambah Tugasan</span>
+                    <span>{isEn ? 'Add Task' : 'Tambah Tugasan'}</span>
                   </button>
                 </div>
 
                 {newLogTasks.length === 0 ? (
                   <div className={`p-3.5 rounded-xl border border-dashed text-[0.8125rem] text-slate-600 dark:text-slate-300 flex flex-wrap items-center justify-between gap-2 ${mentorTheme.surfaceMutedClass} ${mentorTheme.dividerClass}`}>
-                    <span>Tiada tugasan ditambah. Tekan Tambah Tugasan jika ada tindakan susulan.</span>
+                    <span>
+                      {isEn
+                        ? 'No tasks added yet. Click Add Task if there are follow-up actions.'
+                        : 'Tiada tugasan ditambah. Tekan Tambah Tugasan jika ada tindakan susulan.'}
+                    </span>
                     <button
                       type="button"
                       onClick={handleAddModalTaskRow}
                       className={`font-bold hover:underline shrink-0 cursor-pointer ${mentorTheme.accentTextClass}`}
                     >
-                      + Tambah Baris
+                      {isEn ? '+ Add Row' : '+ Tambah Baris'}
                     </button>
                   </div>
                 ) : (
@@ -6136,7 +6509,11 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                                 onClick={() =>
                                   handleUpdateModalTaskRow(taskRow.id, { completed: !taskRow.completed })
                                 }
-                                title={taskRow.completed ? 'Tandakan belum selesai' : 'Tandakan selesai'}
+                                title={
+                                  taskRow.completed
+                                    ? isEn ? 'Mark as pending' : 'Tandakan belum selesai'
+                                    : isEn ? 'Mark as completed' : 'Tandakan selesai'
+                                }
                                 className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
                                   taskRow.completed
                                     ? 'bg-[#1D4ED8] border-[#1D4ED8] dark:bg-[#3B82F6] dark:border-[#3B82F6] text-white'
@@ -6147,19 +6524,19 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                               </button>
                             )}
                             <span className="text-[0.8125rem] font-semibold text-slate-600 dark:text-slate-300">
-                              Tugasan #{idx + 1}
-                              {taskRow.completed ? ' (Selesai)' : ''}
+                              {isEn ? `Task #${idx + 1}` : `Tugasan #${idx + 1}`}
+                              {taskRow.completed ? (isEn ? ' (Completed)' : ' (Selesai)') : ''}
                             </span>
                           </div>
                           <button
                             type="button"
                             onClick={() => handleRemoveModalTaskRow(taskRow.id)}
-                            aria-label={`Padam tugasan ${idx + 1}`}
-                            title="Padam baris tugasan"
+                            aria-label={isEn ? `Delete task ${idx + 1}` : `Padam tugasan ${idx + 1}`}
+                            title={isEn ? 'Delete task row' : 'Padam baris tugasan'}
                             className="inline-flex items-center gap-1 px-2 py-1 rounded-xl text-[0.8125rem] font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
-                            <span>Padam</span>
+                            <span>{isEn ? 'Delete' : 'Padam'}</span>
                           </button>
                         </div>
 
@@ -6170,7 +6547,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                             onChange={(e) =>
                               handleUpdateModalTaskRow(taskRow.id, { task: e.target.value })
                             }
-                            placeholder={`Masukkan tugasan ke-${idx + 1}`}
+                            placeholder={isEn ? `Enter task #${idx + 1}` : `Masukkan tugasan ke-${idx + 1}`}
                             className={`sm:col-span-2 px-3 py-2 rounded-xl text-sm ${mentorTheme.inputClass}`}
                           />
                           <ModernDatePicker
@@ -6181,7 +6558,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                             valueFormat="iso"
                             minDate={editingLogId ? undefined : toLocalIsoDate(new Date())}
                             accentColor="blue"
-                            placeholder="Tarikh sasaran"
+                            placeholder={isEn ? 'Target date' : 'Tarikh sasaran'}
                           />
                         </div>
                       </div>
@@ -6199,13 +6576,13 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                   }}
                   className={`px-4 py-2 text-sm font-semibold cursor-pointer ${mentorTheme.secondaryButtonClass}`}
                 >
-                  Batal
+                  {isEn ? 'Cancel' : 'Batal'}
                 </button>
                 <button
                   type="submit"
                   className={`px-5 py-2 text-sm font-bold shadow-xs cursor-pointer ${mentorTheme.primaryButtonClass}`}
                 >
-                  Simpan
+                  {isEn ? 'Save' : 'Simpan'}
                 </button>
               </div>
 
@@ -6229,10 +6606,10 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                 </div>
                 <div>
                   <h3 className="font-display font-bold text-base text-slate-900 dark:text-[#F1F6FA]">
-                    Nota Nasihat &amp; Tindakan Usahawan
+                    {isEn ? 'Advisory Notes & Entrepreneur Action Plan' : 'Nota Nasihat & Tindakan Usahawan'}
                   </h3>
                   <p className="text-[0.875rem] text-slate-600 dark:text-slate-300">
-                    Untuk: <span className="font-bold text-slate-900 dark:text-[#F1F6FA]">{selectedMenteeForNotes.entrepreneurName}</span> ({selectedMenteeForNotes.businessName})
+                    {isEn ? 'For:' : 'Untuk:'} <span className="font-bold text-slate-900 dark:text-[#F1F6FA]">{selectedMenteeForNotes.entrepreneurName}</span> ({selectedMenteeForNotes.businessName})
                   </p>
                 </div>
               </div>
@@ -6248,33 +6625,33 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
             <form onSubmit={handleSaveNotes} className="px-6 sm:px-7 pb-6 sm:pb-7 pt-4 space-y-4">
               <div>
                 <label className="block text-sm font-semibold text-slate-800 dark:text-slate-200 mb-1">
-                  Pelan Tindakan
+                  {isEn ? 'Action Plan' : 'Pelan Tindakan'}
                 </label>
                 <textarea
                   rows={4}
                   value={actionPlanInput}
                   onChange={(e) => setActionPlanInput(e.target.value)}
-                  placeholder="Masukkan pelan tindakan"
+                  placeholder={isEn ? 'Enter action plan' : 'Masukkan pelan tindakan'}
                   className={`w-full p-3 rounded-xl text-sm leading-relaxed font-sans ${mentorTheme.inputClass}`}
                 />
               </div>
 
               <div>
                 <label className="block text-sm font-semibold text-slate-800 dark:text-slate-200 mb-1">
-                  Catatan Mentor
+                  {isEn ? 'Mentor Notes' : 'Catatan Mentor'}
                 </label>
                 <textarea
                   rows={2}
                   value={mentorNotesInput}
                   onChange={(e) => setMentorNotesInput(e.target.value)}
-                  placeholder="Masukkan catatan mentor"
+                  placeholder={isEn ? 'Enter mentor notes' : 'Masukkan catatan mentor'}
                   className={`w-full p-2.5 rounded-xl text-sm ${mentorTheme.inputClass}`}
                 />
               </div>
 
               <div>
                 <label className="block text-sm font-semibold text-slate-800 dark:text-slate-200 mb-1">
-                  Pautan Google Meet
+                  {isEn ? 'Google Meet Link' : 'Pautan Google Meet'}
                 </label>
                 <input
                   type="url"
@@ -6291,14 +6668,14 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                   onClick={() => setSelectedMenteeForNotes(null)}
                   className={`px-4 py-2 text-sm font-semibold cursor-pointer ${mentorTheme.secondaryButtonClass}`}
                 >
-                  Batal
+                  {isEn ? 'Cancel' : 'Batal'}
                 </button>
                 <button
                   type="submit"
                   className={`px-5 py-2 text-sm font-bold shadow-xs flex items-center gap-1.5 cursor-pointer ${mentorTheme.primaryButtonClass}`}
                 >
                   <Send className="w-3.5 h-3.5" />
-                  <span>Simpan</span>
+                  <span>{isEn ? 'Save' : 'Simpan'}</span>
                 </button>
               </div>
             </form>
@@ -6315,7 +6692,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
           <div className={`w-full max-w-md rounded-3xl shadow-2xl border backdrop-blur-md overflow-hidden ${mentorTheme.surfaceClass}`}>
             <div className={`px-6 pt-5 pb-4 flex items-center justify-between border-b ${mentorTheme.surfaceMutedClass} ${mentorTheme.dividerClass}`}>
               <h3 className="font-display font-bold text-sm text-slate-900 dark:text-[#F1F6FA]">
-                Buka Slot Jadual Bimbingan Baharu
+                {isEn ? 'Open New Coaching Schedule Slot' : 'Buka Slot Jadual Bimbingan Baharu'}
               </h3>
               <button onClick={() => setIsNewSlotModalOpen(false)} className={`p-1.5 rounded-xl text-slate-500 dark:text-slate-400 cursor-pointer ${mentorTheme.rowHoverClass}`}>
                 <X className="w-4 h-4" />
@@ -6325,7 +6702,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
             <div className="p-6 space-y-3.5">
               <div>
                 <label className="block text-sm font-semibold text-slate-800 dark:text-slate-200 mb-1">
-                  Tarikh Sesi
+                  {isEn ? 'Session Date' : 'Tarikh Sesi'}
                 </label>
                 <ModernDatePicker
                   value={newSlotDate}
@@ -6333,13 +6710,13 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                   valueFormat="malay-day"
                   minDate={toLocalIsoDate(new Date())}
                   accentColor="blue"
-                  placeholder="Pilih tarikh sesi"
+                  placeholder={isEn ? 'Select session date' : 'Pilih tarikh sesi'}
                 />
               </div>
 
               <div>
                 <label className="block text-sm font-semibold text-slate-800 dark:text-slate-200 mb-1">
-                  Masa Sesi
+                  {isEn ? 'Session Time' : 'Masa Sesi'}
                 </label>
                 <ModernTimePicker
                   value={newSlotTime}
@@ -6349,20 +6726,24 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                   formatStyle="12h-am"
                   defaultDurationMinutes={60}
                   accentColor="blue"
-                  placeholder="Pilih masa sesi"
+                  placeholder={isEn ? 'Select session time' : 'Pilih masa sesi'}
                 />
               </div>
 
               <div>
                 <label className="block text-sm font-semibold text-slate-800 dark:text-slate-200 mb-1">
-                  Mod Sesi
+                  {isEn ? 'Session Mode' : 'Mod Sesi'}
                 </label>
                 <select
                   value={newSlotMode}
                   onChange={(e) => setNewSlotMode(e.target.value as any)}
                   className={`w-full px-3 py-2 rounded-xl text-sm ${mentorTheme.inputClass}`}
                 >
-                  <option value="Bersemuka di Kampus">Bersemuka di Hab Usahawan (Bilik Bimbingan KBelia)</option>
+                  <option value="Bersemuka di Kampus">
+                    {isEn
+                      ? 'In-Person at Entrepreneur Hub (KBelia Coaching Room)'
+                      : 'Bersemuka di Hab Usahawan (Bilik Bimbingan KBelia)'}
+                  </option>
                   <option value="Google Meet">Google Meet</option>
                 </select>
               </div>
@@ -6373,13 +6754,18 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                   onClick={() => setIsNewSlotModalOpen(false)}
                   className={`px-4 py-2 rounded-xl text-sm font-semibold cursor-pointer ${mentorTheme.secondaryButtonClass}`}
                 >
-                  Tutup
+                  {isEn ? 'Close' : 'Tutup'}
                 </button>
                 <button
                   type="button"
                   onClick={() => {
                     if (!newSlotDate.trim() || !newSlotTime.trim()) {
-                      triggerToast('Sila masukkan tarikh dan masa sesi bimbingan.', 'warning');
+                      triggerToast(
+                        isEn
+                          ? 'Please enter the coaching session date and time.'
+                          : 'Sila masukkan tarikh dan masa sesi bimbingan.',
+                        'warning'
+                      );
                       return;
                     }
                     const newSlot: PublishedMentorSlot = {
@@ -6419,11 +6805,15 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                     onUpdateMentor?.(updatedMentor);
                     setNewSlotDate('');
                     setIsNewSlotModalOpen(false);
-                    showToast(`Slot bimbingan “${newSlot.date} (${newSlot.time})” berjaya diterbitkan!`);
+                    showToast(
+                      isEn
+                        ? `Coaching slot “${newSlot.date} (${newSlot.time})” published successfully!`
+                        : `Slot bimbingan “${newSlot.date} (${newSlot.time})” berjaya diterbitkan!`
+                    );
                   }}
                   className={`px-4 py-2 rounded-xl text-sm font-bold shadow-xs cursor-pointer ${mentorTheme.primaryButtonClass}`}
                 >
-                  Terbit
+                  {isEn ? 'Publish' : 'Terbit'}
                 </button>
               </div>
             </div>
@@ -6439,7 +6829,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
         isAdminEditing={false}
         onSave={(updated) => {
           onUpdateMentor?.(updated);
-          showToast('Profil mentor berjaya dikemas kini!');
+          showToast(isEn ? 'Mentor profile updated successfully!' : 'Profil mentor berjaya dikemas kini!');
         }}
       />
 

@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowUpDown, Search, SlidersHorizontal, X } from 'lucide-rea
 import { DashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { ToolbarSortOption } from '../utils/sortUtils';
 import { DraggableDrawerPanel, Tooltip } from './MotionPrimitives';
+import { useLanguage } from '../context/LanguageContext';
 
 export interface WorkspaceSplitPaneProps {
   role: Extract<DashboardRole, 'admin' | 'belia'>;
@@ -32,10 +33,13 @@ export const GoogleWorkspaceSplitPane: React.FC<WorkspaceSplitPaneProps> = ({
   rightContent,
   mobileOpen,
   onMobileClose,
-  mobileBackLabel = 'Kembali ke Senarai',
+  mobileBackLabel,
   mobileTitle,
   leftSelectionScope
 }) => {
+  const { language } = useLanguage();
+  const isEn = language === 'en';
+  const resolvedBackLabel = mobileBackLabel || (isEn ? 'Back to List' : 'Kembali ke Senarai');
   const theme = getRoleTheme(role);
 
   useEffect(() => {
@@ -91,7 +95,7 @@ export const GoogleWorkspaceSplitPane: React.FC<WorkspaceSplitPaneProps> = ({
               className={`px-3 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${theme.secondaryButtonClass}`}
             >
               <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
-              <span>{mobileBackLabel}</span>
+              <span>{resolvedBackLabel}</span>
             </button>
             {mobileTitle && (
               <span className="text-xs font-semibold text-slate-600 dark:text-stone-300 truncate max-w-[55%]">
@@ -254,7 +258,7 @@ export const WorkspaceHeaderCard: React.FC<WorkspaceHeaderCardProps> = ({
   onTabChange,
   searchValue,
   onSearchChange,
-  searchPlaceholder = 'Cari...',
+  searchPlaceholder,
   extraControls,
   filterCount = 0,
   onResetFilters,
@@ -262,8 +266,12 @@ export const WorkspaceHeaderCard: React.FC<WorkspaceHeaderCardProps> = ({
   sortOptions,
   sortValue,
   onSortChange,
-  sortLabel = 'Susun Mengikut'
+  sortLabel
 }) => {
+  const { language } = useLanguage();
+  const isEn = language === 'en';
+  const resolvedSearchPlaceholder = searchPlaceholder || (isEn ? 'Search...' : 'Cari...');
+  const resolvedSortLabel = sortLabel || (isEn ? 'Sort By' : 'Susun Mengikut');
   const theme = getRoleTheme(role);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const filterRef = useRef<HTMLDivElement>(null);
@@ -363,14 +371,14 @@ export const WorkspaceHeaderCard: React.FC<WorkspaceHeaderCardProps> = ({
                   type="text"
                   value={searchValue ?? ''}
                   onChange={(e) => onSearchChange(e.target.value)}
-                  placeholder={searchPlaceholder}
+                  placeholder={resolvedSearchPlaceholder}
                   className={`pl-9 pr-7 py-2 rounded-xl text-xs sm:text-sm w-full focus:outline-none ${theme.inputClass}`}
                 />
                 {searchValue && (
                   <button
                     type="button"
                     onClick={() => onSearchChange('')}
-                    aria-label="Kosongkan carian"
+                    aria-label={isEn ? 'Clear search' : 'Kosongkan carian'}
                     className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer"
                   >
                     <X className="w-3.5 h-3.5" />
@@ -391,14 +399,14 @@ export const WorkspaceHeaderCard: React.FC<WorkspaceHeaderCardProps> = ({
                     type="text"
                     value={searchValue ?? ''}
                     onChange={(e) => onSearchChange(e.target.value)}
-                    placeholder={searchPlaceholder}
+                    placeholder={resolvedSearchPlaceholder}
                     className={`pl-9 pr-7 py-1.5 rounded-xl text-xs sm:text-sm w-44 sm:w-56 focus:outline-none ${theme.inputClass}`}
                   />
                   {searchValue && (
                     <button
                       type="button"
                       onClick={() => onSearchChange('')}
-                      aria-label="Kosongkan carian"
+                      aria-label={isEn ? 'Clear search' : 'Kosongkan carian'}
                       className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer"
                     >
                       <X className="w-3.5 h-3.5" />
@@ -414,13 +422,21 @@ export const WorkspaceHeaderCard: React.FC<WorkspaceHeaderCardProps> = ({
                   <Tooltip
                     side="bottom"
                     disabled={isFilterOpen}
-                    content={filterCount > 0 ? `Penapis (${filterCount} aktif)` : 'Penapis'}
+                    content={
+                      filterCount > 0
+                        ? (isEn ? `Filter (${filterCount} active)` : `Penapis (${filterCount} aktif)`)
+                        : (isEn ? 'Filter' : 'Penapis')
+                    }
                   >
                     <button
                       type="button"
                       onClick={() => setIsFilterOpen((prev) => !prev)}
                       aria-expanded={isFilterOpen}
-                      aria-label={filterCount > 0 ? `Penapis (${filterCount} aktif)` : 'Penapis'}
+                      aria-label={
+                        filterCount > 0
+                          ? (isEn ? `Filter (${filterCount} active)` : `Penapis (${filterCount} aktif)`)
+                          : (isEn ? 'Filter' : 'Penapis')
+                      }
                       className={`min-h-[38px] px-2.5 rounded-xl border inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer transition-colors ${
                         filterCount > 0
                           ? theme.activeMiniBtnClass
@@ -444,7 +460,7 @@ export const WorkspaceHeaderCard: React.FC<WorkspaceHeaderCardProps> = ({
                         <div className={filterContent ? `pt-3 border-t pb-3 border-b ${theme.dividerClass}` : `pb-3 border-b ${theme.dividerClass}`}>
                           <label className="block text-xs font-semibold text-slate-700 dark:text-stone-300 mb-1.5 flex items-center gap-1.5">
                             <ArrowUpDown className={`w-3.5 h-3.5 shrink-0 ${theme.accentTextClass}`} />
-                            <span>{sortLabel}</span>
+                            <span>{resolvedSortLabel}</span>
                           </label>
                           <select
                             value={sortValue}
@@ -467,7 +483,7 @@ export const WorkspaceHeaderCard: React.FC<WorkspaceHeaderCardProps> = ({
                             onClick={onResetFilters}
                             className="text-[0.8125rem] font-semibold text-slate-600 dark:text-stone-300 hover:underline cursor-pointer"
                           >
-                            Set Semula
+                            {isEn ? 'Reset' : 'Set Semula'}
                           </button>
                         ) : (
                           <span />
@@ -477,7 +493,7 @@ export const WorkspaceHeaderCard: React.FC<WorkspaceHeaderCardProps> = ({
                           onClick={() => setIsFilterOpen(false)}
                           className={`px-3.5 py-1.5 rounded-xl text-[0.8125rem] font-semibold cursor-pointer ${theme.primaryButtonClass}`}
                         >
-                          Tutup
+                          {isEn ? 'Close' : 'Tutup'}
                         </button>
                       </div>
                     </div>

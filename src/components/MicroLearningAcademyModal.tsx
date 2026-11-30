@@ -7,6 +7,7 @@ import {
   Clock
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { showToast } from './ToastNotification';
 
@@ -26,48 +27,78 @@ interface CourseModule {
   badge: string;
 }
 
-const COURSES: CourseModule[] = [
+const getCourses = (isEn: boolean): CourseModule[] => [
   {
     id: '1',
-    title: 'Pengurusan Aliran Tunai & Untung Bersih Kiosk',
-    category: 'Kewangan',
-    duration: '5 Minit',
-    description: 'Panduan praktikal mengasingkan duit modal pusingan, bayaran sewa bersubsidi, dan mengira untung bersih harian.',
-    keyPoints: [
-      'Asingkan akaun bank peribadi dan akaun perniagaan secara mutlak.',
-      'Simpan sekurang-kurangnya RM150 pada awal bulan untuk sewa kiosk bersubsidi.',
-      'Gunakan pembayaran QR tanpa tunai untuk mengelakkan ketirisan tunai fizikal.'
-    ],
+    title: isEn
+      ? 'Cashflow Management & Kiosk Net Profit'
+      : 'Pengurusan Aliran Tunai & Untung Bersih Kiosk',
+    category: isEn ? 'Finance' : 'Kewangan',
+    duration: isEn ? '5 Mins' : '5 Minit',
+    description: isEn
+      ? 'Practical guide to separating working capital, paying subsidized rent, and calculating daily net profit.'
+      : 'Panduan praktikal mengasingkan duit modal pusingan, bayaran sewa bersubsidi, dan mengira untung bersih harian.',
+    keyPoints: isEn
+      ? [
+          'Strictly separate personal bank accounts from business accounts.',
+          'Set aside at least RM150 at the start of the month for subsidized kiosk rent.',
+          'Use cashless QR payments to prevent physical cash leakage.'
+        ]
+      : [
+          'Asingkan akaun bank peribadi dan akaun perniagaan secara mutlak.',
+          'Simpan sekurang-kurangnya RM150 pada awal bulan untuk sewa kiosk bersubsidi.',
+          'Gunakan pembayaran QR tanpa tunai untuk mengelakkan ketirisan tunai fizikal.'
+        ],
     isCompleted: false,
-    badge: 'Lencana Kewangan Bijak KBelia'
+    badge: isEn ? 'KBelia Smart Finance Badge' : 'Lencana Kewangan Bijak KBelia'
   },
   {
     id: '2',
-    title: 'Standard Kebersihan & Pematuhan Operasi Kiosk',
-    category: 'Operasi',
-    duration: '6 Minit',
-    description: 'Pematuhan standard keselamatan makanan, suntikan tifoid, dan susun atur ruang niaga kiosk kapsul.',
-    keyPoints: [
-      'Penyewa Makanan & Minuman wajib mempunyai sijil suntikan tifoid yang sah.',
-      'Sisa makanan mesti dibungkus rapi dan dibuang ke tong kitar semula hab niaga.',
-      'Pastikan suis elektrik dan soket tidak terlebih beban (overload).'
-    ],
+    title: isEn
+      ? 'Hygiene Standards & Kiosk Operations Compliance'
+      : 'Standard Kebersihan & Pematuhan Operasi Kiosk',
+    category: isEn ? 'Operations' : 'Operasi',
+    duration: isEn ? '6 Mins' : '6 Minit',
+    description: isEn
+      ? 'Compliance with food safety standards, typhoid vaccination, and smart modular kiosk layout.'
+      : 'Pematuhan standard keselamatan makanan, suntikan tifoid, dan susun atur ruang niaga kiosk kapsul.',
+    keyPoints: isEn
+      ? [
+          'Food & Beverage tenants must hold a valid typhoid vaccination certificate.',
+          'Food waste must be neatly sealed and disposed of in the business hub recycling bins.',
+          'Ensure electrical switches and sockets are never overloaded.'
+        ]
+      : [
+          'Penyewa Makanan & Minuman wajib mempunyai sijil suntikan tifoid yang sah.',
+          'Sisa makanan mesti dibungkus rapi dan dibuang ke tong kitar semula hab niaga.',
+          'Pastikan suis elektrik dan soket tidak terlebih beban.'
+        ],
     isCompleted: false,
-    badge: 'Lencana Kebersihan Piawai KBelia'
+    badge: isEn ? 'KBelia Hygiene Standard Badge' : 'Lencana Kebersihan Piawai KBelia'
   },
   {
     id: '3',
-    title: 'Pemasaran WhatsApp Commerce & Video Digital Tempatan',
-    category: 'Pemasaran Digital',
-    duration: '7 Minit',
-    description: 'Teknik menarik pelanggan sekitar Hab Usahawan dan komuniti jajahan berkunjung ke kiosk anda.',
-    keyPoints: [
-      'Gunakan pautan WhatsApp ringkas dengan mesej pesanan siap sedia.',
-      'Muat naik video pendek suasana kiosk dengan tanda pagar #NiagaBeliaKelantan.',
-      'Tawarkan promosi pakej komuniti 10% untuk pelanggan tetap di hab niaga.'
-    ],
+    title: isEn
+      ? 'WhatsApp Commerce & Local Short-Video Marketing'
+      : 'Pemasaran WhatsApp Commerce & Video Digital Tempatan',
+    category: isEn ? 'Digital Marketing' : 'Pemasaran Digital',
+    duration: isEn ? '7 Mins' : '7 Minit',
+    description: isEn
+      ? 'Techniques to attract customers around Entrepreneur Hubs and local districts to visit your kiosk.'
+      : 'Teknik menarik pelanggan sekitar Hab Usahawan dan komuniti jajahan berkunjung ke kiosk anda.',
+    keyPoints: isEn
+      ? [
+          'Use a short WhatsApp link with a ready-made order message.',
+          'Post short clips of your kiosk atmosphere with #NiagaBeliaKelantan.',
+          'Offer a 10% community bundle deal for returning hub customers.'
+        ]
+      : [
+          'Gunakan pautan WhatsApp ringkas dengan mesej pesanan siap sedia.',
+          'Muat naik video pendek suasana kiosk dengan tanda pagar #NiagaBeliaKelantan.',
+          'Tawarkan promosi pakej komuniti 10% untuk pelanggan tetap di hab niaga.'
+        ],
     isCompleted: false,
-    badge: 'Lencana Pemasar Digital Belia'
+    badge: isEn ? 'Youth Digital Marketer Badge' : 'Lencana Pemasar Digital Belia'
   }
 ];
 
@@ -76,6 +107,8 @@ export const MicroLearningAcademyModal: React.FC<MicroLearningAcademyModalProps>
   onClose
 }) => {
   const { user, isAdmin, isMentor } = useAuth();
+  const { language } = useLanguage();
+  const isEn = language === 'en';
   const roleTheme = getRoleTheme(getDashboardRole(isAdmin, isMentor));
   const storageKey = `kbelia_academy_completed_${user?.uid || 'guest'}`;
 
@@ -87,7 +120,8 @@ export const MicroLearningAcademyModal: React.FC<MicroLearningAcademyModalProps>
       return [];
     }
   });
-  const [activeCourseId, setActiveCourseId] = useState<string>(COURSES[0].id);
+  const baseCourses = getCourses(isEn);
+  const [activeCourseId, setActiveCourseId] = useState<string>(baseCourses[0].id);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -99,7 +133,7 @@ export const MicroLearningAcademyModal: React.FC<MicroLearningAcademyModalProps>
     }
   }, [isOpen, storageKey]);
 
-  const courses = COURSES.map(c => ({
+  const courses = baseCourses.map(c => ({
     ...c,
     isCompleted: completedIds.includes(c.id)
   }));
@@ -116,8 +150,13 @@ export const MicroLearningAcademyModal: React.FC<MicroLearningAcademyModalProps>
     } catch {
       // ignore
     }
-    const course = COURSES.find(c => c.id === courseId);
-    showToast(`Tahniah! ${course?.badge || 'Lencana kursus mikro'} berjaya ditebus dan disimpan.`, 'success');
+    const course = baseCourses.find(c => c.id === courseId);
+    showToast(
+      isEn
+        ? `Congratulations! ${course?.badge || 'Micro-course badge'} redeemed and saved.`
+        : `Tahniah! ${course?.badge || 'Lencana kursus mikro'} berjaya ditebus dan disimpan.`,
+      'success'
+    );
   };
 
   const completedCount = courses.filter(c => c.isCompleted).length;
@@ -137,17 +176,17 @@ export const MicroLearningAcademyModal: React.FC<MicroLearningAcademyModalProps>
             </div>
             <div>
               <h3 className="text-base font-bold text-black dark:text-white">
-                Akademi Mikro-Latihan Keusahawanan Belia
+                {isEn ? 'Youth Entrepreneurship Micro-Learning Academy' : 'Akademi Mikro-Latihan Keusahawanan Belia'}
               </h3>
               <span className="text-[0.8125rem] font-semibold text-black dark:text-white/75">
-                Hab Pembangunan Usahawan Belia Kelantan (KBelia)
+                {isEn ? 'Kelantan Youth Entrepreneur Development Hub (KBelia)' : 'Hab Pembangunan Usahawan Belia Kelantan (KBelia)'}
               </span>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Tutup"
+            aria-label={isEn ? 'Close' : 'Tutup'}
             className={roleTheme.iconButtonClass}
           >
             <X className="w-4 h-4" />
@@ -158,15 +197,19 @@ export const MicroLearningAcademyModal: React.FC<MicroLearningAcademyModalProps>
         <div className="rounded-2xl bg-amber-50/70 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-900/60 p-4 mb-6 flex items-center justify-between gap-4">
           <div>
             <span className="text-sm font-bold text-black dark:text-white block mb-0.5">
-              Pencapaian Kursus Mikro: {completedCount} Kursus Selesai
+              {isEn
+                ? `Micro-Course Progress: ${completedCount} Completed`
+                : `Pencapaian Kursus Mikro: ${completedCount} Kursus Selesai`}
             </span>
             <span className="text-[0.8125rem] text-black dark:text-white/75">
-              Setiap lencana yang diperoleh meningkatkan skor keutamaan kelulusan dana geran sebanyak +15%!
+              {isEn
+                ? 'Each badge earned boosts your grant approval priority score by +15%!'
+                : 'Setiap lencana yang diperoleh meningkatkan skor keutamaan kelulusan dana geran sebanyak +15%!'}
             </span>
           </div>
           <div className="flex items-center gap-1.5 text-sm font-bold text-black dark:text-white bg-amber-200/60 dark:bg-amber-900/60 px-3 py-1.5 rounded-xl shrink-0">
             <Award className="w-4 h-4" />
-            {completedCount} Lencana
+            {completedCount} {isEn ? 'Badges' : 'Lencana'}
           </div>
         </div>
 
@@ -223,7 +266,7 @@ export const MicroLearningAcademyModal: React.FC<MicroLearningAcademyModalProps>
 
               <div className="space-y-2 mb-4">
                 <span className="text-sm font-bold text-black dark:text-white block">
-                  Isi Penting Praktikal:
+                  {isEn ? 'Key Practical Takeaways:' : 'Isi Penting Praktikal:'}
                 </span>
                 {activeCourse.keyPoints.map((point, idx) => (
                   <div key={idx} className="flex items-start gap-2 text-sm text-black dark:text-white">
@@ -234,7 +277,7 @@ export const MicroLearningAcademyModal: React.FC<MicroLearningAcademyModalProps>
               </div>
             </div>
 
-            <div className="pt-4 border-t border-slate-300 dark:border-slate-600 flex items-center justify-between">
+            <div className="pt-4 border-t border-slate-300 dark:border-slate-600 flex items-center justify-between gap-2">
               <span className="text-[0.8125rem] font-semibold text-black dark:text-white/75 flex items-center gap-1">
                 <Award className="w-3.5 h-3.5" />
                 {activeCourse.badge}
@@ -246,11 +289,11 @@ export const MicroLearningAcademyModal: React.FC<MicroLearningAcademyModalProps>
                   onClick={() => handleCompleteCourse(activeCourse.id)}
                   className={roleTheme.compactPrimaryButtonClass}
                 >
-                  Tebus
+                  {isEn ? 'Redeem' : 'Tebus'}
                 </button>
               ) : (
                 <span className="text-sm font-bold text-black dark:text-white/75 flex items-center gap-1">
-                  <CheckCircle2 className="w-4 h-4" /> Lencana Diperoleh
+                  <CheckCircle2 className="w-4 h-4" /> {isEn ? 'Badge Earned' : 'Lencana Diperoleh'}
                 </span>
               )}
             </div>

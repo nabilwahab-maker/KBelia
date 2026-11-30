@@ -26,7 +26,7 @@ export const DashboardBannerHeader: React.FC<DashboardBannerHeaderProps> = ({
       case 'home':
         if (role === 'admin') return isMs ? 'Panel Admin' : 'Admin Panel';
         if (role === 'mentor') return isMs ? 'Portal Mentor' : 'Mentor Portal';
-        return isMs ? 'Dashboard Usahawan' : 'Merchant Dashboard';
+        return isMs ? 'Papan Pemuka Usahawan' : 'Merchant Dashboard';
       case 'merchant':
         return isMs ? 'Bisnes Saya' : 'My Business';
       case 'mentor':

@@ -30,6 +30,11 @@ import {
 } from '../utils/sortUtils';
 import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { AcronymText } from './TypographyPrimitives';
+import {
+  localizeApprovalStatus,
+  localizeProgramCategory,
+  localizeProgramDisplay
+} from '../utils/i18nHelpers';
 
 interface ProgramsSectionProps {
   programs: YouthProgram[];
@@ -63,6 +68,7 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
   const [featuredFilter, setFeaturedFilter] = useState<'all' | 'featured'>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [sortBy, setSortBy] = useState<string>(DEFAULT_SORT_VALUE);
+  const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
   const [activeNotice, setActiveNotice] = useState<string | null>(null);
   const [cancellingGrantId, setCancellingGrantId] = useState<string | null>(null);
   const [editingProgram, setEditingProgram] = useState<YouthProgram | null>(null);
@@ -104,7 +110,7 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
       { key: 'Geran & Dana', label: isEn ? 'Grants & Funding' : 'Geran & Dana' },
       { key: 'Bengkel & Latihan', label: isEn ? 'Workshops & Training' : 'Bengkel & Latihan' },
       { key: 'Pameran & Ekspo', label: isEn ? 'Expos & Exhibitions' : 'Pameran & Ekspo' },
-      { key: 'Pitching & Inkubasi', label: isEn ? 'Pitching & Incubation' : 'Pitching & Inkubasi' }
+      { key: 'Pitching & Inkubasi', label: isEn ? 'Pitching & Incubation' : 'Bidaan & Inkubasi' }
     ],
     [isEn]
   );
@@ -137,6 +143,9 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
     if (safePrograms.length === 0) return null;
     return safePrograms.find((p) => p?.isFeatured) || safePrograms[0];
   }, [safePrograms]);
+  const displaySpotlight = spotlightProgram
+    ? localizeProgramDisplay(spotlightProgram, language)
+    : null;
 
   const filteredPrograms = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -145,19 +154,27 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
       if (selectedCategory !== 'Semua' && p.category !== selectedCategory) return false;
       if (featuredFilter === 'featured' && !p.isFeatured) return false;
       if (!q) return true;
+      const loc = localizeProgramDisplay(p, language);
+      const locCat = localizeProgramCategory(p.category, language);
       return (
         (p.title || '').toLowerCase().includes(q) ||
+        (loc.title || '').toLowerCase().includes(q) ||
         (p.category || '').toLowerCase().includes(q) ||
+        locCat.toLowerCase().includes(q) ||
         (p.location || '').toLowerCase().includes(q) ||
+        (loc.location || '').toLowerCase().includes(q) ||
         (p.organizer || '').toLowerCase().includes(q) ||
+        (loc.organizer || '').toLowerCase().includes(q) ||
         (p.grantAmount || '').toLowerCase().includes(q) ||
-        (p.description || '').toLowerCase().includes(q)
+        (loc.grantAmount || '').toLowerCase().includes(q) ||
+        (p.description || '').toLowerCase().includes(q) ||
+        (loc.description || '').toLowerCase().includes(q)
       );
     });
 
     return sortRecords(matched, {
       sortBy,
-      getName: (p) => p.title || '',
+      getName: (p) => localizeProgramDisplay(p, language).title || '',
       customCompare: (a, b, mode) => {
         if (mode === 'featured_first') {
           return (b.isFeatured ? 1 : 0) - (a.isFeatured ? 1 : 0);
@@ -168,7 +185,7 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
         return null;
       }
     });
-  }, [safePrograms, selectedCategory, featuredFilter, searchQuery, sortBy]);
+  }, [safePrograms, selectedCategory, featuredFilter, searchQuery, sortBy, language]);
 
   const pagination = usePagination(filteredPrograms, ITEMS_PER_PAGE, [
     searchQuery,
@@ -355,12 +372,13 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
         );
       }
 
+      const displayProg = localizeProgramDisplay(prog, language);
       return (
         <RowActionMenu
-          ariaLabel={`Tindakan untuk ${prog.title}`}
+          ariaLabel={isEn ? `Actions for ${displayProg.title}` : `Tindakan untuk ${displayProg.title}`}
           items={[
             {
-              label: isEn ? 'Edit Program' : 'Edit Program',
+              label: isEn ? 'Edit Program' : 'Sunting Program',
               onClick: () => setEditingProgram(prog)
             },
             {
@@ -376,7 +394,7 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
               dividerBefore: true,
               onClick: () =>
                 confirmDelete({
-                  itemName: prog.title,
+                  itemName: displayProg.title,
                   itemType: isEn ? 'Grant & Program' : 'Program & Geran',
                   onConfirm: () => handleDeleteProgramConfirm(prog)
                 })
@@ -532,11 +550,7 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
                               : 'text-amber-700 dark:text-amber-400'
                           }`}
                         >
-                          {grant.status === 'approved'
-                            ? (isEn ? 'Approved' : 'Diluluskan')
-                            : grant.status === 'rejected'
-                            ? (isEn ? 'Rejected' : 'Ditolak')
-                            : (isEn ? 'Pending' : 'Menunggu Semakan')}
+                          {localizeApprovalStatus(grant.status, language)}
                         </span>
                       </div>
                       <p className="text-sm text-black/70 dark:text-white/75 truncate tabular-nums">
@@ -568,50 +582,50 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
       )}
 
       {/* Featured Spotlight Hero Card */}
-      {spotlightProgram && (
+      {spotlightProgram && displaySpotlight && (
         <section
           aria-label={isEn ? 'Featured Spotlight' : 'Sorotan Pilihan Utama'}
-          className="rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 overflow-hidden shadow-2xs"
+          className={`rounded-2xl border overflow-hidden shadow-2xs ${roleTheme.surfaceClass}`}
         >
           <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
             <div
               onClick={() => setDetailProgram(spotlightProgram)}
-              className="lg:col-span-5 relative min-h-[220px] sm:min-h-[260px] bg-slate-100 dark:bg-zinc-800 overflow-hidden cursor-pointer group"
+              className="lg:col-span-5 relative min-h-[190px] sm:min-h-[215px] bg-slate-100 dark:bg-zinc-800 overflow-hidden cursor-pointer group"
             >
               <PortalImage
                 src={resolveProgramImage(spotlightProgram)}
-                alt={spotlightProgram.title}
+                alt={displaySpotlight.title}
                 fallbackType="program"
-                fallbackLabel={spotlightProgram.category}
+                fallbackLabel={localizeProgramCategory(displaySpotlight.category, language)}
                 className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-200"
               />
             </div>
 
-            <div className="lg:col-span-7 p-5 sm:p-6 lg:p-7 flex flex-col justify-between gap-5">
-              <div className="space-y-3">
+            <div className="lg:col-span-7 p-4 sm:p-5 lg:p-6 flex flex-col justify-between gap-3.5">
+              <div className="space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <div className={`flex flex-wrap items-center gap-1.5 text-xs font-bold kbelia-small-caps ${roleTheme.accentTextClass}`}>
                     <Star className="w-3.5 h-3.5 fill-current shrink-0" />
                     <span>{isEn ? 'Featured Spotlight' : 'Sorotan Pilihan Utama'}</span>
                     <span className="text-black/30 dark:text-white/30">·</span>
                     <span className="text-black/65 dark:text-white/70">
-                      {spotlightProgram.category}
+                      {localizeProgramCategory(displaySpotlight.category, language)}
                     </span>
                   </div>
                 </div>
 
                 <h2
                   onClick={() => setDetailProgram(spotlightProgram)}
-                  title={spotlightProgram.title}
+                  title={displaySpotlight.title}
                   className="font-display text-fluid-title font-extrabold text-black dark:text-white tracking-tight text-balance kbelia-trim cursor-pointer hover:opacity-85 transition-opacity"
                 >
-                  <AcronymText text={spotlightProgram.title} />
+                  <AcronymText text={displaySpotlight.title} />
                 </h2>
 
-                <p className="text-sm sm:text-base text-black/70 dark:text-white/75 leading-relaxed line-clamp-3 kbelia-prose">
+                <p className="text-sm text-black/70 dark:text-white/75 leading-relaxed line-clamp-2 kbelia-prose">
                   <AcronymText
                     text={
-                      spotlightProgram.description ||
+                      displaySpotlight.description ||
                       (isEn
                         ? 'Official youth entrepreneurship initiative open for eligible Kelantan youth founders.'
                         : 'Inisiatif rasmi keusahawanan belia yang dibuka kepada usahawan muda Kelantan yang layak.')
@@ -619,26 +633,26 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
                   />
                 </p>
 
-                <div className="pt-3 border-t border-slate-100 dark:border-zinc-800 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs sm:text-sm text-black/70 dark:text-white/75 tabular-nums">
-                  {spotlightProgram.grantAmount && (
+                <div className={`pt-2.5 border-t ${roleTheme.dividerClass} flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs sm:text-sm text-black/70 dark:text-white/75 tabular-nums`}>
+                  {displaySpotlight.grantAmount && (
                     <span className="font-extrabold text-emerald-700 dark:text-emerald-400">
-                      {spotlightProgram.grantAmount}
+                      {displaySpotlight.grantAmount}
                     </span>
                   )}
-                  {spotlightProgram.grantAmount && (
+                  {displaySpotlight.grantAmount && (
                     <span className="text-black/30 dark:text-white/30">·</span>
                   )}
-                  <span>{spotlightProgram.date}</span>
+                  <span>{displaySpotlight.date}</span>
                   <span className="text-black/30 dark:text-white/30">·</span>
-                  <span>{spotlightProgram.location}</span>
+                  <span>{displaySpotlight.location}</span>
                   <span className="text-black/30 dark:text-white/30">·</span>
-                  <span className="text-black/60 dark:text-white/65">{spotlightProgram.organizer}</span>
+                  <span className="text-black/60 dark:text-white/65">{displaySpotlight.organizer}</span>
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-0.5">
                 <div
-                  className="flex flex-wrap items-center gap-3"
+                  className="flex flex-wrap items-center gap-2.5"
                   onClick={(e) => e.stopPropagation()}
                 >
                   {renderProgramActionControls(spotlightProgram, 'spotlight')}
@@ -672,6 +686,8 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
           sortValue={sortBy}
           onSortChange={setSortBy}
           sortLabel={isEn ? 'Sort By' : 'Susun Mengikut'}
+          viewMode={viewMode}
+          onViewModeChange={setViewMode}
           rightSlot={
             isAdminView && onAddProgram ? (
               <button
@@ -759,93 +775,182 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
           </div>
         ) : (
           <>
-            {/* Visual 3-Column Program Card Grid */}
-            <div className="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5">
-              {pagination.paginatedItems.map((prog) => (
-                <article
-                  key={prog.id}
-                  id={`program-card-${prog.id}`}
-                  onClick={() => setDetailProgram(prog)}
-                  className="rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 hover:border-blue-400 dark:hover:border-zinc-500 transition-colors flex flex-col justify-between overflow-hidden cursor-pointer group"
-                >
-                  <div>
-                    <div className="aspect-[16/10] w-full bg-slate-100 dark:bg-zinc-800 border-b border-slate-100 dark:border-zinc-800 overflow-hidden">
-                      <PortalImage
-                        src={resolveProgramImage(prog)}
-                        alt={prog.title}
-                        fallbackType="program"
-                        fallbackLabel={prog.category}
-                        className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-200"
-                      />
-                    </div>
+            {viewMode === 'list' ? (
+              <div className={`flex flex-col divide-y ${roleTheme.dividerClass}`}>
+                {pagination.paginatedItems.map((prog) => {
+                  const displayProg = localizeProgramDisplay(prog, language);
+                  const displayCat = localizeProgramCategory(displayProg.category, language);
+                  return (
+                  <article
+                    key={prog.id}
+                    id={`program-card-${prog.id}`}
+                    onClick={() => setDetailProgram(prog)}
+                    className={`p-3.5 sm:px-5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 transition-colors cursor-pointer group ${roleTheme.rowHoverClass}`}
+                  >
+                    <div className="flex items-start sm:items-center gap-3.5 min-w-0 flex-1">
+                      <div className="w-18 h-18 sm:w-20 sm:h-16 rounded-xl overflow-hidden border border-slate-200 dark:border-zinc-700 bg-slate-100 dark:bg-zinc-800 shrink-0">
+                        <PortalImage
+                          src={resolveProgramImage(prog)}
+                          alt={displayProg.title}
+                          fallbackType="program"
+                          fallbackLabel={displayCat}
+                          aspectRatio="1 / 1"
+                          className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
+                        />
+                      </div>
 
-                    <div className="p-4 sm:p-5 pb-3">
-                      <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
-                        <span className={`kbelia-small-caps ${roleTheme.accentTextClass}`}>
-                          {prog.category}
-                        </span>
-                        {prog.isFeatured && (
-                          <>
-                            <span className="text-black/30 dark:text-white/30">·</span>
-                            <span className="inline-flex items-center gap-1 text-amber-700 dark:text-amber-400">
-                              <Star className="w-3 h-3 fill-current shrink-0" />
-                              <span>{isEn ? 'Featured' : 'Pilihan Utama'}</span>
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
+                          <span className={`kbelia-small-caps ${roleTheme.accentTextClass}`}>
+                            {displayCat}
+                          </span>
+                          {prog.isFeatured && (
+                            <>
+                              <span className="text-black/30 dark:text-white/30">·</span>
+                              <span className="inline-flex items-center gap-1 text-amber-700 dark:text-amber-400">
+                                <Star className="w-3 h-3 fill-current shrink-0" />
+                                <span>{isEn ? 'Featured' : 'Pilihan Utama'}</span>
+                              </span>
+                            </>
+                          )}
+                          {displayProg.grantAmount && (
+                            <span className="px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 font-extrabold tabular-nums">
+                              {displayProg.grantAmount}
                             </span>
-                          </>
-                        )}
+                          )}
+                        </div>
+
+                        <h3 className="font-bold text-black dark:text-white text-sm sm:text-base leading-snug kbelia-clamp-2 group-hover:opacity-85 transition-opacity">
+                          {displayProg.title}
+                        </h3>
+
+                        <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs text-black/65 dark:text-white/70 tabular-nums">
+                          <span className="inline-flex items-center gap-1">
+                            <Calendar className="w-3.5 h-3.5 shrink-0 opacity-75" />
+                            <span>{displayProg.date}</span>
+                          </span>
+                          <span className="inline-flex items-center gap-1 truncate">
+                            <MapPin className="w-3.5 h-3.5 shrink-0 opacity-75" />
+                            <span className="truncate">{displayProg.location}</span>
+                          </span>
+                          <span className="hidden md:inline-flex items-center gap-1 text-black/55 dark:text-white/60 truncate">
+                            <Building2 className="w-3.5 h-3.5 shrink-0 opacity-75" />
+                            <span className="truncate">{displayProg.organizer}</span>
+                          </span>
+                        </div>
                       </div>
-
-                      <h3 className="font-bold text-black dark:text-white text-base sm:text-lg leading-snug kbelia-clamp-2 mt-1.5 group-hover:opacity-85 transition-opacity">
-                        {prog.title}
-                      </h3>
-
-                      <p className="text-sm text-black/65 dark:text-white/70 leading-relaxed line-clamp-2 mt-1.5">
-                        {prog.description ||
-                          (isEn
-                            ? 'Open for eligible youth entrepreneurs across Kelantan districts.'
-                            : 'Terbuka kepada usahawan belia Kelantan yang memenuhi syarat kelayakan.')}
-                      </p>
-
-                      <div className="mt-3 text-xs text-black/60 dark:text-white/65 truncate tabular-nums">
-                        {prog.date} · {prog.location}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Card Footer: Tabular Grant Value / View Details + Direct Integrated Card Actions */}
-                  <div className="px-4 sm:px-5 py-3.5 border-t border-slate-100 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-2.5">
-                    <div className="min-w-0">
-                      {prog.grantAmount ? (
-                        <span className="text-sm font-extrabold text-emerald-700 dark:text-emerald-400 tabular-nums block truncate">
-                          {prog.grantAmount}
-                        </span>
-                      ) : (
-                        <span className={`text-xs font-semibold inline-flex items-center gap-1 group-hover:underline ${roleTheme.accentTextClass}`}>
-                          <span>{isEn ? 'Details' : 'Butiran'}</span>
-                          <ArrowRight className="w-3.5 h-3.5" />
-                        </span>
-                      )}
                     </div>
 
                     <div
-                      className="flex items-center gap-2 shrink-0"
+                      className="flex items-center gap-2 shrink-0 self-end sm:self-center"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      {prog.grantAmount && (
-                        <button
-                          type="button"
-                          onClick={() => setDetailProgram(prog)}
-                          className={`text-xs font-semibold hover:underline px-1.5 py-1 cursor-pointer whitespace-nowrap ${roleTheme.accentTextClass}`}
-                        >
-                          {isEn ? 'Details' : 'Butiran'}
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        onClick={() => setDetailProgram(prog)}
+                        className={`px-3 py-2 text-xs ${roleTheme.compactSecondaryButtonClass}`}
+                      >
+                        {isEn ? 'Details' : 'Butiran'}
+                      </button>
                       {renderProgramActionControls(prog, 'card')}
                     </div>
-                  </div>
-                </article>
-              ))}
-            </div>
+                  </article>
+                  );
+                })}
+              </div>
+            ) : (
+              /* Visual 3-Column Program Card Grid */
+              <div className="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5">
+                {pagination.paginatedItems.map((prog) => {
+                  const displayProg = localizeProgramDisplay(prog, language);
+                  const displayCat = localizeProgramCategory(displayProg.category, language);
+                  return (
+                  <article
+                    key={prog.id}
+                    id={`program-card-${prog.id}`}
+                    onClick={() => setDetailProgram(prog)}
+                    className="rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 hover:border-blue-400 dark:hover:border-zinc-500 transition-colors flex flex-col justify-between overflow-hidden cursor-pointer group"
+                  >
+                    <div>
+                      <div className="aspect-[16/10] w-full bg-slate-100 dark:bg-zinc-800 border-b border-slate-100 dark:border-zinc-800 overflow-hidden">
+                        <PortalImage
+                          src={resolveProgramImage(prog)}
+                          alt={displayProg.title}
+                          fallbackType="program"
+                          fallbackLabel={displayCat}
+                          className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-200"
+                        />
+                      </div>
+
+                      <div className="p-4 sm:p-5 pb-3">
+                        <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
+                          <span className={`kbelia-small-caps ${roleTheme.accentTextClass}`}>
+                            {displayCat}
+                          </span>
+                          {prog.isFeatured && (
+                            <>
+                              <span className="text-black/30 dark:text-white/30">·</span>
+                              <span className="inline-flex items-center gap-1 text-amber-700 dark:text-amber-400">
+                                <Star className="w-3 h-3 fill-current shrink-0" />
+                                <span>{isEn ? 'Featured' : 'Pilihan Utama'}</span>
+                              </span>
+                            </>
+                          )}
+                        </div>
+
+                        <h3 className="font-bold text-black dark:text-white text-base sm:text-lg leading-snug kbelia-clamp-2 mt-1.5 group-hover:opacity-85 transition-opacity">
+                          {displayProg.title}
+                        </h3>
+
+                        <p className="text-sm text-black/65 dark:text-white/70 leading-relaxed line-clamp-2 mt-1.5">
+                          {displayProg.description ||
+                            (isEn
+                              ? 'Open for eligible youth entrepreneurs across Kelantan districts.'
+                              : 'Terbuka kepada usahawan belia Kelantan yang memenuhi syarat kelayakan.')}
+                        </p>
+
+                        <div className="mt-3 text-xs text-black/60 dark:text-white/65 truncate tabular-nums">
+                          {displayProg.date} · {displayProg.location}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Card Footer: Tabular Grant Value / View Details + Direct Integrated Card Actions */}
+                    <div className="px-4 sm:px-5 py-3.5 border-t border-slate-100 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-2.5">
+                      <div className="min-w-0">
+                        {displayProg.grantAmount ? (
+                          <span className="text-sm font-extrabold text-emerald-700 dark:text-emerald-400 tabular-nums block truncate">
+                            {displayProg.grantAmount}
+                          </span>
+                        ) : (
+                          <span className={`text-xs font-semibold inline-flex items-center gap-1 group-hover:underline ${roleTheme.accentTextClass}`}>
+                            <span>{isEn ? 'Details' : 'Butiran'}</span>
+                            <ArrowRight className="w-3.5 h-3.5" />
+                          </span>
+                        )}
+                      </div>
+
+                      <div
+                        className="flex items-center gap-2 shrink-0"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        {displayProg.grantAmount && (
+                          <button
+                            type="button"
+                            onClick={() => setDetailProgram(prog)}
+                            className={`text-xs font-semibold hover:underline px-1.5 py-1 cursor-pointer whitespace-nowrap ${roleTheme.accentTextClass}`}
+                          >
+                            {isEn ? 'Details' : 'Butiran'}
+                          </button>
+                        )}
+                        {renderProgramActionControls(prog, 'card')}
+                      </div>
+                    </div>
+                  </article>
+                  );
+                })}
+              </div>
+            )}
 
             <PaginationBar
               currentPage={pagination.currentPage}
@@ -859,7 +964,10 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
       </div>
 
       {/* Program & Grant Full Details Modal */}
-      {detailProgram && (
+      {detailProgram && (() => {
+        const displayDetail = localizeProgramDisplay(detailProgram, language);
+        const displayDetailCat = localizeProgramCategory(displayDetail.category, language);
+        return (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-[2px]"
           onClick={() => setDetailProgram(null)}
@@ -874,9 +982,9 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
             <div className="relative aspect-[16/9] w-full bg-slate-100 dark:bg-zinc-800 border-b border-slate-200 dark:border-zinc-700 shrink-0 overflow-hidden">
               <PortalImage
                 src={resolveProgramImage(detailProgram)}
-                alt={detailProgram.title}
+                alt={displayDetail.title}
                 fallbackType="program"
-                fallbackLabel={detailProgram.category}
+                fallbackLabel={displayDetailCat}
                 className="w-full h-full object-cover"
               />
               <button
@@ -893,7 +1001,7 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
               <div>
                 <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold kbelia-small-caps">
                   <span className={roleTheme.accentTextClass}>
-                    {detailProgram.category}
+                    {displayDetailCat}
                   </span>
                   {detailProgram.isFeatured && (
                     <>
@@ -909,7 +1017,7 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
                   id="program-detail-modal-title"
                   className="text-xl sm:text-2xl font-extrabold text-black dark:text-white tracking-tight mt-1.5 text-balance"
                 >
-                  {detailProgram.title}
+                  {displayDetail.title}
                 </h2>
               </div>
 
@@ -922,7 +1030,7 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
                       {isEn ? 'Schedule / Closing' : 'Tarikh / Tempoh'}
                     </span>
                     <span className="font-semibold text-black dark:text-white tabular-nums">
-                      {detailProgram.date}
+                      {displayDetail.date}
                     </span>
                   </div>
                 </div>
@@ -934,7 +1042,7 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
                       {isEn ? 'Location' : 'Lokasi'}
                     </span>
                     <span className="font-semibold text-black dark:text-white">
-                      {detailProgram.location}
+                      {displayDetail.location}
                     </span>
                   </div>
                 </div>
@@ -946,12 +1054,12 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
                       {isEn ? 'Organizer' : 'Penganjur'}
                     </span>
                     <span className="font-semibold text-black dark:text-white">
-                      {detailProgram.organizer}
+                      {displayDetail.organizer}
                     </span>
                   </div>
                 </div>
 
-                {detailProgram.grantAmount && (
+                {displayDetail.grantAmount && (
                   <div className="flex items-start gap-2.5">
                     <Award className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                     <div>
@@ -959,7 +1067,7 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
                         {isEn ? 'Funding Value' : 'Nilai Bantuan'}
                       </span>
                       <span className="font-extrabold text-emerald-700 dark:text-emerald-400 tabular-nums">
-                        {detailProgram.grantAmount}
+                        {displayDetail.grantAmount}
                       </span>
                     </div>
                   </div>
@@ -971,7 +1079,7 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
                   {isEn ? 'Program Details & Eligibility' : 'Huraian & Maklumat Program'}
                 </h3>
                 <p className="text-sm sm:text-base text-black/75 dark:text-white/80 leading-relaxed whitespace-pre-line kbelia-prose">
-                  {detailProgram.description ||
+                  {displayDetail.description ||
                     (isEn
                       ? 'Open to registered Kelantan youth entrepreneurs. Submit your application to receive official secretariat review.'
                       : 'Terbuka kepada usahawan belia Kelantan yang berdaftar. Hantar permohonan atau pendaftaran untuk semakan lanjut pihak urus setia.')}
@@ -991,7 +1099,8 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
             </div>
           </div>
         </div>
-      )}
+        );
+      })()}
 
       {/* Edit Program Modal (Admin) */}
       <EditProgramModal

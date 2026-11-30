@@ -33,6 +33,8 @@ import { ModernDatePicker, addDaysIso, toLocalIsoDate } from './ModernDateTimePi
 import { QrCodeGraphic } from './QrCodeGraphic';
 import { buildBusinessQrPayload } from '../utils/qrUtils';
 import { TabLabel } from './TypographyPrimitives';
+import { useLanguage } from '../context/LanguageContext';
+import { ErrorRetryPanel } from './ErrorRetryPanel';
 
 interface KioskCashflowModalProps {
   isOpen: boolean;
@@ -45,8 +47,11 @@ export const KioskCashflowModal: React.FC<KioskCashflowModalProps> = ({
   isOpen,
   onClose,
   kioskName = 'Kiosk Modular KBelia',
-  businessName = 'Perniagaan Anda'
+  businessName
 }) => {
+  const { language } = useLanguage();
+  const isEn = language === 'en';
+  const resolvedBusinessName = businessName || (isEn ? 'Your Business' : 'Perniagaan Anda');
   const { user, isDemoSession, isAdmin, isMentor } = useAuth();
   const roleTheme = getRoleTheme(getDashboardRole(isAdmin, isMentor));
   const { confirmDelete } = useConfirmDelete();
@@ -62,6 +67,7 @@ export const KioskCashflowModal: React.FC<KioskCashflowModalProps> = ({
   const [expenses, setExpenses] = useState('');
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
   const [validationError, setValidationError] = useState<string | null>(null);
   const [editingRecord, setEditingRecord] = useState<KioskDailySale | null>(null);
@@ -133,32 +139,40 @@ export const KioskCashflowModal: React.FC<KioskCashflowModalProps> = ({
   const totalExpenses = salesRecords.reduce((acc, r) => acc + r.expenses, 0);
   const netProfit = totalRevenue - totalExpenses;
 
-  const handleAddRecord = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const executeAddRecord = async () => {
     setValidationError(null);
+    setSaveFailed(false);
     const cashVal = parseFloat(cash) || 0;
     const qrVal = parseFloat(qr) || 0;
     const expVal = parseFloat(expenses) || 0;
 
     if (cashVal < 0 || qrVal < 0 || expVal < 0) {
-      setValidationError('Nilai jualan dan perbelanjaan tidak boleh negatif.');
+      setValidationError(
+        isEn
+          ? 'Sales and expense amounts cannot be negative.'
+          : 'Nilai jualan dan perbelanjaan tidak boleh negatif.'
+      );
       return;
     }
 
     if (cashVal === 0 && qrVal === 0 && expVal === 0) {
-      setValidationError('Sila masukkan sekurang-kurangnya jumlah jualan tunai, DuitNow QR atau perbelanjaan.');
+      setValidationError(
+        isEn
+          ? 'Please enter at least a cash sale, DuitNow QR sale, or expense amount.'
+          : 'Sila masukkan sekurang-kurangnya jumlah jualan tunai, DuitNow QR atau perbelanjaan.'
+      );
       return;
     }
 
     const newRecord: KioskDailySale & { ownerId: string } = {
       id: `cf-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
       ownerId,
-      businessName,
+      businessName: resolvedBusinessName,
       date,
       cashSales: cashVal,
       qrSales: qrVal,
       expenses: expVal,
-      notes: notes.trim() || 'Jualan harian',
+      notes: notes.trim() || (isEn ? 'Daily sales' : 'Jualan harian'),
       createdAt: new Date().toISOString()
     };
 
@@ -173,10 +187,21 @@ export const KioskCashflowModal: React.FC<KioskCashflowModalProps> = ({
       setShowSuccess(true);
       setTimeout(() => setShowSuccess(false), 3000);
     } catch (err: any) {
-      setValidationError(err?.message || 'Gagal menyimpan rekod jualan.');
+      setSaveFailed(true);
+      setValidationError(
+        err?.message ||
+          (isEn
+            ? 'Failed to save sales record. Please check your connection and retry.'
+            : 'Gagal menyimpan rekod jualan. Sila semak sambungan dan cuba semula.')
+      );
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleAddRecord = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await executeAddRecord();
   };
 
   const handleDelete = async (id: string) => {
@@ -184,21 +209,21 @@ export const KioskCashflowModal: React.FC<KioskCashflowModalProps> = ({
       await deleteCashflowRecord(id, ownerId);
       setSalesRecords(prev => prev.filter(r => r.id !== id));
     } catch (err: any) {
-      setValidationError(err?.message || 'Gagal memadam rekod.');
+      setValidationError(err?.message || (isEn ? 'Failed to delete record.' : 'Gagal memadam rekod.'));
     }
   };
 
   const handlePrint = () => {
     const html = generateCashflowStatementOfficialHtml({
       kioskName,
-      businessName,
+      businessName: resolvedBusinessName,
       salesRecords,
       totals: { totalCash, totalQr, totalRevenue, totalExpenses, netProfit },
       mode: activeTab
     });
     const docTitle = activeTab === 'qr'
-      ? `Standee_QR_${businessName.replace(/\s+/g, '_')}`
-      : `Penyata_Aliran_Tunai_${businessName.replace(/\s+/g, '_')}`;
+      ? `Standee_QR_${resolvedBusinessName.replace(/\s+/g, '_')}`
+      : `Penyata_Aliran_Tunai_${resolvedBusinessName.replace(/\s+/g, '_')}`;
     void openAndPrintDocument(html, docTitle);
   };
 
@@ -208,26 +233,28 @@ export const KioskCashflowModal: React.FC<KioskCashflowModalProps> = ({
     try {
       const html = generateCashflowStatementOfficialHtml({
         kioskName,
-        businessName,
+        businessName: resolvedBusinessName,
         salesRecords,
         totals: { totalCash, totalQr, totalRevenue, totalExpenses, netProfit },
         mode: activeTab
       });
       const fileName = activeTab === 'qr'
-        ? `Standee_QR_${businessName.replace(/\s+/g, '_')}`
-        : `Penyata_Aliran_Tunai_${businessName.replace(/\s+/g, '_')}`;
+        ? `Standee_QR_${resolvedBusinessName.replace(/\s+/g, '_')}`
+        : `Penyata_Aliran_Tunai_${resolvedBusinessName.replace(/\s+/g, '_')}`;
       const ok = await downloadHtmlAsPdf(html, fileName);
       if (ok) {
         showToast({
           type: 'success',
-          title: 'PDF Berjaya Dimuat Turun',
-          message: activeTab === 'qr' ? 'Paparan QR DuitNow berjaya disimpan sebagai PDF.' : 'Penyata aliran tunai berjaya disimpan sebagai PDF.'
+          title: isEn ? 'PDF Downloaded Successfully' : 'PDF Berjaya Dimuat Turun',
+          message: activeTab === 'qr'
+            ? (isEn ? 'DuitNow QR display saved as PDF.' : 'Paparan QR DuitNow berjaya disimpan sebagai PDF.')
+            : (isEn ? 'Cashflow statement saved as PDF.' : 'Penyata aliran tunai berjaya disimpan sebagai PDF.')
         });
       } else {
         showToast({
           type: 'error',
-          title: 'Gagal Menjana PDF',
-          message: 'Sila cuba butang Cetak untuk simpan melalui pelayar.'
+          title: isEn ? 'PDF Generation Failed' : 'Gagal Menjana PDF',
+          message: isEn ? 'Please use the Print button to save via your browser.' : 'Sila cuba butang Cetak untuk simpan melalui pelayar.'
         });
       }
     } finally {
@@ -251,17 +278,17 @@ export const KioskCashflowModal: React.FC<KioskCashflowModalProps> = ({
             </div>
             <div>
               <div className="text-[0.8125rem] kbelia-small-caps text-black dark:text-white/75">
-                Sistem Pengurusan Kewangan Kiosk
+                {isEn ? 'Kiosk Financial Management System' : 'Sistem Pengurusan Kewangan Kiosk'}
               </div>
               <h3 className="font-black text-base sm:text-lg text-black dark:text-white">
-                Buku Tunai & Jualan Kiosk Pintar
+                {isEn ? 'Smart Kiosk Cashbook & Sales' : 'Buku Tunai & Jualan Kiosk Pintar'}
               </h3>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Tutup"
+            aria-label={isEn ? 'Close' : 'Tutup'}
             className={roleTheme.iconButtonClass}
           >
             <X className="w-5 h-5" />
@@ -282,7 +309,7 @@ export const KioskCashflowModal: React.FC<KioskCashflowModalProps> = ({
             }`}
           >
             <Coins className="w-3.5 h-3.5" />
-            <TabLabel text="Rekod Jualan Harian" />
+            <TabLabel text={isEn ? 'Daily Sales Records' : 'Rekod Jualan Harian'} />
           </button>
 
           <button
@@ -297,7 +324,7 @@ export const KioskCashflowModal: React.FC<KioskCashflowModalProps> = ({
             }`}
           >
             <QrCode className="w-3.5 h-3.5" />
-            <TabLabel text="QR DuitNow" />
+            <TabLabel text={isEn ? 'DuitNow QR' : 'QR DuitNow'} />
           </button>
         </div>
 
@@ -310,7 +337,9 @@ export const KioskCashflowModal: React.FC<KioskCashflowModalProps> = ({
               {/* Financial KPI Strip */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600">
-                  <span className="text-[0.8125rem] font-semibold text-black/70 dark:text-white/75">Jumlah Kasar</span>
+                  <span className="text-[0.8125rem] font-semibold text-black/70 dark:text-white/75">
+                    {isEn ? 'Gross Sales' : 'Jumlah Kasar'}
+                  </span>
                   <div className="text-lg sm:text-xl font-black text-black dark:text-white tabular-nums mt-0.5">
                     RM {totalRevenue.toFixed(2)}
                   </div>
@@ -324,14 +353,18 @@ export const KioskCashflowModal: React.FC<KioskCashflowModalProps> = ({
                 </div>
 
                 <div className="p-3.5 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800">
-                  <span className="text-[0.8125rem] font-semibold text-black dark:text-white/75">Perbelanjaan</span>
+                  <span className="text-[0.8125rem] font-semibold text-black dark:text-white/75">
+                    {isEn ? 'Expenses' : 'Perbelanjaan'}
+                  </span>
                   <div className="text-lg sm:text-xl font-black text-black dark:text-white tabular-nums mt-0.5">
                     RM {totalExpenses.toFixed(2)}
                   </div>
                 </div>
 
                 <div className="p-3.5 rounded-2xl bg-emerald-600 text-white shadow-xs">
-                  <span className="text-[0.8125rem] font-semibold text-white">Untung Bersih</span>
+                  <span className="text-[0.8125rem] font-semibold text-white">
+                    {isEn ? 'Net Profit' : 'Untung Bersih'}
+                  </span>
                   <div className="text-lg sm:text-xl font-black tabular-nums mt-0.5">
                     RM {netProfit.toFixed(2)}
                   </div>
@@ -343,47 +376,55 @@ export const KioskCashflowModal: React.FC<KioskCashflowModalProps> = ({
                 <h4 className="text-sm kbelia-small-caps text-black dark:text-white mb-3 flex items-center justify-between">
                   <span className="flex items-center gap-1.5">
                     <Coins className="w-4 h-4 text-black dark:text-white/75" />
-                    Tambah Rekod Jualan Hari Ini
+                    {isEn ? "Add Today's Sales Record" : 'Tambah Rekod Jualan Hari Ini'}
                   </span>
                   <span className="text-[0.8125rem] font-normal text-black/70 dark:text-white/75">{kioskName}</span>
                 </h4>
 
                 {validationError && (
-                  <div className="mb-3 p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-black dark:text-white text-sm font-semibold border border-rose-200 dark:border-rose-800">
-                    {validationError}
-                  </div>
+                  <ErrorRetryPanel
+                    compact
+                    className="mb-3"
+                    message={validationError}
+                    onRetry={saveFailed ? () => void executeAddRecord() : undefined}
+                    isRetrying={saving}
+                  />
                 )}
 
                 {showSuccess && (
                   <div className="mb-3 p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-black dark:text-white text-sm font-bold border border-emerald-300 dark:border-emerald-800 flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4 text-black dark:text-white" />
-                    Rekod jualan berjaya disimpan!
+                    {isEn ? 'Sales record saved!' : 'Rekod jualan berjaya disimpan!'}
                   </div>
                 )}
 
-                <form onSubmit={handleAddRecord} className="space-y-3">
+                <form noValidate onSubmit={handleAddRecord} className="space-y-3">
                   <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                     <div>
-                      <label className="block text-sm font-medium text-black dark:text-white mb-1.5">Tarikh</label>
+                      <label className="block text-sm font-medium text-black dark:text-white mb-1.5">
+                        {isEn ? 'Date' : 'Tarikh'}
+                      </label>
                       <ModernDatePicker
                         value={date}
                         onChange={setDate}
                         valueFormat="iso"
                         quickDates={[
-                          { label: 'Hari Ini', value: toLocalIsoDate(new Date()) },
-                          { label: 'Semalam', value: addDaysIso(toLocalIsoDate(new Date()), -1) }
+                          { label: isEn ? 'Today' : 'Hari Ini', value: toLocalIsoDate(new Date()) },
+                          { label: isEn ? 'Yesterday' : 'Semalam', value: addDaysIso(toLocalIsoDate(new Date()), -1) }
                         ]}
-                        placeholder="Pilih tarikh"
+                        placeholder={isEn ? 'Select date' : 'Pilih tarikh'}
                       />
                     </div>
 
                     <div>
-                      <label className="block text-sm font-medium text-black dark:text-white mb-1.5">Jualan Tunai</label>
+                      <label className="block text-sm font-medium text-black dark:text-white mb-1.5">
+                        {isEn ? 'Cash Sales' : 'Jualan Tunai'}
+                      </label>
                       <input
                         type="number"
                         min="0"
                         step="0.01"
-                        placeholder="Masukkan jumlah tunai"
+                        placeholder={isEn ? 'Enter cash amount' : 'Masukkan jumlah tunai'}
                         value={cash}
                         onChange={(e) => setCash(e.target.value)}
                         className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-xl text-sm font-medium text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600 dark:focus:border-blue-500"
@@ -391,12 +432,14 @@ export const KioskCashflowModal: React.FC<KioskCashflowModalProps> = ({
                     </div>
 
                     <div>
-                      <label className="block text-sm font-medium text-black dark:text-white mb-1.5">Jualan DuitNow QR</label>
+                      <label className="block text-sm font-medium text-black dark:text-white mb-1.5">
+                        {isEn ? 'DuitNow QR Sales' : 'Jualan DuitNow QR'}
+                      </label>
                       <input
                         type="number"
                         min="0"
                         step="0.01"
-                        placeholder="Masukkan jumlah QR"
+                        placeholder={isEn ? 'Enter QR amount' : 'Masukkan jumlah QR'}
                         value={qr}
                         onChange={(e) => setQr(e.target.value)}
                         className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-xl text-sm font-medium text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600 dark:focus:border-blue-500"
@@ -404,12 +447,14 @@ export const KioskCashflowModal: React.FC<KioskCashflowModalProps> = ({
                     </div>
 
                     <div>
-                      <label className="block text-sm font-medium text-black dark:text-white mb-1.5">Belanja Kos</label>
+                      <label className="block text-sm font-medium text-black dark:text-white mb-1.5">
+                        {isEn ? 'Expenses' : 'Belanja Kos'}
+                      </label>
                       <input
                         type="number"
                         min="0"
                         step="0.01"
-                        placeholder="Masukkan jumlah belanja"
+                        placeholder={isEn ? 'Enter expense amount' : 'Masukkan jumlah belanja'}
                         value={expenses}
                         onChange={(e) => setExpenses(e.target.value)}
                         className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-xl text-sm font-medium text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600 dark:focus:border-blue-500"
@@ -420,7 +465,7 @@ export const KioskCashflowModal: React.FC<KioskCashflowModalProps> = ({
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
                     <input
                       type="text"
-                      placeholder="Masukkan catatan jualan"
+                      placeholder={isEn ? 'Enter sales notes' : 'Masukkan catatan jualan'}
                       value={notes}
                       onChange={(e) => setNotes(e.target.value)}
                       className="flex-1 px-3 py-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-xl text-sm text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600 dark:focus:border-blue-500"
@@ -428,9 +473,15 @@ export const KioskCashflowModal: React.FC<KioskCashflowModalProps> = ({
                     <button
                       type="submit"
                       disabled={saving}
-                      className={`px-5 py-2 text-sm disabled:opacity-50 shadow-sm ${roleTheme.primaryButtonClass}`}
+                      className={`px-5 py-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed shadow-sm ${roleTheme.primaryButtonClass}`}
                     >
-                      {saving ? 'Menyimpan...' : '+ Simpan'}
+                      {saving
+                        ? isEn
+                          ? 'Saving record...'
+                          : 'Menyimpan rekod...'
+                        : isEn
+                        ? '+ Save Record'
+                        : '+ Simpan'}
                     </button>
                   </div>
                 </form>
@@ -440,7 +491,9 @@ export const KioskCashflowModal: React.FC<KioskCashflowModalProps> = ({
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between">
                   <h4 className="text-sm font-bold text-black dark:text-white">
-                    Sejarah Transaksi Jualan ({salesRecords.length} Hari Direkod)
+                    {isEn
+                      ? `Sales Transaction History (${salesRecords.length} Days Recorded)`
+                      : `Sejarah Transaksi Jualan (${salesRecords.length} Hari Direkod)`}
                   </h4>
                   <div className="flex items-center gap-2 print:hidden">
                     <button
@@ -448,7 +501,7 @@ export const KioskCashflowModal: React.FC<KioskCashflowModalProps> = ({
                       onClick={handlePrint}
                       className={roleTheme.compactSecondaryButtonClass}
                     >
-                      <Printer className="w-3.5 h-3.5" /> Cetak
+                      <Printer className="w-3.5 h-3.5" /> {isEn ? 'Print' : 'Cetak'}
                     </button>
                     <button
                       type="button"
@@ -457,27 +510,37 @@ export const KioskCashflowModal: React.FC<KioskCashflowModalProps> = ({
                       className={roleTheme.compactSecondaryButtonClass}
                     >
                       {isDownloadingPdf ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
-                      <span>{isDownloadingPdf ? 'Menjana...' : 'Muat Turun PDF'}</span>
+                      <span>
+                        {isDownloadingPdf
+                          ? isEn
+                            ? 'Generating...'
+                            : 'Menjana...'
+                          : isEn
+                          ? 'Download PDF'
+                          : 'Muat Turun PDF'}
+                      </span>
                     </button>
                   </div>
                 </div>
 
                 {salesRecords.length === 0 ? (
                   <div className="text-center py-8 text-sm text-black/70 dark:text-white/75 border border-dashed border-slate-300 dark:border-slate-600 rounded-2xl">
-                    Tiada rekod jualan lagi. Rekodkan transaksi pertama anda di atas.
+                    {isEn
+                      ? 'No sales records yet. Record your first transaction above.'
+                      : 'Tiada rekod jualan lagi. Rekodkan transaksi pertama anda di atas.'}
                   </div>
                 ) : (
                   <div className="border border-slate-300 dark:border-slate-600 rounded-2xl overflow-x-auto">
                     <table className="w-full text-sm text-left">
                       <thead className="bg-slate-50 dark:bg-slate-900 text-black/70 dark:text-white/75 border-b border-slate-300 dark:border-slate-600 text-[0.8125rem]">
                         <tr>
-                          <th className="py-2.5 px-3">Tarikh</th>
-                          <th className="py-2.5 px-3">Tunai</th>
-                          <th className="py-2.5 px-3">QR DuitNow</th>
-                          <th className="py-2.5 px-3">Belanja</th>
-                          <th className="py-2.5 px-3">Untung Bersih</th>
-                          <th className="py-2.5 px-3">Catatan</th>
-                          <th className="py-2.5 px-3 text-right print:hidden">Tindakan</th>
+                          <th className="py-2.5 px-3">{isEn ? 'Date' : 'Tarikh'}</th>
+                          <th className="py-2.5 px-3">{isEn ? 'Cash' : 'Tunai'}</th>
+                          <th className="py-2.5 px-3">{isEn ? 'DuitNow QR' : 'QR DuitNow'}</th>
+                          <th className="py-2.5 px-3">{isEn ? 'Expenses' : 'Belanja'}</th>
+                          <th className="py-2.5 px-3">{isEn ? 'Net Profit' : 'Untung Bersih'}</th>
+                          <th className="py-2.5 px-3">{isEn ? 'Notes' : 'Catatan'}</th>
+                          <th className="py-2.5 px-3 text-right print:hidden">{isEn ? 'Actions' : 'Tindakan'}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-300 dark:divide-slate-600 text-black dark:text-white">
@@ -497,25 +560,25 @@ export const KioskCashflowModal: React.FC<KioskCashflowModalProps> = ({
                                     type="button"
                                     onClick={() => setEditingRecord(r)}
                                     className={roleTheme.compactSecondaryButtonClass}
-                                    title="Sunting rekod"
+                                    title={isEn ? 'Edit record' : 'Sunting rekod'}
                                   >
                                     <Edit3 className="w-3.5 h-3.5 shrink-0" />
-                                    <span>Sunting</span>
+                                    <span>{isEn ? 'Edit' : 'Sunting'}</span>
                                   </button>
                                   <button
                                     type="button"
                                     onClick={() =>
                                       confirmDelete({
                                         itemName: `${r.date} - RM ${(r.cashSales + r.qrSales).toFixed(2)}`,
-                                        itemType: 'Rekod Jualan Harian',
+                                        itemType: isEn ? 'Daily Sales Record' : 'Rekod Jualan Harian',
                                         onConfirm: () => handleDelete(r.id)
                                       })
                                     }
                                     className={`px-2.5 py-1.5 text-[0.8125rem] ${roleTheme.dangerOutlineButtonClass}`}
-                                    title="Padam rekod"
+                                    title={isEn ? 'Delete record' : 'Padam rekod'}
                                   >
                                     <Trash2 className="w-3.5 h-3.5 shrink-0" />
-                                    <span>Padam</span>
+                                    <span>{isEn ? 'Delete' : 'Padam'}</span>
                                   </button>
                                 </div>
                               </td>
@@ -538,21 +601,23 @@ export const KioskCashflowModal: React.FC<KioskCashflowModalProps> = ({
 
                 <div className="flex justify-center">
                   <QrCodeGraphic
-                    value={buildBusinessQrPayload(businessName, kioskName)}
+                    value={buildBusinessQrPayload(resolvedBusinessName, kioskName)}
                     size={172}
                     monogramText="QR"
                     showDownloadButton
-                    downloadFileName={`QR_Standee_${businessName.replace(/\s+/g, '_')}.png`}
-                    downloadLabelBottom={businessName.toUpperCase()}
+                    downloadFileName={`QR_Standee_${resolvedBusinessName.replace(/\s+/g, '_')}.png`}
+                    downloadLabelBottom={resolvedBusinessName.toUpperCase()}
                     subcaption={kioskName}
                   />
                 </div>
 
                 <div>
-                  <div className="font-extrabold text-sm text-black kbelia-small-caps">{businessName}</div>
+                  <div className="font-extrabold text-sm text-black kbelia-small-caps">{resolvedBusinessName}</div>
                   <div className="text-[0.8125rem] font-mono text-black font-semibold">{kioskName}</div>
                   <div className="text-[0.8125rem] text-black/70 mt-1">
-                    Imbas kod QR untuk semakan dan pengesahan rasmi perniagaan kiosk di Portal KBelia.
+                    {isEn
+                      ? 'Scan this QR code for official kiosk business review and verification on the KBelia Portal.'
+                      : 'Imbas kod QR untuk semakan dan pengesahan rasmi perniagaan kiosk di Portal KBelia.'}
                   </div>
                 </div>
               </div>
@@ -564,7 +629,7 @@ export const KioskCashflowModal: React.FC<KioskCashflowModalProps> = ({
                   className={`px-5 py-2.5 text-sm inline-flex items-center gap-2 shadow-sm ${roleTheme.primaryButtonClass}`}
                 >
                   <Printer className="w-4 h-4" />
-                  <span>Cetak Standee QR</span>
+                  <span>{isEn ? 'Print QR Standee' : 'Cetak Standee QR'}</span>
                 </button>
                 <button
                   type="button"
@@ -573,7 +638,15 @@ export const KioskCashflowModal: React.FC<KioskCashflowModalProps> = ({
                   className={`px-5 py-2.5 text-sm inline-flex items-center gap-2 shadow-sm ${roleTheme.secondaryButtonClass}`}
                 >
                   {isDownloadingPdf ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
-                  <span>{isDownloadingPdf ? 'Menjana...' : 'Muat Turun PDF'}</span>
+                  <span>
+                    {isDownloadingPdf
+                      ? isEn
+                        ? 'Generating...'
+                        : 'Menjana...'
+                      : isEn
+                      ? 'Download PDF'
+                      : 'Muat Turun PDF'}
+                  </span>
                 </button>
               </div>
             </div>
@@ -584,7 +657,11 @@ export const KioskCashflowModal: React.FC<KioskCashflowModalProps> = ({
         <div className="p-4 sm:px-7 border-t border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 flex items-center justify-between shrink-0 print:hidden">
           <div className="text-[0.8125rem] text-black/70 dark:text-white/75">
             {isDemoSession
-              ? 'Mod Demo: Rekod diasingkan daripada pangkalan data pengeluaran.'
+              ? isEn
+                ? 'Demo Mode: Records are isolated from the production database.'
+                : 'Mod Demo: Rekod diasingkan daripada pangkalan data pengeluaran.'
+              : isEn
+              ? 'Records synced with your entrepreneur account.'
               : 'Rekod disegerakkan dengan akaun usahawan anda.'}
           </div>
           <button
@@ -592,7 +669,7 @@ export const KioskCashflowModal: React.FC<KioskCashflowModalProps> = ({
             onClick={onClose}
             className={`px-5 py-2 text-sm ${roleTheme.secondaryButtonClass}`}
           >
-            Tutup
+            {isEn ? 'Close' : 'Tutup'}
           </button>
         </div>
 
@@ -602,15 +679,17 @@ export const KioskCashflowModal: React.FC<KioskCashflowModalProps> = ({
         isOpen={Boolean(editingRecord)}
         record={editingRecord}
         ownerId={ownerId}
-        businessName={businessName}
+        businessName={resolvedBusinessName}
         onClose={() => setEditingRecord(null)}
         onSaved={(updated) => {
           setSalesRecords(prev => prev.map(item => (item.id === updated.id ? updated : item)));
           setEditingRecord(null);
           showToast({
             type: 'success',
-            title: 'Rekod Dikemas Kini',
-            message: `Rekod jualan bertarikh ${updated.date} berjaya disimpan.`
+            title: isEn ? 'Record Updated' : 'Rekod Dikemas Kini',
+            message: isEn
+              ? `Sales record dated ${updated.date} saved successfully.`
+              : `Rekod jualan bertarikh ${updated.date} berjaya disimpan.`
           });
         }}
       />

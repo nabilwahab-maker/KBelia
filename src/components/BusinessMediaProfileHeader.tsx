@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Camera, Image as ImageIcon, Trash2, Upload } from 'lucide-react';
 import { useConfirmDelete } from '../context/ConfirmDeleteContext';
+import { useLanguage } from '../context/LanguageContext';
 
 interface BusinessMediaProfileHeaderProps {
   logoUrl: string;
@@ -23,6 +24,8 @@ export const BusinessMediaProfileHeader: React.FC<BusinessMediaProfileHeaderProp
   const bannerInputRef = useRef<HTMLInputElement>(null);
   const logoInputRef = useRef<HTMLInputElement>(null);
   const { confirmDelete } = useConfirmDelete();
+  const { language } = useLanguage();
+  const isEn = language === 'en';
 
   const [isBannerDragging, setIsBannerDragging] = useState(false);
   const [isLogoDragging, setIsLogoDragging] = useState(false);
@@ -73,13 +76,17 @@ export const BusinessMediaProfileHeader: React.FC<BusinessMediaProfileHeaderProp
       }
 
       if (output.length > MAX_DATA_URL_LENGTH) {
-        setUploadError('Imej terlalu kompleks. Sila pilih fail imej bersaiz lebih kecil.');
+        setUploadError(
+          isEn
+            ? 'Image is too complex. Please choose a smaller image file.'
+            : 'Imej terlalu kompleks. Sila pilih fail imej bersaiz lebih kecil.'
+        );
         return;
       }
       onDone(output);
     };
     img.onerror = () => {
-      setUploadError('Gagal memproses fail imej.');
+      setUploadError(isEn ? 'Failed to process image file.' : 'Gagal memproses fail imej.');
     };
     img.src = dataUrl;
   };
@@ -87,11 +94,17 @@ export const BusinessMediaProfileHeader: React.FC<BusinessMediaProfileHeaderProp
   const handleImageFile = (file: File, target: 'banner' | 'logo') => {
     setUploadError(null);
     if (!file.type.startsWith('image/')) {
-      setUploadError('Sila pilih fail imej yang sah (JPG, PNG, WebP).');
+      setUploadError(
+        isEn
+          ? 'Please select a valid image file (JPG, PNG, WebP).'
+          : 'Sila pilih fail imej yang sah (JPG, PNG, WebP).'
+      );
       return;
     }
     if (file.size > MAX_RAW_FILE_BYTES) {
-      setUploadError('Saiz imej terlalu besar. Maksimum 5MB.');
+      setUploadError(
+        isEn ? 'Image file is too large. Maximum 5MB.' : 'Saiz imej terlalu besar. Maksimum 5MB.'
+      );
       return;
     }
 
@@ -109,7 +122,7 @@ export const BusinessMediaProfileHeader: React.FC<BusinessMediaProfileHeaderProp
       }
     };
     reader.onerror = () => {
-      setUploadError('Gagal membaca fail imej.');
+      setUploadError(isEn ? 'Failed to read image file.' : 'Gagal membaca fail imej.');
     };
     reader.readAsDataURL(file);
   };
@@ -117,8 +130,8 @@ export const BusinessMediaProfileHeader: React.FC<BusinessMediaProfileHeaderProp
   const handleRemoveBanner = (e: React.MouseEvent) => {
     e.stopPropagation();
     confirmDelete({
-      itemName: 'Banner Premis',
-      itemType: 'Imej',
+      itemName: isEn ? 'Premises Banner' : 'Banner Premis',
+      itemType: isEn ? 'Image' : 'Imej',
       onConfirm: () => {
         onBannerChange('');
         if (bannerInputRef.current) {
@@ -131,8 +144,8 @@ export const BusinessMediaProfileHeader: React.FC<BusinessMediaProfileHeaderProp
   const handleRemoveLogo = (e: React.MouseEvent) => {
     e.stopPropagation();
     confirmDelete({
-      itemName: 'Logo Perniagaan',
-      itemType: 'Imej',
+      itemName: isEn ? 'Business Logo' : 'Logo Perniagaan',
+      itemType: isEn ? 'Image' : 'Imej',
       onConfirm: () => {
         onLogoChange('');
         if (logoInputRef.current) {
@@ -174,7 +187,7 @@ export const BusinessMediaProfileHeader: React.FC<BusinessMediaProfileHeaderProp
       <div
         role="button"
         tabIndex={0}
-        aria-label="Muat naik atau tukar banner premis"
+        aria-label={isEn ? 'Upload or change premises banner' : 'Muat naik atau tukar banner premis'}
         onClick={() => bannerInputRef.current?.click()}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
@@ -209,7 +222,10 @@ export const BusinessMediaProfileHeader: React.FC<BusinessMediaProfileHeaderProp
           <>
             <img
               src={bannerUrl}
-              alt="Banner Premis"
+              alt={isEn ? 'Premises Banner' : 'Banner Premis'}
+              width={960}
+              height={208}
+              decoding="async"
               referrerPolicy="no-referrer"
               onError={() => setBannerImgError(true)}
               className="w-full h-full object-cover group-hover:scale-[1.01] transition-transform duration-300"
@@ -226,14 +242,14 @@ export const BusinessMediaProfileHeader: React.FC<BusinessMediaProfileHeaderProp
                 className="min-h-9 px-3 py-1.5 rounded-xl bg-white/95 dark:bg-zinc-900/95 text-slate-900 dark:text-[#F4F1EA] border border-slate-200/90 dark:border-zinc-700 text-xs font-semibold shadow-sm hover:bg-white dark:hover:bg-zinc-800 transition-colors inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <Camera className="w-3.5 h-3.5" />
-                <span>Tukar Banner</span>
+                <span>{isEn ? 'Change Banner' : 'Tukar Banner'}</span>
               </button>
               <button
                 type="button"
                 onClick={handleRemoveBanner}
-                title="Padam Banner Premis"
-                aria-label="Padam Banner Premis"
-                className="w-9 h-9 rounded-xl bg-white/95 dark:bg-zinc-900/95 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900/70 shadow-sm hover:bg-rose-50 dark:hover:bg-rose-950/70 transition-colors inline-flex items-center justify-center cursor-pointer"
+                title={isEn ? 'Delete Premises Banner' : 'Padam Banner Premis'}
+                aria-label={isEn ? 'Delete Premises Banner' : 'Padam Banner Premis'}
+                className="kbelia-hit-target w-9 h-9 rounded-xl bg-white/95 dark:bg-zinc-900/95 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900/70 shadow-sm hover:bg-rose-50 dark:hover:bg-rose-950/70 transition-colors inline-flex items-center justify-center cursor-pointer"
               >
                 <Trash2 className="w-4 h-4" />
               </button>
@@ -245,10 +261,10 @@ export const BusinessMediaProfileHeader: React.FC<BusinessMediaProfileHeaderProp
               <ImageIcon className="w-5 h-5" />
             </div>
             <span className="text-sm font-semibold text-slate-900 dark:text-[#F4F1EA]">
-              Banner Premis (16:9)
+              {isEn ? 'Premises Banner (16:9)' : 'Banner Premis (16:9)'}
             </span>
             <span className="text-xs text-slate-500 dark:text-stone-400">
-              Klik atau seret gambar premis ke sini
+              {isEn ? 'Click or drag premises image here' : 'Klik atau seret gambar premis ke sini'}
             </span>
           </div>
         )}
@@ -260,7 +276,7 @@ export const BusinessMediaProfileHeader: React.FC<BusinessMediaProfileHeaderProp
           <div
             role="button"
             tabIndex={0}
-            aria-label="Muat naik atau tukar logo perniagaan"
+            aria-label={isEn ? 'Upload or change business logo' : 'Muat naik atau tukar logo perniagaan'}
             onClick={() => logoInputRef.current?.click()}
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') {
@@ -294,7 +310,10 @@ export const BusinessMediaProfileHeader: React.FC<BusinessMediaProfileHeaderProp
             {hasValidLogo ? (
               <img
                 src={logoUrl}
-                alt="Logo Perniagaan"
+                alt={isEn ? 'Business Logo' : 'Logo Perniagaan'}
+                width={112}
+                height={112}
+                decoding="async"
                 referrerPolicy="no-referrer"
                 onError={() => setLogoImgError(true)}
                 className="w-full h-full object-cover"
@@ -315,8 +334,8 @@ export const BusinessMediaProfileHeader: React.FC<BusinessMediaProfileHeaderProp
               e.stopPropagation();
               logoInputRef.current?.click();
             }}
-            title="Tukar Logo Perniagaan"
-            aria-label="Tukar Logo Perniagaan"
+            title={isEn ? 'Change Business Logo' : 'Tukar Logo Perniagaan'}
+            aria-label={isEn ? 'Change Business Logo' : 'Tukar Logo Perniagaan'}
             className="absolute -top-2 -right-2 w-8 h-8 rounded-xl bg-white dark:bg-zinc-800 text-slate-800 dark:text-[#F4F1EA] border border-slate-200 dark:border-zinc-600 shadow-sm hover:bg-slate-50 dark:hover:bg-zinc-700 flex items-center justify-center cursor-pointer transition-colors"
           >
             <Camera className="w-4 h-4" />
@@ -326,10 +345,12 @@ export const BusinessMediaProfileHeader: React.FC<BusinessMediaProfileHeaderProp
         <div className="flex-1 min-w-0 sm:pt-3 pb-0.5 flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0">
             <h4 className="text-sm font-semibold text-slate-900 dark:text-[#F4F1EA] kbelia-trim">
-              Identiti Visual Perniagaan
+              {isEn ? 'Business Visual Identity' : 'Identiti Visual Perniagaan'}
             </h4>
             <p className="text-xs text-slate-500 dark:text-stone-400 mt-0.5">
-              Logo (1:1) &amp; Banner Premis (16:9) · Format JPG, PNG atau WebP (maks. 5MB)
+              {isEn
+                ? 'Logo (1:1) & Premises Banner (16:9) · JPG, PNG or WebP format (max 5MB)'
+                : 'Logo (1:1) & Banner Premis (16:9) · Format JPG, PNG atau WebP (maks. 5MB)'}
             </p>
           </div>
 
@@ -340,7 +361,7 @@ export const BusinessMediaProfileHeader: React.FC<BusinessMediaProfileHeaderProp
               className="text-xs font-medium text-rose-600 dark:text-rose-400 hover:text-rose-700 dark:hover:text-rose-300 transition-colors kbelia-link inline-flex items-center gap-1 cursor-pointer shrink-0"
             >
               <Trash2 className="w-3.5 h-3.5" />
-              <span>Padam Logo</span>
+              <span>{isEn ? 'Delete Logo' : 'Padam Logo'}</span>
             </button>
           )}
         </div>

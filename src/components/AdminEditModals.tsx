@@ -219,7 +219,7 @@ export const EditBookingModal: React.FC<EditBookingModalProps> = ({
             type="button"
             disabled={isSaving}
             onClick={onClose}
-            className="p-2 rounded-xl text-stone-600 dark:text-stone-300 hover:bg-stone-200/70 dark:hover:bg-stone-800 cursor-pointer"
+            className="kbelia-hit-target p-2 rounded-xl text-stone-600 dark:text-stone-300 hover:bg-stone-200/70 dark:hover:bg-stone-800 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -558,7 +558,7 @@ export const EditGrantModal: React.FC<EditGrantModalProps> = ({
             type="button"
             disabled={isSaving}
             onClick={onClose}
-            className="p-2 rounded-xl text-stone-600 dark:text-stone-300 hover:bg-stone-200/70 dark:hover:bg-stone-800 cursor-pointer"
+            className="kbelia-hit-target p-2 rounded-xl text-stone-600 dark:text-stone-300 hover:bg-stone-200/70 dark:hover:bg-stone-800 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -896,7 +896,7 @@ export const EditMaintenanceTicketModal: React.FC<EditMaintenanceTicketModalProp
             type="button"
             disabled={isSaving}
             onClick={onClose}
-            className="p-2 rounded-xl text-stone-600 dark:text-stone-300 hover:bg-stone-200/70 dark:hover:bg-stone-800 cursor-pointer"
+            className="kbelia-hit-target p-2 rounded-xl text-stone-600 dark:text-stone-300 hover:bg-stone-200/70 dark:hover:bg-stone-800 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -1185,7 +1185,7 @@ export const EditMentorshipModal: React.FC<EditMentorshipModalProps> = ({
             type="button"
             disabled={isSaving}
             onClick={onClose}
-            className="p-2 rounded-xl text-stone-600 dark:text-stone-300 hover:bg-stone-200/70 dark:hover:bg-stone-800 cursor-pointer"
+            className="kbelia-hit-target p-2 rounded-xl text-stone-600 dark:text-stone-300 hover:bg-stone-200/70 dark:hover:bg-stone-800 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -1520,7 +1520,7 @@ export const ManageBusinessProductsModal: React.FC<ManageBusinessProductsModalPr
             <button
               type="button"
               onClick={onClose}
-              className="p-2 rounded-xl text-stone-600 dark:text-stone-300 hover:bg-stone-200/70 dark:hover:bg-stone-800 cursor-pointer"
+              className="kbelia-hit-target p-2 rounded-xl text-stone-600 dark:text-stone-300 hover:bg-stone-200/70 dark:hover:bg-stone-800 cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -1634,6 +1634,9 @@ export const ManageBusinessProductsModal: React.FC<ManageBusinessProductsModalPr
                     <img
                       src={prod.imageUrl || '/assets/generated/product_kelantan_delights_1793924253401.jpg'}
                       alt={prod.name}
+                      width={80}
+                      height={80}
+                      decoding="async"
                       className={`w-20 h-20 rounded-xl object-cover border shrink-0 ${adminTheme.dividerClass}`}
                     />
                     <div className="min-w-0">

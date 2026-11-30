@@ -50,7 +50,15 @@ import { NotificationDropdown } from './NotificationDropdown';
 import { KBeliaLogo } from './KBeliaLogo';
 import { showToast } from './ToastNotification';
 import { DashboardRole, getRoleTheme } from '../utils/roleTheme';
-import { CapsuleSlot, BusinessListing, YouthProgram, MerchantSubTab, AdminSubTab, MentorSubTab, formatBusinessCategory } from '../types';
+import { CapsuleSlot, BusinessListing, YouthProgram, MerchantSubTab, AdminSubTab, MentorSubTab } from '../types';
+import {
+  localizeBusinessCategory,
+  localizeDistrict,
+  localizeProgramCategory,
+  localizeProgramDisplay,
+  localizeSlotDisplay,
+  localizeSlotStatus
+} from '../utils/i18nHelpers';
 import { AcronymText, MiddleTruncate, TabLabel } from './TypographyPrimitives';
 import { Tooltip } from './MotionPrimitives';
 
@@ -149,6 +157,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
     }
   }, [isSearchOpen]);
 
+  const isEn = language === 'en';
   const searchResults = useMemo(() => {
     const q = globalSearch.trim().toLowerCase();
     if (!q) return null;
@@ -156,15 +165,51 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
     // Mentors are strictly isolated from Youth Kiosk/Directory/Grant-Application search results
     if (isMentor) {
       const mentorQuickLinks = [
-        { id: 'overview' as MentorSubTab, label: 'Dashboard', desc: 'KPI, carta daerah & temujanji terdekat' },
-        { id: 'sessions' as MentorSubTab, label: 'Sesi Bimbingan', desc: 'Senarai permohonan, jadual & pelan bimbingan' },
-        { id: 'mentees' as MentorSubTab, label: 'Senarai Belia', desc: 'Senarai usahawan belia bimbingan, bisnes & nombor WhatsApp' },
-        { id: 'logbook' as MentorSubTab, label: 'Rekod Sesi', desc: 'Nota bimbingan & senarai semak tugasan' },
-        { id: 'schedule' as MentorSubTab, label: 'Jadual', desc: 'Paparan kalendar temu janji & slot bimbingan' },
-        { id: 'readiness' as MentorSubTab, label: 'Semak Geran', desc: 'Senarai semak 4 perkara asas sebelum sokongan geran' },
-        { id: 'endorsements' as MentorSubTab, label: 'Sokongan Geran', desc: 'Keluarkan & semak sokongan geran rasmi' },
-        { id: 'impact' as MentorSubTab, label: 'Laporan Ringkas', desc: 'Ringkasan angka, pecahan daerah & cetak laporan' },
-        { id: 'profile' as MentorSubTab, label: 'Profil Mentor', desc: 'Kemas kini profil & maklumat mentor' }
+        {
+          id: 'overview' as MentorSubTab,
+          label: isEn ? 'Dashboard' : 'Papan Pemuka',
+          desc: isEn ? 'KPIs, district breakdown & upcoming appointments' : 'KPI, carta daerah & temujanji terdekat'
+        },
+        {
+          id: 'sessions' as MentorSubTab,
+          label: isEn ? 'Sessions' : 'Sesi Bimbingan',
+          desc: isEn ? 'Session requests, schedule & coaching plan' : 'Senarai permohonan, jadual & pelan bimbingan'
+        },
+        {
+          id: 'mentees' as MentorSubTab,
+          label: isEn ? 'Youth List' : 'Senarai Belia',
+          desc: isEn ? 'Coached youth entrepreneurs, shops & WhatsApp contacts' : 'Senarai usahawan belia bimbingan, bisnes & nombor WhatsApp'
+        },
+        {
+          id: 'logbook' as MentorSubTab,
+          label: isEn ? 'Session Log' : 'Rekod Sesi',
+          desc: isEn ? 'Coaching notes & action item checklists' : 'Nota bimbingan & senarai semak tugasan'
+        },
+        {
+          id: 'schedule' as MentorSubTab,
+          label: isEn ? 'Schedule' : 'Jadual',
+          desc: isEn ? 'Calendar view of appointments & coaching slots' : 'Paparan kalendar temu janji & slot bimbingan'
+        },
+        {
+          id: 'readiness' as MentorSubTab,
+          label: isEn ? 'Grant Check' : 'Semak Geran',
+          desc: isEn ? '4-point readiness checklist prior to grant endorsement' : 'Senarai semak 4 perkara asas sebelum sokongan geran'
+        },
+        {
+          id: 'endorsements' as MentorSubTab,
+          label: isEn ? 'Endorsements' : 'Sokongan Geran',
+          desc: isEn ? 'Issue & review official grant endorsement letters' : 'Keluarkan & semak sokongan geran rasmi'
+        },
+        {
+          id: 'impact' as MentorSubTab,
+          label: isEn ? 'Summary Report' : 'Laporan Ringkas',
+          desc: isEn ? 'Summary metrics, district breakdown & printable report' : 'Ringkasan angka, pecahan daerah & cetak laporan'
+        },
+        {
+          id: 'profile' as MentorSubTab,
+          label: isEn ? 'Mentor Profile' : 'Profil Mentor',
+          desc: isEn ? 'Update mentor profile & expertise details' : 'Kemas kini profil & maklumat mentor'
+        }
       ].filter(item => item.label.toLowerCase().includes(q) || item.desc.toLowerCase().includes(q));
       return { matchedSlots: [], matchedBiz: [], matchedProg: [], mentorQuickLinks, totalCount: mentorQuickLinks.length };
     }
@@ -190,9 +235,18 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
 
     const totalCount = matchedSlots.length + matchedBiz.length + matchedProg.length;
     return { matchedSlots, matchedBiz, matchedProg, mentorQuickLinks: [], totalCount };
-  }, [globalSearch, slots, businesses, programs, isMentor]);
+  }, [globalSearch, slots, businesses, programs, isMentor, isEn]);
 
-  const displayName = userProfile?.fullName || user?.displayName || (isAdmin ? 'Pentadbir Sistem' : 'Usahawan Belia');
+  const displayName =
+    userProfile?.fullName ||
+    user?.displayName ||
+    (isAdmin
+      ? isEn
+        ? 'System Admin'
+        : 'Pentadbir Sistem'
+      : isEn
+      ? 'Youth Entrepreneur'
+      : 'Usahawan Belia');
   const roleLabel = isAdmin
     ? (language === 'en' ? 'Administration' : 'Pentadbiran')
     : userProfile?.role === 'mentor'
@@ -246,18 +300,18 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
         sectionTitle: language === 'en' ? 'Administration Details' : 'Maklumat Pentadbiran',
         rows: [
           {
-            label: language === 'en' ? 'Department' : 'Jabatan / Bahagian',
-            value: userProfile?.department || 'Urus Setia KBelia Kelantan',
+            label: isEn ? 'Department' : 'Jabatan / Bahagian',
+            value: userProfile?.department || (isEn ? 'KBelia Kelantan Secretariat' : 'Urus Setia KBelia Kelantan'),
             icon: 'building' as const,
           },
           {
-            label: language === 'en' ? 'Designation' : 'Jawatan',
-            value: userProfile?.designation || 'Pentadbir Sistem',
+            label: isEn ? 'Designation' : 'Jawatan',
+            value: userProfile?.designation || (isEn ? 'System Administrator' : 'Pentadbir Sistem'),
             icon: 'shield' as const,
           },
           {
-            label: language === 'en' ? 'Coverage' : 'Kawasan Tugas',
-            value: userProfile?.district || 'Negeri Kelantan',
+            label: isEn ? 'Coverage' : 'Kawasan Tugas',
+            value: userProfile?.district || (isEn ? 'Kelantan State' : 'Negeri Kelantan'),
             icon: 'pin' as const,
           },
         ],
@@ -266,21 +320,26 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
 
     if (userProfile?.role === 'mentor') {
       return {
-        sectionTitle: language === 'en' ? 'Agency & Mentorship Details' : 'Maklumat Agensi & Bimbingan',
+        sectionTitle: isEn ? 'Agency & Mentorship Details' : 'Maklumat Agensi & Bimbingan',
         rows: [
           {
-            label: language === 'en' ? 'Agency / Institution' : 'Agensi / Institusi',
-            value: userProfile?.institution || userProfile?.department || 'Hab Usahawan / Rakan Industri',
+            label: isEn ? 'Agency / Institution' : 'Agensi / Institusi',
+            value:
+              userProfile?.institution ||
+              userProfile?.department ||
+              (isEn ? 'Entrepreneur Hub / Industry Partner' : 'Hab Usahawan / Rakan Industri'),
             icon: 'building' as const,
           },
           {
-            label: language === 'en' ? 'Designation' : 'Jawatan',
-            value: userProfile?.designation || 'Mentor Bimbingan Usahawan',
+            label: isEn ? 'Designation' : 'Jawatan',
+            value: userProfile?.designation || (isEn ? 'Entrepreneurship Mentor' : 'Mentor Bimbingan Usahawan'),
             icon: 'briefcase' as const,
           },
           {
-            label: language === 'en' ? 'Expertise' : 'Kepakaran',
-            value: userProfile?.expertise || 'Keusahawanan & Pembangunan Perniagaan',
+            label: isEn ? 'Expertise' : 'Kepakaran',
+            value:
+              userProfile?.expertise ||
+              (isEn ? 'Entrepreneurship & Business Development' : 'Keusahawanan & Pembangunan Perniagaan'),
             icon: 'file' as const,
           },
         ],
@@ -328,12 +387,12 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
           
           {/* Mobile Drawer Hamburger */}
           {onToggleMobileSidebar && (
-            <Tooltip side="bottom" content="Buka Menu">
+            <Tooltip side="bottom" content={isEn ? 'Open Menu' : 'Buka Menu'}>
               <button
                 type="button"
                 onClick={onToggleMobileSidebar}
-                className="md:hidden p-2 rounded-xl text-black dark:text-white hover:text-black dark:hover:text-white hover:bg-amber-50 dark:hover:bg-slate-800 transition-colors cursor-pointer mr-1"
-                aria-label="Buka menu sisi"
+                className="kbelia-hit-target md:hidden p-2 rounded-xl text-black dark:text-white hover:text-black dark:hover:text-white hover:bg-amber-50 dark:hover:bg-slate-800 transition-colors cursor-pointer mr-1"
+                aria-label={isEn ? 'Open sidebar menu' : 'Buka menu sisi'}
               >
                 <Menu className="w-5 h-5" />
               </button>
@@ -341,13 +400,13 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
           )}
 
           {/* KBelia Brand Wordmark -> Navigate Home cleanly */}
-          <Tooltip side="bottom" content="KBelia — Kembali ke Laman Utama">
+          <Tooltip side="bottom" content={isEn ? 'KBelia — Back to Home' : 'KBelia — Kembali ke Laman Utama'}>
             <button
               id="kbelia-logo-btn"
               type="button"
               onClick={() => setActiveTab(user ? 'home' : 'landing')}
               className={`flex items-center gap-2.5 hover:opacity-95 transition-opacity text-left shrink-0 cursor-pointer ${isSidebarCollapsed ? 'justify-center' : ''}`}
-              aria-label="KBelia — Kembali ke Laman Utama"
+              aria-label={isEn ? 'KBelia — Back to Home' : 'KBelia — Kembali ke Laman Utama'}
             >
               <KBeliaLogo size="sm" showWordmark={false} />
 
@@ -359,7 +418,17 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                     </span>
                   </div>
                   <p className="text-[0.8125rem] text-black/75 dark:text-white/80 font-medium">
-                    {isAdmin ? 'Panel Pentadbir' : userProfile?.role === 'mentor' ? 'Portal Mentor' : 'Portal Usahawan Belia'}
+                    {isAdmin
+                      ? isEn
+                        ? 'Admin Panel'
+                        : 'Panel Pentadbir'
+                      : userProfile?.role === 'mentor'
+                      ? isEn
+                        ? 'Mentor Portal'
+                        : 'Portal Mentor'
+                      : isEn
+                      ? 'Youth Business Portal'
+                      : 'Portal Usahawan Belia'}
                   </p>
                 </div>
               )}
@@ -377,7 +446,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
               type="button"
               onClick={() => setIsSidebarCollapsed(prev => !prev)}
               aria-label={isSidebarCollapsed ? t('nav_expand_sidebar') : t('nav_collapse_sidebar')}
-              className="flex p-1.5 rounded-xl text-black/70 dark:text-white/75 hover:text-black dark:hover:text-white hover:bg-amber-50 dark:hover:bg-slate-800 transition-all cursor-pointer"
+              className="kbelia-hit-target flex p-1.5 rounded-xl text-black/70 dark:text-white/75 hover:text-black dark:hover:text-white hover:bg-amber-50 dark:hover:bg-slate-800 transition-all cursor-pointer"
             >
               {isSidebarCollapsed ? (
                 <ChevronsRight className="w-4 h-4" />
@@ -392,10 +461,10 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
         <div className="flex-1 min-w-0 px-3 sm:px-4 lg:px-6 flex items-center justify-between h-full gap-3">
           {user ? (
             <nav
-              aria-label="Navigasi Pantas Header"
+              aria-label={isEn ? 'Header Quick Navigation' : 'Navigasi Pantas Header'}
               className="inline-flex items-center gap-2 sm:gap-2.5 shrink-0"
             >
-              <Tooltip side="bottom" content="Berita & Pengumuman Rasmi">
+              <Tooltip side="bottom" content={isEn ? 'Official News & Announcements' : 'Berita & Pengumuman Rasmi'}>
                 <button
                   id="kbelia-header-news-btn"
                   type="button"
@@ -408,11 +477,11 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                   }`}
                 >
                   <Newspaper className="w-4 h-4 shrink-0 opacity-85" />
-                  <TabLabel text="News" />
+                  <TabLabel text={isEn ? 'News' : 'Berita'} />
                 </button>
               </Tooltip>
 
-              <Tooltip side="bottom" content="Komuniti: Forum & Soal Jawab Usahawan">
+              <Tooltip side="bottom" content={isEn ? 'Community: Entrepreneur Forum & Q&A' : 'Komuniti: Forum & Soal Jawab Usahawan'}>
                 <button
                   id="kbelia-header-community-btn"
                   type="button"
@@ -425,7 +494,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                   }`}
                 >
                   <MessagesSquare className="w-4 h-4 shrink-0 opacity-85" />
-                  <TabLabel text="Komuniti" />
+                  <TabLabel text={isEn ? 'Community' : 'Komuniti'} />
                 </button>
               </Tooltip>
             </nav>
@@ -437,16 +506,16 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
 
           {/* Global Search Button & Popover */}
           <div ref={searchContainerRef} className="relative">
-            <Tooltip side="bottom" content="Carian Sistem" disabled={isSearchOpen}>
+            <Tooltip side="bottom" content={isEn ? 'Search Portal' : 'Carian Sistem'} disabled={isSearchOpen}>
               <button
                 type="button"
                 onClick={() => setIsSearchOpen(prev => !prev)}
-                className={`relative w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center border transition-all duration-200 cursor-pointer shadow-2xs focus:outline-none ${
+                className={`kbelia-hit-target relative w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center border transition-all duration-200 cursor-pointer shadow-2xs focus:outline-none ${
                   isSearchOpen
                     ? 'bg-amber-50 text-black border-amber-300 dark:bg-slate-800 dark:text-white/75 dark:border-amber-400'
                     : 'bg-slate-50 hover:bg-slate-100 text-black border-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-white dark:border-slate-600'
                 }`}
-                aria-label="Buka carian"
+                aria-label={isEn ? 'Open search' : 'Buka carian'}
               >
                 <Search className="w-4 h-4" />
               </button>
@@ -454,10 +523,34 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
 
             {isSearchOpen && (
               <div className="absolute right-0 mt-2 w-80 sm:w-96 max-w-[calc(100vw-1.5rem)] bg-white dark:bg-slate-800 rounded-2xl shadow-xl border border-slate-300 dark:border-slate-600 p-3 z-50 animate-popover-enter">
-                <div className="relative flex items-center mb-2">
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!searchResults || searchResults.totalCount === 0) return;
+                    if (searchResults.mentorQuickLinks.length > 0) {
+                      setActiveTab('mentor');
+                      onSelectMentorSubTab?.(searchResults.mentorQuickLinks[0].id);
+                    } else if (searchResults.matchedSlots.length > 0) {
+                      const slot = searchResults.matchedSlots[0];
+                      if (isYouth && onSelectSlot) onSelectSlot(slot);
+                      else setActiveTab('academic');
+                    } else if (searchResults.matchedBiz.length > 0) {
+                      const biz = searchResults.matchedBiz[0];
+                      if (onSelectBusiness) onSelectBusiness(biz);
+                      else setActiveTab('hepa');
+                    } else if (searchResults.matchedProg.length > 0) {
+                      const prog = searchResults.matchedProg[0];
+                      if (isYouth && onOpenGrantModal) onOpenGrantModal(prog.title, prog.grantAmount);
+                      else setActiveTab('ceed');
+                    }
+                    setIsSearchOpen(false);
+                    setGlobalSearch('');
+                  }}
+                  className="relative flex items-center mb-2"
+                >
                   <input
                     ref={searchInputRef}
-                    type="text"
+                    type="search"
                     placeholder={t('search_global_ph') || 'Masukkan kata kunci carian'}
                     value={globalSearch}
                     onChange={(e) => setGlobalSearch(e.target.value)}
@@ -468,12 +561,13 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                     <button
                       type="button"
                       onClick={() => setGlobalSearch('')}
-                      className="absolute right-2.5 p-1 text-black/70 dark:text-white/75 hover:text-black cursor-pointer dark:hover:text-white"
+                      aria-label={language === 'en' ? 'Clear search' : 'Kosongkan carian'}
+                      className="kbelia-hit-target absolute right-2.5 p-1 text-black/70 dark:text-white/75 hover:text-black cursor-pointer dark:hover:text-white"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
                   )}
-                </div>
+                </form>
 
                 {/* Instant Autocomplete Results */}
                 {searchResults ? (
@@ -487,12 +581,11 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                       </div>
                     ) : (
                       <>
-                        {/* Mentor Quick Navigation Results */}
                         {searchResults.mentorQuickLinks.length > 0 && (
                           <div>
                             <div className="text-[0.8125rem] kbelia-small-caps text-black dark:text-white/80 px-2 mb-1 flex items-center gap-1.5">
                               <GraduationCap className="w-3.5 h-3.5" />
-                              <span>Modul Portal Mentor</span>
+                              <span>{isEn ? 'Mentor Portal Modules' : 'Modul Portal Mentor'}</span>
                             </div>
                             <div className="space-y-0.5">
                               {searchResults.mentorQuickLinks.map(item => (
@@ -529,12 +622,14 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                               <span>{t('search_results_kiosks')}</span>
                             </div>
                             <div className="space-y-0.5">
-                              {searchResults.matchedSlots.map(slot => (
+                              {searchResults.matchedSlots.map(rawSlot => {
+                                const slot = localizeSlotDisplay(rawSlot, language);
+                                return (
                                 <button
                                   key={slot.id}
                                   type="button"
                                   onClick={() => {
-                                    if (isYouth && onSelectSlot) onSelectSlot(slot);
+                                    if (isYouth && onSelectSlot) onSelectSlot(rawSlot);
                                     else setActiveTab('academic');
                                     setIsSearchOpen(false);
                                     setGlobalSearch('');
@@ -546,7 +641,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                                       {slot.name} ({slot.code})
                                     </span>
                                     <span className="text-[0.8125rem] text-black/75 dark:text-white/80 tabular-nums">
-                                      {slot.district} · RM{slot.monthlyRate}/bulan
+                                      {localizeDistrict(slot.district, language)} · RM{slot.monthlyRate}{t('per_month')}
                                     </span>
                                   </div>
                                   <span className={`text-[0.8125rem] font-bold px-2 py-0.5 rounded ${
@@ -554,10 +649,11 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                                       ? 'bg-emerald-100 dark:bg-emerald-950/80 text-black dark:text-white'
                                       : 'bg-slate-100 dark:bg-slate-800 text-black dark:text-white/80'
                                   }`}>
-                                    {slot.status === 'available' ? t('slot_status_available') : t('slot_status_occupied')}
+                                    {localizeSlotStatus(slot.status, language)}
                                   </span>
                                 </button>
-                              ))}
+                                );
+                              })}
                             </div>
                           </div>
                         )}
@@ -587,11 +683,11 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                                       {biz.businessName}
                                     </span>
                                     <span className="text-[0.8125rem] text-black/75 dark:text-white/80">
-                                      {formatBusinessCategory(biz.category)} · {biz.district}
+                                      {localizeBusinessCategory(biz.category, language)} · {localizeDistrict(biz.district, language)}
                                     </span>
                                   </div>
                                   <span className="text-[0.8125rem] font-bold px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950/80 text-black dark:text-white">
-                                    <span className="kbelia-acro">SSM</span> Disahkan
+                                    <span className="kbelia-acro">SSM</span> {isEn ? 'Verified' : 'Disahkan'}
                                   </span>
                                 </button>
                               ))}
@@ -607,7 +703,9 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                               <span>{t('search_results_grants')}</span>
                             </div>
                             <div className="space-y-0.5">
-                              {searchResults.matchedProg.map(prog => (
+                              {searchResults.matchedProg.map(rawProg => {
+                                const prog = localizeProgramDisplay(rawProg, language);
+                                return (
                                 <button
                                   key={prog.id}
                                   type="button"
@@ -624,14 +722,15 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                                       {prog.title}
                                     </span>
                                     <span className="text-[0.8125rem] text-black/75 dark:text-white/80">
-                                      {prog.category} · {prog.grantAmount}
+                                      {localizeProgramCategory(prog.category, language)} · {prog.grantAmount}
                                     </span>
                                   </div>
                                   <span className="text-[0.8125rem] font-bold px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-950/80 text-black dark:text-white">
-                                    Bantuan
+                                    {isEn ? 'Grant' : 'Bantuan'}
                                   </span>
                                 </button>
-                              ))}
+                                );
+                              })}
                             </div>
                           </div>
                         )}
@@ -641,7 +740,11 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                 ) : (
                   <div className="py-2.5 px-2 text-[0.8125rem] text-black/75 dark:text-white/80">
                     {isMentor
-                      ? 'Taip modul Portal Mentor seperti sesi, perakuan, log atau profil.'
+                      ? isEn
+                        ? 'Search Mentor Portal modules such as sessions, endorsements, log, or profile.'
+                        : 'Taip modul Portal Mentor seperti sesi, perakuan, log atau profil.'
+                      : isEn
+                      ? 'Type a kiosk name, entrepreneur shop, or grant for quick search.'
                       : 'Taip nama kiosk, produk usahawan, atau geran untuk carian pantas.'}
                   </div>
                 )}
@@ -649,19 +752,19 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
             )}
           </div>
 
-          {/* Theme Mode Selector Dropdown (Mod Cerah / Mod Malam) */}
+          {/* Theme Mode Selector Dropdown */}
           <div ref={themeDropdownRef} className="relative">
-            <Tooltip side="bottom" content="Pilih Mod Tema (Cerah / Malam)" disabled={themeDropdownOpen}>
+            <Tooltip side="bottom" content={isEn ? 'Choose Theme Mode (Light / Dark)' : 'Pilih Mod Tema (Cerah / Gelap)'} disabled={themeDropdownOpen}>
               <button
                 id="kbelia-darkmode-toggle"
                 type="button"
                 onClick={() => setThemeDropdownOpen(prev => !prev)}
-                className={`relative w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center border transition-all duration-200 cursor-pointer shadow-2xs group focus:outline-none interactive-press hover:scale-105 ${
+                className={`kbelia-hit-target relative w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center border transition-all duration-200 cursor-pointer shadow-2xs group focus:outline-none interactive-press hover:scale-105 ${
                   themeDropdownOpen
                     ? 'bg-amber-50 text-black border-amber-300 dark:bg-slate-700 dark:text-white dark:border-amber-500/50'
                     : 'bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-black dark:text-white/75 border-slate-300 dark:border-slate-600'
                 }`}
-                aria-label="Pilih mod tema"
+                aria-label={isEn ? 'Choose theme mode' : 'Pilih mod tema'}
               >
                 {isDark ? (
                   <Moon className="w-4 h-4 text-black/70 dark:text-white/75 transition-transform duration-300 group-hover:rotate-12" />
@@ -675,10 +778,10 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
             {themeDropdownOpen && (
               <div className="absolute right-0 mt-2 w-48 bg-white dark:bg-slate-800 rounded-2xl shadow-xl border border-slate-300 dark:border-slate-600 p-1.5 z-50 animate-popover-enter">
                 <div className="text-[0.8125rem] kbelia-small-caps text-black/75 dark:text-white/80 px-2.5 py-1 mb-1">
-                  Pilihan Tema
+                  {isEn ? 'Theme Mode' : 'Pilihan Tema'}
                 </div>
 
-                {/* Mod Cerah Option */}
+                {/* Light Mode Option */}
                 <button
                   type="button"
                   onClick={() => {
@@ -693,12 +796,12 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                 >
                   <div className="flex items-center gap-2">
                     <Sun className="w-4 h-4 text-black/70 dark:text-white/75" />
-                    <span>Mod Cerah</span>
+                    <span>{isEn ? 'Light Mode' : 'Mod Cerah'}</span>
                   </div>
                   {!isDark && <Check className="w-4 h-4 text-black dark:text-white/75" />}
                 </button>
 
-                {/* Mod Malam Option */}
+                {/* Dark Mode Option */}
                 <button
                   type="button"
                   onClick={() => {
@@ -713,7 +816,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                 >
                   <div className="flex items-center gap-2">
                     <Moon className="w-4 h-4 text-black/70 dark:text-white/75" />
-                    <span>Mod Malam</span>
+                    <span>{isEn ? 'Dark Mode' : 'Mod Gelap'}</span>
                   </div>
                   {isDark && <Check className="w-4 h-4 text-black dark:text-white/75" />}
                 </button>
@@ -726,7 +829,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
 
             {/* Small Screen 3-Dots Overflow Menu */}
             <div className="relative md:hidden">
-              <Tooltip side="bottom" content="Pilihan Navigasi Lanjut" disabled={mobileMenuOpen}>
+              <Tooltip side="bottom" content={isEn ? 'More Navigation Options' : 'Pilihan Navigasi Lanjut'} disabled={mobileMenuOpen}>
                 <button
                   type="button"
                   onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -735,7 +838,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                       ? 'bg-amber-50 text-black border-amber-300 dark:bg-slate-800 dark:text-white/75 dark:border-amber-400' 
                       : 'text-black dark:text-white hover:text-black hover:bg-amber-50 dark:hover:bg-slate-800 border-slate-300 dark:border-slate-600 dark:hover:text-white'
                   }`}
-                  aria-label="Menu navigasi skrin kecil"
+                  aria-label={isEn ? 'Small screen navigation menu' : 'Menu navigasi skrin kecil'}
                 >
                   <MoreVertical className="w-4 h-4" />
                 </button>
@@ -770,7 +873,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                       }`}
                     >
                       <Newspaper className="w-4 h-4 text-black dark:text-white/75" />
-                      <span>News</span>
+                      <span>{isEn ? 'News' : 'Berita'}</span>
                     </button>
 
                     <button
@@ -783,7 +886,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                       }`}
                     >
                       <MessagesSquare className="w-4 h-4 text-black dark:text-white/75" />
-                      <span>Komuniti</span>
+                      <span>{isEn ? 'Community' : 'Komuniti'}</span>
                     </button>
 
                     {isAdmin && (
@@ -794,7 +897,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                           className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                         >
                           <LayoutDashboard className="w-4 h-4 text-black dark:text-white/75" />
-                          <span>Dashboard</span>
+                          <span>{isEn ? 'Dashboard' : 'Papan Pemuka'}</span>
                         </button>
                         <button
                           type="button"
@@ -911,7 +1014,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                           className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                         >
                           <LayoutDashboard className="w-4 h-4 text-black dark:text-white/75" />
-                          <span>Dashboard</span>
+                          <span>{isEn ? 'Dashboard' : 'Papan Pemuka'}</span>
                         </button>
                         <button
                           type="button"
@@ -988,7 +1091,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                           className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                         >
                           <LayoutDashboard className="w-4 h-4 text-black dark:text-white/75" />
-                          <span>Dashboard</span>
+                          <span>{isEn ? 'Dashboard' : 'Papan Pemuka'}</span>
                         </button>
                         <button
                           type="button"
@@ -1095,19 +1198,23 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                   onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
                   aria-label={`${displayName} - ${roleLabel}`}
                   aria-expanded={profileDropdownOpen}
-                  className={`relative inline-flex items-center justify-center w-10 h-10 p-1 sm:w-auto sm:h-11 sm:pl-2 sm:pr-2.5 sm:py-1 sm:gap-2.5 rounded-xl bg-white dark:bg-slate-800/95 hover:bg-slate-50/90 dark:hover:bg-slate-800 focus:outline-none focus:ring-2 transition-all border border-slate-300/90 dark:border-slate-600/90 cursor-pointer shadow-2xs shrink-0 group ${profileTriggerTone.buttonHover}`}
+                  className={`relative inline-flex items-center justify-center w-10 h-10 sm:w-auto sm:h-10 sm:pl-1.5 sm:pr-2.5 sm:gap-2.5 rounded-full hover:bg-black/[0.04] dark:hover:bg-white/[0.06] focus:outline-none focus:ring-2 transition-all border border-transparent hover:border-slate-200/80 dark:hover:border-white/10 cursor-pointer shrink-0 group ${
+                    profileDropdownOpen ? 'bg-black/[0.05] dark:bg-white/[0.07] border-slate-200/80 dark:border-white/15' : ''
+                  } ${profileTriggerTone.buttonHover}`}
                 >
                 <span className="relative shrink-0 inline-flex items-center justify-center">
                   <span
-                    className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full overflow-hidden ring-2 ring-offset-1 ring-offset-white dark:ring-offset-slate-800 flex items-center justify-center transition-transform duration-150 group-hover:scale-[1.03] ${profileTriggerTone.ring}`}
+                    className={`w-8 h-8 rounded-full overflow-hidden ring-2 ring-offset-1 ring-offset-white dark:ring-offset-slate-900 flex items-center justify-center transition-transform duration-150 group-hover:scale-[1.03] ${profileTriggerTone.ring}`}
                   >
                     {!avatarImgError && avatarSrc ? (
                       <img
                         src={avatarSrc}
                         alt={displayName}
+                        width={32}
+                        height={32}
                         referrerPolicy="no-referrer"
                         onError={() => setAvatarImgError(true)}
-                        className="w-full h-full object-cover"
+                        className="w-full h-full object-cover aspect-square"
                       />
                     ) : (
                       <span className={`w-full h-full flex items-center justify-center text-[0.7rem] font-bold ${profileTriggerTone.fallback}`}>
@@ -1117,7 +1224,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                   </span>
                   <span
                     aria-hidden="true"
-                    className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-slate-800"
+                    className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-slate-900"
                   />
                 </span>
 
@@ -1138,88 +1245,90 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
               </button>
               </Tooltip>
 
-              {/* Profile Dropdown Menu */}
+              {/* Modern Airy Profile Dropdown Menu */}
               {profileDropdownOpen && (
-                <div className="absolute right-0 mt-2 w-76 sm:w-80 max-w-[calc(100vw-1.5rem)] max-h-[calc(100vh-5rem)] overflow-y-auto bg-white dark:bg-slate-800 rounded-2xl shadow-xl border border-slate-300 dark:border-slate-600 p-3 z-50 animate-popover-enter">
-                  {/* Kad Identiti Utama */}
-                  <div className="p-3.5 bg-slate-50 dark:bg-slate-900 rounded-xl mb-2.5 border border-slate-300 dark:border-slate-600">
-                    <div className="flex items-center gap-3.5">
-                      <div className="relative shrink-0">
-                        <div
-                          className={`w-12 h-12 rounded-full overflow-hidden ring-2 ring-offset-2 ring-offset-slate-50 dark:ring-offset-slate-900 flex items-center justify-center ${profileTriggerTone.ring}`}
-                        >
-                          {!avatarImgError && avatarSrc ? (
-                            <img
-                              src={avatarSrc}
-                              alt={displayName}
-                              referrerPolicy="no-referrer"
-                              onError={() => setAvatarImgError(true)}
-                              className="w-full h-full object-cover"
-                            />
-                          ) : (
-                            <span className={`w-full h-full flex items-center justify-center text-sm font-bold ${profileTriggerTone.fallback}`}>
-                              {avatarInitials}
-                            </span>
-                          )}
-                        </div>
-                        <span
-                          aria-hidden="true"
-                          className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 ring-2 ring-slate-50 dark:ring-slate-900"
-                        />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="text-sm font-bold text-black dark:text-white leading-snug break-words">
-                          {displayName}
-                        </div>
-                        <div className="text-[0.8125rem] text-black/75 dark:text-white/80 break-all mt-0.5">
-                          {user.email}
-                        </div>
-                        <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.8125rem] font-semibold">
-                          <span className={roleTheme.accentTextClass}>{roleLabel}</span>
-                          <span className="text-slate-400 dark:text-slate-500">•</span>
-                          <span className="inline-flex items-center gap-1 text-black/75 dark:text-white/75 font-medium">
-                            <Clock className="w-3.5 h-3.5 shrink-0" />
-                            <span>{isDemoSession ? 'Mod Demo Ujian' : t('active_session')}</span>
+                <div className={`absolute right-0 mt-2 w-76 sm:w-80 max-w-[calc(100vw-1.5rem)] max-h-[calc(100vh-5rem)] overflow-y-auto rounded-2xl shadow-2xl border divide-y z-50 animate-popover-enter ${roleTheme.surfaceClass} ${roleTheme.dividerClass}`}>
+                  {/* Header Identiti Bersih */}
+                  <div className="p-4 flex items-center gap-3.5">
+                    <div className="relative shrink-0">
+                      <div
+                        className={`w-12 h-12 rounded-full overflow-hidden ring-2 ring-offset-2 ring-offset-white dark:ring-offset-slate-900 flex items-center justify-center ${profileTriggerTone.ring}`}
+                      >
+                        {!avatarImgError && avatarSrc ? (
+                          <img
+                            src={avatarSrc}
+                            alt={displayName}
+                            width={48}
+                            height={48}
+                            referrerPolicy="no-referrer"
+                            onError={() => setAvatarImgError(true)}
+                            className="w-full h-full object-cover aspect-square"
+                          />
+                        ) : (
+                          <span className={`w-full h-full flex items-center justify-center text-sm font-bold ${profileTriggerTone.fallback}`}>
+                            {avatarInitials}
                           </span>
-                        </div>
+                        )}
+                      </div>
+                      <span
+                        aria-hidden="true"
+                        className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-slate-900"
+                      />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-sm font-bold text-slate-900 dark:text-white leading-snug truncate">
+                          {displayName}
+                        </span>
+                        <ShieldCheck className={`w-4 h-4 shrink-0 ${roleTheme.accentTextClass}`} />
+                      </div>
+                      <div className="text-xs text-slate-600 dark:text-stone-400 truncate mt-0.5">
+                        {user.email}
+                      </div>
+                      <div className="mt-1.5 inline-flex items-center gap-1.5 text-[0.75rem] font-semibold">
+                        <span className={roleTheme.accentTextClass}>{roleLabel}</span>
+                        <span className="text-slate-400 dark:text-slate-500">•</span>
+                        <span className="inline-flex items-center gap-1 text-slate-600 dark:text-stone-400 font-medium">
+                          <Clock className="w-3 h-3 shrink-0" />
+                          <span>{isDemoSession ? (isEn ? 'Demo Sandbox' : 'Mod Demo Ujian') : t('active_session')}</span>
+                        </span>
                       </div>
                     </div>
                   </div>
 
-                  {/* Ringkasan Maklumat Khusus Mengikut Peranan */}
-                  <div className="p-3 bg-slate-50 dark:bg-slate-900 rounded-xl mb-2.5 border border-slate-300 dark:border-slate-600">
-                    <div className="text-[0.8125rem] kbelia-small-caps text-black/70 dark:text-white/75 mb-2">
+                  {/* Ringkasan Maklumat Ringkas */}
+                  <div className="px-4 py-3 space-y-1.5">
+                    <div className="text-[0.7rem] font-bold uppercase tracking-wider text-slate-500 dark:text-stone-400">
                       {roleDetails.sectionTitle}
                     </div>
-                    <div className="space-y-2">
-                      {roleDetails.rows.map((row) => (
-                        <div key={row.label} className="flex items-start gap-2.5 text-[0.8125rem]">
-                          <span className="mt-0.5 text-black/65 dark:text-white/70 shrink-0">
-                            {row.icon === 'store' && <Store className="w-3.5 h-3.5" />}
-                            {row.icon === 'pin' && <MapPin className="w-3.5 h-3.5" />}
-                            {row.icon === 'file' && <FileCheck className="w-3.5 h-3.5" />}
-                            {row.icon === 'building' && <Building2 className="w-3.5 h-3.5" />}
-                            {row.icon === 'briefcase' && <Briefcase className="w-3.5 h-3.5" />}
-                            {row.icon === 'shield' && <ShieldCheck className="w-3.5 h-3.5" />}
+                    {roleDetails.rows.map((row) => (
+                      <div key={row.label} className="flex items-start gap-2.5 text-[0.8125rem]">
+                        <span className="mt-0.5 text-slate-500 dark:text-stone-400 shrink-0">
+                          {row.icon === 'store' && <Store className="w-3.5 h-3.5" />}
+                          {row.icon === 'pin' && <MapPin className="w-3.5 h-3.5" />}
+                          {row.icon === 'file' && <FileCheck className="w-3.5 h-3.5" />}
+                          {row.icon === 'building' && <Building2 className="w-3.5 h-3.5" />}
+                          {row.icon === 'briefcase' && <Briefcase className="w-3.5 h-3.5" />}
+                          {row.icon === 'shield' && <ShieldCheck className="w-3.5 h-3.5" />}
+                        </span>
+                        <div className="min-w-0 flex-1 leading-snug">
+                          <span className="text-slate-500 dark:text-stone-400 font-medium">
+                            <AcronymText text={row.label} />:{' '}
                           </span>
-                          <div className="min-w-0 flex-1 leading-snug">
-                            <span className="text-black/65 dark:text-white/70 font-medium">
-                              <AcronymText text={row.label} />:{' '}
-                            </span>
-                            <span className="text-black dark:text-white font-semibold break-words">
-                              {row.icon === 'file' && /\d{4,}/.test(row.value) ? (
-                                <MiddleTruncate text={row.value} startChars={10} endChars={5} />
-                              ) : (
-                                <AcronymText text={row.value} />
-                              )}
-                            </span>
-                          </div>
+                          <span className="text-slate-900 dark:text-white font-semibold break-words">
+                            {row.icon === 'file' && /\d{4,}/.test(row.value) ? (
+                              <MiddleTruncate text={row.value} startChars={10} endChars={5} />
+                            ) : (
+                              <AcronymText text={row.value} />
+                            )}
+                          </span>
                         </div>
-                      ))}
-                    </div>
+                      </div>
+                    ))}
                   </div>
 
-                  <div className="space-y-1">
+                  {/* Pintasan Akaun */}
+                  <div className="p-2 space-y-0.5">
                     <button
                       id="kbelia-dropdown-profile-btn"
                       type="button"
@@ -1243,58 +1352,63 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                           setActiveTab('merchant');
                         }
                       }}
-                      className={`w-full flex items-center justify-between px-3 py-2.5 text-sm font-semibold rounded-xl text-left transition-colors cursor-pointer ${
+                      className={`w-full flex items-center gap-2.5 px-3 py-2 text-sm font-semibold rounded-xl text-left transition-colors cursor-pointer ${
                         (isAdmin && activeTab === 'admin') ||
                         (isMentor && activeTab === 'mentor') ||
                         (!isAdmin && !isMentor && activeTab === 'merchant')
-                          ? `${roleTheme.activeNavClass} border`
-                          : 'text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700'
+                          ? roleTheme.activeNavClass
+                          : 'text-slate-800 dark:text-white hover:bg-black/[0.04] dark:hover:bg-white/[0.05]'
                       }`}
                     >
-                      <div className="flex items-center gap-2.5">
-                        {isAdmin ? (
-                          <ShieldCheck
-                            className={`w-4 h-4 ${
-                              activeTab === 'admin' ? roleTheme.accentTextClass : 'text-black/70 dark:text-white/75'
-                            }`}
-                          />
-                        ) : isMentor ? (
-                          <GraduationCap
-                            className={`w-4 h-4 ${
-                              activeTab === 'mentor' ? roleTheme.accentTextClass : 'text-black/70 dark:text-white/75'
-                            }`}
-                          />
-                        ) : (
-                          <Store
-                            className={`w-4 h-4 ${
-                              activeTab === 'merchant' ? roleTheme.accentTextClass : 'text-black/70 dark:text-white/75'
-                            }`}
-                          />
-                        )}
-                        <span>
-                          {isAdmin
-                            ? language === 'en'
-                              ? 'Admin Panel'
-                              : 'Panel Utama Pentadbir'
-                            : isMentor
-                            ? language === 'en'
-                              ? 'Mentor Profile'
-                              : 'Profil Mentor'
-                            : language === 'en'
-                            ? 'My Shop Profile'
-                            : 'Profil Kedai Saya'}
-                        </span>
-                      </div>
+                      {isAdmin ? (
+                        <ShieldCheck className="w-4 h-4 shrink-0" />
+                      ) : isMentor ? (
+                        <GraduationCap className="w-4 h-4 shrink-0" />
+                      ) : (
+                        <Store className="w-4 h-4 shrink-0" />
+                      )}
+                      <span>
+                        {isAdmin
+                          ? language === 'en'
+                            ? 'Admin Panel'
+                            : 'Panel Utama Pentadbir'
+                          : isMentor
+                          ? language === 'en'
+                            ? 'Mentor Profile'
+                            : 'Profil Mentor'
+                          : language === 'en'
+                          ? 'My Shop Profile'
+                          : 'Profil Kedai Saya'}
+                      </span>
+                    </button>
+
+                    <button
+                      id="kbelia-dropdown-settings-btn"
+                      type="button"
+                      onClick={() => {
+                        setProfileDropdownOpen(false);
+                        setActiveTab('settings');
+                      }}
+                      className={`w-full flex items-center gap-2.5 px-3 py-2 text-sm font-semibold rounded-xl text-left transition-colors cursor-pointer ${
+                        activeTab === 'settings'
+                          ? roleTheme.activeNavClass
+                          : 'text-slate-800 dark:text-white hover:bg-black/[0.04] dark:hover:bg-white/[0.05]'
+                      }`}
+                    >
+                      <User className="w-4 h-4 shrink-0" />
+                      <span>
+                        {language === 'en' ? 'Account & Profile Settings' : 'Tetapan Akaun & Profil'}
+                      </span>
                     </button>
 
                     {/* QUICK ROLE SWITCHER STRICTLY RESTRICTED TO ISOLATED DEMO SESSIONS */}
                     {isDemoSession && (
-                      <div className="pt-2 border-t border-slate-300 dark:border-slate-600 mt-1.5">
-                        <div className="text-[0.8125rem] kbelia-small-caps text-black/75 dark:text-white/80 px-3 mb-1.5 flex items-center gap-1">
-                          <Sparkles className="w-3.5 h-3.5 text-black/75 dark:text-white/80" />
-                          <span>Mod Demo Ujian</span>
+                      <div className="pt-2 px-2 pb-1">
+                        <div className="text-[0.75rem] font-semibold text-slate-500 dark:text-stone-400 mb-1.5 flex items-center gap-1">
+                          <Sparkles className="w-3.5 h-3.5" />
+                          <span>{isEn ? 'Demo Sandbox Mode' : 'Mod Demo Ujian'}</span>
                         </div>
-                        <div className="grid grid-cols-3 gap-1 px-1">
+                        <div className="grid grid-cols-3 gap-1">
                           <button
                             type="button"
                             onClick={() => {
@@ -1302,10 +1416,10 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                               setActiveTab('merchant');
                               setProfileDropdownOpen(false);
                             }}
-                            className={`px-1.5 py-1.5 rounded text-[0.8125rem] font-bold text-center transition-colors cursor-pointer border ${
+                            className={`px-1.5 py-1.5 rounded-lg text-[0.75rem] font-bold text-center transition-colors cursor-pointer border ${
                               !isAdmin && userProfile?.role !== 'mentor'
                                 ? 'bg-[#0B6E52] text-white border-[#0B6E52] dark:bg-[#10B981] dark:text-[#08120E] dark:border-[#10B981]'
-                                : 'bg-slate-50 dark:bg-slate-900 text-black dark:text-white border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700'
+                                : 'bg-slate-50 dark:bg-slate-900 text-black dark:text-white border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
                             }`}
                           >
                             {t('role_youth')}
@@ -1317,10 +1431,10 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                               setActiveTab('mentor');
                               setProfileDropdownOpen(false);
                             }}
-                            className={`px-1.5 py-1.5 rounded text-[0.8125rem] font-bold text-center transition-colors cursor-pointer border ${
+                            className={`px-1.5 py-1.5 rounded-lg text-[0.75rem] font-bold text-center transition-colors cursor-pointer border ${
                               userProfile?.role === 'mentor'
                                 ? 'bg-[#1D4ED8] text-white border-[#1D4ED8] dark:bg-[#0EA5E9] dark:text-[#07111A] dark:border-[#0EA5E9]'
-                                : 'bg-slate-50 dark:bg-slate-900 text-black dark:text-white border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700'
+                                : 'bg-slate-50 dark:bg-slate-900 text-black dark:text-white border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
                             }`}
                           >
                             {t('role_mentor')}
@@ -1332,10 +1446,10 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                               setActiveTab('admin');
                               setProfileDropdownOpen(false);
                             }}
-                            className={`px-1.5 py-1.5 rounded text-[0.8125rem] font-bold text-center transition-colors cursor-pointer border ${
+                            className={`px-1.5 py-1.5 rounded-lg text-[0.75rem] font-bold text-center transition-colors cursor-pointer border ${
                               isAdmin
-                                ? 'bg-[#9A5628] text-white font-black border-[#9A5628] dark:bg-[#D98A4E] dark:text-[#141312] dark:border-[#D98A4E]'
-                                : 'bg-slate-50 dark:bg-slate-900 text-black dark:text-white border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700'
+                                ? 'bg-[#9A5628] text-white border-[#9A5628] dark:bg-[#D98A4E] dark:text-[#141312] dark:border-[#D98A4E]'
+                                : 'bg-slate-50 dark:bg-slate-900 text-black dark:text-white border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
                             }`}
                           >
                             {t('role_admin')}
@@ -1343,21 +1457,22 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                         </div>
                       </div>
                     )}
+                  </div>
 
-                    <div className="pt-2 border-t border-slate-300 dark:border-slate-600 mt-1.5 space-y-1">
-                      <button
-                        id="kbelia-dropdown-logout-btn"
-                        type="button"
-                        onClick={() => {
-                          setProfileDropdownOpen(false);
-                          setShowLogoutConfirm(true);
-                        }}
-                        className="w-full flex items-center gap-2.5 px-3 py-2 text-sm font-bold text-black dark:text-white/80 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-xl text-left transition-colors cursor-pointer"
-                      >
-                        <LogOut className="w-4 h-4 text-black/70 dark:text-white/75" />
-                        <span>{t('logout')}</span>
-                      </button>
-                    </div>
+                  {/* Log Keluar */}
+                  <div className="p-2">
+                    <button
+                      id="kbelia-dropdown-logout-btn"
+                      type="button"
+                      onClick={() => {
+                        setProfileDropdownOpen(false);
+                        setShowLogoutConfirm(true);
+                      }}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 text-sm font-semibold text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-xl text-left transition-colors cursor-pointer"
+                    >
+                      <LogOut className="w-4 h-4 shrink-0" />
+                      <span>{t('logout')}</span>
+                    </button>
                   </div>
                 </div>
               )}

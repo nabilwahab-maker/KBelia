@@ -17,7 +17,7 @@ import {
   Store,
   Check
 } from 'lucide-react';
-import { CapsuleSlot, BusinessCategory, PortalSettings, formatBusinessCategory } from '../types';
+import { CapsuleSlot, BusinessCategory, PortalSettings } from '../types';
 import { useAuth } from '../context/AuthContext';
 import { createCapsuleBooking } from '../services/dataService';
 import { emitAdminOrMentorNotification } from '../services/notificationStore';
@@ -34,6 +34,14 @@ import {
   clearFormDraft,
   maskMyKad 
 } from '../utils/securityUtils';
+import { useLanguage } from '../context/LanguageContext';
+import {
+  localizeBusinessCategory,
+  localizeDistrict,
+  localizeSlotDisplay
+} from '../utils/i18nHelpers';
+import { useFormValidation, bilingualRules } from '../hooks/useFormValidation';
+import { ErrorRetryPanel } from './ErrorRetryPanel';
 import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { DirectionalStepPanel, Tooltip } from './MotionPrimitives';
 
@@ -69,6 +77,8 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 }) => {
   const activeSlot = selectedSlot !== undefined ? selectedSlot : slot;
   const handleSuccess = onBookingSuccess || onSuccess;
+  const { language } = useLanguage();
+  const isEn = language === 'en';
   const { user, userProfile, openLoginModal, isAdmin, isMentor } = useAuth();
   const roleTheme = getRoleTheme(getDashboardRole(isAdmin, isMentor));
   const safeAllSlots = allSlots || [];
@@ -89,9 +99,48 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   const [pdpaConsent, setPdpaConsent] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [submitFailed, setSubmitFailed] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [hasDraftRestored, setHasDraftRestored] = useState(false);
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
+  const {
+    errors: fieldErrors,
+    handleFieldBlur,
+    handleFieldChange,
+    validateAll,
+    resetValidation,
+  } = useFormValidation<{ businessName: string; phone: string; icNumber: string }>(
+    {
+      businessName: bilingualRules.required('nama perniagaan atau jenama anda', 'your business or brand name'),
+      phone: (value, _vals, lang) => {
+        if (!value.trim()) {
+          return lang === 'en'
+            ? 'Please enter a contact phone number.'
+            : 'Sila masukkan nombor telefon untuk dihubungi.';
+        }
+        if (!validateMalaysianPhone(value)) {
+          return lang === 'en'
+            ? 'Please enter a valid Malaysian phone number.'
+            : 'Sila masukkan nombor telefon Malaysia yang sah.';
+        }
+        return undefined;
+      },
+      icNumber: (value, _vals, lang) => {
+        if (!value.trim()) return undefined;
+        const icValidation = validateMyKad(value);
+        if (!icValidation.isValid) {
+          return (
+            icValidation.errorMessage ||
+            (lang === 'en'
+              ? 'Please enter a valid 12-digit MyKad number.'
+              : 'Sila masukkan nombor MyKad 12 digit yang sah.')
+          );
+        }
+        return undefined;
+      },
+    },
+    language
+  );
 
   // Restore draft if available (or hydrate from profile) and reset submission on new open
   useEffect(() => {
@@ -99,7 +148,8 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       setSubmitted(false);
       setStep(1);
       setError(null);
-      setFieldErrors({});
+      setSubmitFailed(false);
+      resetValidation();
 
       const draft = loadFormDraft<any>('kiosk_booking');
       if (draft && draft.data && !hasDraftRestored) {
@@ -120,7 +170,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     } else {
       setHasDraftRestored(false);
     }
-  }, [isOpen, hasDraftRestored, userProfile]);
+  }, [isOpen, hasDraftRestored, userProfile, resetValidation]);
 
   // Auto-save form draft on change
   useEffect(() => {
@@ -158,76 +208,74 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   if (!isOpen) return null;
 
   const currentSlot = safeAllSlots.find(s => s && s.id === selectedSlotId) || activeSlot || safeAllSlots[0];
+  const displaySlot = currentSlot ? localizeSlotDisplay(currentSlot, language) : null;
   const isCurrentSlotAvailable = Boolean(currentSlot && currentSlot.status === 'available' && !currentSlot.currentTenantBusinessName);
   const monthlyRate = Number(currentSlot?.monthlyRate) || 150;
   const marketRate = subsidyRate > 0 && subsidyRate < 100
     ? Math.round(monthlyRate / (1 - subsidyRate / 100))
     : monthlyRate * 2;
 
-  const handleNextStep = () => {
+  const handleNextStep = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
     setError(null);
-    setFieldErrors({});
+    setSubmitFailed(false);
 
     if (step === 1) {
       if (!currentSlot) {
-        setError('Sila pilih lokasi kiosk yang sah.');
+        setError(isEn ? 'Please select a valid kiosk location.' : 'Sila pilih lokasi kiosk yang sah.');
         return;
       }
       if (!isCurrentSlotAvailable) {
-        setError(`Kiosk ${currentSlot.code} (${currentSlot.name}) telah disewa / sedang beroperasi. Sila pilih kiosk yang masih kosong.`);
+        setError(
+          isEn
+            ? `Kiosk ${currentSlot.code} (${displaySlot?.name || currentSlot.name}) is currently occupied. Please select an available unit.`
+            : `Kiosk ${currentSlot.code} (${displaySlot?.name || currentSlot.name}) telah disewa / sedang beroperasi. Sila pilih kiosk yang masih kosong.`
+        );
         return;
       }
       setStep(2);
     } else if (step === 2) {
-      const errors: Record<string, string> = {};
-
-      if (!businessName.trim()) {
-        errors.businessName = 'Sila masukkan nama perniagaan atau jenama anda.';
-      }
-
-      if (!phone.trim()) {
-        errors.phone = 'Sila masukkan nombor telefon untuk dihubungi.';
-      } else if (!validateMalaysianPhone(phone)) {
-        errors.phone = 'Sila masukkan nombor telefon yang sah.';
-      }
-
-      if (icNumber.trim()) {
-        const icValidation = validateMyKad(icNumber);
-        if (!icValidation.isValid) {
-          errors.icNumber = icValidation.errorMessage || 'Sila masukkan nombor MyKad 12 digit yang sah.';
-        }
-      }
-
-      if (Object.keys(errors).length > 0) {
-        setFieldErrors(errors);
-        setError('Sila periksa dan betulkan maklumat yang bertanda merah di bawah.');
+      const nextErrors = validateAll({ businessName, phone, icNumber });
+      if (Object.keys(nextErrors).length > 0) {
+        setError(
+          isEn
+            ? 'Please review and correct the highlighted fields below.'
+            : 'Sila periksa dan betulkan maklumat yang bertanda merah di bawah.'
+        );
         return;
       }
-
       setStep(3);
     }
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const executeBookingSubmit = async () => {
     if (!user) {
-      setError('Sila log masuk terlebih dahulu untuk memohon.');
+      setError(isEn ? 'Please sign in first to submit your application.' : 'Sila log masuk terlebih dahulu untuk memohon.');
       return;
     }
 
     if (isMaintenanceMode) {
-      setError('Sistem permohonan baharu sedang diselenggara buat sementara waktu. Sila cuba sebentar lagi.');
+      setError(
+        isEn
+          ? 'New applications are temporarily closed for maintenance. Please try again shortly.'
+          : 'Sistem permohonan baharu sedang diselenggara buat sementara waktu. Sila cuba sebentar lagi.'
+      );
       return;
     }
 
     if (!pdpaConsent) {
-      setError('Sila tandakan kotak persetujuan sebelum meneruskan.');
+      setError(
+        isEn
+          ? 'Please tick the consent box before submitting.'
+          : 'Sila tandakan kotak persetujuan sebelum meneruskan.'
+      );
       return;
     }
 
     try {
       setLoading(true);
       setError(null);
+      setSubmitFailed(false);
 
       await createCapsuleBooking({
         slotId: currentSlot.id,
@@ -251,32 +299,49 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       clearFormDraft('kiosk_booking');
       setSubmitted(true);
       emitAdminOrMentorNotification({
-        title: `Permohonan Kiosk Baharu: ${currentSlot.code}`,
-        message: `${businessName} (${userProfile?.fullName || user.displayName || 'Usahawan Belia'}) telah memohon unit ${currentSlot.name}.`,
+        title: isEn ? `New Kiosk Application: ${currentSlot.code}` : `Permohonan Kiosk Baharu: ${currentSlot.code}`,
+        message: isEn
+          ? `${businessName} (${userProfile?.fullName || user.displayName || 'Youth Entrepreneur'}) has applied for unit ${displaySlot?.name || currentSlot.name}.`
+          : `${businessName} (${userProfile?.fullName || user.displayName || 'Usahawan Belia'}) telah memohon unit ${displaySlot?.name || currentSlot.name}.`,
         senderRole: 'user',
         targetRole: 'admin',
         targetUserId: '',
-        sender: userProfile?.fullName || user.displayName || 'Usahawan Belia',
+        sender: userProfile?.fullName || user.displayName || (isEn ? 'Youth Entrepreneur' : 'Usahawan Belia'),
         type: 'kiosk',
         actionTab: 'admin'
       });
       showToast({
         type: 'success',
-        title: 'Permohonan Kiosk Berjaya Dihantar!',
-        message: `Permohonan kiosk ${currentSlot?.name || 'Kiosk Belia'} telah direkodkan. Pegawai penyelaras akan menyemak profil anda.`
+        title: isEn ? 'Kiosk Application Submitted!' : 'Permohonan Kiosk Berjaya Dihantar!',
+        message: isEn
+          ? `Your application for ${displaySlot?.name || 'Youth Kiosk'} has been recorded. Our coordinator will review your profile.`
+          : `Permohonan kiosk ${displaySlot?.name || 'Kiosk Belia'} telah direkodkan. Pegawai penyelaras akan menyemak profil anda.`
       });
       if (handleSuccess) handleSuccess();
     } catch (err: any) {
       console.error(err);
-      setError(err.message || 'Gagal menghantar permohonan. Sila cuba lagi.');
+      setSubmitFailed(true);
+      setError(
+        err?.message ||
+          (isEn
+            ? 'Failed to submit kiosk application. Please check your connection and retry.'
+            : 'Gagal menghantar permohonan kiosk. Sila semak sambungan dan cuba semula.')
+      );
     } finally {
       setLoading(false);
     }
   };
 
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await executeBookingSubmit();
+  };
+
   const handleResetAndClose = () => {
     setSubmitted(false);
     setError(null);
+    setSubmitFailed(false);
+    resetValidation();
     setStep(1);
     onClose();
   };
@@ -297,19 +362,21 @@ export const BookingModal: React.FC<BookingModalProps> = ({
             </div>
             <div>
               <h3 className="text-base sm:text-lg font-bold text-black dark:text-white tracking-tight">
-                Permohonan Sewa Kiosk Belia
+                {isEn ? 'Youth Kiosk Rental Application' : 'Permohonan Sewa Kiosk Belia'}
               </h3>
               <p className="text-[0.9375rem] text-black dark:text-white">
-                Hab Pembangunan Usahawan Belia Kelantan (KBelia)
+                {isEn
+                  ? 'Kelantan Youth Entrepreneur Development Hub (KBelia)'
+                  : 'Hab Pembangunan Usahawan Belia Kelantan (KBelia)'}
               </p>
             </div>
           </div>
-          <Tooltip side="bottom" content="Tutup">
+          <Tooltip side="bottom" content={isEn ? 'Close' : 'Tutup'}>
             <button
               type="button"
               onClick={handleResetAndClose}
               className={roleTheme.iconButtonClass}
-              aria-label="Tutup"
+              aria-label={isEn ? 'Close' : 'Tutup'}
             >
               <X className="w-5 h-5" />
             </button>
@@ -339,7 +406,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                 <span className={`text-[0.8125rem] font-bold text-center leading-tight ${
                   step === 1 ? 'text-black dark:text-white/75 font-extrabold' : step > 1 ? 'text-black dark:text-white' : 'text-black/70'
                 }`}>
-                  Pakej & Lokasi
+                  {isEn ? 'Package & Location' : 'Pakej & Lokasi'}
                 </span>
               </div>
 
@@ -363,7 +430,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                 <span className={`text-[0.8125rem] font-bold text-center leading-tight ${
                   step === 2 ? 'text-black dark:text-white/75 font-extrabold' : step > 2 ? 'text-black dark:text-white' : 'text-black/70'
                 }`}>
-                  Profil Usahawan
+                  {isEn ? 'Founder Profile' : 'Profil Usahawan'}
                 </span>
               </div>
 
@@ -385,7 +452,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                 <span className={`text-[0.8125rem] font-bold text-center leading-tight ${
                   step === 3 ? 'text-black dark:text-white/75 font-extrabold' : 'text-black/70'
                 }`}>
-                  Prapapar & Sah
+                  {isEn ? 'Preview & Confirm' : 'Prapapar & Sah'}
                 </span>
               </div>
 
@@ -396,20 +463,25 @@ export const BookingModal: React.FC<BookingModalProps> = ({
         {/* Modal Body */}
         <div className="p-6 overflow-y-auto flex-1">
           {error && (
-            <div className="mb-4 p-3.5 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 text-sm text-black dark:text-white flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0" />
-              <span>{error}</span>
-            </div>
+            <ErrorRetryPanel
+              compact
+              className="mb-4"
+              message={error}
+              onRetry={submitFailed && step === 3 && pdpaConsent ? () => void executeBookingSubmit() : undefined}
+              isRetrying={loading}
+            />
           )}
 
           {!user ? (
             <div className="text-center py-8">
               <LogIn className="w-10 h-10 text-black dark:text-white/75 mx-auto mb-3" />
               <h4 className="text-base font-bold text-black dark:text-white mb-2">
-                Log Masuk Diperlukan untuk Memohon
+                {isEn ? 'Sign In Required to Apply' : 'Log Masuk Diperlukan untuk Memohon'}
               </h4>
               <p className="text-[0.9375rem] text-black dark:text-white/75 max-w-sm mx-auto mb-6">
-                Sila log masuk ke akaun KBelia anda terlebih dahulu supaya status permohonan dan surat tawaran dapat dipautkan terus ke profil anda.
+                {isEn
+                  ? 'Please sign in to your KBelia account first so your application status and offer letter can be linked directly to your profile.'
+                  : 'Sila log masuk ke akaun KBelia anda terlebih dahulu supaya status permohonan dan surat tawaran dapat dipautkan terus ke profil anda.'}
               </p>
               <button
                 type="button"
@@ -419,54 +491,60 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                 }}
                 className={`py-2.5 px-6 text-sm sm:text-[0.9375rem] ${roleTheme.primaryButtonClass}`}
               >
-                Log Masuk
+                {isEn ? 'Sign In' : 'Log Masuk'}
               </button>
             </div>
           ) : isMaintenanceMode ? (
             <div className="text-center py-8">
               <AlertCircle className="w-10 h-10 text-black/70 dark:text-white/75 mx-auto mb-3" />
               <h4 className="text-base font-bold text-black dark:text-white mb-2">
-                Permohonan Kiosk Ditutup Sementara
+                {isEn ? 'Kiosk Applications Temporarily Closed' : 'Permohonan Kiosk Ditutup Sementara'}
               </h4>
               <p className="text-[0.9375rem] text-black dark:text-white/75 max-w-sm mx-auto mb-6">
-                {portalSettings?.portalAnnouncement || 'Sistem sedang menjalani penyelenggaraan berjadual. Sila cuba sebentar lagi.'}
+                {portalSettings?.portalAnnouncement ||
+                  (isEn
+                    ? 'The system is undergoing scheduled maintenance. Please try again shortly.'
+                    : 'Sistem sedang menjalani penyelenggaraan berjadual. Sila cuba sebentar lagi.')}
               </p>
               <button
                 type="button"
                 onClick={handleResetAndClose}
                 className={`py-2.5 px-6 text-sm sm:text-[0.9375rem] ${roleTheme.secondaryButtonClass}`}
               >
-                Tutup
+                {isEn ? 'Close' : 'Tutup'}
               </button>
             </div>
           ) : submitted ? (
             <div className="text-center py-6">
               <CheckCircle2 className="w-12 h-12 text-black dark:text-white/75 mx-auto mb-3" />
               <h4 className="text-lg font-bold text-black dark:text-white mb-1">
-                Permohonan Kiosk Berjaya Dihantar!
+                {isEn ? 'Kiosk Application Submitted!' : 'Permohonan Kiosk Berjaya Dihantar!'}
               </h4>
               <p className="text-[0.9375rem] text-black dark:text-white/75 max-w-md mx-auto leading-relaxed mb-4">
-                Pegawai kami sedang menyemak permohonan anda. Sila semak status terkini di Dashboard anda. Sebaik diluluskan, Surat Tawaran Rasmi berkod QR akan terus tersedia.
+                {isEn
+                  ? 'Our officers are reviewing your application. Check your latest status in your dashboard. Once approved, your official QR-verified Offer Letter will be available immediately.'
+                  : 'Pegawai kami sedang menyemak permohonan anda. Sila semak status terkini di Papan Pemuka anda. Sebaik diluluskan, Surat Tawaran Rasmi berkod QR akan terus tersedia.'}
               </p>
               <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-sm text-black dark:text-white mb-6 max-w-sm mx-auto">
-                Nombor Rujukan Anda: <strong>KBN-{currentSlot?.code}-{new Date().getFullYear()}</strong>
+                {isEn ? 'Your Reference Number:' : 'Nombor Rujukan Anda:'}{' '}
+                <strong>KBN-{currentSlot?.code}-{new Date().getFullYear()}</strong>
               </div>
               <button
                 type="button"
                 onClick={handleResetAndClose}
                 className={`py-2.5 px-6 text-sm sm:text-[0.9375rem] ${roleTheme.primaryButtonClass}`}
               >
-                Tutup
+                {isEn ? 'Close' : 'Tutup'}
               </button>
             </div>
           ) : (
             <DirectionalStepPanel stepKey={step} orderIndex={step}>
               {/* STEP 1: LOKASI & PILIHAN PAKEJ KIOSK */}
               {step === 1 && (
-                <div className="space-y-5">
+                <form noValidate onSubmit={handleNextStep} className="space-y-5">
                   <div>
                     <label className="text-sm sm:text-[0.9375rem] font-medium text-black dark:text-white block mb-2">
-                      Lokasi Kiosk *
+                      {isEn ? 'Kiosk Location *' : 'Lokasi Kiosk *'}
                     </label>
                     <select
                       value={selectedSlotId}
@@ -475,21 +553,29 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     >
                       {safeAllSlots.map((s) => {
                         const isFree = s.status === 'available' && !s.currentTenantBusinessName;
+                        const locS = localizeSlotDisplay(s, language);
                         return (
                           <option key={s.id} value={s.id} disabled={!isFree} className="dark:bg-slate-900">
-                            {s.code} - {s.name} ({s.district}) {isFree ? '· [Tersedia]' : '· [Telah Berdaftar - Penuh]'}
+                            {s.code} - {locS.name} ({localizeDistrict(s.district, language)}){' '}
+                            {isFree
+                              ? isEn
+                                ? '· [Available]'
+                                : '· [Kosong]'
+                              : isEn
+                              ? '· [Occupied]'
+                              : '· [Telah Berdaftar - Penuh]'}
                           </option>
                         );
                       })}
                     </select>
                   </div>
 
-                  {currentSlot && (
+                  {currentSlot && displaySlot && (
                     <div className="p-4 sm:p-4.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 flex flex-col sm:flex-row gap-4 items-start h-fit">
                       <div className="w-full sm:w-44 shrink-0 aspect-[4/3] sm:h-32 rounded-xl overflow-hidden border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800">
                         <PortalImage
                           src={resolveSlotImage(currentSlot)}
-                          alt={`Reka bentuk kiosk ${currentSlot.name}`}
+                          alt={isEn ? `Kiosk design ${displaySlot.name}` : `Reka bentuk kiosk ${displaySlot.name}`}
                           fallbackType="kiosk"
                           fallbackLabel={currentSlot.code}
                           className="w-full h-full object-cover"
@@ -503,46 +589,58 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                               <span className="font-mono text-[0.8125rem] font-bold text-black dark:text-white/75">
                                 {currentSlot.code}
                               </span>
-                              {currentSlot.size && (
+                              {displaySlot.size && (
                                 <span className="text-[0.8125rem] text-black/70 dark:text-white/75">
-                                  · {currentSlot.size}
+                                  · {displaySlot.size}
                                 </span>
                               )}
                             </div>
                             <h4 className="text-sm font-bold text-black dark:text-white mt-0.5">
-                              {currentSlot.name}
+                              {displaySlot.name}
                             </h4>
                             <p className="text-[0.9375rem] text-black dark:text-white/75 flex items-center gap-1 mt-0.5">
                               <MapPin className="w-3.5 h-3.5 text-black dark:text-white/75 shrink-0" />
-                              <span className="truncate">{currentSlot.hubLocation} ({currentSlot.district})</span>
+                              <span className="truncate">{displaySlot.hubLocation} ({localizeDistrict(currentSlot.district, language)})</span>
                             </p>
                           </div>
                           {isCurrentSlotAvailable ? (
                             <span className="px-2.5 py-1 rounded-lg text-[0.8125rem] font-bold bg-emerald-100 text-black dark:bg-emerald-950 dark:text-white border border-emerald-200 dark:border-emerald-800 shrink-0">
-                              Tersedia
+                              {isEn ? 'Available' : 'Kosong'}
                             </span>
                           ) : (
                             <span className="px-2.5 py-1 rounded-lg text-[0.8125rem] font-bold bg-rose-100 text-black dark:bg-rose-950 dark:text-white border border-rose-200 dark:border-rose-800 shrink-0">
-                              Penuh
+                              {isEn ? 'Occupied' : 'Penuh'}
                             </span>
                           )}
                         </div>
 
                         <div className="grid grid-cols-2 gap-3 text-sm pt-2.5 border-t border-slate-300 dark:border-slate-600">
                           <div className="p-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600">
-                            <span className="text-black/70 dark:text-white/75 text-[0.8125rem] font-medium block">Kadar Pasaran Biasa:</span>
-                            <span className="line-through text-black/70 dark:text-white/75 font-semibold text-sm tabular-nums">RM {marketRate} / bulan</span>
+                            <span className="text-black/70 dark:text-white/75 text-[0.8125rem] font-medium block">
+                              {isEn ? 'Regular Market Rate:' : 'Kadar Pasaran Biasa:'}
+                            </span>
+                            <span className="line-through text-black/70 dark:text-white/75 font-semibold text-sm tabular-nums">
+                              RM {marketRate} / {isEn ? 'mo' : 'bulan'}
+                            </span>
                           </div>
                           <div className="p-2.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/40">
-                            <span className="text-black dark:text-white text-[0.8125rem] font-bold block">Kadar Subsidi Belia ({subsidyRate}%):</span>
+                            <span className="text-black dark:text-white text-[0.8125rem] font-bold block">
+                              {isEn ? `Youth Subsidized Rate (${subsidyRate}%):` : `Kadar Subsidi Belia (${subsidyRate}%):`}
+                            </span>
                             <span className="text-sm sm:text-base font-black text-black dark:text-white/75 tabular-nums">
-                              RM {monthlyRate} / bulan
+                              RM {monthlyRate} / {isEn ? 'mo' : 'bulan'}
                             </span>
                           </div>
                         </div>
 
                         <div className="text-[0.8125rem] text-black dark:text-white/75">
-                          <strong className="text-black dark:text-white">Kemudahan Termasuk:</strong> {currentSlot.amenities?.join(', ') || 'Elektrik, Wi-Fi Jalur Lebar & Kawalan Keselamatan'}
+                          <strong className="text-black dark:text-white">
+                            {isEn ? 'Included Amenities:' : 'Kemudahan Termasuk:'}
+                          </strong>{' '}
+                          {displaySlot.amenities?.join(', ') ||
+                            (isEn
+                              ? 'Power Supply, Broadband Wi-Fi & 24/7 Security'
+                              : 'Elektrik, Wi-Fi Jalur Lebar & Kawalan Keselamatan')}
                         </div>
                       </div>
                     </div>
@@ -551,32 +649,32 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   {/* Duration Cards */}
                   <div>
                     <label className="text-sm sm:text-[0.9375rem] font-medium text-black dark:text-white block mb-2">
-                      Tempoh Sewaan Kiosk *
+                      {isEn ? 'Kiosk Lease Duration *' : 'Tempoh Sewaan Kiosk *'}
                     </label>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                       {[
                         {
                           months: 3,
-                          title: '3 Bulan',
-                          subtitle: 'Pakej Permulaan',
+                          title: isEn ? '3 Months' : '3 Bulan',
+                          subtitle: isEn ? 'Starter Package' : 'Pakej Permulaan',
                           total: `RM ${(monthlyRate * 3).toLocaleString()}`,
-                          badge: 'Uji Pasaran',
+                          badge: isEn ? 'Market Trial' : 'Uji Pasaran',
                           badgeColor: 'bg-slate-100 text-black border border-slate-300 dark:bg-slate-800 dark:text-white'
                         },
                         {
                           months: 6,
-                          title: '6 Bulan',
-                          subtitle: 'Pakej Pertumbuhan',
+                          title: isEn ? '6 Months' : '6 Bulan',
+                          subtitle: isEn ? 'Growth Package' : 'Pakej Pertumbuhan',
                           total: `RM ${(monthlyRate * 6).toLocaleString()}`,
-                          badge: 'Paling Popular',
+                          badge: isEn ? 'Most Popular' : 'Paling Popular',
                           badgeColor: 'bg-amber-50 text-black border border-amber-200 dark:bg-amber-950/40 dark:text-white font-bold'
                         },
                         {
                           months: 12,
-                          title: '12 Bulan',
-                          subtitle: 'Pakej Tahunan Penuh',
+                          title: isEn ? '12 Months' : '12 Bulan',
+                          subtitle: isEn ? 'Full Annual Package' : 'Pakej Tahunan Penuh',
                           total: `RM ${(monthlyRate * 12).toLocaleString()}`,
-                          badge: 'Jimat & Stabil',
+                          badge: isEn ? 'Best Value' : 'Jimat & Stabil',
                           badgeColor: 'bg-blue-50 text-black border border-blue-200 dark:bg-blue-950/60 dark:text-white'
                         }
                       ].filter(pkg => pkg.months <= maxLeaseDuration).map((pkg) => {
@@ -613,7 +711,9 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                               </div>
                             </div>
                             <div className="mt-2.5 pt-2 border-t border-slate-300 dark:border-slate-600 flex items-baseline justify-between">
-                              <span className="text-[0.8125rem] text-black/70 dark:text-white/75">Jumlah:</span>
+                              <span className="text-[0.8125rem] text-black/70 dark:text-white/75">
+                                {isEn ? 'Total:' : 'Jumlah:'}
+                              </span>
                               <span className="text-sm font-black text-black dark:text-white/75 tabular-nums">{pkg.total}</span>
                             </div>
                           </button>
@@ -625,14 +725,14 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   {/* Start Date */}
                   <div>
                     <label className="text-sm sm:text-[0.9375rem] font-medium text-black dark:text-white block mb-2">
-                      Tarikh Mula Operasi *
+                      {isEn ? 'Operations Start Date *' : 'Tarikh Mula Operasi *'}
                     </label>
                     <ModernDatePicker
                       value={startDate}
                       onChange={setStartDate}
                       valueFormat="iso"
                       minDate={todayISO}
-                      placeholder="Pilih tarikh mula operasi"
+                      placeholder={isEn ? 'Select operations start date' : 'Pilih tarikh mula operasi'}
                     />
                   </div>
 
@@ -643,39 +743,41 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       onClick={handleResetAndClose}
                       className={`py-2.5 px-5 text-sm sm:text-[0.9375rem] ${roleTheme.secondaryButtonClass}`}
                     >
-                      Batal
+                      {isEn ? 'Cancel' : 'Batal'}
                     </button>
                     <button
-                      type="button"
+                      type="submit"
                       disabled={!isCurrentSlotAvailable}
-                      onClick={handleNextStep}
                       className={`py-2.5 px-6 text-sm sm:text-[0.9375rem] flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed ${roleTheme.primaryButtonClass}`}
                     >
-                      <span>Seterusnya</span>
+                      <span>{isEn ? 'Next' : 'Seterusnya'}</span>
                       <ArrowRight className="w-4 h-4" />
                     </button>
                   </div>
-                </div>
+                </form>
               )}
 
               {/* STEP 2: PROFIL USAHAWAN */}
               {step === 2 && (
-                <div className="space-y-5">
+                <form noValidate onSubmit={handleNextStep} className="space-y-5">
                   {/* Row 1: Nama Perniagaan + Kategori */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                     <div>
                       <label className="text-sm sm:text-[0.9375rem] font-medium text-black dark:text-white block mb-2">
-                        Nama Perniagaan *
+                        {isEn ? 'Business Name *' : 'Nama Perniagaan *'}
                       </label>
                       <input
                         type="text"
                         required
-                        placeholder="Masukkan nama perniagaan"
+                        aria-invalid={Boolean(fieldErrors.businessName)}
+                        placeholder={isEn ? 'Enter business name' : 'Masukkan nama perniagaan'}
                         value={businessName}
                         onChange={(e) => {
-                          setBusinessName(e.target.value);
-                          if (fieldErrors.businessName) setFieldErrors(prev => ({ ...prev, businessName: '' }));
+                          const nextVal = e.target.value;
+                          setBusinessName(nextVal);
+                          handleFieldChange('businessName', nextVal, { businessName: nextVal, phone, icNumber });
                         }}
+                        onBlur={(e) => handleFieldBlur('businessName', e.target.value, { businessName: e.target.value, phone, icNumber })}
                         className={`w-full px-4 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] bg-slate-50 dark:bg-slate-900 border ${
                           fieldErrors.businessName 
                             ? 'border-rose-500 focus:ring-rose-500' 
@@ -683,7 +785,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         } text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 font-medium focus:outline-none focus:ring-2 transition-all`}
                       />
                       {fieldErrors.businessName && (
-                        <p className="mt-1.5 text-[0.875rem] text-black dark:text-white/75 flex items-center gap-1 font-medium">
+                        <p className="mt-1.5 text-[0.875rem] text-rose-700 dark:text-rose-300 flex items-center gap-1 font-medium">
                           <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                           {fieldErrors.businessName}
                         </p>
@@ -692,7 +794,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
                     <div>
                       <label className="text-sm sm:text-[0.9375rem] font-medium text-black dark:text-white block mb-2">
-                        Kategori Perniagaan *
+                        {isEn ? 'Business Category *' : 'Kategori Perniagaan *'}
                       </label>
                       <select
                         value={businessCategory}
@@ -700,7 +802,9 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         className="w-full px-4 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 text-black dark:text-white font-medium focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600 transition-all cursor-pointer dark:focus:border-blue-500"
                       >
                         {CATEGORIES.map((c) => (
-                          <option key={c} value={c} className="dark:bg-slate-900">{formatBusinessCategory(c)}</option>
+                          <option key={c} value={c} className="dark:bg-slate-900">
+                            {localizeBusinessCategory(c, language)}
+                          </option>
                         ))}
                       </select>
                     </div>
@@ -710,17 +814,20 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                     <div>
                       <label className="text-sm sm:text-[0.9375rem] font-medium text-black dark:text-white block mb-2">
-                        Nombor Telefon *
+                        {isEn ? 'Phone Number *' : 'Nombor Telefon *'}
                       </label>
                       <input
                         type="tel"
                         required
-                        placeholder="Masukkan nombor telefon"
+                        aria-invalid={Boolean(fieldErrors.phone)}
+                        placeholder={isEn ? 'Enter phone number' : 'Masukkan nombor telefon'}
                         value={phone}
                         onChange={(e) => {
-                          setPhone(e.target.value);
-                          if (fieldErrors.phone) setFieldErrors(prev => ({ ...prev, phone: '' }));
+                          const nextVal = e.target.value;
+                          setPhone(nextVal);
+                          handleFieldChange('phone', nextVal, { businessName, phone: nextVal, icNumber });
                         }}
+                        onBlur={(e) => handleFieldBlur('phone', e.target.value, { businessName, phone: e.target.value, icNumber })}
                         className={`w-full px-4 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] font-mono bg-slate-50 dark:bg-slate-900 border ${
                           fieldErrors.phone 
                             ? 'border-rose-500 focus:ring-rose-500' 
@@ -728,7 +835,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         } text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:outline-none focus:ring-2 transition-all`}
                       />
                       {fieldErrors.phone && (
-                        <p className="mt-1.5 text-[0.875rem] text-black dark:text-white/75 flex items-center gap-1 font-medium">
+                        <p className="mt-1.5 text-[0.875rem] text-rose-700 dark:text-rose-300 flex items-center gap-1 font-medium">
                           <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                           {fieldErrors.phone}
                         </p>
@@ -737,17 +844,20 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
                     <div>
                       <label className="text-sm sm:text-[0.9375rem] font-medium text-black dark:text-white block mb-2">
-                        Nombor Kad Pengenalan
+                        {isEn ? 'MyKad / IC Number' : 'Nombor Kad Pengenalan'}
                       </label>
                       <input
                         type="text"
                         maxLength={14}
-                        placeholder="Masukkan nombor kad pengenalan"
+                        aria-invalid={Boolean(fieldErrors.icNumber)}
+                        placeholder={isEn ? 'Enter MyKad number' : 'Masukkan nombor kad pengenalan'}
                         value={icNumber}
                         onChange={(e) => {
-                          setIcNumber(e.target.value);
-                          if (fieldErrors.icNumber) setFieldErrors(prev => ({ ...prev, icNumber: '' }));
+                          const nextVal = e.target.value;
+                          setIcNumber(nextVal);
+                          handleFieldChange('icNumber', nextVal, { businessName, phone, icNumber: nextVal });
                         }}
+                        onBlur={(e) => handleFieldBlur('icNumber', e.target.value, { businessName, phone, icNumber: e.target.value })}
                         className={`w-full px-4 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] font-mono bg-slate-50 dark:bg-slate-900 border ${
                           fieldErrors.icNumber 
                             ? 'border-rose-500 focus:ring-rose-500' 
@@ -755,7 +865,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         } text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:outline-none focus:ring-2 transition-all`}
                       />
                       {fieldErrors.icNumber && (
-                        <p className="mt-1.5 text-[0.875rem] text-black dark:text-white/75 flex items-center gap-1 font-medium">
+                        <p className="mt-1.5 text-[0.875rem] text-rose-700 dark:text-rose-300 flex items-center gap-1 font-medium">
                           <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                           {fieldErrors.icNumber}
                         </p>
@@ -766,11 +876,15 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   {/* Row 3: Ringkasan Operasi Full Width */}
                   <div>
                     <label className="text-sm sm:text-[0.9375rem] font-medium text-black dark:text-white block mb-2">
-                      Penerangan Produk dan Operasi
+                      {isEn ? 'Products & Operations Summary' : 'Penerangan Produk dan Operasi'}
                     </label>
                     <textarea
                       rows={3}
-                      placeholder="Masukkan penerangan ringkas produk dan operasi"
+                      placeholder={
+                        isEn
+                          ? 'Briefly describe your products and daily kiosk operations'
+                          : 'Masukkan penerangan ringkas produk dan operasi'
+                      }
                       value={pitchNotes}
                       onChange={(e) => setPitchNotes(e.target.value)}
                       className="w-full px-4 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:bg-white dark:focus:bg-slate-800 focus:border-blue-600 focus:ring-2 focus:ring-blue-500/30 focus:outline-none transition-all dark:focus:border-blue-500"
@@ -785,59 +899,80 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       className={`py-2.5 px-5 text-sm sm:text-[0.9375rem] flex items-center gap-2 ${roleTheme.secondaryButtonClass}`}
                     >
                       <ArrowLeft className="w-4 h-4" />
-                      <span>Kembali</span>
+                      <span>{isEn ? 'Back' : 'Kembali'}</span>
                     </button>
                     <button
-                      type="button"
-                      onClick={handleNextStep}
+                      type="submit"
                       className={`py-2.5 px-6 text-sm sm:text-[0.9375rem] flex items-center gap-2 ${roleTheme.primaryButtonClass}`}
                     >
-                      <span>Seterusnya</span>
+                      <span>{isEn ? 'Next' : 'Seterusnya'}</span>
                       <ArrowRight className="w-4 h-4" />
                     </button>
                   </div>
-                </div>
+                </form>
               )}
 
               {/* STEP 3: PRAPAPAR RINGKASAN & PERSETUJUAN PDPA */}
               {step === 3 && (
-                <div className="space-y-5">
+                <form noValidate onSubmit={handleSubmit} className="space-y-5">
                   <div className="p-5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 space-y-4">
                     <div className="flex items-center justify-between pb-3 border-b border-slate-300 dark:border-slate-600">
                       <div>
                         <h4 className="text-sm sm:text-[0.9375rem] font-bold text-black dark:text-white">
-                          Ringkasan Pakej Permohonan Kiosk
+                          {isEn ? 'Kiosk Application Package Summary' : 'Ringkasan Pakej Permohonan Kiosk'}
                         </h4>
-                        <p className="text-[0.875rem] text-black/70 dark:text-white/75">Sila semak maklumat sebelum pengesahan akhir</p>
+                        <p className="text-[0.875rem] text-black/70 dark:text-white/75">
+                          {isEn
+                            ? 'Please verify your details before final confirmation'
+                            : 'Sila semak maklumat sebelum pengesahan akhir'}
+                        </p>
                       </div>
                       <span className={`text-[0.8125rem] font-bold ${roleTheme.accentTextClass}`}>
-                        Pakej {durationMonths} Bulan
+                        {isEn ? `${durationMonths}-Month Package` : `Pakej ${durationMonths} Bulan`}
                       </span>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm sm:text-[0.9375rem]">
                       <div>
-                        <span className="text-black/70 dark:text-white/75 text-sm block font-medium">Premis Kiosk:</span>
-                        <span className="font-semibold text-black dark:text-white">{currentSlot?.code} - {currentSlot?.name}</span>
+                        <span className="text-black/70 dark:text-white/75 text-sm block font-medium">
+                          {isEn ? 'Kiosk Unit:' : 'Premis Kiosk:'}
+                        </span>
+                        <span className="font-semibold text-black dark:text-white">
+                          {currentSlot?.code} - {displaySlot?.name}
+                        </span>
                       </div>
                       <div>
-                        <span className="text-black/70 dark:text-white/75 text-sm block font-medium">Lokasi Hab:</span>
-                        <span className="font-semibold text-black dark:text-white">{currentSlot?.hubLocation}</span>
+                        <span className="text-black/70 dark:text-white/75 text-sm block font-medium">
+                          {isEn ? 'Hub Location:' : 'Lokasi Hab:'}
+                        </span>
+                        <span className="font-semibold text-black dark:text-white">{displaySlot?.hubLocation}</span>
                       </div>
                       <div>
-                        <span className="text-black/70 dark:text-white/75 text-sm block font-medium">Nama Perniagaan:</span>
+                        <span className="text-black/70 dark:text-white/75 text-sm block font-medium">
+                          {isEn ? 'Business Name:' : 'Nama Perniagaan:'}
+                        </span>
                         <span className="font-semibold text-black dark:text-white">{businessName}</span>
                       </div>
                       <div>
-                        <span className="text-black/70 dark:text-white/75 text-sm block font-medium">Kategori Bisnes:</span>
-                        <span className="font-medium text-black dark:text-white">{businessCategory}</span>
+                        <span className="text-black/70 dark:text-white/75 text-sm block font-medium">
+                          {isEn ? 'Business Category:' : 'Kategori Bisnes:'}
+                        </span>
+                        <span className="font-medium text-black dark:text-white">
+                          {localizeBusinessCategory(businessCategory, language)}
+                        </span>
                       </div>
                       <div>
-                        <span className="text-black/70 dark:text-white/75 text-sm block font-medium">Kadar Sewa Bersubsidi:</span>
-                        <span className="font-bold text-black dark:text-white/75 text-base tabular-nums">RM {monthlyRate} / bulan</span>
+                        <span className="text-black/70 dark:text-white/75 text-sm block font-medium">
+                          {isEn ? 'Subsidized Rental Rate:' : 'Kadar Sewa Bersubsidi:'}
+                        </span>
+                        <span className="font-bold text-black dark:text-white/75 text-base tabular-nums">
+                          RM {monthlyRate} / {isEn ? 'mo' : 'bulan'}
+                        </span>
                       </div>
                       <div>
-                        <span className="text-black/70 dark:text-white/75 text-sm block font-medium">Tarikh Mula:</span>
+                        <span className="text-black/70 dark:text-white/75 text-sm block font-medium">
+                          {isEn ? 'Start Date:' : 'Tarikh Mula:'}
+                        </span>
                         <span className="font-medium text-black dark:text-white">{startDate}</span>
                       </div>
                     </div>
@@ -853,9 +988,11 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     />
                     <div className="text-sm text-black dark:text-white leading-relaxed">
                       <strong className="text-black dark:text-white font-semibold block mb-0.5">
-                        Persetujuan:
+                        {isEn ? 'Declaration & Consent:' : 'Persetujuan:'}
                       </strong>
-                      Saya mengesahkan semua maklumat di atas adalah benar dan bersetuju ia diproses bagi permohonan kiosk ini.
+                      {isEn
+                        ? 'I confirm all information above is accurate and consent to its processing for this kiosk application.'
+                        : 'Saya mengesahkan semua maklumat di atas adalah benar dan bersetuju ia diproses bagi permohonan kiosk ini.'}
                     </div>
                   </label>
 
@@ -867,19 +1004,26 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       className={`py-2.5 px-5 text-sm sm:text-[0.9375rem] flex items-center gap-2 ${roleTheme.secondaryButtonClass}`}
                     >
                       <ArrowLeft className="w-4 h-4" />
-                      <span>Kembali</span>
+                      <span>{isEn ? 'Back' : 'Kembali'}</span>
                     </button>
                     <button
-                      type="button"
+                      type="submit"
                       disabled={loading || !pdpaConsent}
-                      onClick={handleSubmit}
-                      className={`py-2.5 px-6 text-sm sm:text-[0.9375rem] disabled:opacity-50 flex items-center gap-2 ${roleTheme.primaryButtonClass}`}
+                      className={`py-2.5 px-6 text-sm sm:text-[0.9375rem] disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 ${roleTheme.primaryButtonClass}`}
                     >
                       <CheckCircle2 className="w-4 h-4" />
-                      <span>{loading ? 'Menghantar...' : 'Hantar'}</span>
+                      <span>
+                        {loading
+                          ? isEn
+                            ? 'Submitting application...'
+                            : 'Menghantar permohonan...'
+                          : isEn
+                          ? 'Submit Application'
+                          : 'Hantar Permohonan'}
+                      </span>
                     </button>
                   </div>
-                </div>
+                </form>
               )}
             </DirectionalStepPanel>
           )}

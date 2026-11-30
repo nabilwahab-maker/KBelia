@@ -3,6 +3,7 @@ import { LucideIcon, PieChart as PieChartIcon } from 'lucide-react';
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts';
 import { usePrefersReducedMotion } from '../hooks/useMotion';
 import { DashboardRole, getRoleTheme } from '../utils/roleTheme';
+import { useLanguage } from '../context/LanguageContext';
 
 export interface RoleDonutSegment {
   name: string;
@@ -51,11 +52,15 @@ export const RoleDonutCard: React.FC<RoleDonutCardProps> = ({
   centerValue,
   centerLabel,
   summaryPairs,
-  valueUnit = 'rekod',
+  valueUnit,
   emptyState,
   staggerIndex = 5,
   className = ''
 }) => {
+  const { language } = useLanguage();
+  const isEn = language === 'en';
+  const resolvedUnit = valueUnit ?? (isEn ? 'records' : 'rekod');
+  const numLocale = isEn ? 'en-MY' : 'ms-MY';
   const prefersReducedMotion = usePrefersReducedMotion();
   const theme = getRoleTheme(role);
   const visibleSegments = segments.filter((seg) => seg.value > 0);
@@ -118,9 +123,9 @@ export const RoleDonutCard: React.FC<RoleDonutCardProps> = ({
                           const item = payload[0].payload as RoleDonutSegment;
                           const pct = totalValue > 0 ? Math.round((item.value / totalValue) * 100) : 0;
                           const formattedValue =
-                            valueUnit === 'RM'
-                              ? `RM ${item.value.toLocaleString('ms-MY')}`
-                              : `${item.value.toLocaleString('ms-MY')} ${valueUnit}`;
+                            resolvedUnit === 'RM'
+                              ? `RM ${item.value.toLocaleString(numLocale)}`
+                              : `${item.value.toLocaleString(numLocale)} ${resolvedUnit}`;
                           return (
                             <div className={`px-3.5 py-2.5 rounded-xl text-sm font-mono shadow-xl border z-50 ${theme.tooltipBgClass}`}>
                               <div className="font-bold mb-0.5">{item.name}</div>
@@ -173,9 +178,9 @@ export const RoleDonutCard: React.FC<RoleDonutCardProps> = ({
                     <div className="flex items-center gap-2.5 shrink-0 font-mono tabular-nums text-slate-600 dark:text-stone-300">
                       <span className="text-[0.8125rem] text-slate-500 dark:text-stone-400">
                         {seg.secondaryLabel ||
-                          (valueUnit === 'RM'
-                            ? `RM ${seg.value.toLocaleString('ms-MY')}`
-                            : `${seg.value} ${valueUnit}`)}
+                          (resolvedUnit === 'RM'
+                            ? `RM ${seg.value.toLocaleString(numLocale)}`
+                            : `${seg.value} ${resolvedUnit}`)}
                       </span>
                       <span className="font-bold text-slate-900 dark:text-[#F5F3EE] min-w-[2.25rem] text-right">
                         {pct}%

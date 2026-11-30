@@ -16,6 +16,7 @@ import {
   subscribeNotifications
 } from '../services/notificationStore';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { Tooltip } from './MotionPrimitives';
 
@@ -27,6 +28,8 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({
   onNavigateTab
 }) => {
   const { user, userProfile, isAdmin, isDemoSession } = useAuth();
+  const { language } = useLanguage();
+  const isEn = language === 'en';
   const isMentor = userProfile?.role === 'mentor';
   const roleTheme = getRoleTheme(getDashboardRole(isAdmin, isMentor));
 
@@ -97,21 +100,21 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({
   };
 
   const accountRoleLabel = isAdmin 
-    ? 'Akaun Pentadbir' 
+    ? (isEn ? 'Admin Account' : 'Akaun Pentadbir')
     : isMentor 
-      ? 'Akaun Mentor' 
-      : 'Akaun Usahawan';
+      ? (isEn ? 'Mentor Account' : 'Akaun Mentor')
+      : (isEn ? 'Entrepreneur Account' : 'Akaun Usahawan');
 
   return (
     <div className="relative">
       {/* Bell Button */}
-      <Tooltip side="bottom" content={`Pemberitahuan (${accountRoleLabel})`} disabled={isOpen}>
+      <Tooltip side="bottom" content={isEn ? `Notifications (${accountRoleLabel})` : `Pemberitahuan (${accountRoleLabel})`} disabled={isOpen}>
         <button
           type="button"
           id="kbelia-notifications-bell-btn"
           onClick={() => setIsOpen(!isOpen)}
-          className="relative p-2 sm:p-2.5 rounded-xl text-black/70 hover:text-black hover:bg-slate-50 dark:text-white/75 dark:hover:text-white dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-600 transition-all duration-200 cursor-pointer shadow-2xs group interactive-press hover:border-blue-400/70"
-          aria-label="Pusat Notifikasi"
+          className="kbelia-hit-target relative p-2 sm:p-2.5 rounded-xl text-black/70 hover:text-black hover:bg-slate-50 dark:text-white/75 dark:hover:text-white dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-600 transition-all duration-200 cursor-pointer shadow-2xs group interactive-press hover:border-blue-400/70"
+          aria-label={isEn ? 'Notification Center' : 'Pusat Notifikasi'}
         >
           <Bell className="w-4 h-4 transition-transform duration-200 group-hover:scale-110 hover-bell-icon" />
           {unreadCount > 0 && (
@@ -134,7 +137,7 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({
             <div className="flex items-center justify-between pb-3 border-b border-slate-300 dark:border-slate-600">
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="text-[0.9375rem] font-bold text-black dark:text-white">
-                  Pemberitahuan
+                  {isEn ? 'Notifications' : 'Pemberitahuan'}
                 </span>
                 <span className={`text-[0.8125rem] px-2.5 py-0.5 rounded-lg font-bold inline-flex items-center gap-1 border ${roleTheme.activeMiniBtnClass}`}>
                   {isAdmin && <ShieldCheck className="w-3.5 h-3.5" />}
@@ -150,7 +153,7 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({
                   onClick={markAllAsRead}
                   className="text-[0.8125rem] text-black dark:text-white/80 hover:underline font-semibold cursor-pointer shrink-0"
                 >
-                  Tanda semua dibaca
+                  {isEn ? 'Mark all read' : 'Tanda semua dibaca'}
                 </button>
               )}
             </div>
@@ -160,7 +163,11 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({
               {filteredNotifications.length === 0 ? (
                 <div className="py-8 flex flex-col items-center justify-center text-center text-black/75 dark:text-white/80">
                   <Inbox className="w-8 h-8 stroke-1 text-black/35 dark:text-white/35 mb-2" />
-                  <p className="text-[0.9375rem] font-medium">Tiada pemberitahuan baharu untuk {accountRoleLabel.toLowerCase()}.</p>
+                  <p className="text-[0.9375rem] font-medium">
+                    {isEn
+                      ? `No new notifications for ${accountRoleLabel.toLowerCase()}.`
+                      : `Tiada pemberitahuan baharu untuk ${accountRoleLabel.toLowerCase()}.`}
+                  </p>
                 </div>
               ) : (
                 filteredNotifications.map((n) => (
@@ -205,7 +212,7 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({
 
                       {n.actionTab && (
                         <span className="font-bold text-black dark:text-white/80 flex items-center gap-0.5 hover:underline">
-                          <span>Buka</span>
+                          <span>{isEn ? 'Open' : 'Buka'}</span>
                           <ArrowRight className="w-3.5 h-3.5" />
                         </span>
                       )}
@@ -218,7 +225,9 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({
             {/* Footer */}
             <div className="pt-2 border-t border-slate-300 dark:border-slate-600 text-center">
               <span className="text-[0.8125rem] text-black/75 dark:text-white/80">
-                Memaparkan makluman rasmi khusus untuk {accountRoleLabel.toLowerCase()}
+                {isEn
+                  ? `Showing official alerts tailored for ${accountRoleLabel.toLowerCase()}`
+                  : `Memaparkan makluman rasmi khusus untuk ${accountRoleLabel.toLowerCase()}`}
               </span>
             </div>
           </div>

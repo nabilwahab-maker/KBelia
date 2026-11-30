@@ -29,6 +29,8 @@ import { KBeliaLogo } from './KBeliaLogo';
 import { KelantanDistrict } from '../types';
 import { getRoleTheme } from '../utils/roleTheme';
 import { Tooltip, usePasswordErrorShake } from './MotionPrimitives';
+import { useFormValidation, bilingualRules } from '../hooks/useFormValidation';
+import { ErrorRetryPanel } from './ErrorRetryPanel';
 
 interface RegisterPageProps {
   setActiveTab: (tab: UMKTab) => void;
@@ -95,37 +97,50 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ setActiveTab }) => {
 
   // States
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submissionAction, setSubmissionAction] = useState<'register' | 'google' | null>(null);
+  const [lastFailedAction, setLastFailedAction] = useState<'register' | 'google' | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [showTermsModal, setShowTermsModal] = useState(false);
 
-  const handleRegisterSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const registerValidation = useFormValidation(
+    {
+      firstName: bilingualRules.required('nama pertama', 'your first name'),
+      lastName: bilingualRules.required('nama akhir', 'your last name'),
+      email: bilingualRules.email(),
+      password: bilingualRules.password(6),
+    },
+    language
+  );
+
+  const executeRegister = async () => {
     setErrorMessage(null);
     setSuccessMessage(null);
+    setLastFailedAction(null);
     clearAuthError();
 
-    const fullName = `${firstName.trim()} ${lastName.trim()}`.trim() || firstName.trim() || lastName.trim();
+    const validationErrors = registerValidation.validateAll({
+      firstName,
+      lastName,
+      email,
+      password,
+    });
+    if (Object.keys(validationErrors).length > 0) {
+      if (validationErrors.password) {
+        passShake.triggerError();
+      }
+      return;
+    }
 
-    if (!fullName) {
-      setErrorMessage(isEn ? 'Please enter your first and last name.' : 'Sila masukkan nama pertama dan nama akhir anda.');
-      return;
-    }
-    if (!email.trim() || !email.includes('@')) {
-      setErrorMessage(isEn ? 'Please enter a valid email address.' : 'Sila masukkan alamat emel yang sah.');
-      return;
-    }
-    if (!password || password.length < 6) {
-      passShake.triggerError();
-      setErrorMessage(isEn ? 'Password must be at least 6 characters.' : 'Kata laluan mestilah sekurang-kurangnya 6 aksara.');
-      return;
-    }
     if (!agreeTerms) {
       setErrorMessage(isEn ? 'You must agree to the Terms and Conditions & Privacy Policy.' : 'Sila bersetuju dengan Terma & Syarat serta Dasar Privasi.');
       return;
     }
 
+    const fullName = `${firstName.trim()} ${lastName.trim()}`.trim() || firstName.trim() || lastName.trim();
+
     setIsSubmitting(true);
+    setSubmissionAction('register');
 
     try {
       const res = await registerNewUser(
@@ -139,27 +154,38 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ setActiveTab }) => {
 
       if (res.success) {
         passShake.clearError();
+        setLastFailedAction(null);
         setSuccessMessage(isEn ? 'Registration successful! Launching your entrepreneur dashboard...' : 'Pendaftaran berjaya! Membuka papan pemuka usahawan belia anda...');
         setTimeout(() => {
           setActiveTab('merchant');
         }, 800);
       } else {
+        setLastFailedAction('register');
         if ((res.error || '').toLowerCase().includes('kata laluan') || (res.error || '').toLowerCase().includes('password')) {
           passShake.triggerError();
         }
         setErrorMessage(res.error || (isEn ? 'Registration failed. Please try again.' : 'Pendaftaran gagal. Sila cuba lagi.'));
       }
     } catch (err: any) {
+      setLastFailedAction('register');
       setErrorMessage(err?.message || (isEn ? 'Error processing registration.' : 'Ralat semasa memproses pendaftaran.'));
     } finally {
       setIsSubmitting(false);
+      setSubmissionAction(null);
     }
+  };
+
+  const handleRegisterSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await executeRegister();
   };
 
   const handleGoogleSignup = async () => {
     setErrorMessage(null);
     setSuccessMessage(null);
+    setLastFailedAction(null);
     setIsSubmitting(true);
+    setSubmissionAction('google');
     try {
       const res = await loginWithGoogle();
       if (res.success) {
@@ -168,12 +194,15 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ setActiveTab }) => {
           setActiveTab('merchant');
         }, 600);
       } else {
+        setLastFailedAction('google');
         setErrorMessage(res.error || (isEn ? 'Google sign up was unsuccessful.' : 'Pendaftaran Google tidak berjaya.'));
       }
     } catch (err: any) {
-      setErrorMessage(err?.message || 'Error connecting to Google.');
+      setLastFailedAction('google');
+      setErrorMessage(err?.message || (isEn ? 'Error connecting to Google.' : 'Ralat menyambung ke akaun Google.'));
     } finally {
       setIsSubmitting(false);
+      setSubmissionAction(null);
     }
   };
 
@@ -230,10 +259,14 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ setActiveTab }) => {
                 type="button"
                 onClick={handleGoogleSignup}
                 disabled={isSubmitting}
-                className="flex items-center justify-center gap-2.5 py-2.5 px-3 rounded-xl bg-slate-50 hover:bg-amber-50/70 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-600 text-black dark:text-white text-sm font-semibold transition-all cursor-pointer disabled:opacity-60"
+                className="flex items-center justify-center gap-2.5 py-2.5 px-3 rounded-xl bg-slate-50 hover:bg-amber-50/70 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-600 text-black dark:text-white text-sm font-semibold transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 <GoogleIcon className="w-4 h-4 shrink-0" />
-                <span className="truncate">{isEn ? 'Google Sign-Up' : 'Akaun Google'}</span>
+                <span className="truncate">
+                  {submissionAction === 'google'
+                    ? (isEn ? 'Connecting...' : 'Menyambung...')
+                    : (isEn ? 'Google Sign-Up' : 'Akaun Google')}
+                </span>
               </button>
 
               <button
@@ -262,18 +295,15 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ setActiveTab }) => {
             </div>
 
             {/* ALERT NOTICES: ERROR & SUCCESS */}
-            {errorMessage && (
-              <div className="mb-4 p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 rounded-xl text-black dark:text-white text-sm flex items-start gap-2.5 animate-fade-slide-up">
-                <AlertCircle className="w-4 h-4 text-black dark:text-white shrink-0 mt-0.5" />
-                <span className="flex-1 leading-relaxed">{errorMessage}</span>
-              </div>
-            )}
-
-            {authError && (
-              <div className="mb-4 p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 rounded-xl text-black dark:text-white text-sm flex items-start gap-2.5 animate-fade-slide-up">
-                <AlertCircle className="w-4 h-4 text-black dark:text-white shrink-0 mt-0.5" />
-                <span className="flex-1 leading-relaxed">{authError}</span>
-              </div>
+            {(errorMessage || authError) && (
+              <ErrorRetryPanel
+                compact
+                className="mb-4 animate-fade-slide-up"
+                title={isEn ? 'Registration error' : 'Pendaftaran gagal'}
+                message={errorMessage || authError || ''}
+                isRetrying={isSubmitting}
+                onRetry={lastFailedAction === 'google' ? handleGoogleSignup : executeRegister}
+              />
             )}
 
             {successMessage && (
@@ -284,7 +314,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ setActiveTab }) => {
             )}
 
             {/* FORM: SIGN UP */}
-            <form onSubmit={handleRegisterSubmit} className="space-y-4">
+            <form noValidate onSubmit={handleRegisterSubmit} className="space-y-4">
               
               {/* FIRST NAME & LAST NAME */}
               <div className="grid grid-cols-2 gap-3">
@@ -295,11 +325,38 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ setActiveTab }) => {
                   <input
                     type="text"
                     required
+                    aria-invalid={Boolean(registerValidation.errors.firstName)}
                     value={firstName}
-                    onChange={(e) => setFirstName(e.target.value)}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setFirstName(val);
+                      registerValidation.handleFieldChange('firstName', val, {
+                        firstName: val,
+                        lastName,
+                        email,
+                        password,
+                      });
+                    }}
+                    onBlur={() =>
+                      registerValidation.handleFieldBlur('firstName', firstName, {
+                        firstName,
+                        lastName,
+                        email,
+                        password,
+                      })
+                    }
                     placeholder={isEn ? 'Enter first name' : 'Masukkan nama pertama'}
-                    className="w-full px-3.5 py-2.5 text-sm sm:text-[0.9375rem] bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-xl text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600 transition-all dark:focus:border-blue-500"
+                    className={`w-full px-3.5 py-2.5 text-sm sm:text-[0.9375rem] rounded-xl text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:outline-none focus:ring-2 transition-all border ${
+                      registerValidation.errors.firstName
+                        ? 'bg-rose-50/75 dark:bg-rose-950/35 border-rose-500 ring-2 ring-rose-500/20'
+                        : 'bg-slate-50 dark:bg-slate-800 border-slate-300 dark:border-slate-600 focus:bg-white dark:focus:bg-slate-800 focus:ring-blue-500/30 focus:border-blue-600 dark:focus:border-blue-500'
+                    }`}
                   />
+                  {registerValidation.errors.firstName && (
+                    <p className="mt-1 text-xs font-semibold text-rose-600 dark:text-rose-400">
+                      {registerValidation.errors.firstName}
+                    </p>
+                  )}
                 </div>
 
                 <div>
@@ -309,11 +366,38 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ setActiveTab }) => {
                   <input
                     type="text"
                     required
+                    aria-invalid={Boolean(registerValidation.errors.lastName)}
                     value={lastName}
-                    onChange={(e) => setLastName(e.target.value)}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setLastName(val);
+                      registerValidation.handleFieldChange('lastName', val, {
+                        firstName,
+                        lastName: val,
+                        email,
+                        password,
+                      });
+                    }}
+                    onBlur={() =>
+                      registerValidation.handleFieldBlur('lastName', lastName, {
+                        firstName,
+                        lastName,
+                        email,
+                        password,
+                      })
+                    }
                     placeholder={isEn ? 'Enter last name' : 'Masukkan nama akhir'}
-                    className="w-full px-3.5 py-2.5 text-sm sm:text-[0.9375rem] bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-xl text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600 transition-all dark:focus:border-blue-500"
+                    className={`w-full px-3.5 py-2.5 text-sm sm:text-[0.9375rem] rounded-xl text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:outline-none focus:ring-2 transition-all border ${
+                      registerValidation.errors.lastName
+                        ? 'bg-rose-50/75 dark:bg-rose-950/35 border-rose-500 ring-2 ring-rose-500/20'
+                        : 'bg-slate-50 dark:bg-slate-800 border-slate-300 dark:border-slate-600 focus:bg-white dark:focus:bg-slate-800 focus:ring-blue-500/30 focus:border-blue-600 dark:focus:border-blue-500'
+                    }`}
                   />
+                  {registerValidation.errors.lastName && (
+                    <p className="mt-1 text-xs font-semibold text-rose-600 dark:text-rose-400">
+                      {registerValidation.errors.lastName}
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -325,11 +409,38 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ setActiveTab }) => {
                 <input
                   type="email"
                   required
+                  aria-invalid={Boolean(registerValidation.errors.email)}
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setEmail(val);
+                    registerValidation.handleFieldChange('email', val, {
+                      firstName,
+                      lastName,
+                      email: val,
+                      password,
+                    });
+                  }}
+                  onBlur={() =>
+                    registerValidation.handleFieldBlur('email', email, {
+                      firstName,
+                      lastName,
+                      email,
+                      password,
+                    })
+                  }
                   placeholder={isEn ? 'Enter email address' : 'Masukkan alamat emel'}
-                  className="w-full px-3.5 py-2.5 text-sm sm:text-[0.9375rem] bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-xl text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600 transition-all dark:focus:border-blue-500"
+                  className={`w-full px-3.5 py-2.5 text-sm sm:text-[0.9375rem] rounded-xl text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:outline-none focus:ring-2 transition-all border ${
+                    registerValidation.errors.email
+                      ? 'bg-rose-50/75 dark:bg-rose-950/35 border-rose-500 ring-2 ring-rose-500/20'
+                      : 'bg-slate-50 dark:bg-slate-800 border-slate-300 dark:border-slate-600 focus:bg-white dark:focus:bg-slate-800 focus:ring-blue-500/30 focus:border-blue-600 dark:focus:border-blue-500'
+                  }`}
                 />
+                {registerValidation.errors.email && (
+                  <p className="mt-1 text-xs font-semibold text-rose-600 dark:text-rose-400">
+                    {registerValidation.errors.email}
+                  </p>
+                )}
               </div>
 
               {/* PASSWORD WITH SHOW/HIDE EYE */}
@@ -344,15 +455,30 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ setActiveTab }) => {
                   <input
                     type={showPassword ? 'text' : 'password'}
                     required
-                    aria-invalid={passShake.hasError}
+                    aria-invalid={passShake.hasError || Boolean(registerValidation.errors.password)}
                     value={password}
                     onChange={(e) => {
-                      setPassword(e.target.value);
+                      const val = e.target.value;
+                      setPassword(val);
                       if (passShake.hasError) passShake.clearError();
+                      registerValidation.handleFieldChange('password', val, {
+                        firstName,
+                        lastName,
+                        email,
+                        password: val,
+                      });
                     }}
+                    onBlur={() =>
+                      registerValidation.handleFieldBlur('password', password, {
+                        firstName,
+                        lastName,
+                        email,
+                        password,
+                      })
+                    }
                     placeholder={isEn ? 'Enter password' : 'Masukkan kata laluan'}
                     className={`w-full pl-3.5 pr-11 py-2.5 text-sm sm:text-[0.9375rem] rounded-xl text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:outline-none focus:ring-2 transition-all border ${
-                      passShake.hasError
+                      passShake.hasError || registerValidation.errors.password
                         ? 'bg-rose-50/75 dark:bg-rose-950/35 border-rose-500 dark:border-rose-500 ring-2 ring-rose-500/25 focus:border-rose-600 focus:ring-rose-500/35'
                         : 'bg-slate-50 dark:bg-slate-800 border-slate-300 dark:border-slate-600 focus:bg-white dark:focus:bg-slate-800 focus:ring-blue-500/30 focus:border-blue-600 dark:focus:border-blue-500'
                     }`}
@@ -366,12 +492,17 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ setActiveTab }) => {
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
                       aria-label={showPassword ? (isEn ? 'Hide password' : 'Sembunyi kata laluan') : (isEn ? 'Show password' : 'Papar kata laluan')}
-                      className="text-black/70 dark:text-white/75 hover:text-black dark:hover:text-white transition-colors cursor-pointer flex items-center justify-center"
+                      className="kbelia-hit-target text-black/70 dark:text-white/75 hover:text-black dark:hover:text-white transition-colors cursor-pointer flex items-center justify-center"
                     >
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
                   </Tooltip>
                 </div>
+                {registerValidation.errors.password && (
+                  <p className="mt-1 text-xs font-semibold text-rose-600 dark:text-rose-400">
+                    {registerValidation.errors.password}
+                  </p>
+                )}
               </div>
 
               {/* OPTIONAL KELANTAN DISTRICT & PHONE */}
@@ -464,10 +595,14 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ setActiveTab }) => {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className={`w-full mt-2 py-3.5 px-4 text-sm sm:text-[0.9375rem] flex items-center justify-center gap-2 shadow-sm hover:shadow-md disabled:opacity-60 ${getRoleTheme('belia').primaryButtonClass}`}
+                className={`w-full mt-2 py-3.5 px-4 text-sm sm:text-[0.9375rem] flex items-center justify-center gap-2 shadow-sm hover:shadow-md disabled:opacity-60 disabled:cursor-not-allowed ${getRoleTheme('belia').primaryButtonClass}`}
               >
                 <UserPlus className="w-4 h-4" />
-                <span>{isSubmitting ? (isEn ? 'Processing...' : 'Memproses...') : (isEn ? 'Sign Up' : 'Daftar')}</span>
+                <span>
+                  {submissionAction === 'register'
+                    ? (isEn ? 'Creating account...' : 'Sedang mendaftar...')
+                    : (isEn ? 'Sign Up' : 'Daftar')}
+                </span>
               </button>
 
               {/* BOTTOM TOGGLE TO SIGN IN */}
@@ -511,7 +646,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ setActiveTab }) => {
             </div>
 
             <div className="text-center text-[0.8125rem] text-black/70 dark:text-white/75 pt-1">
-              Hak Cipta Terpelihara © 2026 Portal KBelia Kelantan
+              {isEn ? 'Copyright © 2026 KBelia Kelantan Portal' : 'Hak Cipta Terpelihara © 2026 Portal KBelia Kelantan'}
             </div>
           </div>
 
@@ -555,13 +690,15 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ setActiveTab }) => {
 
             {/* SUBTITLE MOTTO */}
             <p className="text-[0.9375rem] xl:text-sm text-black dark:text-white font-normal leading-relaxed max-w-xs mt-1">
-              Portal Rasmi Kiosk & Keusahawanan Belia Kelantan
+              {isEn
+                ? 'Official Kelantan Youth Kiosk & Entrepreneurship Portal'
+                : 'Portal Rasmi Kiosk & Keusahawanan Belia Kelantan'}
             </p>
 
             {/* WELCOME BADGE */}
             <div className="mt-6 inline-flex items-center gap-2 px-4 py-2 rounded-lg text-[0.8125rem] font-semibold bg-amber-50 border border-amber-300 text-black shadow-xs">
               <Sparkles className="w-3.5 h-3.5 text-black" />
-              <span>Selamat Datang ke KBelia</span>
+              <span>{isEn ? 'Welcome to KBelia' : 'Selamat Datang ke KBelia'}</span>
             </div>
 
           </div>
@@ -569,13 +706,17 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ setActiveTab }) => {
           {/* FLOATING DARK / LIGHT THEME TOGGLE (BOTTOM LEFT CORNER) */}
           <Tooltip
             side="right"
-            content={theme === 'dark' ? 'Tukar ke Mod Cerah' : 'Tukar ke Mod Gelap'}
+            content={
+              theme === 'dark'
+                ? isEn ? 'Switch to Light Mode' : 'Tukar ke Mod Cerah'
+                : isEn ? 'Switch to Dark Mode' : 'Tukar ke Mod Gelap'
+            }
             className="!absolute bottom-6 left-6 z-30"
           >
             <button
               type="button"
               onClick={toggleTheme}
-              aria-label="Tukar Mod Cerah/Gelap"
+              aria-label={isEn ? 'Toggle Light/Dark Mode' : 'Tukar Mod Cerah/Gelap'}
               className="w-11 h-11 rounded-full bg-white hover:bg-amber-50 text-black border border-slate-300 flex items-center justify-center shadow-sm transition-colors cursor-pointer interactive-lift"
             >
               {theme === 'dark' ? (
@@ -597,12 +738,12 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ setActiveTab }) => {
             <div className="bg-[#FAF8F3] dark:bg-[#101815] px-6 pt-5 pb-3.5 flex items-center justify-between border-b border-[#E2DCCB] dark:border-[#24342D]">
               <div className="flex items-center gap-2 text-black dark:text-white/75 font-bold text-sm">
                 <ShieldCheck className="w-4 h-4" />
-                <span>Terma & Syarat Pendaftaran KBelia</span>
+                <span>{isEn ? 'KBelia Registration Terms & Conditions' : 'Terma & Syarat Pendaftaran KBelia'}</span>
               </div>
               <button
                 type="button"
                 onClick={() => setShowTermsModal(false)}
-                aria-label="Tutup"
+                aria-label={isEn ? 'Close' : 'Tutup'}
                 className={getRoleTheme('belia').iconButtonClass}
               >
                 <X className="w-4 h-4" />
@@ -611,15 +752,31 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ setActiveTab }) => {
 
             <div className="p-6 space-y-4">
               <div className="space-y-3 text-sm text-black dark:text-white leading-relaxed">
-                <p>
-                  <strong>1. Kelayakan Pemohon:</strong> Terbuka kepada warganegara Malaysia berumur 18 hingga 40 tahun yang menetap atau beroperasi di Negeri Kelantan.
-                </p>
-                <p>
-                  <strong>2. Penggunaan Kiosk & Geran:</strong> Pemohon berdaftar layak memohon kiosk belia dan bantuan geran tertakluk kepada semakan pentadbir.
-                </p>
-                <p>
-                  <strong>3. Dasar Privasi (PDPA 2010):</strong> Maklumat yang dikemukakan adalah sulit dan hanya digunakan bagi pengurusan program belia negeri.
-                </p>
+                {isEn ? (
+                  <>
+                    <p>
+                      <strong>1. Applicant Eligibility:</strong> Open to Malaysian citizens aged 18 to 40 years who reside or operate a business in Kelantan.
+                    </p>
+                    <p>
+                      <strong>2. Kiosk & Grant Usage:</strong> Registered applicants may apply for youth kiosks and grant funding subject to administrator review.
+                    </p>
+                    <p>
+                      <strong>3. Privacy Policy (PDPA 2010):</strong> Submitted details are confidential and used solely for administering state youth business programs.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p>
+                      <strong>1. Kelayakan Pemohon:</strong> Terbuka kepada warganegara Malaysia berumur 18 hingga 40 tahun yang menetap atau beroperasi di Negeri Kelantan.
+                    </p>
+                    <p>
+                      <strong>2. Penggunaan Kiosk & Geran:</strong> Pemohon berdaftar layak memohon kiosk belia dan bantuan geran tertakluk kepada semakan pentadbir.
+                    </p>
+                    <p>
+                      <strong>3. Dasar Privasi (PDPA 2010):</strong> Maklumat yang dikemukakan adalah sulit dan hanya digunakan bagi pengurusan program belia negeri.
+                    </p>
+                  </>
+                )}
               </div>
 
               <button
@@ -630,7 +787,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ setActiveTab }) => {
                 }}
                 className={`w-full py-2.5 text-sm shadow-xs ${getRoleTheme('belia').primaryButtonClass}`}
               >
-                Setuju &amp; Tutup
+                {isEn ? 'Agree & Close' : 'Setuju & Tutup'}
               </button>
             </div>
           </div>

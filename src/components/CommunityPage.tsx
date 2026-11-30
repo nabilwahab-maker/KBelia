@@ -38,6 +38,10 @@ import { PaginationBar, usePagination } from './PaginationBar';
 import { ToolbarSortOption } from '../utils/sortUtils';
 import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { AcronymText } from './TypographyPrimitives';
+import { useLanguage } from '../context/LanguageContext';
+import { localizeCommunityCategory } from '../utils/i18nHelpers';
+import { useFormValidation, bilingualRules } from '../hooks/useFormValidation';
+import { ErrorRetryPanel } from './ErrorRetryPanel';
 
 interface CommunityPageProps {
   posts: CommunityPost[];
@@ -46,18 +50,24 @@ interface CommunityPageProps {
   onRefresh: () => void;
 }
 
-const ROLE_LABEL: Record<UserRole, string> = {
-  admin: 'Pentadbir',
-  mentor: 'Mentor',
-  user: 'Usahawan Belia'
-};
-
 export const CommunityPage: React.FC<CommunityPageProps> = ({
   posts,
   replies,
   isLoading = false,
   onRefresh
 }) => {
+  const { language } = useLanguage();
+  const isEn = language === 'en';
+  const roleLabel = (role: UserRole) =>
+    role === 'admin'
+      ? isEn
+        ? 'Admin'
+        : 'Pentadbir'
+      : role === 'mentor'
+      ? 'Mentor'
+      : isEn
+      ? 'Youth Entrepreneur'
+      : 'Usahawan Belia';
   const { user, userProfile, isAdmin, isMentor } = useAuth();
   const roleTheme = getRoleTheme(getDashboardRole(isAdmin, isMentor));
   const currentUserId = user?.uid || (isAdmin ? 'admin' : isMentor ? userProfile?.mentorId || 'mentor' : 'guest');
@@ -85,16 +95,33 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
   const [formCategory, setFormCategory] = useState<CommunityCategory>('Soal Jawab Geran');
   const [formDistrict, setFormDistrict] = useState<KelantanDistrict>(defaultDistrict);
   const [isSavingPost, setIsSavingPost] = useState(false);
+  const [postSubmitError, setPostSubmitError] = useState<string | null>(null);
 
   // Thread Detail & Reply State
   const [selectedPostId, setSelectedPostId] = useState<string | null>(null);
   const [replyDraft, setReplyDraft] = useState('');
   const [isSubmittingReply, setIsSubmittingReply] = useState(false);
+  const [replySubmitError, setReplySubmitError] = useState<string | null>(null);
   const [confirmDeletePostId, setConfirmDeletePostId] = useState<string | null>(null);
   const [confirmDeleteReplyId, setConfirmDeleteReplyId] = useState<string | null>(null);
   const [editingReplyId, setEditingReplyId] = useState<string | null>(null);
   const [editReplyDraft, setEditReplyDraft] = useState('');
   const [isSavingReplyEdit, setIsSavingReplyEdit] = useState(false);
+
+  const postValidation = useFormValidation<{ title: string; content: string }>(
+    {
+      title: bilingualRules.required('tajuk topik perbincangan', 'a discussion title'),
+      content: bilingualRules.required('keterangan atau soalan topik anda', 'your discussion details'),
+    },
+    language
+  );
+
+  const replyValidation = useFormValidation<{ replyDraft: string }>(
+    {
+      replyDraft: bilingualRules.required('balasan atau pandangan anda', 'your reply'),
+    },
+    language
+  );
 
   // Live selected post from props so votes/replies update instantaneously
   const selectedPost = useMemo(
@@ -150,9 +177,9 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
   }, [posts, featuredPost]);
 
   const sortOptions: ToolbarSortOption[] = [
-    { value: 'latest', label: 'Terkini' },
-    { value: 'active', label: 'Paling Aktif (Balasan)' },
-    { value: 'helpful', label: 'Paling Bermanfaat' }
+    { value: 'latest', label: isEn ? 'Latest' : 'Terkini' },
+    { value: 'active', label: isEn ? 'Most Active (Replies)' : 'Paling Aktif (Balasan)' },
+    { value: 'helpful', label: isEn ? 'Most Helpful' : 'Paling Bermanfaat' }
   ];
 
   const filteredPosts = useMemo(() => {
@@ -215,6 +242,8 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
     setFormContent('');
     setFormCategory('Soal Jawab Geran');
     setFormDistrict(defaultDistrict);
+    setPostSubmitError(null);
+    postValidation.resetValidation();
     setShowPostModal(true);
   };
 
@@ -224,15 +253,15 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
     setFormContent(post.content);
     setFormCategory(post.category);
     setFormDistrict(post.district);
+    setPostSubmitError(null);
+    postValidation.resetValidation();
     setShowPostModal(true);
   };
 
-  const handleSavePost = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!formTitle.trim() || !formContent.trim()) {
-      showToast('Sila lengkapkan tajuk dan isi perbincangan.', 'warning');
-      return;
-    }
+  const executeSavePost = async () => {
+    setPostSubmitError(null);
+    const nextErrors = postValidation.validateAll({ title: formTitle, content: formContent });
+    if (Object.keys(nextErrors).length > 0) return;
 
     setIsSavingPost(true);
     try {
@@ -255,20 +284,36 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
       });
 
       showToast(
-        editingPost ? 'Topik perbincangan berjaya dikemaskini.' : 'Topik baharu telah diterbitkan ke Komuniti.',
+        editingPost
+          ? isEn
+            ? 'Discussion topic updated.'
+            : 'Topik perbincangan berjaya dikemaskini.'
+          : isEn
+          ? 'New topic published to Community.'
+          : 'Topik baharu telah diterbitkan ke Komuniti.',
         'success'
       );
       setShowPostModal(false);
       setEditingPost(null);
+      postValidation.resetValidation();
       if (!editingPost) {
         setSelectedPostId(saved.id);
       }
       onRefresh();
     } catch {
-      showToast('Gagal menyimpan topik. Sila cuba lagi.', 'error');
+      setPostSubmitError(
+        isEn
+          ? 'Failed to save discussion topic. Please check your connection and retry.'
+          : 'Gagal menyimpan topik perbincangan. Sila semak sambungan dan cuba semula.'
+      );
     } finally {
       setIsSavingPost(false);
     }
+  };
+
+  const handleSavePost = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await executeSavePost();
   };
 
   const handleToggleHelpful = async (e: React.MouseEvent, post: CommunityPost) => {
@@ -277,7 +322,7 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
       await toggleCommunityHelpfulRecord(post, currentUserId);
       onRefresh();
     } catch {
-      showToast('Gagal mengemaskini undian bermanfaat.', 'error');
+      showToast(isEn ? 'Failed to update helpful vote.' : 'Gagal mengemaskini undian bermanfaat.', 'error');
     }
   };
 
@@ -289,10 +334,19 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
         ...post,
         isPinned: !post.isPinned
       });
-      showToast(!post.isPinned ? 'Topik dipin di bahagian atas forum.' : 'Topik dinyahpin.', 'info');
+      showToast(
+        !post.isPinned
+          ? isEn
+            ? 'Topic pinned to the top of the forum.'
+            : 'Topik dipin di bahagian atas forum.'
+          : isEn
+          ? 'Topic unpinned.'
+          : 'Topik dinyahpin.',
+        'info'
+      );
       onRefresh();
     } catch {
-      showToast('Gagal mengubah status pin.', 'error');
+      showToast(isEn ? 'Failed to update pin status.' : 'Gagal mengubah status pin.', 'error');
     }
   };
 
@@ -306,36 +360,40 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
         status: nextStatus
       });
       showToast(
-        nextStatus === 'resolved' ? 'Topik ditanda sebagai Terjawab.' : 'Topik dibuka semula untuk perbincangan.',
+        nextStatus === 'resolved'
+          ? isEn
+            ? 'Topic marked as Answered.'
+            : 'Topik ditanda sebagai Terjawab.'
+          : isEn
+          ? 'Topic reopened for discussion.'
+          : 'Topik dibuka semula untuk perbincangan.',
         'success'
       );
       onRefresh();
     } catch {
-      showToast('Gagal menukar status topik.', 'error');
+      showToast(isEn ? 'Failed to update topic status.' : 'Gagal menukar status topik.', 'error');
     }
   };
 
   const handleDeletePost = async (postId: string) => {
     try {
       await deleteCommunityPostRecord(postId);
-      showToast('Topik perbincangan telah dipadam.', 'info');
+      showToast(isEn ? 'Discussion topic deleted.' : 'Topik perbincangan telah dipadam.', 'info');
       setConfirmDeletePostId(null);
       if (selectedPostId === postId) {
         setSelectedPostId(null);
       }
       onRefresh();
     } catch {
-      showToast('Gagal memadam topik.', 'error');
+      showToast(isEn ? 'Failed to delete topic.' : 'Gagal memadam topik.', 'error');
     }
   };
 
-  const handleSubmitReply = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const executeSubmitReply = async () => {
     if (!selectedPost) return;
-    if (!replyDraft.trim()) {
-      showToast('Sila tulis balasan anda sebelum menghantar.', 'warning');
-      return;
-    }
+    setReplySubmitError(null);
+    const nextErrors = replyValidation.validateAll({ replyDraft });
+    if (Object.keys(nextErrors).length > 0) return;
 
     setIsSubmittingReply(true);
     try {
@@ -375,13 +433,23 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
       }
 
       setReplyDraft('');
-      showToast('Balasan anda telah ditambah.', 'success');
+      replyValidation.resetValidation();
+      showToast(isEn ? 'Your reply has been posted.' : 'Balasan anda telah ditambah.', 'success');
       onRefresh();
     } catch {
-      showToast('Gagal menghantar balasan. Sila cuba lagi.', 'error');
+      setReplySubmitError(
+        isEn
+          ? 'Failed to send reply. Please check your connection and retry.'
+          : 'Gagal menghantar balasan. Sila semak sambungan dan cuba semula.'
+      );
     } finally {
       setIsSubmittingReply(false);
     }
+  };
+
+  const handleSubmitReply = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await executeSubmitReply();
   };
 
   const handleDeleteReply = async (replyId: string) => {
@@ -389,10 +457,10 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
     try {
       await deleteCommunityReplyRecord(replyId, selectedPost);
       setConfirmDeleteReplyId(null);
-      showToast('Balasan telah dipadam.', 'info');
+      showToast(isEn ? 'Reply deleted.' : 'Balasan telah dipadam.', 'info');
       onRefresh();
     } catch {
-      showToast('Gagal memadam balasan.', 'error');
+      showToast(isEn ? 'Failed to delete reply.' : 'Gagal memadam balasan.', 'error');
     }
   };
 
@@ -411,7 +479,7 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
     if (!selectedPost) return;
     const trimmed = editReplyDraft.trim();
     if (!trimmed) {
-      showToast('Teks balasan tidak boleh kosong.', 'warning');
+      showToast(isEn ? 'Reply text cannot be empty.' : 'Teks balasan tidak boleh kosong.', 'warning');
       return;
     }
     setIsSavingReplyEdit(true);
@@ -419,10 +487,10 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
       await saveCommunityReplyRecord({ ...reply, content: trimmed }, selectedPost);
       setEditingReplyId(null);
       setEditReplyDraft('');
-      showToast('Balasan berjaya dikemas kini.', 'success');
+      showToast(isEn ? 'Reply updated.' : 'Balasan berjaya dikemas kini.', 'success');
       onRefresh();
     } catch {
-      showToast('Gagal mengemas kini balasan.', 'error');
+      showToast(isEn ? 'Failed to update reply.' : 'Gagal mengemas kini balasan.', 'error');
     } finally {
       setIsSavingReplyEdit(false);
     }
@@ -436,12 +504,18 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
       await markAcceptedCommunityReplyRecord(selectedPost, reply, repliesForPost);
       const unmarking = selectedPost.acceptedReplyId === reply.id;
       showToast(
-        unmarking ? 'Tanda jawapan disahkan dikeluarkan.' : 'Balasan ditanda sebagai Jawapan Disahkan.',
+        unmarking
+          ? isEn
+            ? 'Verified answer badge removed.'
+            : 'Tanda jawapan disahkan dikeluarkan.'
+          : isEn
+          ? 'Reply marked as Verified Answer.'
+          : 'Balasan ditanda sebagai Jawapan Disahkan.',
         'success'
       );
       onRefresh();
     } catch {
-      showToast('Gagal mengemaskini jawapan disahkan.', 'error');
+      showToast(isEn ? 'Failed to update verified answer.' : 'Gagal mengemaskini jawapan disahkan.', 'error');
     }
   };
 
@@ -453,7 +527,7 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
       <div className="bg-slate-50/80 dark:bg-zinc-950/80 p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-zinc-700">
         <div className="space-y-1 max-w-2xl">
           <h1 className="font-display text-fluid-portal font-extrabold text-slate-900 dark:text-white tracking-tight text-balance kbelia-trim">
-            Komuniti Usahawan Belia Kelantan
+            {isEn ? 'Kelantan Youth Entrepreneurs Community' : 'Komuniti Usahawan Belia Kelantan'}
           </h1>
         </div>
       </div>
@@ -471,15 +545,29 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.8125rem] font-semibold tabular-nums">
                   <span className={`kbelia-small-caps ${featuredPost.isPinned ? 'text-amber-700 dark:text-amber-400' : roleTheme.accentTextClass}`}>
-                    {featuredPost.isPinned ? 'Topik Dipin Utama' : 'Topik Utama Komuniti'}
+                    {featuredPost.isPinned
+                      ? isEn
+                        ? 'Pinned Topic'
+                        : 'Topik Dipin Utama'
+                      : isEn
+                      ? 'Featured Community Topic'
+                      : 'Topik Utama Komuniti'}
                   </span>
                   <span className="text-slate-400 dark:text-zinc-500" aria-hidden="true">·</span>
-                  <span className="text-slate-700 dark:text-zinc-200">{featuredPost.category}</span>
+                  <span className="text-slate-700 dark:text-zinc-200">
+                    {localizeCommunityCategory(featuredPost.category, language)}
+                  </span>
                   <span className="text-slate-400 dark:text-zinc-500" aria-hidden="true">·</span>
                   <span className="text-slate-600 dark:text-zinc-300">{featuredPost.district}</span>
                   <span className="text-slate-400 dark:text-zinc-500" aria-hidden="true">·</span>
                   <span className={featuredPost.status === 'resolved' ? 'text-emerald-700 dark:text-emerald-400 font-bold' : 'text-amber-700 dark:text-amber-400 font-bold'}>
-                    {featuredPost.status === 'resolved' ? 'Terjawab' : 'Belum Terjawab'}
+                    {featuredPost.status === 'resolved'
+                      ? isEn
+                        ? 'Answered'
+                        : 'Terjawab'
+                      : isEn
+                      ? 'Unanswered'
+                      : 'Belum Terjawab'}
                   </span>
                 </div>
 
@@ -488,10 +576,18 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
                     type="button"
                     onClick={(e) => handleAdminPinToggle(e, featuredPost)}
                     className={`${roleTheme.compactSecondaryButtonClass} px-3 py-1.5 text-[0.8125rem]`}
-                    title={featuredPost.isPinned ? 'Nyahpin Topik' : 'Pin Topik di Atas'}
+                    title={
+                      featuredPost.isPinned
+                        ? isEn
+                          ? 'Unpin Topic'
+                          : 'Nyahpin Topik'
+                        : isEn
+                        ? 'Pin Topic to Top'
+                        : 'Pin Topik di Atas'
+                    }
                   >
                     <Pin className="w-3.5 h-3.5" />
-                    <span>{featuredPost.isPinned ? 'Nyahpin' : 'Pin'}</span>
+                    <span>{featuredPost.isPinned ? (isEn ? 'Unpin' : 'Nyahpin') : 'Pin'}</span>
                   </button>
                 )}
               </div>
@@ -512,7 +608,7 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.8125rem] sm:text-sm text-slate-600 dark:text-zinc-300 tabular-nums">
                   <span className="font-bold text-slate-900 dark:text-white">{featuredPost.authorName}</span>
                   <span aria-hidden="true">·</span>
-                  <span>{ROLE_LABEL[featuredPost.authorRole]}</span>
+                  <span>{roleLabel(featuredPost.authorRole)}</span>
                   <span aria-hidden="true">·</span>
                   <span>{formatDate(featuredPost.createdAt)}</span>
                 </div>
@@ -528,16 +624,20 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
                     }`}
                   >
                     <ThumbsUp className="w-3.5 h-3.5" />
-                    <span>{featuredPost.helpfulCount || 0} Bermanfaat</span>
+                    <span>
+                      {featuredPost.helpfulCount || 0} {isEn ? 'Helpful' : 'Bermanfaat'}
+                    </span>
                   </button>
 
                   <span className="px-2.5 py-2 text-[0.8125rem] font-semibold text-slate-600 dark:text-zinc-300 inline-flex items-center gap-1.5 tabular-nums whitespace-nowrap">
                     <MessageCircle className="w-3.5 h-3.5" />
-                    <span>{getReplyCount(featuredPost)} balasan</span>
+                    <span>
+                      {getReplyCount(featuredPost)} {isEn ? 'replies' : 'balasan'}
+                    </span>
                   </span>
 
                   <span className={`${roleTheme.primaryButtonClass} py-2 px-4 text-sm inline-flex items-center gap-2`}>
-                    <span>Buka</span>
+                    <span>{isEn ? 'Open' : 'Buka'}</span>
                     <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
                   </span>
                 </div>
@@ -550,7 +650,7 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2 px-0.5">
                 <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-                  Sorotan Topik Terkini
+                  {isEn ? 'Latest Topic Highlights' : 'Sorotan Topik Terkini'}
                 </h2>
               </div>
 
@@ -568,12 +668,20 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
                       <div className="p-4 flex-1 flex flex-col justify-between gap-3">
                         <div className="space-y-2">
                           <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[0.8125rem] font-semibold text-slate-600 dark:text-zinc-300 tabular-nums">
-                            <span className={roleTheme.accentTextClass}>{post.category}</span>
+                            <span className={roleTheme.accentTextClass}>
+                              {localizeCommunityCategory(post.category, language)}
+                            </span>
                             <span aria-hidden="true">·</span>
                             <span>{post.district}</span>
                             <span aria-hidden="true">·</span>
                             <span className={post.status === 'resolved' ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'}>
-                              {post.status === 'resolved' ? 'Terjawab' : 'Dibuka'}
+                              {post.status === 'resolved'
+                                ? isEn
+                                  ? 'Answered'
+                                  : 'Terjawab'
+                                : isEn
+                                ? 'Open'
+                                : 'Dibuka'}
                             </span>
                           </div>
 
@@ -591,7 +699,7 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
 
                         <div className="pt-3 border-t border-slate-200 dark:border-zinc-800 flex items-center justify-between gap-2">
                           <span className={`text-sm font-bold inline-flex items-center gap-1.5 whitespace-nowrap ${roleTheme.accentTextClass}`}>
-                            <span>Lihat</span>
+                            <span>{isEn ? 'View' : 'Lihat'}</span>
                             <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
                           </span>
 
@@ -630,7 +738,7 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
         <ReferenceTableToolbar
           searchValue={searchQuery}
           onSearchChange={setSearchQuery}
-          searchPlaceholder="Cari tajuk, topik atau penulis..."
+          searchPlaceholder={isEn ? 'Search title, topic, or author...' : 'Cari tajuk, topik atau penulis...'}
           filterCount={activeFilterCount}
           onResetFilters={() => {
             setSelectedCategory('Semua');
@@ -640,7 +748,7 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
           sortOptions={sortOptions}
           sortValue={sortBy}
           onSortChange={(val) => setSortBy(val as 'latest' | 'active' | 'helpful')}
-          sortLabel="Susun Topik Mengikut"
+          sortLabel={isEn ? 'Sort Topics By' : 'Susun Topik Mengikut'}
           rightSlot={
             <button
               id="btn-community-new-post"
@@ -649,24 +757,24 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
               className={`${roleTheme.compactPrimaryButtonClass} px-3.5 py-2 text-sm shadow-xs`}
             >
               <Plus className="w-4 h-4" />
-              <span>Topik Baharu</span>
+              <span>{isEn ? 'New Topic' : 'Topik Baharu'}</span>
             </button>
           }
           filterContent={
             <div className="space-y-3">
               <div>
                 <label className="block text-[0.8125rem] font-bold text-black/70 dark:text-white/75 mb-1.5">
-                  Kategori Topik
+                  {isEn ? 'Topic Category' : 'Kategori Topik'}
                 </label>
                 <select
                   value={selectedCategory}
                   onChange={(e) => setSelectedCategory(e.target.value as 'Semua' | CommunityCategory)}
                   className="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-700 text-black dark:text-white cursor-pointer"
                 >
-                  <option value="Semua">Semua Kategori</option>
+                  <option value="Semua">{isEn ? 'All Categories' : 'Semua Kategori'}</option>
                   {COMMUNITY_CATEGORIES.map(cat => (
                     <option key={cat} value={cat}>
-                      {cat}
+                      {localizeCommunityCategory(cat, language)}
                     </option>
                   ))}
                 </select>
@@ -674,17 +782,17 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
 
               <div>
                 <label className="block text-[0.8125rem] font-bold text-black/70 dark:text-white/75 mb-1.5">
-                  Status Topik
+                  {isEn ? 'Topic Status' : 'Status Topik'}
                 </label>
                 <select
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value as 'all' | 'open' | 'resolved' | 'pinned')}
                   className="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-700 text-black dark:text-white cursor-pointer"
                 >
-                  <option value="all">Semua Status</option>
-                  <option value="open">Belum Terjawab</option>
-                  <option value="resolved">Terjawab</option>
-                  <option value="pinned">Dipin Sahaja</option>
+                  <option value="all">{isEn ? 'All Statuses' : 'Semua Status'}</option>
+                  <option value="open">{isEn ? 'Unanswered' : 'Belum Terjawab'}</option>
+                  <option value="resolved">{isEn ? 'Answered' : 'Terjawab'}</option>
+                  <option value="pinned">{isEn ? 'Pinned Only' : 'Dipin Sahaja'}</option>
                 </select>
               </div>
             </div>
@@ -693,7 +801,7 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
 
         {/* Loading Skeleton State */}
         {isLoading && posts.length === 0 ? (
-          <div className="divide-y divide-slate-200 dark:divide-zinc-800" aria-busy="true" aria-label="Memuatkan topik komuniti">
+          <div className="divide-y divide-slate-200 dark:divide-zinc-800" aria-busy="true" aria-label={isEn ? 'Loading community topics' : 'Memuatkan topik komuniti'}>
             {[1, 2, 3].map(n => (
               <div key={n} className="p-5 sm:p-6 space-y-3">
                 <div className="kbelia-skeleton-box h-3.5 w-64 rounded" />
@@ -707,11 +815,15 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
           <div className="p-12 text-center space-y-3">
             <MessagesSquare className="w-10 h-10 text-slate-300 dark:text-zinc-600 mx-auto" />
             <h3 className="text-base font-bold text-slate-900 dark:text-white">
-              Tiada topik perbincangan ditemui
+              {isEn ? 'No discussion topics found' : 'Tiada topik perbincangan ditemui'}
             </h3>
             <p className="text-[0.9375rem] text-slate-500 dark:text-zinc-400 max-w-md mx-auto leading-relaxed">
               {searchQuery || selectedCategory !== 'Semua' || statusFilter !== 'all' || sortBy !== 'latest'
-                ? 'Cuba tukar kata kunci carian atau set semula penapis untuk melihat perbincangan lain.'
+                ? isEn
+                  ? 'Try changing your search keywords or resetting filters to view other discussions.'
+                  : 'Cuba tukar kata kunci carian atau set semula penapis untuk melihat perbincangan lain.'
+                : isEn
+                ? 'No questions or posts yet. Be the first entrepreneur to start a discussion.'
                 : 'Belum ada soalan atau perkongsian lagi. Jadilah usahawan pertama yang memulakan perbincangan.'}
             </p>
             <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
@@ -727,7 +839,7 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
                   className={`${roleTheme.secondaryButtonClass} px-4 py-2 text-sm inline-flex items-center gap-1.5`}
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
-                  <span>Set Semula</span>
+                  <span>{isEn ? 'Reset' : 'Set Semula'}</span>
                 </button>
               )}
               <button
@@ -736,7 +848,7 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
                 className={`${roleTheme.primaryButtonClass} px-4 py-2 text-sm inline-flex items-center gap-1.5`}
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>Topik Baharu</span>
+                <span>{isEn ? 'New Topic' : 'Topik Baharu'}</span>
               </button>
             </div>
           </div>
@@ -768,7 +880,9 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
                         }`}
                       >
                         {post.isPinned ? <Pin className="w-4 h-4" /> : <MessagesSquare className="w-4 h-4" />}
-                        <span className="text-[0.8125rem] font-bold tabular-nums mt-0.5 leading-none whitespace-nowrap">{totalReplies} bls</span>
+                        <span className="text-[0.8125rem] font-bold tabular-nums mt-0.5 leading-none whitespace-nowrap">
+                          {totalReplies} {isEn ? 'rep' : 'bls'}
+                        </span>
                       </div>
 
                       <div className="min-w-0 flex-1 space-y-1">
@@ -786,11 +900,17 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
                                 : 'text-amber-700 dark:text-amber-400'
                             }`}
                           >
-                            · {post.status === 'resolved' ? 'Terjawab' : 'Belum Terjawab'}
+                            · {post.status === 'resolved'
+                              ? isEn
+                                ? 'Answered'
+                                : 'Terjawab'
+                              : isEn
+                              ? 'Unanswered'
+                              : 'Belum Terjawab'}
                           </span>
                         </div>
                         <p className="text-sm text-slate-600 dark:text-zinc-300 truncate tabular-nums">
-                          {post.category} · {post.district} · {post.authorName} ({ROLE_LABEL[post.authorRole]}) · {formatDate(post.createdAt)} · {post.content}
+                          {localizeCommunityCategory(post.category, language)} · {post.district} · {post.authorName} ({roleLabel(post.authorRole)}) · {formatDate(post.createdAt)} · {post.content}
                         </p>
                       </div>
                     </div>
@@ -814,7 +934,15 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
                           type="button"
                           onClick={(e) => handleAdminPinToggle(e, post)}
                           className={roleTheme.iconButtonClass}
-                          title={post.isPinned ? 'Nyahpin Topik' : 'Pin Topik di Atas'}
+                          title={
+                            post.isPinned
+                              ? isEn
+                                ? 'Unpin Topic'
+                                : 'Nyahpin Topik'
+                              : isEn
+                              ? 'Pin Topic to Top'
+                              : 'Pin Topik di Atas'
+                          }
                         >
                           <Pin className="w-3.5 h-3.5" />
                         </button>
@@ -825,14 +953,22 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
                           type="button"
                           onClick={(e) => handleTogglePostStatus(e, post)}
                           className={roleTheme.iconButtonClass}
-                          title={post.status === 'resolved' ? 'Buka Semula Topik' : 'Tanda Sudah Terjawab'}
+                          title={
+                            post.status === 'resolved'
+                              ? isEn
+                                ? 'Reopen Topic'
+                                : 'Buka Semula Topik'
+                              : isEn
+                              ? 'Mark as Answered'
+                              : 'Tanda Sudah Terjawab'
+                          }
                         >
                           <CheckCircle2 className="w-3.5 h-3.5" />
                         </button>
                       )}
 
                       <span className={`${roleTheme.compactPrimaryButtonClass} px-3 py-2 text-sm`}>
-                        <span>Lihat</span>
+                        <span>{isEn ? 'View' : 'Lihat'}</span>
                         <ArrowRight className="w-3.5 h-3.5" />
                       </span>
                     </div>
@@ -846,7 +982,7 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
               totalItems={pagination.totalItems}
               itemsPerPage={8}
               onPageChange={pagination.setCurrentPage}
-              itemLabel="topik"
+              itemLabel={isEn ? 'topics' : 'topik'}
               variant="compact"
             />
           </>
@@ -866,27 +1002,43 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
             <div className="px-6 py-4 border-b border-slate-200 dark:border-zinc-800 flex items-center justify-between gap-4">
               <div>
                 <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
-                  {editingPost ? 'Sunting Topik Perbincangan' : 'Topik Baharu Komuniti'}
+                  {editingPost
+                    ? isEn
+                      ? 'Edit Discussion Topic'
+                      : 'Sunting Topik Perbincangan'
+                    : isEn
+                    ? 'New Community Topic'
+                    : 'Topik Baharu Komuniti'}
                 </h2>
                 <p className="text-[0.9375rem] text-slate-500 dark:text-zinc-400">
-                  Perkongsian dan soalan anda dapat dibaca serta dijawab oleh Belia, Mentor dan Pentadbir.
+                  {isEn
+                    ? 'Your questions and insights can be read and answered by Youth, Mentors, and Admin.'
+                    : 'Perkongsian dan soalan anda dapat dibaca serta dijawab oleh Belia, Mentor dan Pentadbir.'}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowPostModal(false)}
                 className={roleTheme.iconButtonClass}
-                aria-label="Tutup borang topik"
+                aria-label={isEn ? 'Close topic form' : 'Tutup borang topik'}
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <form onSubmit={handleSavePost} className="p-6 space-y-4">
+            <form noValidate onSubmit={handleSavePost} className="p-6 space-y-4">
+              {postSubmitError && (
+                <ErrorRetryPanel
+                  compact
+                  message={postSubmitError}
+                  onRetry={() => void executeSavePost()}
+                  isRetrying={isSavingPost}
+                />
+              )}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
                   <label className="block text-sm font-bold text-black dark:text-white">
-                    Kategori Topik
+                    {isEn ? 'Topic Category' : 'Kategori Topik'}
                   </label>
                   <select
                     value={formCategory}
@@ -895,7 +1047,7 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
                   >
                     {COMMUNITY_CATEGORIES.map(cat => (
                       <option key={cat} value={cat}>
-                        {cat}
+                        {localizeCommunityCategory(cat, language)}
                       </option>
                     ))}
                   </select>
@@ -903,7 +1055,7 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
 
                 <div className="space-y-1.5">
                   <label className="block text-sm font-bold text-black dark:text-white">
-                    Daerah
+                    {isEn ? 'District' : 'Daerah'}
                   </label>
                   <select
                     value={formDistrict}
@@ -922,37 +1074,63 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between text-sm">
                   <label className="font-bold text-black dark:text-white">
-                    Tajuk Topik
+                    {isEn ? 'Topic Title' : 'Tajuk Topik'}
                   </label>
-                  <span className="text-slate-400 tabular-nums">{formTitle.length} aksara</span>
+                  <span className="text-slate-400 tabular-nums">{formTitle.length} {isEn ? 'chars' : 'aksara'}</span>
                 </div>
                 <input
                   type="text"
                   required
                   maxLength={200}
+                  aria-invalid={Boolean(postValidation.errors.title)}
                   value={formTitle}
-                  onChange={(e) => setFormTitle(e.target.value)}
-                  placeholder="Masukkan tajuk topik"
-                  className="w-full px-3.5 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 text-black dark:text-white placeholder:text-slate-400 focus:bg-white dark:focus:bg-zinc-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                  onChange={(e) => {
+                    const nextVal = e.target.value;
+                    setFormTitle(nextVal);
+                    postValidation.handleFieldChange('title', nextVal, { title: nextVal, content: formContent });
+                  }}
+                  onBlur={(e) => postValidation.handleFieldBlur('title', e.target.value, { title: e.target.value, content: formContent })}
+                  placeholder={isEn ? 'Enter topic title' : 'Masukkan tajuk topik'}
+                  className={`w-full px-3.5 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] bg-slate-50 dark:bg-zinc-950 border ${
+                    postValidation.errors.title ? 'border-rose-500 focus:ring-rose-500/30' : 'border-slate-200 dark:border-zinc-800 focus:ring-blue-500/20'
+                  } text-black dark:text-white placeholder:text-slate-400 focus:bg-white dark:focus:bg-zinc-900 focus:outline-none focus:ring-2`}
                 />
+                {postValidation.errors.title && (
+                  <p className="text-xs font-medium text-rose-700 dark:text-rose-300">
+                    {postValidation.errors.title}
+                  </p>
+                )}
               </div>
 
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between text-sm">
                   <label className="font-bold text-black dark:text-white">
-                    Keterangan Topik
+                    {isEn ? 'Topic Details' : 'Keterangan Topik'}
                   </label>
-                  <span className="text-slate-400 tabular-nums">{formContent.length} aksara</span>
+                  <span className="text-slate-400 tabular-nums">{formContent.length} {isEn ? 'chars' : 'aksara'}</span>
                 </div>
                 <textarea
                   required
                   rows={6}
                   maxLength={5000}
+                  aria-invalid={Boolean(postValidation.errors.content)}
                   value={formContent}
-                  onChange={(e) => setFormContent(e.target.value)}
-                  placeholder="Masukkan keterangan topik"
-                  className="w-full px-3.5 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 text-black dark:text-white placeholder:text-slate-400 focus:bg-white dark:focus:bg-zinc-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 resize-y"
+                  onChange={(e) => {
+                    const nextVal = e.target.value;
+                    setFormContent(nextVal);
+                    postValidation.handleFieldChange('content', nextVal, { title: formTitle, content: nextVal });
+                  }}
+                  onBlur={(e) => postValidation.handleFieldBlur('content', e.target.value, { title: formTitle, content: e.target.value })}
+                  placeholder={isEn ? 'Enter topic details' : 'Masukkan keterangan topik'}
+                  className={`w-full px-3.5 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] bg-slate-50 dark:bg-zinc-950 border ${
+                    postValidation.errors.content ? 'border-rose-500 focus:ring-rose-500/30' : 'border-slate-200 dark:border-zinc-800 focus:ring-blue-500/20'
+                  } text-black dark:text-white placeholder:text-slate-400 focus:bg-white dark:focus:bg-zinc-900 focus:outline-none focus:ring-2 resize-y`}
                 />
+                {postValidation.errors.content && (
+                  <p className="text-xs font-medium text-rose-700 dark:text-rose-300">
+                    {postValidation.errors.content}
+                  </p>
+                )}
               </div>
 
               <div className="pt-3 border-t border-slate-200 dark:border-zinc-800 flex items-center justify-end gap-2.5">
@@ -961,15 +1139,31 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
                   onClick={() => setShowPostModal(false)}
                   className={`${roleTheme.secondaryButtonClass} px-4 py-2 text-sm`}
                 >
-                  Batal
+                  {isEn ? 'Cancel' : 'Batal'}
                 </button>
                 <button
                   type="submit"
                   disabled={isSavingPost}
-                  className={`${roleTheme.primaryButtonClass} px-5 py-2 text-sm inline-flex items-center gap-2 disabled:opacity-60`}
+                  className={`${roleTheme.primaryButtonClass} px-5 py-2 text-sm inline-flex items-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed`}
                 >
                   <Send className="w-3.5 h-3.5" />
-                  <span>{isSavingPost ? 'Menyimpan...' : editingPost ? 'Simpan' : 'Terbit'}</span>
+                  <span>
+                    {isSavingPost
+                      ? editingPost
+                        ? isEn
+                          ? 'Saving changes...'
+                          : 'Menyimpan perubahan...'
+                        : isEn
+                        ? 'Publishing topic...'
+                        : 'Menerbitkan topik...'
+                      : editingPost
+                      ? isEn
+                        ? 'Save'
+                        : 'Simpan'
+                      : isEn
+                      ? 'Publish'
+                      : 'Terbit'}
+                  </span>
                 </button>
               </div>
             </form>
@@ -994,12 +1188,20 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
             {/* Sticky Modal Header */}
             <div className="sticky top-0 z-10 px-5 sm:px-6 py-4 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-sm border-b border-slate-200 dark:border-zinc-800 flex items-center justify-between gap-4">
               <div className="flex flex-wrap items-center gap-2 text-sm text-slate-500 dark:text-zinc-400 tabular-nums min-w-0">
-                <span className={`font-bold ${roleTheme.accentTextClass}`}>{selectedPost.category}</span>
+                <span className={`font-bold ${roleTheme.accentTextClass}`}>
+                  {localizeCommunityCategory(selectedPost.category, language)}
+                </span>
                 <span aria-hidden="true">·</span>
                 <span>{selectedPost.district}</span>
                 <span aria-hidden="true">·</span>
                 <span className={selectedPost.status === 'resolved' ? 'font-bold text-emerald-700 dark:text-emerald-400' : 'font-bold text-amber-700 dark:text-amber-400'}>
-                  {selectedPost.status === 'resolved' ? 'Terjawab' : 'Menunggu Jawapan'}
+                  {selectedPost.status === 'resolved'
+                    ? isEn
+                      ? 'Answered'
+                      : 'Terjawab'
+                    : isEn
+                    ? 'Awaiting Answer'
+                    : 'Menunggu Jawapan'}
                 </span>
               </div>
 
@@ -1007,7 +1209,7 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
                 type="button"
                 onClick={() => setSelectedPostId(null)}
                 className={roleTheme.iconButtonClass}
-                aria-label="Tutup perbincangan"
+                aria-label={isEn ? 'Close discussion' : 'Tutup perbincangan'}
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1025,7 +1227,7 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
                       {selectedPost.authorName}
                     </span>
                     <span aria-hidden="true">·</span>
-                    <span>{ROLE_LABEL[selectedPost.authorRole]}</span>
+                    <span>{roleLabel(selectedPost.authorRole)}</span>
                     <span aria-hidden="true">·</span>
                     <span>{formatDate(selectedPost.createdAt)}</span>
                   </div>
@@ -1051,7 +1253,9 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
                     }`}
                   >
                     <ThumbsUp className="w-3.5 h-3.5" />
-                    <span>Bermanfaat ({selectedPost.helpfulCount || 0})</span>
+                    <span>
+                      {isEn ? 'Helpful' : 'Bermanfaat'} ({selectedPost.helpfulCount || 0})
+                    </span>
                   </button>
 
                   {(isAdmin || selectedPost.authorId === currentUserId) && (
@@ -1063,7 +1267,7 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
                           className={`${roleTheme.compactSecondaryButtonClass} px-3 py-1.5 text-sm`}
                         >
                           <Pin className="w-3.5 h-3.5" />
-                          <span>{selectedPost.isPinned ? 'Nyahpin' : 'Pin'}</span>
+                          <span>{selectedPost.isPinned ? (isEn ? 'Unpin' : 'Nyahpin') : 'Pin'}</span>
                         </button>
                       )}
 
@@ -1073,7 +1277,15 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
                         className={`${roleTheme.compactSecondaryButtonClass} px-3 py-1.5 text-sm`}
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" />
-                        <span>{selectedPost.status === 'resolved' ? 'Buka Semula' : 'Terjawab'}</span>
+                        <span>
+                          {selectedPost.status === 'resolved'
+                            ? isEn
+                              ? 'Reopen'
+                              : 'Buka Semula'
+                            : isEn
+                            ? 'Answered'
+                            : 'Terjawab'}
+                        </span>
                       </button>
 
                       <button
@@ -1082,7 +1294,7 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
                         className={`${roleTheme.compactSecondaryButtonClass} px-3 py-1.5 text-sm`}
                       >
                         <Edit3 className="w-3.5 h-3.5" />
-                        <span>Sunting</span>
+                        <span>{isEn ? 'Edit' : 'Sunting'}</span>
                       </button>
 
                       {confirmDeletePostId === selectedPost.id ? (
@@ -1092,14 +1304,14 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
                             onClick={() => handleDeletePost(selectedPost.id)}
                             className={`${roleTheme.dangerButtonClass} px-3 py-1.5 text-[0.8125rem]`}
                           >
-                            Padam
+                            {isEn ? 'Delete' : 'Padam'}
                           </button>
                           <button
                             type="button"
                             onClick={() => setConfirmDeletePostId(null)}
                             className={`${roleTheme.compactSecondaryButtonClass} px-3 py-1.5 text-[0.8125rem]`}
                           >
-                            Batal
+                            {isEn ? 'Cancel' : 'Batal'}
                           </button>
                         </div>
                       ) : (
@@ -1109,7 +1321,7 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
                           className={`${roleTheme.dangerOutlineButtonClass} px-3 py-1.5 text-sm`}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
-                          <span>Padam</span>
+                          <span>{isEn ? 'Delete' : 'Padam'}</span>
                         </button>
                       )}
                     </div>
@@ -1121,13 +1333,15 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <h3 className="text-sm font-black text-slate-900 dark:text-white tabular-nums">
-                    Balasan & Pandangan ({selectedPostReplies.length})
+                    {isEn ? 'Replies & Insights' : 'Balasan & Pandangan'} ({selectedPostReplies.length})
                   </h3>
                 </div>
 
                 {selectedPostReplies.length === 0 ? (
                   <div className="p-6 rounded-xl bg-slate-50 dark:bg-zinc-950 border border-slate-200/80 dark:border-zinc-800 text-center text-sm text-slate-500 dark:text-zinc-400">
-                    Belum ada balasan lagi. Kongsikan jawapan atau pandangan anda di bawah.
+                    {isEn
+                      ? 'No replies yet. Share your answer or perspective below.'
+                      : 'Belum ada balasan lagi. Kongsikan jawapan atau pandangan anda di bawah.'}
                   </div>
                 ) : (
                   <div className="space-y-3">
@@ -1160,7 +1374,7 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
                                     : ''
                                 }
                               >
-                                {ROLE_LABEL[reply.authorRole]}
+                                {roleLabel(reply.authorRole)}
                               </span>
                               <span aria-hidden="true">·</span>
                               <span>{formatDate(reply.createdAt)}</span>
@@ -1169,13 +1383,20 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
                             {isAccepted && (
                               <span className="inline-flex items-center gap-1 text-sm font-bold text-emerald-700 dark:text-emerald-400">
                                 <CheckCircle2 className="w-3.5 h-3.5" />
-                                <span>Jawapan Disahkan</span>
+                                <span>{isEn ? 'Verified Answer' : 'Jawapan Disahkan'}</span>
                               </span>
                             )}
                           </div>
 
                           {editingReplyId === reply.id ? (
-                            <div className="space-y-2">
+                            <form
+                              noValidate
+                              onSubmit={(e) => {
+                                e.preventDefault();
+                                void handleSaveEditReply(reply);
+                              }}
+                              className="space-y-2"
+                            >
                               <textarea
                                 rows={3}
                                 maxLength={3000}
@@ -1190,18 +1411,23 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
                                   onClick={handleCancelEditReply}
                                   className={`${roleTheme.compactSecondaryButtonClass} px-3 py-1 text-[0.8125rem]`}
                                 >
-                                  Batal
+                                  {isEn ? 'Cancel' : 'Batal'}
                                 </button>
                                 <button
-                                  type="button"
+                                  type="submit"
                                   disabled={isSavingReplyEdit || !editReplyDraft.trim()}
-                                  onClick={() => handleSaveEditReply(reply)}
-                                  className={`${roleTheme.compactPrimaryButtonClass} px-3 py-1 text-[0.8125rem]`}
+                                  className={`${roleTheme.compactPrimaryButtonClass} px-3 py-1 text-[0.8125rem] disabled:opacity-60 disabled:cursor-not-allowed`}
                                 >
-                                  {isSavingReplyEdit ? 'Menyimpan...' : 'Simpan'}
+                                  {isSavingReplyEdit
+                                    ? isEn
+                                      ? 'Saving reply...'
+                                      : 'Menyimpan...'
+                                    : isEn
+                                    ? 'Save'
+                                    : 'Simpan'}
                                 </button>
                               </div>
-                            </div>
+                            </form>
                           ) : (
                             <p className="text-[0.9375rem] text-slate-700 dark:text-zinc-300 leading-relaxed whitespace-pre-line">
                               {reply.content}
@@ -1217,7 +1443,15 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
                                   className={`${roleTheme.compactSecondaryButtonClass} px-2.5 py-1 text-[0.8125rem]`}
                                 >
                                   <CheckCircle2 className="w-3 h-3" />
-                                  <span>{isAccepted ? 'Nyahsah' : 'Sah Jawapan'}</span>
+                                  <span>
+                                    {isAccepted
+                                      ? isEn
+                                        ? 'Unverify'
+                                        : 'Nyahsah'
+                                      : isEn
+                                      ? 'Verify Answer'
+                                      : 'Sah Jawapan'}
+                                  </span>
                                 </button>
                               )}
 
@@ -1228,7 +1462,7 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
                                   className={`${roleTheme.compactSecondaryButtonClass} px-2.5 py-1 text-[0.8125rem]`}
                                 >
                                   <Edit3 className="w-3 h-3" />
-                                  <span>Sunting</span>
+                                  <span>{isEn ? 'Edit' : 'Sunting'}</span>
                                 </button>
                               )}
 
@@ -1240,14 +1474,14 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
                                       onClick={() => handleDeleteReply(reply.id)}
                                       className={`${roleTheme.dangerButtonClass} px-2.5 py-1 text-[0.8125rem]`}
                                     >
-                                      Padam
+                                      {isEn ? 'Delete' : 'Padam'}
                                     </button>
                                     <button
                                       type="button"
                                       onClick={() => setConfirmDeleteReplyId(null)}
                                       className={`${roleTheme.compactSecondaryButtonClass} px-2.5 py-1 text-[0.8125rem]`}
                                     >
-                                      Batal
+                                      {isEn ? 'Cancel' : 'Batal'}
                                     </button>
                                   </div>
                                 ) : (
@@ -1256,7 +1490,7 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
                                     onClick={() => setConfirmDeleteReplyId(reply.id)}
                                     className={`${roleTheme.dangerOutlineButtonClass} px-2.5 py-1 text-[0.8125rem]`}
                                   >
-                                    Padam
+                                    {isEn ? 'Delete' : 'Padam'}
                                   </button>
                                 )
                               )}
@@ -1269,29 +1503,58 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
                 )}
 
                 {/* Reply Composer */}
-                <form onSubmit={handleSubmitReply} className="pt-3 border-t border-slate-200 dark:border-zinc-800 space-y-2.5">
+                <form noValidate onSubmit={handleSubmitReply} className="pt-3 border-t border-slate-200 dark:border-zinc-800 space-y-2.5">
+                  {replySubmitError && (
+                    <ErrorRetryPanel
+                      compact
+                      message={replySubmitError}
+                      onRetry={() => void executeSubmitReply()}
+                      isRetrying={isSubmittingReply}
+                    />
+                  )}
                   <div className="flex items-center justify-between text-sm">
                     <label className="font-bold text-black dark:text-white">
-                      Balasan Anda
+                      {isEn ? 'Your Reply' : 'Balasan Anda'}
                     </label>
-                    <span className="text-slate-400 tabular-nums">{replyDraft.length} aksara</span>
+                    <span className="text-slate-400 tabular-nums">{replyDraft.length} {isEn ? 'chars' : 'aksara'}</span>
                   </div>
                   <textarea
                     rows={3}
                     maxLength={3000}
+                    aria-invalid={Boolean(replyValidation.errors.replyDraft)}
                     value={replyDraft}
-                    onChange={(e) => setReplyDraft(e.target.value)}
-                    placeholder="Masukkan balasan anda"
-                    className={`w-full px-3.5 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] focus:outline-none resize-y ${roleTheme.inputClass}`}
+                    onChange={(e) => {
+                      const nextVal = e.target.value;
+                      setReplyDraft(nextVal);
+                      replyValidation.handleFieldChange('replyDraft', nextVal, { replyDraft: nextVal });
+                    }}
+                    onBlur={(e) => replyValidation.handleFieldBlur('replyDraft', e.target.value, { replyDraft: e.target.value })}
+                    placeholder={isEn ? 'Enter your reply' : 'Masukkan balasan anda'}
+                    className={`w-full px-3.5 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] focus:outline-none resize-y ${roleTheme.inputClass} ${
+                      replyValidation.errors.replyDraft ? 'border-rose-500 focus:ring-rose-500/30' : ''
+                    }`}
                   />
+                  {replyValidation.errors.replyDraft && (
+                    <p className="text-xs font-medium text-rose-700 dark:text-rose-300">
+                      {replyValidation.errors.replyDraft}
+                    </p>
+                  )}
                   <div className="flex justify-end">
                     <button
                       type="submit"
-                      disabled={isSubmittingReply || !replyDraft.trim()}
-                      className={`${roleTheme.primaryButtonClass} px-4 py-2 text-sm inline-flex items-center gap-1.5 disabled:opacity-50`}
+                      disabled={isSubmittingReply}
+                      className={`${roleTheme.primaryButtonClass} px-4 py-2 text-sm inline-flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed`}
                     >
                       <Send className="w-3.5 h-3.5" />
-                      <span>{isSubmittingReply ? 'Menghantar...' : 'Hantar'}</span>
+                      <span>
+                        {isSubmittingReply
+                          ? isEn
+                            ? 'Sending reply...'
+                            : 'Menghantar balasan...'
+                          : isEn
+                          ? 'Post Reply'
+                          : 'Hantar'}
+                      </span>
                     </button>
                   </div>
                 </form>

@@ -9,6 +9,7 @@ import {
 import { B2BListing, KelantanDistrict } from '../types';
 import { INITIAL_B2B_LISTINGS } from '../data/b2bData';
 import { useLanguage } from '../context/LanguageContext';
+import { localizeB2BDisplay, localizeDistrict } from '../utils/i18nHelpers';
 import { useAuth } from '../context/AuthContext';
 import { getDeletedIds, saveB2BListingRecord } from '../services/dataService';
 import { mergeUniqueById, subscribeCrossTabSync, subscribeDemoSyncCollection } from '../services/realtimeSync';
@@ -16,6 +17,8 @@ import { collection, onSnapshot } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { showToast } from './ToastNotification';
+import { useFormValidation, bilingualRules } from '../hooks/useFormValidation';
+import { ErrorRetryPanel } from './ErrorRetryPanel';
 
 interface YouthB2BNetworkModalProps {
   isOpen: boolean;
@@ -39,6 +42,21 @@ export const YouthB2BNetworkModal: React.FC<YouthB2BNetworkModalProps> = ({
     (userProfile?.district as KelantanDistrict) || 'Kota Bharu'
   );
   const [saving, setSaving] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+
+  const {
+    errors: fieldErrors,
+    handleFieldBlur,
+    handleFieldChange,
+    validateAll,
+    resetValidation,
+  } = useFormValidation<{ title: string; description: string }>(
+    {
+      title: bilingualRules.required('tajuk iklan padanan B2B', 'the listing title'),
+      description: bilingualRules.required('keterangan bekalan atau keperluan anda', 'the listing description'),
+    },
+    language
+  );
 
   useEffect(() => {
     if (!isOpen) return;
@@ -93,9 +111,10 @@ export const YouthB2BNetworkModal: React.FC<YouthB2BNetworkModalProps> = ({
 
   if (!isOpen) return null;
 
-  const handleAddListing = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newTitle.trim() || !newDesc.trim()) return;
+  const executeAddListing = async () => {
+    setSubmitError(null);
+    const nextErrors = validateAll({ title: newTitle, description: newDesc });
+    if (Object.keys(nextErrors).length > 0) return;
 
     const cleanContact = (userProfile?.phone || '').replace(/[^0-9]/g, '');
     const formattedWhatsapp = cleanContact
@@ -122,6 +141,7 @@ export const YouthB2BNetworkModal: React.FC<YouthB2BNetworkModalProps> = ({
       setIsAdding(false);
       setNewTitle('');
       setNewDesc('');
+      resetValidation();
       showToast(language === 'en' ? 'B2B listing published!' : 'Siaran padanan B2B berjaya diterbitkan!', 'success');
     } catch {
       try {
@@ -131,13 +151,23 @@ export const YouthB2BNetworkModal: React.FC<YouthB2BNetworkModalProps> = ({
         setIsAdding(false);
         setNewTitle('');
         setNewDesc('');
+        resetValidation();
         showToast(language === 'en' ? 'B2B listing saved locally.' : 'Siaran padanan B2B berjaya disimpan.', 'success');
       } catch {
-        showToast(language === 'en' ? 'Failed to save listing.' : 'Gagal menyimpan siaran B2B.', 'error');
+        setSubmitError(
+          language === 'en'
+            ? 'Failed to publish B2B listing. Please check storage/connection and retry.'
+            : 'Gagal menerbitkan siaran B2B. Sila semak sambungan dan cuba semula.'
+        );
       }
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleAddListing = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await executeAddListing();
   };
 
   const filtered = listings.filter(l => filterType === 'all' || l.type === filterType);
@@ -207,7 +237,11 @@ export const YouthB2BNetworkModal: React.FC<YouthB2BNetworkModalProps> = ({
 
           <button
             type="button"
-            onClick={() => setIsAdding(!isAdding)}
+            onClick={() => {
+              setIsAdding(!isAdding);
+              setSubmitError(null);
+              resetValidation();
+            }}
             className={roleTheme.compactPrimaryButtonClass}
           >
             <Megaphone className="w-3.5 h-3.5" />
@@ -217,7 +251,15 @@ export const YouthB2BNetworkModal: React.FC<YouthB2BNetworkModalProps> = ({
 
         {/* Add Listing Form */}
         {isAdding && (
-          <form onSubmit={handleAddListing} className="p-4 rounded-2xl bg-slate-50 dark:bg-[#242D3B] border border-slate-300 dark:border-slate-750 mb-5 space-y-3 text-sm animate-in fade-in">
+          <form noValidate onSubmit={handleAddListing} className="p-4 rounded-2xl bg-slate-50 dark:bg-[#242D3B] border border-slate-300 dark:border-slate-750 mb-5 space-y-3 text-sm animate-in fade-in">
+            {submitError && (
+              <ErrorRetryPanel
+                compact
+                message={submitError}
+                onRetry={() => void executeAddListing()}
+                isRetrying={saving}
+              />
+            )}
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="font-semibold block mb-1 text-black dark:text-white">
@@ -262,11 +304,24 @@ export const YouthB2BNetworkModal: React.FC<YouthB2BNetworkModalProps> = ({
               <input
                 type="text"
                 required
+                aria-invalid={Boolean(fieldErrors.title)}
                 placeholder={language === 'en' ? 'Enter listing title' : 'Masukkan tajuk iklan'}
                 value={newTitle}
-                onChange={(e) => setNewTitle(e.target.value)}
-                className="w-full px-3 py-1.5 rounded-xl bg-white dark:bg-[#1E2530] border border-slate-300 dark:border-slate-600 text-black dark:text-white"
+                onChange={(e) => {
+                  const nextVal = e.target.value;
+                  setNewTitle(nextVal);
+                  handleFieldChange('title', nextVal, { title: nextVal, description: newDesc });
+                }}
+                onBlur={(e) => handleFieldBlur('title', e.target.value, { title: e.target.value, description: newDesc })}
+                className={`w-full px-3 py-1.5 rounded-xl bg-white dark:bg-[#1E2530] border ${
+                  fieldErrors.title ? 'border-rose-500 focus:ring-rose-500' : 'border-slate-300 dark:border-slate-600'
+                } text-black dark:text-white`}
               />
+              {fieldErrors.title && (
+                <p className="mt-1 text-xs font-medium text-rose-700 dark:text-rose-300">
+                  {fieldErrors.title}
+                </p>
+              )}
             </div>
 
             <div>
@@ -276,17 +331,34 @@ export const YouthB2BNetworkModal: React.FC<YouthB2BNetworkModalProps> = ({
               <textarea
                 rows={2}
                 required
+                aria-invalid={Boolean(fieldErrors.description)}
                 placeholder={language === 'en' ? 'Enter description' : 'Masukkan keterangan'}
                 value={newDesc}
-                onChange={(e) => setNewDesc(e.target.value)}
-                className="w-full px-3 py-1.5 rounded-xl bg-white dark:bg-[#1E2530] border border-slate-300 dark:border-slate-600 text-black dark:text-white"
+                onChange={(e) => {
+                  const nextVal = e.target.value;
+                  setNewDesc(nextVal);
+                  handleFieldChange('description', nextVal, { title: newTitle, description: nextVal });
+                }}
+                onBlur={(e) => handleFieldBlur('description', e.target.value, { title: newTitle, description: e.target.value })}
+                className={`w-full px-3 py-1.5 rounded-xl bg-white dark:bg-[#1E2530] border ${
+                  fieldErrors.description ? 'border-rose-500 focus:ring-rose-500' : 'border-slate-300 dark:border-slate-600'
+                } text-black dark:text-white`}
               />
+              {fieldErrors.description && (
+                <p className="mt-1 text-xs font-medium text-rose-700 dark:text-rose-300">
+                  {fieldErrors.description}
+                </p>
+              )}
             </div>
 
             <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"
-                onClick={() => setIsAdding(false)}
+                onClick={() => {
+                  setIsAdding(false);
+                  setSubmitError(null);
+                  resetValidation();
+                }}
                 className={roleTheme.compactSecondaryButtonClass}
               >
                 {language === 'en' ? 'Cancel' : 'Batal'}
@@ -294,9 +366,15 @@ export const YouthB2BNetworkModal: React.FC<YouthB2BNetworkModalProps> = ({
               <button
                 type="submit"
                 disabled={saving}
-                className={roleTheme.compactPrimaryButtonClass}
+                className={`${roleTheme.compactPrimaryButtonClass} disabled:opacity-60 disabled:cursor-not-allowed`}
               >
-                {saving ? (language === 'en' ? 'Publishing...' : 'Menghantar...') : (language === 'en' ? 'Publish' : 'Siar')}
+                {saving
+                  ? language === 'en'
+                    ? 'Publishing listing...'
+                    : 'Menerbitkan siaran...'
+                  : language === 'en'
+                  ? 'Publish'
+                  : 'Siar'}
               </button>
             </div>
           </form>
@@ -304,7 +382,9 @@ export const YouthB2BNetworkModal: React.FC<YouthB2BNetworkModalProps> = ({
 
         {/* Listings Cards */}
         <div className="flex flex-col gap-3.5">
-          {filtered.map((item) => (
+          {filtered.map((rawItem) => {
+            const item = localizeB2BDisplay(rawItem, language);
+            return (
             <div
               key={item.id}
               className="p-4 rounded-2xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-[#1E2530] hover:border-amber-300 dark:hover:border-slate-500 transition-all flex flex-col justify-between"
@@ -321,7 +401,7 @@ export const YouthB2BNetworkModal: React.FC<YouthB2BNetworkModalProps> = ({
                       : (language === 'en' ? 'Seeking Supplies' : 'Mencari Pembekal')}
                   </span>
                   <span className="text-[0.8125rem] text-black/70 dark:text-white/75 flex items-center gap-1">
-                    <MapPin className="w-3 h-3" /> {item.district} · {item.date}
+                    <MapPin className="w-3 h-3" /> {localizeDistrict(item.district, language)} · {item.date}
                   </span>
                 </div>
 
@@ -364,7 +444,8 @@ export const YouthB2BNetworkModal: React.FC<YouthB2BNetworkModalProps> = ({
                 </a>
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       </div>
     </div>

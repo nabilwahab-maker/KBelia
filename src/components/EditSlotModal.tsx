@@ -1,9 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { X, Save, Loader2, Edit3, AlertCircle } from 'lucide-react';
+import { X, Save, Loader2, Edit3 } from 'lucide-react';
 import { CapsuleSlot, KelantanDistrict, SlotStatus } from '../types';
 import { ImageDropzone } from './ImageDropzone';
 import { saveCapsuleSlot } from '../services/dataService';
 import { getRoleTheme } from '../utils/roleTheme';
+import { useLanguage } from '../context/LanguageContext';
+import { useFormValidation } from '../hooks/useFormValidation';
+import { ErrorRetryPanel } from './ErrorRetryPanel';
 
 const adminTheme = getRoleTheme('admin');
 
@@ -33,6 +36,8 @@ export const EditSlotModal: React.FC<EditSlotModalProps> = ({
   onClose,
   onSaved
 }) => {
+  const { language } = useLanguage();
+  const isEn = language === 'en';
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
   const [hubLocation, setHubLocation] = useState('');
@@ -46,6 +51,32 @@ export const EditSlotModal: React.FC<EditSlotModalProps> = ({
   const [imageUrl, setImageUrl] = useState('/assets/generated/kiosk_modular_kbelia.jpg');
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const slotValidation = useFormValidation(
+    {
+      code: (val, _values, lang) =>
+        !val.trim()
+          ? lang === 'en'
+            ? 'Please enter a kiosk code.'
+            : 'Sila masukkan kod kiosk.'
+          : undefined,
+      name: (val, _values, lang) =>
+        !val.trim()
+          ? lang === 'en'
+            ? 'Please enter a kiosk name.'
+            : 'Sila masukkan nama kiosk.'
+          : undefined,
+      monthlyRate: (val, _values, lang) => {
+        const parsed = parseFloat(val);
+        return val.trim() === '' || isNaN(parsed) || parsed < 0
+          ? lang === 'en'
+            ? 'Please enter a valid monthly rental rate.'
+            : 'Sila masukkan kadar sewa bulanan yang sah.'
+          : undefined;
+      }
+    },
+    language
+  );
 
   useEffect(() => {
     if (isOpen && slot) {
@@ -62,6 +93,7 @@ export const EditSlotModal: React.FC<EditSlotModalProps> = ({
       setImageUrl(slot.imageUrl || '/assets/generated/kiosk_modular_kbelia.jpg');
       setError(null);
       setIsSaving(false);
+      slotValidation.resetValidation();
     }
   }, [isOpen, slot]);
 
@@ -76,23 +108,23 @@ export const EditSlotModal: React.FC<EditSlotModalProps> = ({
 
   if (!isOpen || !slot) return null;
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const executeSave = async () => {
     setError(null);
+
+    const nextErrors = slotValidation.validateAll({ code, name, monthlyRate });
+    if (Object.keys(nextErrors).length > 0) {
+      setError(
+        isEn
+          ? 'Please complete the highlighted kiosk details before saving.'
+          : 'Sila lengkapkan maklumat kiosk yang bertanda sebelum menyimpan.'
+      );
+      return;
+    }
 
     const trimmedCode = code.trim();
     const trimmedName = name.trim();
     const parsedMonthly = parseFloat(monthlyRate);
     const parsedDaily = parseFloat(dailyRate);
-
-    if (!trimmedCode || !trimmedName) {
-      setError('Sila masukkan kod dan nama kiosk.');
-      return;
-    }
-    if (isNaN(parsedMonthly) || parsedMonthly < 0) {
-      setError('Sila masukkan kadar sewa bulanan yang sah.');
-      return;
-    }
 
     try {
       setIsSaving(true);
@@ -121,10 +153,19 @@ export const EditSlotModal: React.FC<EditSlotModalProps> = ({
       onSaved(updated);
     } catch (err) {
       console.error('Gagal mengemas kini slot kiosk:', err);
-      setError('Gagal menyimpan perubahan slot kiosk. Sila cuba lagi.');
+      setError(
+        isEn
+          ? 'Failed to save kiosk slot changes. Please try again.'
+          : 'Gagal menyimpan perubahan slot kiosk. Sila cuba lagi.'
+      );
     } finally {
       setIsSaving(false);
     }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await executeSave();
   };
 
   return (
@@ -148,10 +189,12 @@ export const EditSlotModal: React.FC<EditSlotModalProps> = ({
             </div>
             <div className="min-w-0">
               <h3 id="edit-slot-modal-title" className="text-sm sm:text-base font-bold text-black dark:text-white truncate">
-                Edit Maklumat Slot Kiosk
+                {isEn ? 'Edit Kiosk Slot Details' : 'Edit Maklumat Slot Kiosk'}
               </h3>
               <p className="text-[0.875rem] text-black/70 dark:text-white/75 truncate">
-                Ubah suai kod, nama kiosk, lokasi, kadar sewa bulanan dan status semasa.
+                {isEn
+                  ? 'Modify kiosk code, name, location, monthly rental rate, and current status.'
+                  : 'Ubah suai kod, nama kiosk, lokasi, kadar sewa bulanan dan status semasa.'}
               </p>
             </div>
           </div>
@@ -160,66 +203,90 @@ export const EditSlotModal: React.FC<EditSlotModalProps> = ({
             type="button"
             disabled={isSaving}
             onClick={onClose}
-            aria-label="Tutup tetingkap edit"
-            className="p-2 rounded-xl text-black/70 dark:text-white/75 hover:text-black dark:hover:text-white hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors cursor-pointer disabled:opacity-40 shrink-0"
+            aria-label={isEn ? 'Close edit dialog' : 'Tutup tetingkap edit'}
+            className="kbelia-hit-target p-2 rounded-xl text-black/70 dark:text-white/75 hover:text-black dark:hover:text-white hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors cursor-pointer disabled:opacity-40 shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        <form noValidate onSubmit={handleSubmit} className="p-6 space-y-4">
           {error && (
-            <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-sm font-medium text-black dark:text-white flex items-start gap-2.5">
-              <AlertCircle className="w-4 h-4 text-black dark:text-white shrink-0 mt-0.5" />
-              <span>{error}</span>
-            </div>
+            <ErrorRetryPanel
+              compact
+              message={error}
+              onRetry={() => {
+                void executeSave();
+              }}
+              isRetrying={isSaving}
+            />
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">
-                Kod Kiosk <span className="text-black dark:text-white">*</span>
+                {isEn ? 'Kiosk Code' : 'Kod Kiosk'} <span className="text-black dark:text-white">*</span>
               </label>
               <input
                 type="text"
-                required
                 maxLength={30}
                 value={code}
-                onChange={(e) => setCode(e.target.value)}
-                placeholder="Masukkan kod kiosk"
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setCode(val);
+                  slotValidation.handleFieldChange('code', val, { code: val, name, monthlyRate });
+                }}
+                onBlur={() => slotValidation.handleFieldBlur('code', code, { code, name, monthlyRate })}
+                aria-invalid={Boolean(slotValidation.errors.code)}
+                placeholder={isEn ? 'Enter kiosk code' : 'Masukkan kod kiosk'}
                 className={`w-full px-3.5 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] font-mono focus:outline-none ${adminTheme.inputClass}`}
               />
+              {slotValidation.errors.code && (
+                <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">{slotValidation.errors.code}</p>
+              )}
             </div>
 
             <div>
               <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">
-                Nama Kiosk <span className="text-black dark:text-white">*</span>
+                {isEn ? 'Kiosk Name' : 'Nama Kiosk'} <span className="text-black dark:text-white">*</span>
               </label>
               <input
                 type="text"
-                required
                 maxLength={100}
                 value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Contoh: Kapsul Niaga Belia Bachok 02"
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setName(val);
+                  slotValidation.handleFieldChange('name', val, { code, name: val, monthlyRate });
+                }}
+                onBlur={() => slotValidation.handleFieldBlur('name', name, { code, name, monthlyRate })}
+                aria-invalid={Boolean(slotValidation.errors.name)}
+                placeholder={isEn ? 'Example: Bachok Youth Kiosk 02' : 'Contoh: Kapsul Niaga Belia Bachok 02'}
                 className={`w-full px-3.5 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] focus:outline-none ${adminTheme.inputClass}`}
               />
+              {slotValidation.errors.name && (
+                <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">{slotValidation.errors.name}</p>
+              )}
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Lokasi Tapak</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">
+                {isEn ? 'Site Location' : 'Lokasi Tapak'}
+              </label>
               <input
                 type="text"
                 maxLength={150}
                 value={hubLocation}
                 onChange={(e) => setHubLocation(e.target.value)}
-                placeholder="Masukkan lokasi tapak"
+                placeholder={isEn ? 'Enter site location' : 'Masukkan lokasi tapak'}
                 className={`w-full px-3.5 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] focus:outline-none ${adminTheme.inputClass}`}
               />
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Daerah</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">
+                {isEn ? 'District' : 'Jajahan'}
+              </label>
               <select
                 value={district}
                 onChange={(e) => setDistrict(e.target.value as KelantanDistrict)}
@@ -233,75 +300,89 @@ export const EditSlotModal: React.FC<EditSlotModalProps> = ({
 
             <div>
               <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">
-                Sewa Bulanan <span className="text-black dark:text-white">*</span>
+                {isEn ? 'Monthly Rent' : 'Sewa Bulanan'} <span className="text-black dark:text-white">*</span>
               </label>
               <input
                 type="number"
-                required
                 min="0"
                 step="1"
                 value={monthlyRate}
-                onChange={(e) => setMonthlyRate(e.target.value)}
-                placeholder="Masukkan kadar sewa bulanan"
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setMonthlyRate(val);
+                  slotValidation.handleFieldChange('monthlyRate', val, { code, name, monthlyRate: val });
+                }}
+                onBlur={() => slotValidation.handleFieldBlur('monthlyRate', monthlyRate, { code, name, monthlyRate })}
+                aria-invalid={Boolean(slotValidation.errors.monthlyRate)}
+                placeholder={isEn ? 'Enter monthly rental rate' : 'Masukkan kadar sewa bulanan'}
                 className={`w-full px-3.5 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] font-mono tabular-nums focus:outline-none ${adminTheme.inputClass}`}
               />
+              {slotValidation.errors.monthlyRate && (
+                <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">{slotValidation.errors.monthlyRate}</p>
+              )}
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Saiz Unit</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">
+                {isEn ? 'Unit Size' : 'Saiz Unit'}
+              </label>
               <input
                 type="text"
                 maxLength={50}
                 value={size}
                 onChange={(e) => setSize(e.target.value)}
-                placeholder="Masukkan saiz unit kiosk"
+                placeholder={isEn ? 'Enter kiosk unit size' : 'Masukkan saiz unit kiosk'}
                 className={`w-full px-3.5 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] focus:outline-none ${adminTheme.inputClass}`}
               />
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Status Semasa</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">
+                {isEn ? 'Current Status' : 'Status Semasa'}
+              </label>
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value as SlotStatus)}
                 className={`w-full px-3.5 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] cursor-pointer focus:outline-none ${adminTheme.inputClass}`}
               >
-                <option value="available">Kosong (Boleh Mohon)</option>
-                <option value="occupied">Sedang Beroperasi</option>
-                <option value="reserved">Ditempah</option>
-                <option value="maintenance">Dalam Selenggaraan</option>
+                <option value="available">{isEn ? 'Available (Open for Application)' : 'Kosong (Boleh Mohon)'}</option>
+                <option value="occupied">{isEn ? 'Currently Operating' : 'Sedang Beroperasi'}</option>
+                <option value="reserved">{isEn ? 'Reserved' : 'Ditempah'}</option>
+                <option value="maintenance">{isEn ? 'Under Maintenance' : 'Dalam Penyelenggaraan'}</option>
               </select>
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Nama Penyewa</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">
+                {isEn ? 'Tenant Name' : 'Nama Penyewa'}
+              </label>
               <input
                 type="text"
                 maxLength={150}
                 disabled={status === 'available'}
                 value={status === 'available' ? '' : currentTenantBusinessName}
                 onChange={(e) => setCurrentTenantBusinessName(e.target.value)}
-                placeholder={status === 'available' ? 'Tiada penyewa' : 'Masukkan nama penyewa'}
+                placeholder={status === 'available' ? (isEn ? 'No tenant' : 'Tiada penyewa') : (isEn ? 'Enter tenant name' : 'Masukkan nama penyewa')}
                 className={`w-full px-3.5 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] disabled:opacity-50 focus:outline-none ${adminTheme.inputClass}`}
               />
             </div>
 
             <div className="sm:col-span-2">
               <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">
-                Kemudahan Disediakan
+                {isEn ? 'Included Facilities' : 'Kemudahan Disediakan'}
               </label>
               <input
                 type="text"
                 value={amenities}
                 onChange={(e) => setAmenities(e.target.value)}
-                placeholder="Masukkan senarai kemudahan"
+                placeholder={isEn ? 'Enter comma-separated facilities' : 'Masukkan senarai kemudahan'}
                 className={`w-full px-3.5 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] focus:outline-none ${adminTheme.inputClass}`}
               />
             </div>
 
             <div className="sm:col-span-2">
               <ImageDropzone
-                label="Gambar Kiosk"
+                label={isEn ? 'Kiosk Image' : 'Gambar Kiosk'}
                 value={imageUrl}
                 onChange={(val) => setImageUrl(val)}
                 aspectRatio="16:9"
@@ -316,7 +397,7 @@ export const EditSlotModal: React.FC<EditSlotModalProps> = ({
               onClick={onClose}
               className={`w-full sm:w-auto min-h-[42px] px-5 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] font-semibold transition-colors cursor-pointer disabled:opacity-50 ${adminTheme.secondaryButtonClass}`}
             >
-              Batal
+              {isEn ? 'Cancel' : 'Batal'}
             </button>
             <button
               type="submit"
@@ -326,12 +407,12 @@ export const EditSlotModal: React.FC<EditSlotModalProps> = ({
               {isSaving ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin shrink-0" />
-                  <span>Menyimpan...</span>
+                  <span>{isEn ? 'Saving kiosk slot...' : 'Menyimpan slot kiosk...'}</span>
                 </>
               ) : (
                 <>
                   <Save className="w-4 h-4 shrink-0" />
-                  <span>Simpan Perubahan</span>
+                  <span>{isEn ? 'Save Changes' : 'Simpan Perubahan'}</span>
                 </>
               )}
             </button>

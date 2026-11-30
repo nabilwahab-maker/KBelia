@@ -32,6 +32,7 @@ import { PaginationBar, usePagination } from './PaginationBar';
 import { DEFAULT_SORT_VALUE, buildStandardSortOptions, compareText, sortRecords } from '../utils/sortUtils';
 import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { AcronymText } from './TypographyPrimitives';
+import { localizeB2BDisplay, localizeDistrict } from '../utils/i18nHelpers';
 
 const ITEMS_PER_PAGE = 6;
 const SPOTLIGHT_ROTATE_MS = 6000;
@@ -118,6 +119,7 @@ export const B2BMarketSection: React.FC = () => {
   const [filterDistrict, setFilterDistrict] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<string>(DEFAULT_SORT_VALUE);
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [spotlightIndex, setSpotlightIndex] = useState<number>(0);
   const [isSpotlightPaused, setIsSpotlightPaused] = useState<boolean>(false);
   const [detailListing, setDetailListing] = useState<B2BListing | null>(null);
@@ -154,8 +156,13 @@ export const B2BMarketSection: React.FC = () => {
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [detailListing]);
 
-  const buildWhatsAppHref = (item: B2BListing) =>
-    `https://wa.me/${item.whatsapp}?text=Salam%20${encodeURIComponent(item.authorName)},%20saya%20melihat%20iklan%20Ruang%20Niaga%20anda%20di%20Portal%20KBelia:%20${encodeURIComponent(item.title)}`;
+  const buildWhatsAppHref = (item: B2BListing) => {
+    const localized = localizeB2BDisplay(item, language);
+    const msg = isEn
+      ? `Hello ${item.authorName}, I saw your Ruang Niaga listing on KBelia Portal: ${localized.title}`
+      : `Salam ${item.authorName}, saya melihat iklan Ruang Niaga anda di Portal KBelia: ${localized.title}`;
+    return `https://wa.me/${item.whatsapp}?text=${encodeURIComponent(msg)}`;
+  };
 
   const sortOptions = buildStandardSortOptions(
     [
@@ -175,10 +182,13 @@ export const B2BMarketSection: React.FC = () => {
       const matchType = filterType === 'all' || item.type === filterType;
       const matchDist = filterDistrict === 'all' || item.district === filterDistrict;
       const q = searchQuery.trim().toLowerCase();
+      const loc = localizeB2BDisplay(item, language);
       const matchSearch =
         !q ||
         item.title.toLowerCase().includes(q) ||
+        loc.title.toLowerCase().includes(q) ||
         item.description.toLowerCase().includes(q) ||
+        loc.description.toLowerCase().includes(q) ||
         item.authorBusiness.toLowerCase().includes(q) ||
         item.authorName.toLowerCase().includes(q) ||
         item.district.toLowerCase().includes(q);
@@ -186,7 +196,7 @@ export const B2BMarketSection: React.FC = () => {
     }),
     {
       sortBy,
-      getName: (item) => item.title || item.authorBusiness || '',
+      getName: (item) => localizeB2BDisplay(item, language).title || item.authorBusiness || '',
       customCompare: (a, b, mode) => {
         if (mode === 'supply_first') return (a.type === 'supply' ? 0 : 1) - (b.type === 'supply' ? 0 : 1);
         if (mode === 'demand_first') return (a.type === 'demand' ? 0 : 1) - (b.type === 'demand' ? 0 : 1);
@@ -228,7 +238,9 @@ export const B2BMarketSection: React.FC = () => {
       </div>
 
       {/* Rotating Featured Spotlight Carousel */}
-      {spotlightListing && (
+      {spotlightListing && (() => {
+        const displaySpotlight = localizeB2BDisplay(spotlightListing, language);
+        return (
         <section
           aria-label={isEn ? 'Featured Supply Spotlight' : 'Sorotan Pilihan Utama'}
           onMouseEnter={() => setIsSpotlightPaused(true)}
@@ -249,7 +261,7 @@ export const B2BMarketSection: React.FC = () => {
               <PortalImage
                 key={spotlightListing.id}
                 src={resolveB2BImage(spotlightListing)}
-                alt={spotlightListing.title}
+                alt={displaySpotlight.title}
                 fallbackType="b2b"
                 fallbackLabel={spotlightListing.authorBusiness}
                 className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-200"
@@ -279,14 +291,14 @@ export const B2BMarketSection: React.FC = () => {
 
                 <h2
                   onClick={() => setDetailListing(spotlightListing)}
-                  title={spotlightListing.title}
+                  title={displaySpotlight.title}
                   className="font-display text-fluid-title font-extrabold text-black dark:text-white tracking-tight text-balance kbelia-trim cursor-pointer hover:opacity-85 transition-opacity"
                 >
-                  <AcronymText text={spotlightListing.title} />
+                  <AcronymText text={displaySpotlight.title} />
                 </h2>
 
                 <p className="text-sm sm:text-base text-black/70 dark:text-white/75 leading-relaxed line-clamp-3 kbelia-prose">
-                  <AcronymText text={spotlightListing.description} />
+                  <AcronymText text={displaySpotlight.description} />
                 </p>
               </div>
 
@@ -320,13 +332,14 @@ export const B2BMarketSection: React.FC = () => {
                   >
                     {listings.map((item, idx) => {
                       const isActiveSlide = idx === safeSpotlightIndex;
+                      const locSlide = localizeB2BDisplay(item, language);
                       return (
                         <button
                           key={item.id}
                           type="button"
                           role="tab"
                           aria-selected={isActiveSlide}
-                          aria-label={`${isEn ? 'Show listing' : 'Papar iklan'} ${idx + 1}: ${item.title}`}
+                          aria-label={`${isEn ? 'Show listing' : 'Papar iklan'} ${idx + 1}: ${locSlide.title}`}
                           onClick={() => setSpotlightIndex(idx)}
                           className={`h-1.5 rounded-full transition-all cursor-pointer ${
                             isActiveSlide
@@ -342,7 +355,8 @@ export const B2BMarketSection: React.FC = () => {
             </div>
           </div>
         </section>
-      )}
+        );
+      })()}
 
       {/* Ruang Niaga: Single Integrated Toolbar + 3-Column Visual Card Grid */}
       <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200 dark:border-zinc-700 shadow-2xs overflow-visible">
@@ -360,6 +374,8 @@ export const B2BMarketSection: React.FC = () => {
           sortValue={sortBy}
           onSortChange={setSortBy}
           sortLabel={isEn ? 'Sort By' : 'Susun Mengikut'}
+          viewMode={viewMode}
+          onViewModeChange={setViewMode}
           filterContent={
             <>
               <div>
@@ -453,81 +469,178 @@ export const B2BMarketSection: React.FC = () => {
           </div>
         ) : (
           <>
-            <div className="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5">
-              {pagination.paginatedItems.map((item) => (
-                <article
-                  key={item.id}
-                  onClick={() => setDetailListing(item)}
-                  className="rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 hover:border-teal-500 dark:hover:border-zinc-500 transition-colors flex flex-col justify-between overflow-hidden cursor-pointer group"
-                >
-                  <div>
-                    <div className="aspect-[16/10] w-full bg-slate-100 dark:bg-zinc-800 border-b border-slate-100 dark:border-zinc-800 overflow-hidden">
-                      <PortalImage
-                        src={resolveB2BImage(item)}
-                        alt={item.title}
-                        fallbackType="b2b"
-                        fallbackLabel={item.authorBusiness}
-                        className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-200"
-                      />
-                    </div>
+            {viewMode === 'grid' ? (
+              <div className="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5">
+                {pagination.paginatedItems.map((item) => {
+                  const displayItem = localizeB2BDisplay(item, language);
+                  return (
+                  <article
+                    key={item.id}
+                    onClick={() => setDetailListing(item)}
+                    className="rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 hover:border-teal-500 dark:hover:border-zinc-500 transition-colors flex flex-col justify-between overflow-hidden cursor-pointer group"
+                  >
+                    <div>
+                      <div className="aspect-[16/10] w-full bg-slate-100 dark:bg-zinc-800 border-b border-slate-100 dark:border-zinc-800 overflow-hidden">
+                        <PortalImage
+                          src={resolveB2BImage(item)}
+                          alt={displayItem.title}
+                          fallbackType="b2b"
+                          fallbackLabel={item.authorBusiness}
+                          className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-200"
+                        />
+                      </div>
 
-                    <div className="p-4 sm:p-5 pb-3">
-                      <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
-                        <span
-                          className={`kbelia-small-caps ${
-                            item.type === 'supply'
-                              ? 'text-emerald-700 dark:text-emerald-400'
-                              : 'text-amber-700 dark:text-amber-400'
-                          }`}
+                      <div className="p-4 sm:p-5 pb-3">
+                        <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
+                          <span
+                            className={`kbelia-small-caps ${
+                              item.type === 'supply'
+                                ? 'text-emerald-700 dark:text-emerald-400'
+                                : 'text-amber-700 dark:text-amber-400'
+                            }`}
+                          >
+                            {item.type === 'supply'
+                              ? (isEn ? 'Supplying' : 'Membekal')
+                              : (isEn ? 'Seeking' : 'Mencari')}
+                          </span>
+                          <span className="text-black/30 dark:text-white/30">·</span>
+                          <span className="text-black/65 dark:text-white/70 truncate">
+                            {item.authorBusiness}
+                          </span>
+                        </div>
+
+                        <h3
+                          title={displayItem.title}
+                          className="text-base sm:text-lg font-bold text-black dark:text-white leading-snug kbelia-clamp-2 kbelia-trim mt-1.5 group-hover:opacity-85 transition-opacity"
                         >
-                          {item.type === 'supply'
-                            ? (isEn ? 'Supplying' : 'Membekal')
-                            : (isEn ? 'Seeking' : 'Mencari')}
-                        </span>
-                        <span className="text-black/30 dark:text-white/30">·</span>
-                        <span className="text-black/65 dark:text-white/70 truncate">
-                          {item.authorBusiness}
-                        </span>
-                      </div>
+                          <AcronymText text={displayItem.title} />
+                        </h3>
 
-                      <h3
-                        title={item.title}
-                        className="text-base sm:text-lg font-bold text-black dark:text-white leading-snug kbelia-clamp-2 kbelia-trim mt-1.5 group-hover:opacity-85 transition-opacity"
-                      >
-                        <AcronymText text={item.title} />
-                      </h3>
+                        <p className="text-sm text-black/65 dark:text-white/70 leading-relaxed kbelia-clamp-2 kbelia-prose mt-1.5">
+                          <AcronymText text={displayItem.description} />
+                        </p>
 
-                      <p className="text-sm text-black/65 dark:text-white/70 leading-relaxed kbelia-clamp-2 kbelia-prose mt-1.5">
-                        <AcronymText text={item.description} />
-                      </p>
-
-                      <div className="mt-3 text-xs text-black/60 dark:text-white/65 truncate tabular-nums">
-                        {item.district} · {item.date}
+                        <div className="mt-3 text-xs text-black/60 dark:text-white/65 truncate tabular-nums">
+                          {localizeDistrict(item.district, language)} · {displayItem.date}
+                        </div>
                       </div>
                     </div>
-                  </div>
 
-                  {/* Card Footer: View Details + Direct WhatsApp CTA */}
-                  <div className="px-4 sm:px-5 py-3.5 border-t border-slate-100 dark:border-zinc-800 flex items-center justify-between gap-2.5">
-                    <span className={`text-xs font-semibold inline-flex items-center gap-1 group-hover:underline whitespace-nowrap ${roleTheme.accentTextClass}`}>
-                      <span>{isEn ? 'Details' : 'Butiran'}</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </span>
+                    {/* Card Footer: View Details + Direct WhatsApp CTA */}
+                    <div className="px-4 sm:px-5 py-3.5 border-t border-slate-100 dark:border-zinc-800 flex items-center justify-between gap-2.5">
+                      <span className={`text-xs font-semibold inline-flex items-center gap-1 group-hover:underline whitespace-nowrap ${roleTheme.accentTextClass}`}>
+                        <span>{isEn ? 'Details' : 'Butiran'}</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </span>
 
-                    <a
-                      href={buildWhatsAppHref(item)}
-                      target="_blank"
-                      rel="noopener noreferrer"
+                      <a
+                        href={buildWhatsAppHref(item)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                        className={roleTheme.compactPrimaryButtonClass}
+                      >
+                        <MessageCircle className="w-3.5 h-3.5" />
+                        <span>{isEn ? 'Contact' : 'Hubungi'}</span>
+                      </a>
+                    </div>
+                  </article>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className={`flex flex-col divide-y ${roleTheme.dividerClass}`}>
+                {pagination.paginatedItems.map((item) => {
+                  const displayItem = localizeB2BDisplay(item, language);
+                  return (
+                  <article
+                    key={item.id}
+                    onClick={() => setDetailListing(item)}
+                    className={`p-3.5 sm:px-5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 transition-colors cursor-pointer group ${roleTheme.rowHoverClass}`}
+                  >
+                    <div className="flex items-start sm:items-center gap-3.5 min-w-0 flex-1">
+                      <div className="w-18 h-18 sm:w-20 sm:h-16 rounded-xl overflow-hidden border border-slate-200 dark:border-zinc-700 bg-slate-100 dark:bg-zinc-800 shrink-0">
+                        <PortalImage
+                          src={resolveB2BImage(item)}
+                          alt={displayItem.title}
+                          fallbackType="b2b"
+                          fallbackLabel={item.authorBusiness}
+                          aspectRatio="1 / 1"
+                          className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
+                        />
+                      </div>
+
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
+                          <span
+                            className={`kbelia-small-caps ${
+                              item.type === 'supply'
+                                ? 'text-emerald-700 dark:text-emerald-400'
+                                : 'text-amber-700 dark:text-amber-400'
+                            }`}
+                          >
+                            {item.type === 'supply'
+                              ? (isEn ? 'Supplying' : 'Membekal')
+                              : (isEn ? 'Seeking' : 'Mencari')}
+                          </span>
+                          <span className="text-black/30 dark:text-white/30">·</span>
+                          <span className="text-black/65 dark:text-white/70 truncate">
+                            {item.authorBusiness}
+                          </span>
+                        </div>
+
+                        <h3
+                          title={displayItem.title}
+                          className="text-sm sm:text-base font-bold text-black dark:text-white leading-snug kbelia-clamp-2 kbelia-trim group-hover:opacity-85 transition-opacity"
+                        >
+                          <AcronymText text={displayItem.title} />
+                        </h3>
+
+                        <p className="text-xs sm:text-sm text-black/65 dark:text-white/70 truncate">
+                          <AcronymText text={displayItem.description} />
+                        </p>
+
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-black/60 dark:text-white/65 tabular-nums">
+                          <span className="inline-flex items-center gap-1">
+                            <MapPin className="w-3.5 h-3.5 opacity-75 shrink-0" />
+                            <span>{localizeDistrict(item.district, language)}</span>
+                          </span>
+                          <span className="inline-flex items-center gap-1">
+                            <Calendar className="w-3.5 h-3.5 opacity-75 shrink-0" />
+                            <span>{displayItem.date}</span>
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div
+                      className="flex items-center justify-end gap-2.5 shrink-0 sm:pl-3"
                       onClick={(e) => e.stopPropagation()}
-                      className={roleTheme.compactPrimaryButtonClass}
                     >
-                      <MessageCircle className="w-3.5 h-3.5" />
-                      <span>{isEn ? 'Contact' : 'Hubungi'}</span>
-                    </a>
-                  </div>
-                </article>
-              ))}
-            </div>
+                      <button
+                        type="button"
+                        onClick={() => setDetailListing(item)}
+                        className={`text-xs font-semibold inline-flex items-center gap-1 hover:underline whitespace-nowrap cursor-pointer ${roleTheme.accentTextClass}`}
+                      >
+                        <span>{isEn ? 'Details' : 'Butiran'}</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
+
+                      <a
+                        href={buildWhatsAppHref(item)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={roleTheme.compactPrimaryButtonClass}
+                      >
+                        <MessageCircle className="w-3.5 h-3.5" />
+                        <span>{isEn ? 'Contact' : 'Hubungi'}</span>
+                      </a>
+                    </div>
+                  </article>
+                  );
+                })}
+              </div>
+            )}
 
             <PaginationBar
               currentPage={pagination.currentPage}
@@ -541,7 +654,9 @@ export const B2BMarketSection: React.FC = () => {
       </div>
 
       {/* B2B Listing Full Details Modal */}
-      {detailListing && (
+      {detailListing && (() => {
+        const displayDetail = localizeB2BDisplay(detailListing, language);
+        return (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-[2px]"
           onClick={() => setDetailListing(null)}
@@ -556,7 +671,7 @@ export const B2BMarketSection: React.FC = () => {
             <div className="relative aspect-[16/9] w-full bg-slate-100 dark:bg-zinc-800 border-b border-slate-200 dark:border-zinc-700 shrink-0 overflow-hidden">
               <PortalImage
                 src={resolveB2BImage(detailListing)}
-                alt={detailListing.title}
+                alt={displayDetail.title}
                 fallbackType="b2b"
                 fallbackLabel={detailListing.authorBusiness}
                 className="w-full h-full object-cover"
@@ -587,14 +702,14 @@ export const B2BMarketSection: React.FC = () => {
                   </span>
                   <span className="text-black/30 dark:text-white/30">·</span>
                   <span className="text-black/60 dark:text-white/65">
-                    {detailListing.district}
+                    {localizeDistrict(detailListing.district, language)}
                   </span>
                 </div>
                 <h2
                   id="b2b-detail-modal-title"
                   className="font-display text-fluid-title font-extrabold text-black dark:text-white tracking-tight mt-1.5 text-balance kbelia-trim"
                 >
-                  <AcronymText text={detailListing.title} />
+                  <AcronymText text={displayDetail.title} />
                 </h2>
               </div>
 
@@ -631,7 +746,7 @@ export const B2BMarketSection: React.FC = () => {
                       {isEn ? 'District' : 'Daerah Operasi'}
                     </span>
                     <span className="font-semibold text-black dark:text-white">
-                      {detailListing.district}
+                      {localizeDistrict(detailListing.district, language)}
                     </span>
                   </div>
                 </div>
@@ -643,7 +758,7 @@ export const B2BMarketSection: React.FC = () => {
                       {isEn ? 'Posted' : 'Tarikh Siaran'}
                     </span>
                     <span className="font-semibold text-black dark:text-white tabular-nums">
-                      {detailListing.date}
+                      {displayDetail.date}
                     </span>
                   </div>
                 </div>
@@ -654,7 +769,7 @@ export const B2BMarketSection: React.FC = () => {
                   {isEn ? 'Supply & Trade Details' : 'Huraian Bekalan & Permintaan'}
                 </h3>
                 <p className="text-sm sm:text-base text-black/75 dark:text-white/80 leading-relaxed whitespace-pre-line kbelia-prose">
-                  {detailListing.description}
+                  {displayDetail.description}
                 </p>
               </div>
             </div>
@@ -680,7 +795,8 @@ export const B2BMarketSection: React.FC = () => {
             </div>
           </div>
         </div>
-      )}
+        );
+      })()}
     </div>
   );
 };

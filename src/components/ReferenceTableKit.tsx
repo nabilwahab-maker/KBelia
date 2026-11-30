@@ -1,8 +1,17 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Search, SlidersHorizontal, MoreHorizontal, X, ArrowUpDown } from 'lucide-react';
+import {
+  Search,
+  SlidersHorizontal,
+  MoreHorizontal,
+  X,
+  ArrowUpDown,
+  LayoutGrid,
+  List
+} from 'lucide-react';
 import { ToolbarSortOption } from '../utils/sortUtils';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { Tooltip } from './MotionPrimitives';
 
@@ -67,24 +76,32 @@ interface ReferenceTableToolbarProps {
   onSortChange?: (val: string) => void;
   sortLabel?: string;
   rightSlot?: React.ReactNode;
+  viewMode?: 'grid' | 'list';
+  onViewModeChange?: (mode: 'grid' | 'list') => void;
+  viewLabels?: { grid?: string; list?: string };
   accent?: ToolbarAccent;
 }
 
 export const ReferenceTableToolbar: React.FC<ReferenceTableToolbarProps> = ({
   searchValue,
   onSearchChange,
-  searchPlaceholder = 'Cari rekod...',
+  searchPlaceholder,
   filterCount = 0,
   onResetFilters,
   filterContent,
   sortOptions,
   sortValue,
   onSortChange,
-  sortLabel = 'Susun Mengikut',
+  sortLabel,
   rightSlot,
+  viewMode,
+  onViewModeChange,
+  viewLabels,
   accent
 }) => {
   const { isAdmin, isMentor } = useAuth();
+  const { language } = useLanguage();
+  const isEn = language === 'en';
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const filterRef = useRef<HTMLDivElement>(null);
   const hasSortControl = Boolean(sortOptions && sortOptions.length > 0 && sortValue !== undefined && onSortChange);
@@ -92,6 +109,11 @@ export const ReferenceTableToolbar: React.FC<ReferenceTableToolbarProps> = ({
   const resolvedAccent: ToolbarAccent =
     accent || (isAdmin ? 'amber' : isMentor ? 'blue' : 'emerald');
   const theme = TOOLBAR_ACCENTS[resolvedAccent];
+  const roleTheme = getRoleTheme(getDashboardRole(isAdmin, isMentor));
+  const resolvedSearchPlaceholder = searchPlaceholder || (isEn ? 'Search records...' : 'Cari rekod...');
+  const resolvedSortLabel = sortLabel || (isEn ? 'Sort By' : 'Susun Mengikut');
+  const listLabel = viewLabels?.list || (isEn ? 'List' : 'Senarai');
+  const gridLabel = viewLabels?.grid || (isEn ? 'Grid' : 'Jubin');
 
   useEffect(() => {
     if (!isFilterOpen) return;
@@ -113,50 +135,97 @@ export const ReferenceTableToolbar: React.FC<ReferenceTableToolbarProps> = ({
     };
   }, [isFilterOpen]);
 
-  const fitWidth = getSearchInputWidth(searchPlaceholder);
+  const fitWidth = getSearchInputWidth(resolvedSearchPlaceholder);
+  const filterTooltipLabel = isEn
+    ? filterCount > 0
+      ? `Filter (${filterCount} active)`
+      : 'Filter'
+    : filterCount > 0
+    ? `Penapis (${filterCount} aktif)`
+    : 'Penapis';
 
   return (
     <div className="p-3.5 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-slate-200/75 dark:border-white/10">
-      <div
+      <form
+        onSubmit={(e) => e.preventDefault()}
         style={{ ['--search-fit-w' as string]: fitWidth }}
         className="relative w-full sm:w-[var(--search-fit-w)] sm:max-w-full min-w-0"
       >
         <Search className="w-4 h-4 text-slate-400 dark:text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
         <input
-          type="text"
+          type="search"
           value={searchValue}
           onChange={(e) => onSearchChange(e.target.value)}
-          placeholder={searchPlaceholder}
+          placeholder={resolvedSearchPlaceholder}
           className={`w-full pl-9 pr-8 py-2 rounded-xl text-sm bg-white/70 dark:bg-black/25 border border-slate-200/80 dark:border-white/12 text-slate-900 dark:text-[#F5F3EE] placeholder:text-slate-400 dark:placeholder:text-stone-500 focus:bg-white dark:focus:bg-black/40 focus:outline-none focus:ring-2 transition-all ${theme.inputFocus}`}
         />
         {searchValue && (
           <button
             type="button"
             onClick={() => onSearchChange('')}
-            aria-label="Kosongkan carian"
-            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-stone-400 hover:text-slate-900 dark:hover:text-white cursor-pointer"
+            aria-label={isEn ? 'Clear search' : 'Kosongkan carian'}
+            className="kbelia-hit-target absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-stone-400 hover:text-slate-900 dark:hover:text-white cursor-pointer"
           >
             <X className="w-3.5 h-3.5" />
           </button>
         )}
-      </div>
+      </form>
 
       <div className="flex flex-wrap items-center justify-end gap-2">
         {rightSlot}
+
+        {viewMode && onViewModeChange && (
+          <div
+            role="group"
+            aria-label={isEn ? 'View mode' : 'Mod paparan'}
+            className="inline-flex items-center p-0.5 rounded-xl border border-slate-200/80 dark:border-white/12 bg-white/75 dark:bg-white/5 shrink-0 min-h-[38px]"
+          >
+            <button
+              type="button"
+              onClick={() => onViewModeChange('list')}
+              aria-label={isEn ? 'List view' : 'Paparan Senarai'}
+              aria-pressed={viewMode === 'list'}
+              title={listLabel}
+              className={`min-h-[32px] px-2.5 py-1 rounded-[10px] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+                viewMode === 'list'
+                  ? roleTheme.segmentedActiveClass
+                  : 'text-slate-600 dark:text-stone-300 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <List className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden sm:inline">{listLabel}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onViewModeChange('grid')}
+              aria-label={isEn ? 'Grid view' : 'Paparan Jubin'}
+              aria-pressed={viewMode === 'grid'}
+              title={gridLabel}
+              className={`min-h-[32px] px-2.5 py-1 rounded-[10px] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+                viewMode === 'grid'
+                  ? roleTheme.segmentedActiveClass
+                  : 'text-slate-600 dark:text-stone-300 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <LayoutGrid className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden sm:inline">{gridLabel}</span>
+            </button>
+          </div>
+        )}
 
         {hasPopoverBody && (
           <div className="relative" ref={filterRef}>
             <Tooltip
               side="bottom"
               disabled={isFilterOpen}
-              content={filterCount > 0 ? `Penapis (${filterCount} aktif)` : 'Penapis'}
+              content={filterTooltipLabel}
             >
               <button
                 type="button"
                 onClick={() => setIsFilterOpen((prev) => !prev)}
                 aria-expanded={isFilterOpen}
-                aria-label={filterCount > 0 ? `Penapis (${filterCount} aktif)` : 'Penapis'}
-                className={`min-h-[38px] w-[38px] rounded-xl border inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors ${
+                aria-label={filterTooltipLabel}
+                className={`kbelia-hit-target min-h-[38px] w-[38px] rounded-xl border inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors ${
                   filterCount > 0
                     ? theme.activeFilter
                     : 'bg-white/75 dark:bg-white/5 border-slate-200/80 dark:border-white/12 text-slate-700 dark:text-stone-200 hover:bg-slate-100/80 dark:hover:bg-white/10'
@@ -172,7 +241,7 @@ export const ReferenceTableToolbar: React.FC<ReferenceTableToolbarProps> = ({
                   <div className={filterContent ? 'pb-3 border-b border-slate-200/75 dark:border-white/10' : ''}>
                     <label className="block text-[0.8125rem] font-semibold text-slate-700 dark:text-stone-200 mb-1.5 flex items-center gap-1.5">
                       <ArrowUpDown className={`w-3.5 h-3.5 shrink-0 ${theme.sortIcon}`} />
-                      <span>{sortLabel}</span>
+                      <span>{resolvedSortLabel}</span>
                     </label>
                     <select
                       value={sortValue}
@@ -197,7 +266,7 @@ export const ReferenceTableToolbar: React.FC<ReferenceTableToolbarProps> = ({
                       onClick={onResetFilters}
                       className="text-[0.8125rem] font-semibold text-slate-600 dark:text-stone-300 hover:text-slate-900 dark:hover:text-white hover:underline cursor-pointer"
                     >
-                      Set Semula
+                      {isEn ? 'Reset' : 'Set Semula'}
                     </button>
                   ) : (
                     <span />
@@ -207,7 +276,7 @@ export const ReferenceTableToolbar: React.FC<ReferenceTableToolbarProps> = ({
                     onClick={() => setIsFilterOpen(false)}
                     className={`px-3.5 py-1.5 rounded-xl text-white text-[0.8125rem] font-semibold cursor-pointer transition-colors whitespace-nowrap shrink-0 ${theme.closeBtn}`}
                   >
-                    Tutup
+                    {isEn ? 'Close' : 'Tutup'}
                   </button>
                 </div>
               </div>
@@ -234,9 +303,12 @@ interface RowActionMenuProps {
 
 export const RowActionMenu: React.FC<RowActionMenuProps> = ({
   items,
-  ariaLabel = 'Tindakan baris'
+  ariaLabel
 }) => {
   const { isAdmin, isMentor } = useAuth();
+  const { language } = useLanguage();
+  const isEn = language === 'en';
+  const resolvedAriaLabel = ariaLabel || (isEn ? 'Row actions' : 'Tindakan baris');
   const roleTheme = getRoleTheme(getDashboardRole(isAdmin, isMentor));
   const [isOpen, setIsOpen] = useState(false);
   const [menuPos, setMenuPos] = useState<{ top: number; left: number; maxHeight: number; ready: boolean }>({
@@ -374,8 +446,8 @@ export const RowActionMenu: React.FC<RowActionMenuProps> = ({
           });
         }}
         aria-expanded={isOpen}
-        aria-label={ariaLabel}
-        className="w-8 h-8 rounded-xl inline-flex items-center justify-center shrink-0 text-black/60 dark:text-white/65 hover:text-black dark:hover:text-white hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer transition-colors"
+        aria-label={resolvedAriaLabel}
+        className="kbelia-hit-target w-8 h-8 rounded-xl inline-flex items-center justify-center shrink-0 text-black/60 dark:text-white/65 hover:text-black dark:hover:text-white hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer transition-colors"
       >
         <MoreHorizontal className="w-4 h-4" />
       </button>

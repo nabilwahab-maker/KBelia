@@ -487,6 +487,9 @@ export const AdminUsersManager: React.FC<AdminUsersManagerProps> = ({ onRefresh 
                 <img
                   src={u.avatarUrl || '/assets/generated/avatar_youth_male_1793924250192.jpg'}
                   alt={u.fullName}
+                  width={44}
+                  height={44}
+                  decoding="async"
                   className={`w-11 h-11 rounded-xl object-cover border shrink-0 ${adminTheme.dividerClass}`}
                 />
                 <div className="min-w-0 flex-1 space-y-1">
@@ -531,6 +534,9 @@ export const AdminUsersManager: React.FC<AdminUsersManagerProps> = ({ onRefresh 
                     <img
                       src={selectedUser.avatarUrl || '/assets/generated/avatar_youth_male_1793924250192.jpg'}
                       alt={selectedUser.fullName}
+                      width={56}
+                      height={56}
+                      decoding="async"
                       className={`w-14 h-14 rounded-xl object-cover border ${adminTheme.dividerClass}`}
                     />
                   }

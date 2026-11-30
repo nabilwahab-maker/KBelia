@@ -30,6 +30,8 @@ import { KelantanDistrict } from '../types';
 import { getRoleTheme } from '../utils/roleTheme';
 import { TabLabel } from './TypographyPrimitives';
 import { DirectionalStepPanel, Tooltip, usePasswordErrorShake } from './MotionPrimitives';
+import { useFormValidation, bilingualRules } from '../hooks/useFormValidation';
+import { ErrorRetryPanel } from './ErrorRetryPanel';
 
 interface LoginPageProps {
   setActiveTab: (tab: UMKTab) => void;
@@ -114,8 +116,28 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
 
   // States
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submissionAction, setSubmissionAction] = useState<'login' | 'register' | 'google' | null>(null);
+  const [lastFailedAction, setLastFailedAction] = useState<'login' | 'register' | 'google' | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [showForgotModal, setShowForgotModal] = useState(false);
+
+  const loginValidation = useFormValidation(
+    {
+      email: bilingualRules.email(),
+      password: bilingualRules.password(1),
+    },
+    language
+  );
+
+  const registerValidation = useFormValidation(
+    {
+      firstName: bilingualRules.required('nama pertama', 'your first name'),
+      lastName: bilingualRules.required('nama akhir', 'your last name'),
+      email: bilingualRules.email(),
+      password: bilingualRules.password(6),
+    },
+    language
+  );
 
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
@@ -128,89 +150,140 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
       setActiveRole(loginInitialTab);
     }
     clearAuthError();
+    setLastFailedAction(null);
+    loginValidation.resetValidation();
+    registerValidation.resetValidation();
     loginPassShake.clearError();
     regPassShake.clearError();
     setSuccessMsg(null);
   }, [loginInitialTab]);
 
   // Handle Login Submit
-  const handleLoginSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const executeLogin = async () => {
     setSuccessMsg(null);
     clearAuthError();
+    setLastFailedAction(null);
+
+    const validationErrors = loginValidation.validateAll({ email, password });
+    if (Object.keys(validationErrors).length > 0) {
+      if (validationErrors.password) {
+        loginPassShake.triggerError();
+      }
+      return;
+    }
 
     const cleanEmail = email.trim();
     const cleanPass = password.trim();
 
-    if (!cleanPass) {
-      loginPassShake.triggerError();
-      return;
-    }
-
     setIsSubmitting(true);
-    const result = await loginWithCredentials(cleanEmail, cleanPass, activeRole);
-    setIsSubmitting(false);
-
-    if (result.success) {
-      loginPassShake.clearError();
-      setSuccessMsg(isEn ? 'Sign in successful! Loading dashboard...' : 'Log masuk berjaya! Membuka papan pemuka...');
-      setTimeout(() => {
-        if (activeRole === 'admin') setActiveTab('admin');
-        else if (activeRole === 'mentor') setActiveTab('mentor');
-        else setActiveTab('merchant');
-      }, 500);
-    } else {
+    setSubmissionAction('login');
+    try {
+      const result = await loginWithCredentials(cleanEmail, cleanPass, activeRole);
+      if (result.success) {
+        loginPassShake.clearError();
+        setLastFailedAction(null);
+        setSuccessMsg(isEn ? 'Sign in successful! Loading dashboard...' : 'Log masuk berjaya! Membuka papan pemuka...');
+        setTimeout(() => {
+          if (activeRole === 'admin') setActiveTab('admin');
+          else if (activeRole === 'mentor') setActiveTab('mentor');
+          else setActiveTab('merchant');
+        }, 500);
+      } else {
+        setLastFailedAction('login');
+        loginPassShake.triggerError();
+      }
+    } catch {
+      setLastFailedAction('login');
       loginPassShake.triggerError();
+    } finally {
+      setIsSubmitting(false);
+      setSubmissionAction(null);
     }
   };
 
-  // Handle Register Submit (Session Method - Direct to Dashboard)
-  const handleRegisterSubmit = async (e: React.FormEvent) => {
+  const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    await executeLogin();
+  };
+
+  // Handle Register Submit (Session Method - Direct to Dashboard)
+  const executeRegister = async () => {
     setSuccessMsg(null);
     clearAuthError();
+    setLastFailedAction(null);
+
+    const validationErrors = registerValidation.validateAll({
+      firstName: regFirstName,
+      lastName: regLastName,
+      email: regEmail,
+      password: regPassword,
+    });
+    if (Object.keys(validationErrors).length > 0) {
+      if (validationErrors.password) {
+        regPassShake.triggerError();
+      }
+      return;
+    }
 
     const fullName = `${regFirstName.trim()} ${regLastName.trim()}`.trim() || regFirstName.trim() || regLastName.trim();
 
-    if (!fullName || !regEmail.trim()) {
-      return;
-    }
-    if (!regPassword.trim() || regPassword.trim().length < 6) {
-      regPassShake.triggerError();
-      return;
-    }
-
     setIsSubmitting(true);
-    const res = await registerNewUser(
-      fullName,
-      regEmail.trim(),
-      regDistrict,
-      regPhone.trim() || '+60110000000',
-      `${fullName} Enterprise`,
-      regPassword.trim()
-    );
-    setIsSubmitting(false);
+    setSubmissionAction('register');
+    try {
+      const res = await registerNewUser(
+        fullName,
+        regEmail.trim(),
+        regDistrict,
+        regPhone.trim() || '+60110000000',
+        `${fullName} Enterprise`,
+        regPassword.trim()
+      );
 
-    if (res.success) {
-      regPassShake.clearError();
-      setSuccessMsg(isEn ? 'Registration successful! Launching your entrepreneur dashboard...' : 'Pendaftaran berjaya! Sesi aktif dicipta. Membuka papan pemuka usahawan...');
-      setTimeout(() => {
-        setActiveTab('merchant');
-      }, 700);
-    } else if ((res.error || '').toLowerCase().includes('kata laluan') || (res.error || '').toLowerCase().includes('password')) {
-      regPassShake.triggerError();
+      if (res.success) {
+        regPassShake.clearError();
+        setLastFailedAction(null);
+        setSuccessMsg(isEn ? 'Registration successful! Launching your entrepreneur dashboard...' : 'Pendaftaran berjaya! Sesi aktif dicipta. Membuka papan pemuka usahawan...');
+        setTimeout(() => {
+          setActiveTab('merchant');
+        }, 700);
+      } else {
+        setLastFailedAction('register');
+        if ((res.error || '').toLowerCase().includes('kata laluan') || (res.error || '').toLowerCase().includes('password')) {
+          regPassShake.triggerError();
+        }
+      }
+    } catch {
+      setLastFailedAction('register');
+    } finally {
+      setIsSubmitting(false);
+      setSubmissionAction(null);
     }
+  };
+
+  const handleRegisterSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await executeRegister();
   };
 
   // Google Login Handler
   const handleGoogleLogin = async () => {
     setIsSubmitting(true);
+    setSubmissionAction('google');
+    setLastFailedAction(null);
     clearAuthError();
-    const res = await loginWithGoogle();
-    setIsSubmitting(false);
-    if (res.success) {
-      setSuccessMsg(isEn ? 'Google sign in successful!' : 'Log masuk Google berjaya!');
-      setTimeout(() => setActiveTab('merchant'), 500);
+    try {
+      const res = await loginWithGoogle();
+      if (res.success) {
+        setSuccessMsg(isEn ? 'Google sign in successful!' : 'Log masuk Google berjaya!');
+        setTimeout(() => setActiveTab('merchant'), 500);
+      } else {
+        setLastFailedAction('google');
+      }
+    } catch {
+      setLastFailedAction('google');
+    } finally {
+      setIsSubmitting(false);
+      setSubmissionAction(null);
     }
   };
 
@@ -277,7 +350,12 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
                   <span>{isEn ? 'Active Session:' : 'Sesi Aktif:'} {user.email}</span>
                 </div>
                 <div className="text-[0.8125rem] text-black dark:text-white/75 mt-0.5">
-                  {isEn ? 'Role:' : 'Peranan:'} {isAdmin ? 'Admin KBelia' : isMentor ? 'Mentor KBelia' : 'Usahawan Belia'}
+                  {isEn ? 'Role:' : 'Peranan:'}{' '}
+                  {isAdmin
+                    ? (isEn ? 'KBelia Admin' : 'Admin KBelia')
+                    : isMentor
+                      ? (isEn ? 'KBelia Mentor' : 'Mentor KBelia')
+                      : (isEn ? 'Youth Entrepreneur' : 'Usahawan Belia')}
                 </div>
               </div>
               <div className="flex items-center gap-2">
@@ -324,10 +402,20 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
 
             {/* ALERT NOTICES: ERROR & SUCCESS */}
             {authError && (
-              <div className="mb-4 p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 rounded-xl text-black dark:text-white text-sm flex items-start gap-2.5 animate-fade-slide-up">
-                <AlertCircle className="w-4 h-4 text-black dark:text-white shrink-0 mt-0.5" />
-                <span className="flex-1 leading-relaxed">{authError}</span>
-              </div>
+              <ErrorRetryPanel
+                compact
+                className="mb-4 animate-fade-slide-up"
+                title={isEn ? 'Sign-in failed' : 'Log masuk tidak berjaya'}
+                message={authError}
+                isRetrying={isSubmitting}
+                onRetry={
+                  lastFailedAction === 'google'
+                    ? handleGoogleLogin
+                    : lastFailedAction === 'register'
+                      ? executeRegister
+                      : executeLogin
+                }
+              />
             )}
 
             {successMsg && (
@@ -340,7 +428,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
             <DirectionalStepPanel stepKey={authMode} orderIndex={authMode === 'login' ? 0 : 1}>
             {/* FORM 1: LOGIN MODE */}
             {authMode === 'login' ? (
-              <form onSubmit={handleLoginSubmit} className="space-y-4">
+              <form noValidate onSubmit={handleLoginSubmit} className="space-y-4">
                 
                 {/* ROLE PILLS (Usahawan / Mentor / Pentadbir) */}
                 <div className="p-1 bg-slate-50 dark:bg-slate-800 rounded-xl flex items-center gap-1 border border-slate-300 dark:border-slate-600" role="tablist" aria-label={isEn ? 'Portal role' : 'Peranan portal'}>
@@ -411,12 +499,27 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
                     <input
                       type="email"
                       required
+                      aria-invalid={Boolean(loginValidation.errors.email)}
                       value={email}
-                      onChange={(e) => setEmail(e.target.value)}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setEmail(val);
+                        loginValidation.handleFieldChange('email', val, { email: val, password });
+                      }}
+                      onBlur={() => loginValidation.handleFieldBlur('email', email, { email, password })}
                       placeholder={isEn ? 'Enter email address' : 'Masukkan alamat emel'}
-                      className="w-full px-4 py-3 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-xl text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600 transition-all font-medium dark:focus:border-blue-500"
+                      className={`w-full px-4 py-3 text-sm rounded-xl text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:outline-none focus:ring-2 transition-all font-medium border ${
+                        loginValidation.errors.email
+                          ? 'bg-rose-50/75 dark:bg-rose-950/35 border-rose-500 dark:border-rose-500 ring-2 ring-rose-500/20 focus:border-rose-600'
+                          : 'bg-slate-50 dark:bg-slate-800 border-slate-300 dark:border-slate-600 focus:bg-white dark:focus:bg-slate-800 focus:ring-blue-500/30 focus:border-blue-600 dark:focus:border-blue-500'
+                      }`}
                     />
                   </div>
+                  {loginValidation.errors.email && (
+                    <p className="mt-1.5 text-xs font-semibold text-rose-600 dark:text-rose-400">
+                      {loginValidation.errors.email}
+                    </p>
+                  )}
                 </div>
 
                 {/* PASSWORD INPUT WITH SHOW/HIDE EYE & WRONG PASSWORD SHAKE */}
@@ -431,15 +534,18 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
                     <input
                       type={showPassword ? 'text' : 'password'}
                       required
-                      aria-invalid={loginPassShake.hasError}
+                      aria-invalid={loginPassShake.hasError || Boolean(loginValidation.errors.password)}
                       value={password}
                       onChange={(e) => {
-                        setPassword(e.target.value);
+                        const val = e.target.value;
+                        setPassword(val);
                         if (loginPassShake.hasError) loginPassShake.clearError();
+                        loginValidation.handleFieldChange('password', val, { email, password: val });
                       }}
+                      onBlur={() => loginValidation.handleFieldBlur('password', password, { email, password })}
                       placeholder={isEn ? 'Enter password' : 'Masukkan kata laluan'}
                       className={`w-full pl-4 pr-11 py-3 text-sm rounded-xl text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:outline-none focus:ring-2 transition-all font-medium border ${
-                        loginPassShake.hasError
+                        loginPassShake.hasError || loginValidation.errors.password
                           ? 'bg-rose-50/75 dark:bg-rose-950/35 border-rose-500 dark:border-rose-500 ring-2 ring-rose-500/25 focus:border-rose-600 focus:ring-rose-500/35'
                           : 'bg-slate-50 dark:bg-slate-800 border-slate-300 dark:border-slate-600 focus:bg-white dark:focus:bg-slate-800 focus:ring-blue-500/30 focus:border-blue-600 dark:focus:border-blue-500'
                       }`}
@@ -453,12 +559,17 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
                         aria-label={showPassword ? (isEn ? 'Hide password' : 'Sembunyi kata laluan') : (isEn ? 'Show password' : 'Papar kata laluan')}
-                        className="text-black/70 dark:text-white/75 hover:text-black dark:hover:text-white transition-colors cursor-pointer flex items-center justify-center"
+                        className="kbelia-hit-target text-black/70 dark:text-white/75 hover:text-black dark:hover:text-white transition-colors cursor-pointer flex items-center justify-center"
                       >
                         {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
                     </Tooltip>
                   </div>
+                  {loginValidation.errors.password && (
+                    <p className="mt-1.5 text-xs font-semibold text-rose-600 dark:text-rose-400">
+                      {loginValidation.errors.password}
+                    </p>
+                  )}
                 </div>
 
                 {/* REMEMBER ME & FORGOT PASSWORD ROW */}
@@ -486,10 +597,18 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className={`w-full mt-2.5 py-3.5 px-6 text-sm sm:text-base flex items-center justify-center gap-2 shadow-sm hover:shadow-md disabled:opacity-60 ${activeRoleTheme.primaryButtonClass}`}
+                  className={`w-full mt-2.5 py-3.5 px-6 text-sm sm:text-base flex items-center justify-center gap-2 shadow-sm hover:shadow-md disabled:opacity-60 disabled:cursor-not-allowed ${activeRoleTheme.primaryButtonClass}`}
                 >
                   <LogIn className="w-4 h-4" />
-                  <span>{isSubmitting ? (isEn ? 'Processing...' : 'Memproses...') : (isEn ? 'Sign In' : 'Log Masuk')}</span>
+                  <span>
+                    {submissionAction === 'login'
+                      ? isEn
+                        ? 'Signing in...'
+                        : 'Sedang log masuk...'
+                      : isEn
+                        ? 'Sign In'
+                        : 'Log Masuk'}
+                  </span>
                 </button>
 
                 {/* GOOGLE SIGN IN - HANYA UNTUK PERANAN USAHAWAN */}
@@ -509,10 +628,18 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
                       type="button"
                       onClick={handleGoogleLogin}
                       disabled={isSubmitting}
-                      className="w-full py-3 px-4 rounded-xl bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-600 text-black dark:text-white text-sm sm:text-[0.9375rem] font-semibold transition-all flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-60"
+                      className="w-full py-3 px-4 rounded-xl bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-600 text-black dark:text-white text-sm sm:text-[0.9375rem] font-semibold transition-all flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                     >
                       <GoogleIcon className="w-4 h-4 shrink-0" />
-                      <span>{isEn ? 'Google Sign-In' : 'Akaun Google'}</span>
+                      <span>
+                        {submissionAction === 'google'
+                          ? isEn
+                            ? 'Connecting Google...'
+                            : 'Menghubungkan Google...'
+                          : isEn
+                            ? 'Google Sign-In'
+                            : 'Akaun Google'}
+                      </span>
                     </button>
                   </div>
                 )}
@@ -548,7 +675,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
               </form>
             ) : (
               /* FORM 2: SIGN UP MODE */
-              <form onSubmit={handleRegisterSubmit} className="space-y-4">
+              <form noValidate onSubmit={handleRegisterSubmit} className="space-y-4">
                 
                 {/* FIRST NAME & LAST NAME */}
                 <div className="grid grid-cols-2 gap-3">
@@ -559,11 +686,38 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
                     <input
                       type="text"
                       required
+                      aria-invalid={Boolean(registerValidation.errors.firstName)}
                       value={regFirstName}
-                      onChange={(e) => setRegFirstName(e.target.value)}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setRegFirstName(val);
+                        registerValidation.handleFieldChange('firstName', val, {
+                          firstName: val,
+                          lastName: regLastName,
+                          email: regEmail,
+                          password: regPassword,
+                        });
+                      }}
+                      onBlur={() =>
+                        registerValidation.handleFieldBlur('firstName', regFirstName, {
+                          firstName: regFirstName,
+                          lastName: regLastName,
+                          email: regEmail,
+                          password: regPassword,
+                        })
+                      }
                       placeholder={isEn ? 'Enter first name' : 'Masukkan nama pertama'}
-                      className="w-full px-3.5 py-2.5 text-sm sm:text-[0.9375rem] bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-xl text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600 transition-all dark:focus:border-blue-500"
+                      className={`w-full px-3.5 py-2.5 text-sm sm:text-[0.9375rem] rounded-xl text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:outline-none focus:ring-2 transition-all border ${
+                        registerValidation.errors.firstName
+                          ? 'bg-rose-50/75 dark:bg-rose-950/35 border-rose-500 ring-2 ring-rose-500/20'
+                          : 'bg-slate-50 dark:bg-slate-800 border-slate-300 dark:border-slate-600 focus:bg-white dark:focus:bg-slate-800 focus:ring-blue-500/30 focus:border-blue-600 dark:focus:border-blue-500'
+                      }`}
                     />
+                    {registerValidation.errors.firstName && (
+                      <p className="mt-1 text-xs font-semibold text-rose-600 dark:text-rose-400">
+                        {registerValidation.errors.firstName}
+                      </p>
+                    )}
                   </div>
 
                   <div>
@@ -573,11 +727,38 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
                     <input
                       type="text"
                       required
+                      aria-invalid={Boolean(registerValidation.errors.lastName)}
                       value={regLastName}
-                      onChange={(e) => setRegLastName(e.target.value)}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setRegLastName(val);
+                        registerValidation.handleFieldChange('lastName', val, {
+                          firstName: regFirstName,
+                          lastName: val,
+                          email: regEmail,
+                          password: regPassword,
+                        });
+                      }}
+                      onBlur={() =>
+                        registerValidation.handleFieldBlur('lastName', regLastName, {
+                          firstName: regFirstName,
+                          lastName: regLastName,
+                          email: regEmail,
+                          password: regPassword,
+                        })
+                      }
                       placeholder={isEn ? 'Enter last name' : 'Masukkan nama akhir'}
-                      className="w-full px-3.5 py-2.5 text-sm sm:text-[0.9375rem] bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-xl text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600 transition-all dark:focus:border-blue-500"
+                      className={`w-full px-3.5 py-2.5 text-sm sm:text-[0.9375rem] rounded-xl text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:outline-none focus:ring-2 transition-all border ${
+                        registerValidation.errors.lastName
+                          ? 'bg-rose-50/75 dark:bg-rose-950/35 border-rose-500 ring-2 ring-rose-500/20'
+                          : 'bg-slate-50 dark:bg-slate-800 border-slate-300 dark:border-slate-600 focus:bg-white dark:focus:bg-slate-800 focus:ring-blue-500/30 focus:border-blue-600 dark:focus:border-blue-500'
+                      }`}
                     />
+                    {registerValidation.errors.lastName && (
+                      <p className="mt-1 text-xs font-semibold text-rose-600 dark:text-rose-400">
+                        {registerValidation.errors.lastName}
+                      </p>
+                    )}
                   </div>
                 </div>
 
@@ -589,11 +770,38 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
                   <input
                     type="email"
                     required
+                    aria-invalid={Boolean(registerValidation.errors.email)}
                     value={regEmail}
-                    onChange={(e) => setRegEmail(e.target.value)}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setRegEmail(val);
+                      registerValidation.handleFieldChange('email', val, {
+                        firstName: regFirstName,
+                        lastName: regLastName,
+                        email: val,
+                        password: regPassword,
+                      });
+                    }}
+                    onBlur={() =>
+                      registerValidation.handleFieldBlur('email', regEmail, {
+                        firstName: regFirstName,
+                        lastName: regLastName,
+                        email: regEmail,
+                        password: regPassword,
+                      })
+                    }
                     placeholder={isEn ? 'Enter email address' : 'Masukkan alamat emel'}
-                    className="w-full px-3.5 py-2.5 text-sm sm:text-[0.9375rem] bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-xl text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600 transition-all dark:focus:border-blue-500"
+                    className={`w-full px-3.5 py-2.5 text-sm sm:text-[0.9375rem] rounded-xl text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:outline-none focus:ring-2 transition-all border ${
+                      registerValidation.errors.email
+                        ? 'bg-rose-50/75 dark:bg-rose-950/35 border-rose-500 ring-2 ring-rose-500/20'
+                        : 'bg-slate-50 dark:bg-slate-800 border-slate-300 dark:border-slate-600 focus:bg-white dark:focus:bg-slate-800 focus:ring-blue-500/30 focus:border-blue-600 dark:focus:border-blue-500'
+                    }`}
                   />
+                  {registerValidation.errors.email && (
+                    <p className="mt-1 text-xs font-semibold text-rose-600 dark:text-rose-400">
+                      {registerValidation.errors.email}
+                    </p>
+                  )}
                 </div>
 
                 {/* PASSWORD WITH SHOW/HIDE EYE */}
@@ -608,15 +816,30 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
                     <input
                       type={showRegPassword ? 'text' : 'password'}
                       required
-                      aria-invalid={regPassShake.hasError}
+                      aria-invalid={regPassShake.hasError || Boolean(registerValidation.errors.password)}
                       value={regPassword}
                       onChange={(e) => {
-                        setRegPassword(e.target.value);
+                        const val = e.target.value;
+                        setRegPassword(val);
                         if (regPassShake.hasError) regPassShake.clearError();
+                        registerValidation.handleFieldChange('password', val, {
+                          firstName: regFirstName,
+                          lastName: regLastName,
+                          email: regEmail,
+                          password: val,
+                        });
                       }}
+                      onBlur={() =>
+                        registerValidation.handleFieldBlur('password', regPassword, {
+                          firstName: regFirstName,
+                          lastName: regLastName,
+                          email: regEmail,
+                          password: regPassword,
+                        })
+                      }
                       placeholder={isEn ? 'Enter password' : 'Masukkan kata laluan'}
                       className={`w-full pl-3.5 pr-11 py-2.5 text-sm sm:text-[0.9375rem] rounded-xl text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:outline-none focus:ring-2 transition-all border ${
-                        regPassShake.hasError
+                        regPassShake.hasError || registerValidation.errors.password
                           ? 'bg-rose-50/75 dark:bg-rose-950/35 border-rose-500 dark:border-rose-500 ring-2 ring-rose-500/25 focus:border-rose-600 focus:ring-rose-500/35'
                           : 'bg-slate-50 dark:bg-slate-800 border-slate-300 dark:border-slate-600 focus:bg-white dark:focus:bg-slate-800 focus:ring-blue-500/30 focus:border-blue-600 dark:focus:border-blue-500'
                       }`}
@@ -630,12 +853,17 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
                         type="button"
                         onClick={() => setShowRegPassword(!showRegPassword)}
                         aria-label={showRegPassword ? (isEn ? 'Hide password' : 'Sembunyi kata laluan') : (isEn ? 'Show password' : 'Papar kata laluan')}
-                        className="text-black/70 dark:text-white/75 hover:text-black dark:hover:text-white transition-colors cursor-pointer flex items-center justify-center"
+                        className="kbelia-hit-target text-black/70 dark:text-white/75 hover:text-black dark:hover:text-white transition-colors cursor-pointer flex items-center justify-center"
                       >
                         {showRegPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
                     </Tooltip>
                   </div>
+                  {registerValidation.errors.password && (
+                    <p className="mt-1 text-xs font-semibold text-rose-600 dark:text-rose-400">
+                      {registerValidation.errors.password}
+                    </p>
+                  )}
                 </div>
 
                 {/* DISTRICT & PHONE CHIPS */}
@@ -728,12 +956,12 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className={`w-full mt-2 py-3.5 px-4 text-sm sm:text-[0.9375rem] flex items-center justify-center gap-2 shadow-sm hover:shadow-md disabled:opacity-60 ${getRoleTheme('belia').primaryButtonClass}`}
+                  className={`w-full mt-2 py-3.5 px-4 text-sm sm:text-[0.9375rem] flex items-center justify-center gap-2 shadow-sm hover:shadow-md disabled:opacity-60 disabled:cursor-not-allowed ${getRoleTheme('belia').primaryButtonClass}`}
                 >
                   <UserPlus className="w-4 h-4" />
                   <span>
-                    {isSubmitting 
-                      ? (isEn ? 'Processing...' : 'Memproses...') 
+                    {submissionAction === 'register'
+                      ? (isEn ? 'Creating account...' : 'Sedang mendaftar...')
                       : (isEn ? 'Sign Up' : 'Daftar')}
                   </span>
                 </button>
@@ -763,7 +991,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
           <div className="w-full pt-4 border-t border-slate-300 dark:border-slate-600 space-y-2.5">
             <div className="flex items-center justify-between text-[0.8125rem] font-semibold text-black/70 dark:text-white/75">
               <span>{isEn ? 'Isolated Development Demo Mode:' : 'Mod Demo Pembangunan (Sesi Terasing):'}</span>
-              <span className="text-[0.8125rem] text-black/70 dark:text-white/75">Ujian Luar Talian</span>
+              <span className="text-[0.8125rem] text-black/70 dark:text-white/75">
+                {isEn ? 'Offline Testing' : 'Ujian Luar Talian'}
+              </span>
             </div>
             
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -774,7 +1004,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
               >
                 <div className="flex items-center gap-1.5 font-bold text-sm text-black dark:text-white">
                   <Store className="w-3.5 h-3.5 text-[#0B6E52] dark:text-[#34D399] shrink-0" />
-                  <span>Demo Belia</span>
+                  <span>{isEn ? 'Youth Demo' : 'Demo Belia'}</span>
                 </div>
                 <div className="text-[0.8125rem] text-black/70 dark:text-white/75 truncate mt-0.5">
                   Ahmad Faizul
@@ -788,10 +1018,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
               >
                 <div className="flex items-center gap-1.5 font-bold text-sm text-black dark:text-white">
                   <GraduationCap className="w-3.5 h-3.5 text-[#1D4ED8] dark:text-[#38BDF8] shrink-0" />
-                  <span>Demo Mentor</span>
+                  <span>{isEn ? 'Mentor Demo' : 'Demo Mentor'}</span>
                 </div>
                 <div className="text-[0.8125rem] text-black/70 dark:text-white/75 truncate mt-0.5">
-                  Dr. Wan Azhar (Mentor Dalaman)
+                  {isEn ? 'Dr. Wan Azhar (Internal Mentor)' : 'Dr. Wan Azhar (Mentor Dalaman)'}
                 </div>
               </button>
 
@@ -802,16 +1032,16 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
               >
                 <div className="flex items-center gap-1.5 font-bold text-sm text-black dark:text-white">
                   <ShieldCheck className="w-3.5 h-3.5 text-[#9A5628] dark:text-[#D98A4E] shrink-0" />
-                  <span>Demo Admin</span>
+                  <span>{isEn ? 'Admin Demo' : 'Demo Admin'}</span>
                 </div>
                 <div className="text-[0.8125rem] text-black/70 dark:text-white/75 truncate mt-0.5">
-                  Admin KBelia
+                  {isEn ? 'KBelia Admin' : 'Admin KBelia'}
                 </div>
               </button>
             </div>
 
             <div className="text-center text-[0.8125rem] text-black/70 dark:text-white/75 pt-1">
-              Hak Cipta Terpelihara © 2026 Portal KBelia Kelantan
+              {isEn ? 'Copyright © 2026 KBelia Kelantan Portal' : 'Hak Cipta Terpelihara © 2026 Portal KBelia Kelantan'}
             </div>
           </div>
 
@@ -948,12 +1178,12 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
             <div className="bg-[#FAF8F3] dark:bg-[#101815] px-6 pt-5 pb-3.5 flex items-center justify-between border-b border-[#E2DCCB] dark:border-[#24342D]">
               <div className="flex items-center gap-2 text-black dark:text-white/75 font-bold text-sm">
                 <HelpCircle className="w-4 h-4" />
-                <span>Tetapan Semula Kata Laluan</span>
+                <span>{isEn ? 'Password Reset Assistance' : 'Tetapan Semula Kata Laluan'}</span>
               </div>
               <button
                 type="button"
                 onClick={() => setShowForgotModal(false)}
-                aria-label="Tutup"
+                aria-label={isEn ? 'Close' : 'Tutup'}
                 className={activeRoleTheme.iconButtonClass}
               >
                 <X className="w-4 h-4" />
@@ -962,13 +1192,23 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
 
             <div className="p-6 space-y-4">
               <p className="text-[0.9375rem] text-black dark:text-white leading-relaxed">
-                Untuk keselamatan akaun usahawan berdaftar, sila hubungi pihak Admin KBelia Kelantan atau hantar permohonan ke emel rasmi pentadbir kami:
+                {isEn
+                  ? 'For registered entrepreneur account security, please contact the Kelantan KBelia Admin or email our official administrator desk:'
+                  : 'Untuk keselamatan akaun usahawan berdaftar, sila hubungi pihak Admin KBelia Kelantan atau hantar permohonan ke emel rasmi pentadbir kami:'}
               </p>
 
               <div className="p-3 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-300 dark:border-slate-600 text-sm">
-                <div className="font-bold text-black dark:text-white">Admin KBelia Kelantan</div>
-                <div className="text-black dark:text-white/75 mt-0.5">Emel: urusetia@kbelia.kelantan.gov.my</div>
-                <div className="text-black dark:text-white/75">Talian: +60 9-748 1957 (Pusat Pentadbiran Negeri)</div>
+                <div className="font-bold text-black dark:text-white">
+                  {isEn ? 'Kelantan KBelia Admin' : 'Admin KBelia Kelantan'}
+                </div>
+                <div className="text-black dark:text-white/75 mt-0.5">
+                  {isEn ? 'Email:' : 'Emel:'} urusetia@kbelia.kelantan.gov.my
+                </div>
+                <div className="text-black dark:text-white/75">
+                  {isEn
+                    ? 'Hotline: +60 9-748 1957 (State Administration Center)'
+                    : 'Talian: +60 9-748 1957 (Pusat Pentadbiran Negeri)'}
+                </div>
               </div>
 
               <button
@@ -976,7 +1216,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
                 onClick={() => setShowForgotModal(false)}
                 className={`w-full py-2.5 text-sm ${activeRoleTheme.primaryButtonClass}`}
               >
-                Tutup
+                {isEn ? 'Close' : 'Tutup'}
               </button>
             </div>
           </div>

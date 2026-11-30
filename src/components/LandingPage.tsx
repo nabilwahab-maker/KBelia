@@ -17,10 +17,16 @@ import {
   Camera
 } from 'lucide-react';
 import { UMKTab } from './UMKHeader';
-import { CapsuleSlot, BusinessListing, YouthProgram, formatBusinessCategory } from '../types';
+import { CapsuleSlot, BusinessListing, YouthProgram } from '../types';
 import { INITIAL_CAPSULE_SLOTS } from '../data/seedData';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
+import {
+  localizeBusinessCategory,
+  localizeBusinessDisplay,
+  localizeCapsuleSize,
+  localizeSlotDisplay,
+} from '../utils/i18nHelpers';
 import { useScrollReveal } from '../hooks/useMotion';
 import { showToast } from './ToastNotification';
 import { KBeliaLogo } from './KBeliaLogo';
@@ -227,42 +233,42 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       id: 'rib-1',
       img: heroArtisanImg,
       title: isBM ? 'Kedai Kraf & Anyaman' : 'Craft & Weaving Kiosk',
-      meta: 'Kota Bharu · Kraf',
+      meta: isBM ? 'Kota Bharu · Kraf' : 'Kota Bharu · Crafts',
       target: 'academic' as UMKTab,
     },
     {
       id: 'rib-2',
       img: '/assets/generated/batik_canting_kelantan.jpg',
       title: isBM ? 'Batik Moden Belia' : 'Modern Youth Batik',
-      meta: 'Kota Bharu · Fesyen',
+      meta: isBM ? 'Kota Bharu · Fesyen' : 'Kota Bharu · Fashion',
       target: 'hepa' as UMKTab,
     },
     {
       id: 'rib-3',
       img: '/assets/generated/kopi_nissem_melaka.jpg',
       title: isBM ? 'Kafe Kopi & Kuih Tempatan' : 'Local Coffee & Pastry Shop',
-      meta: 'Bachok · Makanan',
+      meta: isBM ? 'Bachok · Makanan' : 'Bachok · Food & Beverage',
       target: 'hepa' as UMKTab,
     },
     {
       id: 'rib-4',
       img: communityHubImg,
       title: isBM ? 'Hab Kiosk Usahawan Belia' : 'Youth Entrepreneur Kiosk Hub',
-      meta: 'Kelantan · Hab Kiosk',
+      meta: isBM ? 'Kelantan · Hab Kiosk' : 'Kelantan · Kiosk Hub',
       target: 'academic' as UMKTab,
     },
     {
       id: 'rib-5',
       img: '/assets/generated/akok_kelantan_tradisi.jpg',
       title: isBM ? 'Jualan Kuih Tradisi' : 'Traditional Kuih Business',
-      meta: 'Pasir Mas · Makanan',
+      meta: isBM ? 'Pasir Mas · Makanan' : 'Pasir Mas · Food & Beverage',
       target: 'hepa' as UMKTab,
     },
     {
       id: 'rib-6',
       img: '/assets/generated/kiosk_modular_kbelia.jpg',
       title: isBM ? 'Unit Kiosk Sedia Masuk' : 'Move-In Ready Kiosk Units',
-      meta: 'Bachok · Hab Belia',
+      meta: isBM ? 'Bachok · Hab Belia' : 'Bachok · Youth Hub',
       target: 'academic' as UMKTab,
     },
   ];
@@ -422,7 +428,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 id="landing-darkmode-toggle"
                 type="button"
                 onClick={toggleEditorialTone}
-                className={`w-10 h-10 rounded-xl flex items-center justify-center border transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
+                className={`kbelia-hit-target w-10 h-10 rounded-xl flex items-center justify-center border transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
                   isEditorialDark
                     ? 'bg-[#18221F] border-[#E5B85C]/20 text-[#E5B85C] hover:bg-[#1F2C28]'
                     : 'bg-white border-[#0B6E52]/20 text-[#0B6E52] hover:bg-[#EDF5F1]'
@@ -571,6 +577,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                             <img
                               src={slide.imageUrl}
                               alt={slide.title}
+                              width={1280}
+                              height={540}
+                              decoding="async"
                               draggable={false}
                               referrerPolicy="no-referrer"
                               onError={() => markImageFailed(`hero-${slide.id}`)}
@@ -598,7 +607,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <button
                   type="button"
                   onClick={() => setCurrentSlide(prev => (prev - 1 + heroSlides.length) % heroSlides.length)}
-                  className="absolute left-3.5 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-[#101614]/75 hover:bg-[#101614] text-[#F4F1EA] flex items-center justify-center border border-white/20 transition-opacity opacity-85 sm:opacity-0 sm:group-hover:opacity-100 cursor-pointer"
+                  className="kbelia-hit-target absolute left-3.5 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-[#101614]/75 hover:bg-[#101614] text-[#F4F1EA] flex items-center justify-center border border-white/20 transition-opacity opacity-85 sm:opacity-0 sm:group-hover:opacity-100 cursor-pointer"
                   aria-label={isBM ? 'Gambar sebelumnya' : 'Previous photo'}
                 >
                   <ChevronLeft className="w-5 h-5" />
@@ -606,7 +615,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <button
                   type="button"
                   onClick={() => setCurrentSlide(prev => (prev + 1) % heroSlides.length)}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-[#101614]/75 hover:bg-[#101614] text-[#F4F1EA] flex items-center justify-center border border-white/20 transition-opacity opacity-85 sm:opacity-0 sm:group-hover:opacity-100 cursor-pointer"
+                  className="kbelia-hit-target absolute right-3.5 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-[#101614]/75 hover:bg-[#101614] text-[#F4F1EA] flex items-center justify-center border border-white/20 transition-opacity opacity-85 sm:opacity-0 sm:group-hover:opacity-100 cursor-pointer"
                   aria-label={isBM ? 'Gambar seterusnya' : 'Next photo'}
                 >
                   <ChevronRight className="w-5 h-5" />
@@ -637,14 +646,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                       <ArrowRight className="w-3.5 h-3.5" />
                     </button>
 
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-2.5">
                       {heroSlides.map((slide, idx) => (
                         <button
                           key={slide.id}
                           type="button"
                           onClick={() => setCurrentSlide(idx)}
                           aria-label={`${idx + 1}: ${slide.title}`}
-                          className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
+                          className={`kbelia-hit-target h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
                             idx === currentSlide
                               ? 'w-7 bg-[#E5B85C]'
                               : 'w-2 bg-white/40 hover:bg-white/75'
@@ -697,6 +706,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     <img
                       src={item.img}
                       alt={item.title}
+                      width={480}
+                      height={300}
+                      decoding="async"
                       referrerPolicy="no-referrer"
                       onError={() => markImageFailed(`rib-${item.id}`)}
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
@@ -753,6 +765,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   <img
                     src={communityHubImg}
                     alt={isBM ? 'Suasana hab kiosk usahawan belia Kelantan' : 'Kelantan youth entrepreneur kiosk hub'}
+                    width={800}
+                    height={500}
+                    decoding="async"
                     referrerPolicy="no-referrer"
                     onError={() => markImageFailed('story-hub')}
                     className="w-full h-full object-cover"
@@ -833,7 +848,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
           {/* Asymmetric 12-Col Layout: 1 Large Feature + 2 Stacked Features */}
           <RevealBlock delayMs={80} className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-            {leadSlot && (
+            {leadSlot && (() => {
+              const dispLead = localizeSlotDisplay(leadSlot, language);
+              return (
               <div
                 onClick={() => {
                   if (!user) {
@@ -851,7 +868,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#18211E]">
                   <img
                     src={leadSlot.imageUrl || '/assets/generated/kiosk_modular_kbelia.jpg'}
-                    alt={leadSlot.name}
+                    alt={dispLead.name}
+                    width={800}
+                    height={500}
+                    decoding="async"
                     referrerPolicy="no-referrer"
                     className="w-full h-full object-cover group-hover:scale-103 transition-transform duration-500 ease-out"
                   />
@@ -863,18 +883,18 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     <MapPin className="w-3.5 h-3.5 shrink-0" />
                     <span>{leadSlot.district}</span>
                     <span aria-hidden="true">·</span>
-                    <span>{leadSlot.size}</span>
+                    <span>{localizeCapsuleSize(leadSlot.size, language)}</span>
                   </div>
 
                   <div>
                     <h3
-                      title={leadSlot.name}
+                      title={dispLead.name}
                       className={`font-display text-2xl font-bold kbelia-clamp-2 kbelia-trim ${surfaceTextPrimary}`}
                     >
-                      {leadSlot.name}
+                      {dispLead.name}
                     </h3>
                     <p className={`text-sm sm:text-[0.95rem] mt-1.5 leading-relaxed kbelia-prose ${surfaceTextMuted}`}>
-                      {leadSlot.hubLocation}
+                      {dispLead.hubLocation}
                     </p>
                   </div>
 
@@ -903,10 +923,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   </div>
                 </div>
               </div>
-            )}
+              );
+            })()}
 
             <div className="lg:col-span-5 flex flex-col gap-6">
-              {secondarySlots.map(slot => (
+              {secondarySlots.map(slot => {
+                const dispSlot = localizeSlotDisplay(slot, language);
+                return (
                 <div
                   key={slot.id}
                   onClick={() => {
@@ -925,7 +948,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   <div className="sm:w-44 lg:w-full xl:w-44 h-44 sm:h-auto lg:h-40 xl:h-auto shrink-0 overflow-hidden bg-[#18211E]">
                     <img
                       src={slot.imageUrl || '/assets/generated/kiosk_modular_kbelia.jpg'}
-                      alt={slot.name}
+                      alt={dispSlot.name}
+                      width={320}
+                      height={240}
+                      decoding="async"
                       referrerPolicy="no-referrer"
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
                     />
@@ -934,16 +960,16 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   <div className="p-5 sm:p-6 flex flex-col justify-between flex-1 gap-3">
                     <div className="space-y-1.5">
                       <div className={`text-xs ${surfaceTextMuted}`}>
-                        {slot.district} · {slot.size}
+                        {slot.district} · {localizeCapsuleSize(slot.size, language)}
                       </div>
                       <h3
-                        title={slot.name}
+                        title={dispSlot.name}
                         className={`font-display text-fluid-card font-bold kbelia-clamp-2 kbelia-trim ${surfaceTextPrimary}`}
                       >
-                        {slot.name}
+                        {dispSlot.name}
                       </h3>
                       <p className={`text-sm kbelia-clamp-2 kbelia-prose ${surfaceTextMuted}`}>
-                        {slot.hubLocation}
+                        {dispSlot.hubLocation}
                       </p>
                     </div>
 
@@ -966,7 +992,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     </div>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           </RevealBlock>
 
@@ -1004,6 +1031,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
           <RevealBlock delayMs={80} className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {businesses.slice(0, 3).map((biz, idx) => {
+              const dispBiz = localizeBusinessDisplay(biz, language);
               const fallbackPhoto =
                 idx === 0
                   ? '/assets/generated/kopi_nissem_melaka.jpg'
@@ -1033,25 +1061,28 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     <div className="flex items-center gap-4">
                       <img
                         src={displayImg}
-                        alt={biz.businessName}
+                        alt={dispBiz.businessName}
+                        width={96}
+                        height={96}
+                        decoding="async"
                         referrerPolicy="no-referrer"
-                        className={`w-20 h-20 sm:w-24 sm:h-24 rounded-xl object-cover shrink-0 border ${hairlineBorder}`}
+                        className={`w-20 h-20 sm:w-24 sm:h-24 aspect-square rounded-xl object-cover shrink-0 border ${hairlineBorder}`}
                       />
                       <div className="min-w-0">
                         <div className={`text-xs truncate ${surfaceTextMuted}`}>
-                          <AcronymText text={formatBusinessCategory(biz.category)} /> · {biz.district}
+                          <AcronymText text={localizeBusinessCategory(biz.category, language)} /> · {biz.district}
                         </div>
                         <h3
-                          title={biz.businessName}
+                          title={dispBiz.businessName}
                           className={`font-display text-fluid-card font-bold kbelia-clamp-2 kbelia-trim ${surfaceTextPrimary}`}
                         >
-                          {biz.businessName}
+                          {dispBiz.businessName}
                         </h3>
                       </div>
                     </div>
 
                     <p className={`text-sm sm:text-[0.9375rem] leading-relaxed kbelia-clamp-2 kbelia-prose ${surfaceTextMuted}`}>
-                      <AcronymText text={biz.description || biz.tagline || ''} />
+                      <AcronymText text={dispBiz.description || dispBiz.tagline || ''} />
                     </p>
                   </div>
 
@@ -1302,13 +1333,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               </div>
             </div>
 
-            <div className="flex items-center gap-2 pt-1">
+            <div className="flex items-center gap-3 pt-1">
               <a
                 href="https://facebook.com"
                 target="_blank"
                 rel="noreferrer"
-                aria-label="Laman Komuniti"
-                className={`w-9 h-9 rounded-xl border ${hairlineBorder} flex items-center justify-center ${surfaceTextMuted} hover:text-emerald-400 transition-colors`}
+                aria-label={isBM ? 'Laman Komuniti' : 'Community Page'}
+                className={`kbelia-hit-target w-9 h-9 rounded-xl border ${hairlineBorder} flex items-center justify-center ${surfaceTextMuted} hover:text-emerald-400 transition-colors`}
               >
                 <Globe className="w-4 h-4" />
               </a>
@@ -1316,8 +1347,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 href="https://tiktok.com"
                 target="_blank"
                 rel="noreferrer"
-                aria-label="Saluran Video Komuniti"
-                className={`w-9 h-9 rounded-xl border ${hairlineBorder} flex items-center justify-center ${surfaceTextMuted} hover:text-emerald-400 transition-colors`}
+                aria-label={isBM ? 'Saluran Video Komuniti' : 'Community Video Channel'}
+                className={`kbelia-hit-target w-9 h-9 rounded-xl border ${hairlineBorder} flex items-center justify-center ${surfaceTextMuted} hover:text-emerald-400 transition-colors`}
               >
                 <Video className="w-4 h-4" />
               </a>
@@ -1325,8 +1356,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 href="https://wa.me/601123456789"
                 target="_blank"
                 rel="noreferrer"
-                aria-label="Talian Bantuan"
-                className={`w-9 h-9 rounded-xl border ${hairlineBorder} flex items-center justify-center ${surfaceTextMuted} hover:text-emerald-400 transition-colors`}
+                aria-label={isBM ? 'Talian Bantuan' : 'Helpdesk'}
+                className={`kbelia-hit-target w-9 h-9 rounded-xl border ${hairlineBorder} flex items-center justify-center ${surfaceTextMuted} hover:text-emerald-400 transition-colors`}
               >
                 <Compass className="w-4 h-4" />
               </a>
@@ -1381,7 +1412,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <button
                 type="button"
                 onClick={() => setLegalModalType(null)}
-                className={`w-9 h-9 rounded-xl border ${hairlineBorder} inline-flex items-center justify-center cursor-pointer`}
+                className={`kbelia-hit-target w-9 h-9 rounded-xl border ${hairlineBorder} inline-flex items-center justify-center cursor-pointer`}
                 aria-label={isBM ? 'Tutup' : 'Close'}
               >
                 <X className="w-4 h-4" />
@@ -1390,17 +1421,30 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
             <div className={`p-6 text-sm space-y-4 max-h-[60vh] overflow-y-auto leading-relaxed kbelia-prose ${surfaceTextMuted}`}>
               {legalModalType === 'privacy' ? (
-                <>
-                  <p className={`font-semibold ${surfaceTextPrimary}`}>1. Komitmen Privasi</p>
-                  <p>
-                    Portal KBelia Negeri Kelantan komited untuk melindungi maklumat peribadi pengguna selaras dengan Akta Perlindungan Data Peribadi 2010 (<span className="kbelia-acro">PDPA</span>).
-                  </p>
-                  <p className={`font-semibold ${surfaceTextPrimary}`}>2. Tujuan Penggunaan Maklumat</p>
-                  <p>
-                    Maklumat pendaftaran hanya digunakan bagi tujuan pengurusan penyertaan ruang niaga, bimbingan keusahawanan, dan urusan rasmi program belia negeri.
-                  </p>
-                </>
-              ) : (
+                isBM ? (
+                  <>
+                    <p className={`font-semibold ${surfaceTextPrimary}`}>1. Komitmen Privasi</p>
+                    <p>
+                      Portal KBelia Negeri Kelantan komited untuk melindungi maklumat peribadi pengguna selaras dengan Akta Perlindungan Data Peribadi 2010 (<span className="kbelia-acro">PDPA</span>).
+                    </p>
+                    <p className={`font-semibold ${surfaceTextPrimary}`}>2. Tujuan Penggunaan Maklumat</p>
+                    <p>
+                      Maklumat pendaftaran hanya digunakan bagi tujuan pengurusan penyertaan ruang niaga, bimbingan keusahawanan, dan urusan rasmi program belia negeri.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p className={`font-semibold ${surfaceTextPrimary}`}>1. Privacy Commitment</p>
+                    <p>
+                      The Kelantan KBelia Portal is committed to protecting users&apos; personal information in compliance with the Personal Data Protection Act 2010 (<span className="kbelia-acro">PDPA</span>).
+                    </p>
+                    <p className={`font-semibold ${surfaceTextPrimary}`}>2. Purpose of Data Use</p>
+                    <p>
+                      Registration details are used solely to manage business space participation, entrepreneurship mentoring, and official state youth program administration.
+                    </p>
+                  </>
+                )
+              ) : isBM ? (
                 <>
                   <p className={`font-semibold ${surfaceTextPrimary}`}>1. Kelayakan Penyertaan</p>
                   <p>
@@ -1409,6 +1453,17 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   <p className={`font-semibold ${surfaceTextPrimary}`}>2. Tatasusila Komuniti</p>
                   <p>
                     Setiap peserta bertanggungjawab menjaga kebersihan ruang bersama serta mematuhi garis panduan pengurusan hab dan pihak berkuasa tempatan.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className={`font-semibold ${surfaceTextPrimary}`}>1. Eligibility Criteria</p>
+                  <p>
+                    Open to Malaysian citizens aged 18 to 40 years residing or operating a business in the State of Kelantan.
+                  </p>
+                  <p className={`font-semibold ${surfaceTextPrimary}`}>2. Community Conduct</p>
+                  <p>
+                    Every participant is responsible for keeping shared spaces clean and adhering to hub management and local authority guidelines.
                   </p>
                 </>
               )}

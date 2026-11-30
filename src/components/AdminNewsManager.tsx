@@ -22,10 +22,13 @@ import { emitAdminOrMentorNotification } from '../services/notificationStore';
 import { ImageDropzone } from './ImageDropzone';
 import { showToast } from './ToastNotification';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import { useConfirmDelete } from '../context/ConfirmDeleteContext';
 import { PaginationBar, usePagination } from './PaginationBar';
 import { DEFAULT_SORT_VALUE, buildStandardSortOptions, compareText, sortRecords } from '../utils/sortUtils';
 import { getRoleTheme } from '../utils/roleTheme';
+import { useFormValidation, bilingualRules } from '../hooks/useFormValidation';
+import { ErrorRetryPanel } from './ErrorRetryPanel';
 import {
   GoogleWorkspaceSplitPane,
   SidePreviewEmptyState,
@@ -49,6 +52,8 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
   compactHeader = false
 }) => {
   const { user, userProfile, isAdmin } = useAuth();
+  const { language } = useLanguage();
+  const isEn = language === 'en';
   const { confirmDelete } = useConfirmDelete();
 
   const [showForm, setShowForm] = useState(false);
@@ -62,6 +67,16 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
   const [imageUrl, setImageUrl] = useState<string>('');
   const [notifyAllUsers, setNotifyAllUsers] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const newsValidation = useFormValidation(
+    {
+      title: bilingualRules.required('Tajuk Berita', 'Article Title'),
+      summary: bilingualRules.required('Ringkasan Berita', 'Article Summary'),
+      content: bilingualRules.required('Kandungan Berita', 'Article Content')
+    },
+    language
+  );
 
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'published' | 'draft'>('all');
@@ -168,13 +183,19 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
     setContent(item.content);
     setImageUrl(item.imageUrl || '');
     setNotifyAllUsers(false);
+    setFormError(null);
+    newsValidation.resetValidation();
     setShowForm(true);
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!title.trim() || !summary.trim() || !content.trim()) {
-      showToast('Sila lengkapkan tajuk, ringkasan, dan kandungan berita.', 'warning');
+  const executeSaveNews = async () => {
+    setFormError(null);
+    if (Object.keys(newsValidation.validateAll({ title, summary, content })).length > 0) {
+      setFormError(
+        isEn
+          ? 'Please complete the article title, summary, and content before saving.'
+          : 'Sila lengkapkan tajuk, ringkasan, dan kandungan berita sebelum menyimpan.'
+      );
       return;
     }
 
@@ -209,21 +230,42 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
 
       showToast(
         editingId
-          ? 'Berita berjaya dikemaskini.'
+          ? isEn
+            ? 'News article updated.'
+            : 'Berita berjaya dikemaskini.'
           : saved.status === 'published'
-          ? 'Berita baharu telah disiarkan kepada semua pengguna.'
+          ? isEn
+            ? 'News published to all portal users.'
+            : 'Berita baharu telah disiarkan kepada semua pengguna.'
+          : isEn
+          ? 'Article saved as admin draft.'
           : 'Berita disimpan sebagai draf pentadbir.',
         'success'
       );
       setShowForm(false);
       resetForm();
+      setFormError(null);
+      newsValidation.resetValidation();
       onRefresh();
     } catch (err) {
       console.error(err);
-      showToast('Gagal menyimpan berita. Sila cuba lagi.', 'error');
+      setFormError(
+        isEn
+          ? 'Could not save this news article. Please check your connection and try again.'
+          : 'Gagal menyimpan berita. Sila semak sambungan anda dan cuba lagi.'
+      );
+      showToast(
+        isEn ? 'Failed to save news article.' : 'Gagal menyimpan berita. Sila cuba lagi.',
+        'error'
+      );
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await executeSaveNews();
   };
 
   const handleQuickToggleStatus = async (item: PortalNews) => {
@@ -404,6 +446,7 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
       {/* Create / Edit News Form */}
       {showForm && (
         <form
+          noValidate
           onSubmit={handleSubmit}
           className={`rounded-2xl border backdrop-blur-xs overflow-hidden animate-dashboard-tab ${adminTheme.surfaceClass}`}
         >
@@ -417,15 +460,28 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
               onClick={() => {
                 setShowForm(false);
                 resetForm();
+                setFormError(null);
+                newsValidation.resetValidation();
               }}
-              className="p-1.5 rounded-xl text-black/70 dark:text-white/75 hover:text-black dark:hover:text-white cursor-pointer"
-              aria-label="Tutup borang"
+              className="kbelia-hit-target p-1.5 rounded-xl text-black/70 dark:text-white/75 hover:text-black dark:hover:text-white cursor-pointer"
+              aria-label={isEn ? 'Close form' : 'Tutup borang'}
             >
               <X className="w-4 h-4" />
             </button>
           </div>
 
           <div className="p-4 sm:p-5 space-y-4">
+            {formError && (
+              <ErrorRetryPanel
+                compact
+                message={formError}
+                onRetry={() => {
+                  void executeSaveNews();
+                }}
+                isRetrying={saving}
+              />
+            )}
+
             <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
               <div className="md:col-span-6">
                 <label className="block text-sm font-bold text-black dark:text-white mb-1.5">
@@ -433,13 +489,21 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
                 </label>
                 <input
                   type="text"
-                  required
                   maxLength={200}
                   value={title}
-                  onChange={(e) => setTitle(e.target.value)}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setTitle(val);
+                    newsValidation.handleFieldChange('title', val, { title: val, summary, content });
+                  }}
+                  onBlur={() => newsValidation.handleFieldBlur('title', title, { title, summary, content })}
+                  aria-invalid={Boolean(newsValidation.errors.title)}
                   placeholder="Masukkan tajuk berita"
                   className={`w-full px-3.5 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] font-semibold focus:outline-none ${adminTheme.inputClass}`}
                 />
+                {newsValidation.errors.title && (
+                  <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">{newsValidation.errors.title}</p>
+                )}
               </div>
 
               <div className="md:col-span-3">
@@ -478,13 +542,21 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
               </label>
               <textarea
                 rows={2}
-                required
                 maxLength={500}
                 value={summary}
-                onChange={(e) => setSummary(e.target.value)}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setSummary(val);
+                  newsValidation.handleFieldChange('summary', val, { title, summary: val, content });
+                }}
+                onBlur={() => newsValidation.handleFieldBlur('summary', summary, { title, summary, content })}
+                aria-invalid={Boolean(newsValidation.errors.summary)}
                 placeholder="Masukkan ringkasan berita"
                 className={`w-full px-3.5 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] focus:outline-none ${adminTheme.inputClass}`}
               />
+              {newsValidation.errors.summary && (
+                <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">{newsValidation.errors.summary}</p>
+              )}
             </div>
 
             <div>
@@ -493,13 +565,21 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
               </label>
               <textarea
                 rows={6}
-                required
                 maxLength={8000}
                 value={content}
-                onChange={(e) => setContent(e.target.value)}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setContent(val);
+                  newsValidation.handleFieldChange('content', val, { title, summary, content: val });
+                }}
+                onBlur={() => newsValidation.handleFieldBlur('content', content, { title, summary, content })}
+                aria-invalid={Boolean(newsValidation.errors.content)}
                 placeholder="Masukkan kandungan berita"
                 className={`w-full px-3.5 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] leading-relaxed focus:outline-none ${adminTheme.inputClass}`}
               />
+              {newsValidation.errors.content && (
+                <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">{newsValidation.errors.content}</p>
+              )}
             </div>
 
             <ImageDropzone
@@ -553,11 +633,23 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
                 {status === 'published' ? <Send className="w-3.5 h-3.5" /> : <Save className="w-3.5 h-3.5" />}
                 <span>
                   {saving
-                    ? 'Menyimpan...'
+                    ? isEn
+                      ? status === 'published'
+                        ? 'Publishing article...'
+                        : 'Saving draft...'
+                      : status === 'published'
+                      ? 'Menyiarkan berita...'
+                      : 'Menyimpan draf...'
                     : editingId
-                    ? 'Simpan Perubahan'
+                    ? isEn
+                      ? 'Save Changes'
+                      : 'Simpan Perubahan'
                     : status === 'published'
-                    ? 'Siarkan Berita'
+                    ? isEn
+                      ? 'Publish News'
+                      : 'Siarkan Berita'
+                    : isEn
+                    ? 'Save Draft'
                     : 'Simpan Draf'}
                 </span>
               </button>
@@ -652,6 +744,9 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
                     <img
                       src={item.imageUrl}
                       alt={item.title}
+                      width={80}
+                      height={80}
+                      decoding="async"
                       referrerPolicy="no-referrer"
                       className="w-full h-full object-cover"
                     />
@@ -780,6 +875,9 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
                       <img
                         src={selectedNews.imageUrl}
                         alt={selectedNews.title}
+                        width={768}
+                        height={224}
+                        decoding="async"
                         referrerPolicy="no-referrer"
                         className="w-full h-full object-cover"
                       />

@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { CheckCircle2, AlertCircle, Info, AlertTriangle, X } from 'lucide-react';
+import { useLanguage } from '../context/LanguageContext';
 
 export interface ToastMessage {
   id: string;
@@ -14,7 +15,7 @@ type ToastListener = (toast: ToastMessage) => void;
 const listeners: Set<ToastListener> = new Set();
 
 export const showToast = (
-  toast: Omit<ToastMessage, 'id'> | string, 
+  toast: Omit<ToastMessage, 'id'> | string,
   type: 'success' | 'error' | 'info' | 'warning' = 'success'
 ) => {
   const toastObj: Omit<ToastMessage, 'id'> = typeof toast === 'string'
@@ -26,7 +27,7 @@ export const showToast = (
     id: `toast-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
     duration: toastObj.duration ?? 4000
   };
-  
+
   // Defer listener execution to prevent React "Cannot update a component while rendering a different component"
   setTimeout(() => {
     listeners.forEach(fn => fn(newToast));
@@ -46,11 +47,11 @@ export const ToastContainer: React.FC = () => {
     };
   }, []);
 
-  const removeToast = (id: string) => {
+  const removeToast = useCallback((id: string) => {
     setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
     }, 0);
-  };
+  }, []);
 
   if (toasts.length === 0) return null;
 
@@ -64,36 +65,70 @@ export const ToastContainer: React.FC = () => {
 };
 
 const ToastItem: React.FC<{ toast: ToastMessage; onDismiss: () => void }> = ({ toast, onDismiss }) => {
+  const { language } = useLanguage();
+  const isEn = language === 'en';
+  const totalDuration = toast.duration || 4000;
   const [progress, setProgress] = useState(100);
+  const [isHovered, setIsHovered] = useState(false);
+  const [isTabHidden, setIsTabHidden] = useState(() =>
+    typeof document !== 'undefined' ? document.hidden : false
+  );
+
+  const remainingMsRef = useRef<number>(totalDuration);
+  const lastTickRef = useRef<number>(Date.now());
   const onDismissRef = useRef(onDismiss);
 
   useEffect(() => {
     onDismissRef.current = onDismiss;
   }, [onDismiss]);
 
+  // Reset countdown when a new toast instance mounts
   useEffect(() => {
-    const duration = toast.duration || 4000;
-    const startTime = Date.now();
-    const interval = 25;
+    remainingMsRef.current = totalDuration;
+    lastTickRef.current = Date.now();
+    setProgress(100);
+  }, [toast.id, totalDuration]);
 
-    const dismissTimer = setTimeout(() => {
-      onDismissRef.current();
-    }, duration);
-
-    const progressTimer = setInterval(() => {
-      const elapsed = Date.now() - startTime;
-      const remaining = Math.max(0, 100 - (elapsed / duration) * 100);
-      setProgress(remaining);
-      if (remaining <= 0) {
-        clearInterval(progressTimer);
+  // Pause timer while browser tab is hidden
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      const hidden = document.hidden;
+      setIsTabHidden(hidden);
+      if (!hidden) {
+        lastTickRef.current = Date.now();
       }
-    }, interval);
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
+  }, []);
+
+  const isPaused = isHovered || isTabHidden;
+
+  useEffect(() => {
+    if (isPaused) {
+      return;
+    }
+
+    lastTickRef.current = Date.now();
+    const interval = window.setInterval(() => {
+      const now = Date.now();
+      const delta = now - lastTickRef.current;
+      lastTickRef.current = now;
+      remainingMsRef.current = Math.max(0, remainingMsRef.current - delta);
+
+      const pct = Math.max(0, (remainingMsRef.current / totalDuration) * 100);
+      setProgress(pct);
+
+      if (remainingMsRef.current <= 0) {
+        window.clearInterval(interval);
+        onDismissRef.current();
+      }
+    }, 30);
 
     return () => {
-      clearTimeout(dismissTimer);
-      clearInterval(progressTimer);
+      window.clearInterval(interval);
     };
-  }, [toast.id, toast.duration]);
+  }, [isPaused, totalDuration, toast.id]);
 
   const getTheme = () => {
     switch (toast.type) {
@@ -138,6 +173,10 @@ const ToastItem: React.FC<{ toast: ToastMessage; onDismiss: () => void }> = ({ t
   return (
     <div
       role="alert"
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+      onFocus={() => setIsHovered(true)}
+      onBlur={() => setIsHovered(false)}
       className={`pointer-events-auto overflow-hidden rounded-2xl border ${theme.border} ${theme.bg} shadow-lg shadow-slate-900/5 transition-all animate-in slide-in-from-bottom-3 duration-200 flex flex-col`}
     >
       <div className="p-3.5 flex items-start gap-3">
@@ -155,17 +194,18 @@ const ToastItem: React.FC<{ toast: ToastMessage; onDismiss: () => void }> = ({ t
         <button
           type="button"
           onClick={onDismiss}
-          className="p-1.5 rounded-xl text-black/70 dark:text-white/75 hover:text-black dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer shrink-0"
-          title="Tutup pemberitahuan"
+          className="kbelia-hit-target p-1.5 rounded-xl text-black/70 dark:text-white/75 hover:text-black dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer shrink-0"
+          title={isEn ? 'Dismiss notification' : 'Tutup pemberitahuan'}
+          aria-label={isEn ? 'Dismiss notification' : 'Tutup pemberitahuan'}
         >
           <X className="w-3.5 h-3.5" />
         </button>
       </div>
 
-      {/* Progress Bar */}
+      {/* Progress Bar (pauses on hover & when tab is hidden) */}
       <div className="w-full h-1 bg-slate-100 dark:bg-slate-800">
         <div
-          className={`h-full ${theme.bar} transition-all duration-75 ease-linear`}
+          className={`h-full ${theme.bar} transition-[width] duration-75 ease-linear`}
           style={{ width: `${progress}%` }}
         />
       </div>

@@ -166,6 +166,26 @@ html.dark {
   color-scheme: dark;
 }
 
+/* 6. Anchor links: clear the 64px sticky header (+ breathing room) */
+html {
+  scroll-behavior: smooth;
+}
+
+[id] {
+  scroll-margin-top: 5.5rem;
+}
+
+/* 2. Small icon button 44px hit area via pseudo-element */
+.kbelia-hit-target {
+  position: relative;
+}
+
+.kbelia-hit-target::after {
+  content: '';
+  position: absolute;
+  inset: -10px;
+}
+
 /* 7. Instant Theme Switch: disable all transitions during theme flip */
 .theme-switching,
 .theme-switching *,
@@ -1200,6 +1220,10 @@ html.dark .kbelia-live-dot::after {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
   .animate-login-float-a,
   .animate-login-float-b,
   .animate-login-float-c,

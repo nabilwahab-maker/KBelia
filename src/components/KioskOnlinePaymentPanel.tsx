@@ -14,6 +14,7 @@ import { CapsuleBooking, KioskPaymentMethod } from '../types';
 import { QrCodeGraphic } from './QrCodeGraphic';
 import { AcronymText, TabLabel } from './TypographyPrimitives';
 import { DirectionalStepPanel, usePasswordErrorShake } from './MotionPrimitives';
+import { useLanguage, SupportedLanguage } from '../context/LanguageContext';
 
 export interface OnlinePaymentResult {
   paymentMethod: KioskPaymentMethod;
@@ -37,18 +38,20 @@ export const isBookingPaid = (booking?: CapsuleBooking | null): boolean =>
 
 export const formatPaymentMethodLabel = (
   method?: KioskPaymentMethod,
-  channel?: string
+  channel?: string,
+  lang: SupportedLanguage = 'ms'
 ): string => {
+  const isEn = lang === 'en';
   if (method === 'fpx') {
-    return channel ? `FPX (${channel})` : 'FPX Perbankan Internet';
+    return channel ? `FPX (${channel})` : isEn ? 'FPX Online Banking' : 'FPX Perbankan Internet';
   }
   if (method === 'duitnow_qr') {
     return 'DuitNow QR';
   }
   if (method === 'card') {
-    return channel ? `Kad (${channel})` : 'Kad Kredit / Debit';
+    return channel ? `${isEn ? 'Card' : 'Kad'} (${channel})` : isEn ? 'Credit / Debit Card' : 'Kad Kredit / Debit';
   }
-  return 'Belum Dibayar';
+  return isEn ? 'Unpaid' : 'Belum Dibayar';
 };
 
 export const generateTransactionReference = (
@@ -92,6 +95,8 @@ export const KioskOnlinePaymentPanel: React.FC<KioskOnlinePaymentPanelProps> = (
   onBack,
   onConfirmPayment
 }) => {
+  const { language } = useLanguage();
+  const isEn = language === 'en';
   const [method, setMethod] = useState<KioskPaymentMethod>('fpx');
   const [selectedBank, setSelectedBank] = useState<string>(FPX_BANKS[0].name);
   const [qrConfirmed, setQrConfirmed] = useState(false);
@@ -120,8 +125,8 @@ export const KioskOnlinePaymentPanel: React.FC<KioskOnlinePaymentPanelProps> = (
     const digits = cardNumber.replace(/\D/g, '');
     if (digits.startsWith('4')) return 'Visa';
     if (/^(5[1-5]|2[2-7])/.test(digits)) return 'Mastercard';
-    return 'Kad';
-  }, [cardNumber]);
+    return isEn ? 'Card' : 'Kad';
+  }, [cardNumber, isEn]);
 
   const handleCardNumberChange = (raw: string) => {
     const digits = raw.replace(/\D/g, '').slice(0, 16);
@@ -148,29 +153,45 @@ export const KioskOnlinePaymentPanel: React.FC<KioskOnlinePaymentPanelProps> = (
 
     if (method === 'fpx') {
       if (!selectedBank) {
-        setValidationError('Sila pilih bank FPX anda untuk meneruskan.');
+        setValidationError(
+          isEn ? 'Please select your FPX bank to continue.' : 'Sila pilih bank FPX anda untuk meneruskan.'
+        );
         return;
       }
       channel = selectedBank;
     } else if (method === 'duitnow_qr') {
       if (!qrConfirmed) {
-        setValidationError('Sila tandakan pengesahan pemindahan DuitNow QR terlebih dahulu.');
+        setValidationError(
+          isEn
+            ? 'Please tick the DuitNow QR transfer confirmation box first.'
+            : 'Sila tandakan pengesahan pemindahan DuitNow QR terlebih dahulu.'
+        );
         return;
       }
       channel = 'DuitNow QR';
     } else if (method === 'card') {
       const digits = cardNumber.replace(/\D/g, '');
       if (digits.length < 15 || digits.length > 16) {
-        setValidationError('Sila masukkan nombor kad 16 digit yang sah.');
+        setValidationError(
+          isEn ? 'Please enter a valid 16-digit card number.' : 'Sila masukkan nombor kad 16 digit yang sah.'
+        );
         return;
       }
       if (!cardHolder.trim() || cardHolder.trim().length < 3) {
-        setValidationError('Sila masukkan nama pemegang kad seperti tertera pada kad.');
+        setValidationError(
+          isEn
+            ? 'Please enter the cardholder name as shown on the card.'
+            : 'Sila masukkan nama pemegang kad seperti tertera pada kad.'
+        );
         return;
       }
       const expMatch = cardExpiry.match(/^(\d{2})\/(\d{2})$/);
       if (!expMatch) {
-        setValidationError('Sila masukkan tarikh luput kad dalam format MM/YY.');
+        setValidationError(
+          isEn
+            ? 'Please enter the card expiry date in MM/YY format.'
+            : 'Sila masukkan tarikh luput kad dalam format MM/YY.'
+        );
         return;
       }
       const expMonth = Number(expMatch[1]);
@@ -182,12 +203,16 @@ export const KioskOnlinePaymentPanel: React.FC<KioskOnlinePaymentPanelProps> = (
         expYear < now.getFullYear() ||
         (expYear === now.getFullYear() && expMonth < now.getMonth() + 1)
       ) {
-        setValidationError('Tarikh luput kad tidak sah atau telah tamat tempoh.');
+        setValidationError(
+          isEn ? 'Card expiry date is invalid or expired.' : 'Tarikh luput kad tidak sah atau telah tamat tempoh.'
+        );
         return;
       }
       if (!/^\d{3,4}$/.test(cardCvv)) {
         cvvShake.triggerError();
-        setValidationError('Sila masukkan kod keselamatan CVV 3 atau 4 digit.');
+        setValidationError(
+          isEn ? 'Please enter the 3 or 4-digit CVV security code.' : 'Sila masukkan kod keselamatan CVV 3 atau 4 digit.'
+        );
         return;
       }
       channel = `${formattedCardBrand} ·••• ${digits.slice(-4)}`;
@@ -206,7 +231,12 @@ export const KioskOnlinePaymentPanel: React.FC<KioskOnlinePaymentPanelProps> = (
         paidAt
       });
     } catch (err: any) {
-      setValidationError(err?.message || 'Transaksi pembayaran gagal disahkan. Sila cuba lagi.');
+      setValidationError(
+        err?.message ||
+          (isEn
+            ? 'Payment transaction could not be verified. Please try again.'
+            : 'Transaksi pembayaran gagal disahkan. Sila cuba lagi.')
+      );
     } finally {
       setIsProcessingGateway(false);
     }
@@ -223,21 +253,31 @@ export const KioskOnlinePaymentPanel: React.FC<KioskOnlinePaymentPanelProps> = (
       {showInlineSummary && (
         <div className="rounded-xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-700 p-4 space-y-2 text-sm tabular-nums">
           <div className="flex items-center justify-between gap-3">
-            <span className="text-black/65 dark:text-white/70">Unit &amp; Perniagaan</span>
+            <span className="text-black/65 dark:text-white/70">
+              {isEn ? 'Unit & Business' : 'Unit & Perniagaan'}
+            </span>
             <span className="font-bold text-black dark:text-white text-right truncate max-w-[65%]">
               {slotCode} · {businessName}
             </span>
           </div>
           <div className="flex items-center justify-between gap-3">
-            <span className="text-black/65 dark:text-white/70">Sewa Bulan Pertama (Subsidi)</span>
+            <span className="text-black/65 dark:text-white/70">
+              {isEn ? 'First-Month Rent (Subsidized)' : 'Sewa Bulan Pertama (Subsidi)'}
+            </span>
             <span className="font-semibold text-black dark:text-white">RM {formattedAmount}</span>
           </div>
           <div className="flex items-center justify-between gap-3">
-            <span className="text-black/65 dark:text-white/70">Deposit Utiliti (Subsidi Negeri)</span>
-            <span className="font-semibold text-emerald-700 dark:text-emerald-400">Dikecualikan</span>
+            <span className="text-black/65 dark:text-white/70">
+              {isEn ? 'Utility Deposit (State Subsidy)' : 'Deposit Utiliti (Subsidi Negeri)'}
+            </span>
+            <span className="font-semibold text-emerald-700 dark:text-emerald-400">
+              {isEn ? 'Waived' : 'Dikecualikan'}
+            </span>
           </div>
           <div className="pt-2 border-t border-slate-200 dark:border-zinc-700 flex items-center justify-between gap-3">
-            <span className="font-extrabold text-black dark:text-white">Jumlah Perlu Dibayar</span>
+            <span className="font-extrabold text-black dark:text-white">
+              {isEn ? 'Total Amount Due' : 'Jumlah Perlu Dibayar'}
+            </span>
             <span className="text-lg font-black text-blue-700 dark:text-blue-400">
               RM {formattedAmount}
             </span>
@@ -255,14 +295,14 @@ export const KioskOnlinePaymentPanel: React.FC<KioskOnlinePaymentPanelProps> = (
       {/* Segmented Method Tabs */}
       <div
         role="tablist"
-        aria-label="Kaedah Pembayaran Atas Talian"
+        aria-label={isEn ? 'Online Payment Methods' : 'Kaedah Pembayaran Atas Talian'}
         className="grid grid-cols-1 sm:grid-cols-3 gap-2"
       >
         {[
           {
             id: 'fpx' as const,
-            label: 'FPX Perbankan Internet',
-            shortLabel: 'FPX Perbankan',
+            label: isEn ? 'FPX Online Banking' : 'FPX Perbankan Internet',
+            shortLabel: isEn ? 'FPX Banking' : 'FPX Perbankan',
             icon: Landmark
           },
           {
@@ -273,8 +313,8 @@ export const KioskOnlinePaymentPanel: React.FC<KioskOnlinePaymentPanelProps> = (
           },
           {
             id: 'card' as const,
-            label: 'Kad Kredit / Debit',
-            shortLabel: 'Kad Kredit / Debit',
+            label: isEn ? 'Credit / Debit Card' : 'Kad Kredit / Debit',
+            shortLabel: isEn ? 'Credit / Debit Card' : 'Kad Kredit / Debit',
             icon: CreditCard
           }
         ].map((tab) => {
@@ -312,7 +352,9 @@ export const KioskOnlinePaymentPanel: React.FC<KioskOnlinePaymentPanelProps> = (
       {method === 'fpx' && (
         <div className="space-y-3.5">
           <div className="flex items-center justify-between text-xs text-black/65 dark:text-white/70">
-            <span className="font-semibold">Pilih bank perbankan internet anda</span>
+            <span className="font-semibold">
+              {isEn ? 'Select your internet banking provider' : 'Pilih bank perbankan internet anda'}
+            </span>
             <span className="font-mono font-bold text-black/80 dark:text-white/80">
               <AcronymText text="FPX B2C" />
             </span>
@@ -376,22 +418,26 @@ export const KioskOnlinePaymentPanel: React.FC<KioskOnlinePaymentPanelProps> = (
             <div className="flex-1 min-w-0 w-full space-y-2.5 text-sm">
               <div>
                 <span className="text-xs kbelia-small-caps text-black/55 dark:text-white/60 block">
-                  Penerima Rasmi
+                  {isEn ? 'Official Payee' : 'Penerima Rasmi'}
                 </span>
                 <span className="font-extrabold text-black dark:text-white">
-                  Bendahari Portal Usahawan Belia Kelantan
+                  {isEn
+                    ? 'Kelantan Youth Entrepreneur Portal Treasury'
+                    : 'Bendahari Portal Usahawan Belia Kelantan'}
                 </span>
               </div>
               <div className="grid grid-cols-2 gap-3 pt-2 border-t border-slate-200 dark:border-zinc-700 tabular-nums">
                 <div>
-                  <span className="text-xs text-black/60 dark:text-white/65 block">Jumlah Bayaran</span>
+                  <span className="text-xs text-black/60 dark:text-white/65 block">
+                    {isEn ? 'Payment Amount' : 'Jumlah Bayaran'}
+                  </span>
                   <span className="font-extrabold text-blue-700 dark:text-blue-400">
                     RM {formattedAmount}
                   </span>
                 </div>
                 <div>
                   <span className="text-xs text-black/60 dark:text-white/65 block">
-                    <AcronymText text="Rujukan QR" />
+                    <AcronymText text={isEn ? 'QR Reference' : 'Rujukan QR'} />
                   </span>
                   <span className="font-mono text-xs font-bold text-black dark:text-white">
                     {qrDraftRef}
@@ -400,7 +446,11 @@ export const KioskOnlinePaymentPanel: React.FC<KioskOnlinePaymentPanelProps> = (
               </div>
               <p className="text-xs text-black/65 dark:text-white/70 leading-relaxed kbelia-prose">
                 <AcronymText
-                  text={`Imbas kod menggunakan mana-mana aplikasi perbankan Malaysia atau e-dompet yang menyokong DuitNow QR (${slotName}).`}
+                  text={
+                    isEn
+                      ? `Scan the code using any Malaysian banking app or e-wallet supporting DuitNow QR (${slotName}).`
+                      : `Imbas kod menggunakan mana-mana aplikasi perbankan Malaysia atau e-dompet yang menyokong DuitNow QR (${slotName}).`
+                  }
                 />
               </p>
             </div>
@@ -417,7 +467,15 @@ export const KioskOnlinePaymentPanel: React.FC<KioskOnlinePaymentPanelProps> = (
               className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-blue-600 cursor-pointer shrink-0"
             />
             <span className="text-xs sm:text-sm font-medium text-black dark:text-white leading-snug">
-              Saya mengesahkan bayaran komitmen sebanyak <strong className="tabular-nums">RM {formattedAmount}</strong> telah dipindahkan melalui DuitNow QR.
+              {isEn ? (
+                <>
+                  I confirm the commitment fee of <strong className="tabular-nums">RM {formattedAmount}</strong> has been transferred via DuitNow QR.
+                </>
+              ) : (
+                <>
+                  Saya mengesahkan bayaran komitmen sebanyak <strong className="tabular-nums">RM {formattedAmount}</strong> telah dipindahkan melalui DuitNow QR.
+                </>
+              )}
             </span>
           </label>
         </div>
@@ -429,7 +487,7 @@ export const KioskOnlinePaymentPanel: React.FC<KioskOnlinePaymentPanelProps> = (
           <div>
             <div className="flex items-center justify-between mb-1.5">
               <label className="text-xs kbelia-small-caps text-black/65 dark:text-white/70">
-                Nombor Kad *
+                {isEn ? 'Card Number *' : 'Nombor Kad *'}
               </label>
               <span className="text-xs font-mono font-semibold text-black/65 dark:text-white/70">
                 {formattedCardBrand}
@@ -448,12 +506,12 @@ export const KioskOnlinePaymentPanel: React.FC<KioskOnlinePaymentPanelProps> = (
 
           <div>
             <label className="text-xs kbelia-small-caps text-black/65 dark:text-white/70 block mb-1.5">
-              Nama Pemegang Kad *
+              {isEn ? 'Cardholder Name *' : 'Nama Pemegang Kad *'}
             </label>
             <input
               type="text"
               autoComplete="cc-name"
-              placeholder="NAMA SEPERTI PADA KAD"
+              placeholder={isEn ? 'NAME AS ON CARD' : 'NAMA SEPERTI PADA KAD'}
               value={cardHolder}
               onChange={(e) => {
                 setCardHolder(e.target.value);
@@ -466,7 +524,7 @@ export const KioskOnlinePaymentPanel: React.FC<KioskOnlinePaymentPanelProps> = (
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="text-xs kbelia-small-caps text-black/65 dark:text-white/70 block mb-1.5">
-                Tarikh Luput (MM/YY) *
+                {isEn ? 'Expiry Date (MM/YY) *' : 'Tarikh Luput (MM/YY) *'}
               </label>
               <input
                 type="text"
@@ -481,7 +539,7 @@ export const KioskOnlinePaymentPanel: React.FC<KioskOnlinePaymentPanelProps> = (
             </div>
             <div>
               <label className="text-xs kbelia-small-caps text-black/65 dark:text-white/70 block mb-1.5">
-                <AcronymText text="Kod CVV *" />
+                <AcronymText text={isEn ? 'CVV Code *' : 'Kod CVV *'} />
               </label>
               <div
                 key={cvvShake.shakeTick}
@@ -518,7 +576,11 @@ export const KioskOnlinePaymentPanel: React.FC<KioskOnlinePaymentPanelProps> = (
         <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
         <span className="kbelia-prose">
           <AcronymText
-            text={`Transaksi dilindungi penyulitan SSL. Hanya komitmen bulan pertama (RM ${formattedAmount}) dicaj sekarang.`}
+            text={
+              isEn
+                ? `Transactions are SSL-encrypted. Only the first-month commitment (RM ${formattedAmount}) is charged now.`
+                : `Transaksi dilindungi penyulitan SSL. Hanya komitmen bulan pertama (RM ${formattedAmount}) dicaj sekarang.`
+            }
           />
         </span>
       </div>
@@ -536,7 +598,7 @@ export const KioskOnlinePaymentPanel: React.FC<KioskOnlinePaymentPanelProps> = (
             }`}
           >
             <ArrowLeft className="w-4 h-4" />
-            <span>Kembali</span>
+            <span>{isEn ? 'Back' : 'Kembali'}</span>
           </button>
         )}
         <button
@@ -547,12 +609,15 @@ export const KioskOnlinePaymentPanel: React.FC<KioskOnlinePaymentPanelProps> = (
           {isBusy ? (
             <>
               <Loader2 className="w-4 h-4 animate-spin" />
-              <span>Mengesahkan Transaksi...</span>
+              <span>{isEn ? 'Verifying Transaction...' : 'Mengesahkan Transaksi...'}</span>
             </>
           ) : (
             <>
               <Lock className="w-4 h-4" />
-              <span>{submitLabel || `Bayar RM ${formattedAmount} & Sahkan`}</span>
+              <span>
+                {submitLabel ||
+                  (isEn ? `Pay RM ${formattedAmount} & Confirm` : `Bayar RM ${formattedAmount} & Sahkan`)}
+              </span>
             </>
           )}
         </button>

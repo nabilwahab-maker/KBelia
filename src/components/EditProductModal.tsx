@@ -1,10 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { X, Save, CheckCircle2, XCircle, Loader2, Edit3, AlertCircle } from 'lucide-react';
+import { X, Save, CheckCircle2, XCircle, Loader2, Edit3 } from 'lucide-react';
 import { ProductItem } from '../types';
 import { ImageDropzone } from './ImageDropzone';
 import { saveProduct } from '../services/dataService';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
+import { useFormValidation } from '../hooks/useFormValidation';
+import { ErrorRetryPanel } from './ErrorRetryPanel';
 
 const DEFAULT_PRODUCT_IMAGE = '/assets/generated/product_kelantan_delights_1793924253401.jpg';
 
@@ -22,6 +25,8 @@ export const EditProductModal: React.FC<EditProductModalProps> = ({
   onSaved
 }) => {
   const { isAdmin, isMentor } = useAuth();
+  const { language } = useLanguage();
+  const isEn = language === 'en';
   const roleTheme = getRoleTheme(getDashboardRole(isAdmin, isMentor));
   const [name, setName] = useState('');
   const [price, setPrice] = useState('');
@@ -31,6 +36,31 @@ export const EditProductModal: React.FC<EditProductModalProps> = ({
   const [inStock, setInStock] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const productValidation = useFormValidation(
+    {
+      name: (val, _values, lang) => {
+        const t = val.trim();
+        if (!t) return lang === 'en' ? 'Please enter a product name.' : 'Sila masukkan nama produk.';
+        if (t.length > 150) {
+          return lang === 'en'
+            ? 'Product name cannot exceed 150 characters.'
+            : 'Nama produk tidak boleh melebihi 150 aksara.';
+        }
+        return undefined;
+      },
+      price: (val, _values, lang) => {
+        const parsed = parseFloat(val);
+        if (val.trim() === '' || isNaN(parsed) || parsed < 0) {
+          return lang === 'en'
+            ? 'Please enter a valid selling price (RM0.00 or more).'
+            : 'Sila masukkan harga jualan yang sah (RM0.00 atau lebih).';
+        }
+        return undefined;
+      }
+    },
+    language
+  );
 
   useEffect(() => {
     if (isOpen && product) {
@@ -42,6 +72,7 @@ export const EditProductModal: React.FC<EditProductModalProps> = ({
       setInStock(product.inStock !== false);
       setError(null);
       setIsSaving(false);
+      productValidation.resetValidation();
     }
   }, [isOpen, product]);
 
@@ -58,39 +89,47 @@ export const EditProductModal: React.FC<EditProductModalProps> = ({
 
   if (!isOpen || !product) return null;
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const executeSave = async () => {
     setError(null);
+
+    if (Object.keys(productValidation.validateAll({ name, price })).length > 0) {
+      setError(
+        isEn
+          ? 'Please check the product name and selling price.'
+          : 'Sila semak nama produk dan harga jualan.'
+      );
+      return;
+    }
 
     const trimmedName = name.trim();
     const trimmedCategory = category.trim() || 'Umum';
     const trimmedDesc = description.trim();
     const parsedPrice = parseFloat(price);
 
-    if (!trimmedName) {
-      setError('Sila masukkan nama produk.');
-      return;
-    }
-    if (trimmedName.length > 150) {
-      setError('Nama produk tidak boleh melebihi 150 aksara.');
-      return;
-    }
-    if (price.trim() === '' || isNaN(parsedPrice) || parsedPrice < 0) {
-      setError('Sila masukkan harga jualan yang sah (RM0.00 atau lebih).');
-      return;
-    }
     if (trimmedCategory.length > 60) {
-      setError('Kategori produk tidak boleh melebihi 60 aksara.');
+      setError(
+        isEn
+          ? 'Product category cannot exceed 60 characters.'
+          : 'Kategori produk tidak boleh melebihi 60 aksara.'
+      );
       return;
     }
     if (trimmedDesc.length > 1000) {
-      setError('Penerangan produk tidak boleh melebihi 1000 aksara.');
+      setError(
+        isEn
+          ? 'Product description cannot exceed 1000 characters.'
+          : 'Penerangan produk tidak boleh melebihi 1000 aksara.'
+      );
       return;
     }
 
     const finalImageUrl = imageUrl.trim() || DEFAULT_PRODUCT_IMAGE;
     if (finalImageUrl.length > 900000) {
-      setError('Saiz imej terlalu besar untuk disimpan. Sila pilih imej yang lebih kecil.');
+      setError(
+        isEn
+          ? 'Image size is too large to save. Please choose a smaller image.'
+          : 'Saiz imej terlalu besar untuk disimpan. Sila pilih imej yang lebih kecil.'
+      );
       return;
     }
 
@@ -111,10 +150,19 @@ export const EditProductModal: React.FC<EditProductModalProps> = ({
       onSaved(updated);
     } catch (err) {
       console.error('Gagal mengemaskini produk:', err);
-      setError('Gagal mengemaskini produk. Sila semak sambungan anda dan cuba lagi.');
+      setError(
+        isEn
+          ? 'Failed to update product. Please check your connection and try again.'
+          : 'Gagal mengemaskini produk. Sila semak sambungan anda dan cuba lagi.'
+      );
     } finally {
       setIsSaving(false);
     }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await executeSave();
   };
 
   return (
@@ -142,10 +190,12 @@ export const EditProductModal: React.FC<EditProductModalProps> = ({
                 id="edit-product-modal-title"
                 className="text-sm sm:text-base font-bold text-black dark:text-white truncate"
               >
-                Edit Produk
+                {isEn ? 'Edit Product' : 'Edit Produk'}
               </h3>
               <p className="text-[0.875rem] text-black/70 dark:text-white/75 truncate">
-                Ubah harga, gambar, info dan status stok produk anda.
+                {isEn
+                  ? 'Update price, photo, details, and stock status for your product.'
+                  : 'Ubah harga, gambar, info dan status stok produk anda.'}
               </p>
             </div>
           </div>
@@ -154,7 +204,7 @@ export const EditProductModal: React.FC<EditProductModalProps> = ({
             type="button"
             disabled={isSaving}
             onClick={onClose}
-            aria-label="Tutup tetingkap edit"
+            aria-label={isEn ? 'Close edit dialog' : 'Tutup tetingkap edit'}
             className={`${roleTheme.iconButtonClass} disabled:opacity-40`}
           >
             <X className="w-4 h-4" />
@@ -162,56 +212,76 @@ export const EditProductModal: React.FC<EditProductModalProps> = ({
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-5">
+        <form noValidate onSubmit={handleSubmit} className="p-6 space-y-5">
           {error && (
-            <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-sm font-medium text-rose-800 dark:text-rose-200 flex items-start gap-2.5">
-              <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
-              <span>{error}</span>
-            </div>
+            <ErrorRetryPanel
+              compact
+              message={error}
+              onRetry={() => {
+                void executeSave();
+              }}
+              isRetrying={isSaving}
+            />
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2">
               <label className="block text-sm sm:text-[0.9375rem] font-medium text-black dark:text-white mb-1.5">
-                Nama Produk *
+                {isEn ? 'Product Name *' : 'Nama Produk *'}
               </label>
               <input
                 type="text"
-                required
                 maxLength={150}
                 value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Masukkan nama produk"
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setName(val);
+                  productValidation.handleFieldChange('name', val, { name: val, price });
+                }}
+                onBlur={() => productValidation.handleFieldBlur('name', name, { name, price })}
+                aria-invalid={Boolean(productValidation.errors.name)}
+                placeholder={isEn ? 'Enter product name' : 'Masukkan nama produk'}
                 className={`w-full px-4 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] focus:outline-none transition-all font-medium ${roleTheme.inputClass}`}
               />
+              {productValidation.errors.name && (
+                <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">{productValidation.errors.name}</p>
+              )}
             </div>
 
             <div>
               <label className="block text-sm sm:text-[0.9375rem] font-medium text-black dark:text-white mb-1.5">
-                Harga Jualan *
+                {isEn ? 'Selling Price *' : 'Harga Jualan *'}
               </label>
               <input
                 type="number"
-                required
                 min="0"
                 step="0.10"
                 value={price}
-                onChange={(e) => setPrice(e.target.value)}
-                placeholder="Masukkan harga jualan"
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setPrice(val);
+                  productValidation.handleFieldChange('price', val, { name, price: val });
+                }}
+                onBlur={() => productValidation.handleFieldBlur('price', price, { name, price })}
+                aria-invalid={Boolean(productValidation.errors.price)}
+                placeholder={isEn ? 'Enter selling price' : 'Masukkan harga jualan'}
                 className={`w-full px-4 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] font-mono tabular-nums focus:outline-none transition-all ${roleTheme.inputClass}`}
               />
+              {productValidation.errors.price && (
+                <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">{productValidation.errors.price}</p>
+              )}
             </div>
 
             <div>
               <label className="block text-sm sm:text-[0.9375rem] font-medium text-black dark:text-white mb-1.5">
-                Kategori Produk
+                {isEn ? 'Product Category' : 'Kategori Produk'}
               </label>
               <input
                 type="text"
                 maxLength={60}
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                placeholder="Masukkan kategori produk"
+                placeholder={isEn ? 'Enter product category' : 'Masukkan kategori produk'}
                 className={`w-full px-4 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] focus:outline-none transition-all ${roleTheme.inputClass}`}
               />
             </div>
@@ -220,7 +290,7 @@ export const EditProductModal: React.FC<EditProductModalProps> = ({
           {/* Stock Availability Toggle */}
           <div>
             <label className="block text-sm sm:text-[0.9375rem] font-medium text-black dark:text-white mb-1.5">
-              Status Stok
+              {isEn ? 'Stock Status' : 'Status Stok'}
             </label>
             <div className="grid grid-cols-2 gap-3">
               <button
@@ -234,7 +304,7 @@ export const EditProductModal: React.FC<EditProductModalProps> = ({
                 }`}
               >
                 <CheckCircle2 className="w-4 h-4 shrink-0" />
-                <span>Stok Tersedia</span>
+                <span>{isEn ? 'In Stock' : 'Stok Tersedia'}</span>
               </button>
               <button
                 type="button"
@@ -247,7 +317,7 @@ export const EditProductModal: React.FC<EditProductModalProps> = ({
                 }`}
               >
                 <XCircle className="w-4 h-4 shrink-0" />
-                <span>Kehabisan Stok</span>
+                <span>{isEn ? 'Out of Stock' : 'Kehabisan Stok'}</span>
               </button>
             </div>
           </div>
@@ -255,24 +325,26 @@ export const EditProductModal: React.FC<EditProductModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
             <div>
               <label className="block text-sm sm:text-[0.9375rem] font-medium text-black dark:text-white mb-1.5">
-                Penerangan Produk
+                {isEn ? 'Product Description' : 'Penerangan Produk'}
               </label>
               <textarea
                 rows={5}
                 maxLength={1000}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="Masukkan penerangan produk"
+                placeholder={isEn ? 'Enter product description' : 'Masukkan penerangan produk'}
                 className={`w-full px-4 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] focus:outline-none transition-all ${roleTheme.inputClass}`}
               />
               <div className="mt-1 text-[0.8125rem] text-black/60 dark:text-white/60 text-right tabular-nums">
-                {description.length} aksara (maksimum 1000)
+                {isEn
+                  ? `${description.length} characters (max 1000)`
+                  : `${description.length} aksara (maksimum 1000)`}
               </div>
             </div>
 
             <div>
               <ImageDropzone
-                label="Gambar Produk"
+                label={isEn ? 'Product Image' : 'Gambar Produk'}
                 value={imageUrl}
                 onChange={(val) => setImageUrl(val)}
                 aspectRatio="1:1"
@@ -288,7 +360,7 @@ export const EditProductModal: React.FC<EditProductModalProps> = ({
               onClick={onClose}
               className={`w-full sm:w-auto min-h-[42px] px-5 py-2.5 text-sm sm:text-[0.9375rem] disabled:opacity-50 ${roleTheme.secondaryButtonClass}`}
             >
-              Batal
+              {isEn ? 'Cancel' : 'Batal'}
             </button>
             <button
               type="submit"
@@ -298,12 +370,12 @@ export const EditProductModal: React.FC<EditProductModalProps> = ({
               {isSaving ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin shrink-0" />
-                  <span>Menyimpan...</span>
+                  <span>{isEn ? 'Saving product...' : 'Menyimpan produk...'}</span>
                 </>
               ) : (
                 <>
                   <Save className="w-4 h-4 shrink-0" />
-                  <span>Simpan</span>
+                  <span>{isEn ? 'Save' : 'Simpan'}</span>
                 </>
               )}
             </button>

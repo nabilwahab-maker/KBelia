@@ -24,13 +24,13 @@ export const registerPrintFallbackHandler = (handler: PrintFallbackHandler | nul
 };
 
 /**
- * Formats a date string into readable formal Malay (e.g., "1 Jun 2026")
+ * Formats a date string into readable formal Malay or English (e.g., "1 Jun 2026" / "1 June 2026")
  */
-export const formatDisplayDate = (dateStr?: string): string => {
-  if (!dateStr) return 'Akan Ditetapkan';
+export const formatDisplayDate = (dateStr?: string, lang: 'ms' | 'en' = 'ms'): string => {
+  if (!dateStr) return lang === 'en' ? 'To Be Confirmed' : 'Akan Ditetapkan';
   const d = new Date(dateStr);
   if (isNaN(d.getTime())) return dateStr;
-  return d.toLocaleDateString('ms-MY', {
+  return d.toLocaleDateString(lang === 'en' ? 'en-MY' : 'ms-MY', {
     day: 'numeric',
     month: 'long',
     year: 'numeric'
@@ -40,24 +40,30 @@ export const formatDisplayDate = (dateStr?: string): string => {
 /**
  * Calculates the exact final operational date based on start date and lease duration
  */
-export const calculateOperationEndDate = (startDateStr?: string, durationMonths: number = 6): string => {
+export const calculateOperationEndDate = (
+  startDateStr?: string,
+  durationMonths: number = 6,
+  lang: 'ms' | 'en' = 'ms'
+): string => {
   if (!startDateStr) {
     const d = new Date();
     d.setMonth(d.getMonth() + (durationMonths || 6));
     d.setDate(d.getDate() - 1);
-    return formatDisplayDate(d.toISOString().split('T')[0]);
+    return formatDisplayDate(d.toISOString().split('T')[0], lang);
   }
 
   const parsed = new Date(startDateStr);
   if (isNaN(parsed.getTime())) {
-    return `${durationMonths} bulan selepas tarikh mula`;
+    return lang === 'en'
+      ? `${durationMonths} months after start date`
+      : `${durationMonths} bulan selepas tarikh mula`;
   }
 
   const end = new Date(parsed.getTime());
   end.setMonth(end.getMonth() + (durationMonths || 6));
   end.setDate(end.getDate() - 1);
 
-  return formatDisplayDate(end.toISOString().split('T')[0]);
+  return formatDisplayDate(end.toISOString().split('T')[0], lang);
 };
 
 export const escapeHtml = (val?: string | number | null): string => {

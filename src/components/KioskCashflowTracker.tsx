@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { KioskDailySale } from '../types';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import { useConfirmDelete } from '../context/ConfirmDeleteContext';
 import {
   getDeletedIds,
@@ -47,22 +48,22 @@ type SaleSortKey = 'date' | 'cashSales' | 'qrSales' | 'expenses' | 'net';
 type SaleCategoryFilter = 'all' | 'cash' | 'qr';
 type SaleAmountFilter = 'all' | 'under_100' | '100_300' | 'over_300';
 
-const formatSaleDate = (dateStr?: string): string => {
+const formatSaleDate = (dateStr?: string, lang: 'ms' | 'en' = 'ms'): string => {
   if (!dateStr) return '-';
   const parsed = new Date(`${dateStr.slice(0, 10)}T00:00:00`);
   if (isNaN(parsed.getTime())) return dateStr;
-  return parsed.toLocaleDateString('ms-MY', {
+  return parsed.toLocaleDateString(lang === 'en' ? 'en-MY' : 'ms-MY', {
     day: '2-digit',
     month: 'short',
     year: 'numeric'
   });
 };
 
-const formatMonthLabel = (ym: string): string => {
-  if (ym === 'Semua') return 'Semua Bulan';
+const formatMonthLabel = (ym: string, lang: 'ms' | 'en' = 'ms'): string => {
+  if (ym === 'Semua') return lang === 'en' ? 'All Months' : 'Semua Bulan';
   const parsed = new Date(`${ym}-01T00:00:00`);
   if (isNaN(parsed.getTime())) return ym;
-  return parsed.toLocaleDateString('ms-MY', {
+  return parsed.toLocaleDateString(lang === 'en' ? 'en-MY' : 'ms-MY', {
     month: 'long',
     year: 'numeric'
   });
@@ -72,6 +73,8 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
   kioskName = 'Kiosk Kapsul KBelia',
   records: externalRecords
 }) => {
+  const { language } = useLanguage();
+  const isEn = language === 'en';
   const { user, isDemoSession } = useAuth();
   const { confirmDelete } = useConfirmDelete();
   const ownerId = user?.uid || 'guest';
@@ -169,18 +172,18 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
     () =>
       buildStandardSortOptions(
         [
-          { value: 'date_desc', label: 'Tarikh Rekod (Terbaru)' },
-          { value: 'date_asc', label: 'Tarikh Rekod (Terlama)' },
-          { value: 'net_desc', label: 'Untung Bersih (Tertinggi)' },
-          { value: 'total_desc', label: 'Jumlah Jualan (Tertinggi)' }
+          { value: 'date_desc', label: isEn ? 'Record Date (Newest)' : 'Tarikh Rekod (Terbaru)' },
+          { value: 'date_asc', label: isEn ? 'Record Date (Oldest)' : 'Tarikh Rekod (Terlama)' },
+          { value: 'net_desc', label: isEn ? 'Net Profit (Highest)' : 'Untung Bersih (Tertinggi)' },
+          { value: 'total_desc', label: isEn ? 'Total Sales (Highest)' : 'Jumlah Jualan (Tertinggi)' }
         ],
-        false,
+        isEn,
         {
-          asc: 'Catatan / Tajuk (A - Z)',
-          desc: 'Catatan / Tajuk (Z - A)'
+          asc: isEn ? 'Notes / Title (A - Z)' : 'Catatan / Tajuk (A - Z)',
+          desc: isEn ? 'Notes / Title (Z - A)' : 'Catatan / Tajuk (Z - A)'
         }
       ),
-    []
+    [isEn]
   );
 
   const filteredSortedSales = useMemo(() => {
@@ -190,7 +193,7 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
       const matchesSearch =
         !q ||
         (r.date || '').toLowerCase().includes(q) ||
-        formatSaleDate(r.date).toLowerCase().includes(q) ||
+        formatSaleDate(r.date, language).toLowerCase().includes(q) ||
         (r.notes || '').toLowerCase().includes(q);
       const matchesMonth =
         monthFilter === 'Semua' || (r.date || '').startsWith(monthFilter);
@@ -230,7 +233,7 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
 
     return sortRecords(filtered, {
       sortBy,
-      getName: (r) => r.notes || formatSaleDate(r.date) || r.date || '',
+      getName: (r) => r.notes || formatSaleDate(r.date, language) || r.date || '',
       customCompare: (a, b, mode) => {
         if (mode === 'date_desc') return (b.date || '').localeCompare(a.date || '');
         if (mode === 'date_asc') return (a.date || '').localeCompare(b.date || '');
@@ -245,7 +248,7 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
         return null;
       }
     });
-  }, [salesRecords, salesSearch, monthFilter, categoryFilter, amountFilter, sortBy, sortConfig]);
+  }, [salesRecords, salesSearch, monthFilter, categoryFilter, amountFilter, sortBy, sortConfig, language]);
 
   const salesPagination = usePagination(filteredSortedSales, 7, [
     salesRecords.length,
@@ -287,8 +290,10 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
     if (targetList.length === 0) {
       showToast({
         type: 'info',
-        title: 'Tiada Rekod Untuk Dieksport',
-        message: 'Rekod jualan yang dipilih atau ditapis kosong.'
+        title: isEn ? 'No Records to Export' : 'Tiada Rekod Untuk Dieksport',
+        message: isEn
+          ? 'The selected or filtered sales records list is empty.'
+          : 'Rekod jualan yang dipilih atau ditapis kosong.'
       });
       return;
     }
@@ -296,8 +301,10 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
     exportSalesToExcel(targetList, kioskName);
     showToast({
       type: 'success',
-      title: 'Eksport Excel Berjaya',
-      message: `${targetList.length} rekod jualan telah dimuat turun sebagai fail .xlsx.`
+      title: isEn ? 'Excel Export Successful' : 'Eksport Excel Berjaya',
+      message: isEn
+        ? `${targetList.length} sales records downloaded as an .xlsx file.`
+        : `${targetList.length} rekod jualan telah dimuat turun sebagai fail .xlsx.`
     });
   };
 
@@ -309,12 +316,20 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
     const expVal = parseFloat(expenses) || 0;
 
     if (cashVal < 0 || qrVal < 0 || expVal < 0) {
-      setValidationError('Nilai jualan dan perbelanjaan tidak boleh negatif.');
+      setValidationError(
+        isEn
+          ? 'Sales and expense amounts cannot be negative.'
+          : 'Nilai jualan dan perbelanjaan tidak boleh negatif.'
+      );
       return;
     }
 
     if (cashVal === 0 && qrVal === 0 && expVal === 0) {
-      setValidationError('Sila masukkan sekurang-kurangnya jumlah jualan tunai, DuitNow QR atau perbelanjaan.');
+      setValidationError(
+        isEn
+          ? 'Please enter at least a cash sale, DuitNow QR sale, or expense amount.'
+          : 'Sila masukkan sekurang-kurangnya jumlah jualan tunai, DuitNow QR atau perbelanjaan.'
+      );
       return;
     }
 
@@ -326,7 +341,7 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
       cashSales: cashVal,
       qrSales: qrVal,
       expenses: expVal,
-      notes: notes.trim() || 'Rekod jualan harian',
+      notes: notes.trim() || (isEn ? 'Daily sales record' : 'Rekod jualan harian'),
       createdAt: new Date().toISOString()
     };
 
@@ -341,11 +356,15 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
       setShowAddForm(false);
       showToast({
         type: 'success',
-        title: 'Rekod Jualan Disimpan',
-        message: `Transaksi bertarikh ${date} berjaya direkodkan.`
+        title: isEn ? 'Sales Record Saved' : 'Rekod Jualan Disimpan',
+        message: isEn
+          ? `Transaction dated ${date} has been recorded.`
+          : `Transaksi bertarikh ${date} berjaya direkodkan.`
       });
     } catch (err: any) {
-      setValidationError(err?.message || 'Gagal menyimpan rekod aliran tunai.');
+      setValidationError(
+        err?.message || (isEn ? 'Failed to save cashflow record.' : 'Gagal menyimpan rekod aliran tunai.')
+      );
     } finally {
       setSaving(false);
     }
@@ -358,11 +377,13 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
       removeSaleId(id);
       showToast({
         type: 'info',
-        title: 'Rekod Dipadam',
-        message: 'Rekod jualan harian telah dipadam daripada senarai.'
+        title: isEn ? 'Record Deleted' : 'Rekod Dipadam',
+        message: isEn
+          ? 'Daily sales record has been removed from the list.'
+          : 'Rekod jualan harian telah dipadam daripada senarai.'
       });
     } catch (err: any) {
-      setValidationError(err?.message || 'Gagal memadam rekod.');
+      setValidationError(err?.message || (isEn ? 'Failed to delete record.' : 'Gagal memadam rekod.'));
     }
   };
 
@@ -388,10 +409,12 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
     <div className="animate-dashboard-tab space-y-4">
       <div className="px-1">
         <h2 className="text-lg sm:text-xl font-semibold text-slate-900 dark:text-[#F4F1EA] tracking-tight">
-          Catatan Aliran Tunai
+          {isEn ? 'Cashflow Ledger' : 'Catatan Aliran Tunai'}
         </h2>
         <p className="text-xs sm:text-sm text-slate-600 dark:text-stone-400 mt-0.5">
-          Rekod harian hasil jualan dan perbelanjaan perniagaan anda.
+          {isEn
+            ? 'Daily record of your business sales and expenses.'
+            : 'Rekod harian hasil jualan dan perbelanjaan perniagaan anda.'}
         </p>
       </div>
 
@@ -399,7 +422,7 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
       <div className={`grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x rounded-2xl border transition-colors ${beliaTheme.surfaceClass} ${beliaTheme.dividerClass}`}>
         <div className="p-4">
           <span className="text-xs font-medium text-slate-600 dark:text-stone-400 block mb-1">
-            Jumlah Jualan
+            {isEn ? 'Total Sales' : 'Jumlah Jualan'}
           </span>
           <span className="text-xl sm:text-2xl font-bold font-mono text-slate-900 dark:text-[#F4F1EA] tabular-nums tracking-tight">
             {animatedRevenue}
@@ -408,7 +431,7 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
 
         <div className="p-4">
           <span className="text-xs font-medium text-slate-600 dark:text-stone-400 block mb-1">
-            Perbelanjaan
+            {isEn ? 'Expenses' : 'Perbelanjaan'}
           </span>
           <span className="text-xl sm:text-2xl font-bold font-mono text-slate-900 dark:text-[#F4F1EA] tabular-nums tracking-tight">
             {animatedExpenses}
@@ -417,7 +440,7 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
 
         <div className="p-4">
           <span className="text-xs font-medium text-slate-600 dark:text-stone-400 block mb-1">
-            Baki Positif
+            {isEn ? 'Net Balance' : 'Baki Positif'}
           </span>
           <span className={`text-xl sm:text-2xl font-bold font-mono tabular-nums tracking-tight ${beliaTheme.accentTextClass}`}>
             {animatedNetProfit}
@@ -426,7 +449,7 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
 
         <div className="p-4">
           <span className="text-xs font-medium text-slate-600 dark:text-stone-400 block mb-1">
-            Bayaran QR
+            {isEn ? 'QR Payments' : 'Bayaran QR'}
           </span>
           <span className={`text-xl sm:text-2xl font-bold font-mono tabular-nums tracking-tight ${beliaTheme.accentStrongTextClass}`}>
             {animatedQrPct}
@@ -440,12 +463,12 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
           <div className={`border-b py-3.5 px-5 flex items-center justify-between ${beliaTheme.dividerClass}`}>
             <span className="text-sm sm:text-base font-semibold text-slate-900 dark:text-[#F4F1EA] flex items-center gap-2">
               <Coins className={`w-4 h-4 ${beliaTheme.accentTextClass}`} />
-              <span>Tambah Catatan Harian</span>
+              <span>{isEn ? 'Add Daily Entry' : 'Tambah Catatan Harian'}</span>
             </span>
             <button
               type="button"
               onClick={() => setShowAddForm(false)}
-              aria-label="Tutup borang catatan jualan"
+              aria-label={isEn ? 'Close sales entry form' : 'Tutup borang catatan jualan'}
               className="p-1.5 rounded-xl text-slate-500 dark:text-stone-400 hover:text-slate-900 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer transition-colors"
             >
               <X className="w-4 h-4" />
@@ -461,21 +484,25 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
               <div>
-                <label className="text-sm font-medium text-slate-800 dark:text-[#F4F1EA] block mb-1.5">Tarikh</label>
+                <label className="text-sm font-medium text-slate-800 dark:text-[#F4F1EA] block mb-1.5">
+                  {isEn ? 'Date' : 'Tarikh'}
+                </label>
                 <ModernDatePicker
                   value={date}
                   onChange={setDate}
                   valueFormat="iso"
                   quickDates={[
-                    { label: 'Hari Ini', value: toLocalIsoDate(new Date()) },
-                    { label: 'Semalam', value: addDaysIso(toLocalIsoDate(new Date()), -1) },
-                    { label: '2 Hari Lepas', value: addDaysIso(toLocalIsoDate(new Date()), -2) }
+                    { label: isEn ? 'Today' : 'Hari Ini', value: toLocalIsoDate(new Date()) },
+                    { label: isEn ? 'Yesterday' : 'Semalam', value: addDaysIso(toLocalIsoDate(new Date()), -1) },
+                    { label: isEn ? '2 Days Ago' : '2 Hari Lepas', value: addDaysIso(toLocalIsoDate(new Date()), -2) }
                   ]}
-                  placeholder="Pilih tarikh jualan"
+                  placeholder={isEn ? 'Select sales date' : 'Pilih tarikh jualan'}
                 />
               </div>
               <div>
-                <label className="text-sm font-medium text-slate-800 dark:text-[#F4F1EA] block mb-1.5">Jualan Tunai (RM)</label>
+                <label className="text-sm font-medium text-slate-800 dark:text-[#F4F1EA] block mb-1.5">
+                  {isEn ? 'Cash Sales (RM)' : 'Jualan Tunai (RM)'}
+                </label>
                 <input
                   type="number"
                   min="0"
@@ -487,7 +514,9 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
                 />
               </div>
               <div>
-                <label className="text-sm font-medium text-slate-800 dark:text-[#F4F1EA] block mb-1.5">Bayaran QR (RM)</label>
+                <label className="text-sm font-medium text-slate-800 dark:text-[#F4F1EA] block mb-1.5">
+                  {isEn ? 'QR Payments (RM)' : 'Bayaran QR (RM)'}
+                </label>
                 <input
                   type="number"
                   min="0"
@@ -499,7 +528,9 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
                 />
               </div>
               <div>
-                <label className="text-sm font-medium text-slate-800 dark:text-[#F4F1EA] block mb-1.5">Perbelanjaan (RM)</label>
+                <label className="text-sm font-medium text-slate-800 dark:text-[#F4F1EA] block mb-1.5">
+                  {isEn ? 'Expenses (RM)' : 'Perbelanjaan (RM)'}
+                </label>
                 <input
                   type="number"
                   min="0"
@@ -516,7 +547,11 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
               <div className="flex-1">
                 <input
                   type="text"
-                  placeholder="Catatan ringkas harian (contoh: Jualan hujung minggu)"
+                  placeholder={
+                    isEn
+                      ? 'Brief daily notes (e.g. Weekend sales)'
+                      : 'Catatan ringkas harian (contoh: Jualan hujung minggu)'
+                  }
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   className={`w-full px-3.5 py-2 rounded-xl text-sm focus:outline-none transition-all ${beliaTheme.inputClass}`}
@@ -528,7 +563,7 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
                   onClick={() => setShowAddForm(false)}
                   className={`min-h-[38px] px-4 py-2 rounded-xl text-sm font-semibold cursor-pointer transition-colors ${beliaTheme.secondaryButtonClass}`}
                 >
-                  Batal
+                  {isEn ? 'Cancel' : 'Batal'}
                 </button>
                 <button
                   type="submit"
@@ -536,7 +571,7 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
                   className={`min-h-[38px] px-5 py-2 rounded-xl text-sm font-semibold disabled:opacity-50 transition-colors flex items-center justify-center gap-1.5 cursor-pointer shrink-0 ${beliaTheme.primaryButtonClass}`}
                 >
                   <Save className="w-4 h-4 shrink-0" />
-                  <span>{saving ? 'Menyimpan...' : 'Simpan'}</span>
+                  <span>{saving ? (isEn ? 'Saving...' : 'Menyimpan...') : isEn ? 'Save' : 'Simpan'}</span>
                 </button>
               </div>
             </div>
@@ -548,11 +583,15 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
       <WorkspaceHeaderCard
         role="belia"
         icon={<Coins className="w-5 h-5" />}
-        title="Rekod Aliran Tunai Harian"
-        subtitle="Rekod dan pantau aliran tunai harian perniagaan anda."
+        title={isEn ? 'Daily Cashflow Records' : 'Rekod Aliran Tunai Harian'}
+        subtitle={
+          isEn
+            ? 'Record and monitor your business daily cashflow.'
+            : 'Rekod dan pantau aliran tunai harian perniagaan anda.'
+        }
         searchValue={salesSearch}
         onSearchChange={setSalesSearch}
-        searchPlaceholder="Cari tarikh atau catatan..."
+        searchPlaceholder={isEn ? 'Search date or notes...' : 'Cari tarikh atau catatan...'}
         rightActions={
           <>
             {isSelectionMode && (
@@ -560,12 +599,14 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
                 data-selection-scope="cashflow-sales"
                 className={`animate-selection-checkbox inline-flex items-center gap-1.5 pl-3 pr-1.5 py-1 rounded-xl border text-[0.8125rem] font-semibold ${beliaTheme.activeMiniBtnClass}`}
               >
-                <span className="tabular-nums">{selectedIds.length} dipilih</span>
+                <span className="tabular-nums">
+                  {selectedIds.length} {isEn ? 'selected' : 'dipilih'}
+                </span>
                 <button
                   type="button"
                   onClick={exitSelectionMode}
-                  aria-label="Tutup mod pilihan"
-                  title="Tutup mod pilihan"
+                  aria-label={isEn ? 'Exit selection mode' : 'Tutup mod pilihan'}
+                  title={isEn ? 'Exit selection mode' : 'Tutup mod pilihan'}
                   className="p-1 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer transition-colors"
                 >
                   <X className="w-3.5 h-3.5" />
@@ -581,7 +622,11 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
             >
               <Download className="w-4 h-4 shrink-0" />
               <span>
-                {selectedIds.length > 0 ? `Eksport (${selectedIds.length})` : 'Eksport'}
+                {selectedIds.length > 0
+                  ? `${isEn ? 'Export' : 'Eksport'} (${selectedIds.length})`
+                  : isEn
+                  ? 'Export'
+                  : 'Eksport'}
               </span>
             </button>
 
@@ -591,7 +636,7 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
               className={`min-h-[38px] px-3.5 py-2 rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-all ${beliaTheme.primaryButtonClass}`}
             >
               <Plus className="w-4 h-4 shrink-0" />
-              <span>{showAddForm ? 'Tutup' : 'Tambah'}</span>
+              <span>{showAddForm ? (isEn ? 'Close' : 'Tutup') : isEn ? 'Add' : 'Tambah'}</span>
             </button>
           </>
         }
@@ -604,7 +649,7 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
         }}
         sortOptions={
           sortBy === 'table_column'
-            ? [{ value: '', label: 'Ikut Lajur Jadual' }, ...cashflowSortOptions]
+            ? [{ value: '', label: isEn ? 'Follow Table Column' : 'Ikut Lajur Jadual' }, ...cashflowSortOptions]
             : cashflowSortOptions
         }
         sortValue={sortBy === 'table_column' ? '' : sortBy}
@@ -615,7 +660,7 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
           <>
             <div>
               <label className="block text-xs font-semibold text-slate-700 dark:text-stone-300 mb-1.5">
-                Bulan Rekod
+                {isEn ? 'Record Month' : 'Bulan Rekod'}
               </label>
               <select
                 value={monthFilter}
@@ -624,7 +669,7 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
               >
                 {availableMonths.map((ym) => (
                   <option key={ym} value={ym}>
-                    {formatMonthLabel(ym)}
+                    {formatMonthLabel(ym, language)}
                   </option>
                 ))}
               </select>
@@ -632,13 +677,13 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
 
             <div>
               <span className="block text-xs font-semibold text-slate-700 dark:text-stone-300 mb-1.5">
-                Kaedah Bayaran
+                {isEn ? 'Payment Method' : 'Kaedah Bayaran'}
               </span>
               <div className="grid grid-cols-3 gap-1.5">
                 {(
                   [
-                    { id: 'all', label: 'Semua' },
-                    { id: 'cash', label: 'Tunai' },
+                    { id: 'all', label: isEn ? 'All' : 'Semua' },
+                    { id: 'cash', label: isEn ? 'Cash' : 'Tunai' },
                     { id: 'qr', label: 'QR' }
                   ] as const
                 ).map((opt) => (
@@ -660,15 +705,15 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
 
             <div>
               <span className="block text-xs font-semibold text-slate-700 dark:text-stone-300 mb-1.5">
-                Julat Jumlah Jualan
+                {isEn ? 'Total Sales Range' : 'Julat Jumlah Jualan'}
               </span>
               <div className="grid grid-cols-2 gap-1.5">
                 {(
                   [
-                    { id: 'all', label: 'Semua' },
-                    { id: 'under_100', label: 'Bawah RM100' },
+                    { id: 'all', label: isEn ? 'All' : 'Semua' },
+                    { id: 'under_100', label: isEn ? 'Under RM100' : 'Bawah RM100' },
                     { id: '100_300', label: 'RM100 - RM300' },
-                    { id: 'over_300', label: 'Atas RM300' }
+                    { id: 'over_300', label: isEn ? 'Above RM300' : 'Atas RM300' }
                   ] as const
                 ).map((opt) => (
                   <button
@@ -695,7 +740,7 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
         leftSelectionScope="cashflow-sales"
         mobileOpen={mobilePreviewOpen}
         onMobileClose={() => setMobilePreviewOpen(false)}
-        mobileTitle={activeSale ? formatSaleDate(activeSale.date) : 'Aliran Tunai'}
+        mobileTitle={activeSale ? formatSaleDate(activeSale.date, language) : isEn ? 'Cashflow' : 'Aliran Tunai'}
         leftHeader={
           filteredSortedSales.length > 0 ? (
             isSelectionMode ? (
@@ -705,18 +750,20 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
                     type="checkbox"
                     checked={allPageSelected}
                     onChange={toggleSelectAllOnPage}
-                    aria-label="Pilih semua rekod jualan pada halaman ini"
+                    aria-label={isEn ? 'Select all sales records on this page' : 'Pilih semua rekod jualan pada halaman ini'}
                     className="w-4 h-4 rounded border-slate-300 dark:border-stone-600 cursor-pointer accent-[#0B6E52] dark:accent-[#10B981]"
                   />
-                  <span>Pilih Semua (Halaman Ini)</span>
+                  <span>{isEn ? 'Select All (This Page)' : 'Pilih Semua (Halaman Ini)'}</span>
                 </label>
                 <div className="flex items-center gap-2 shrink-0">
-                  <span className="tabular-nums">{selectedIds.length} dipilih</span>
+                  <span className="tabular-nums">
+                    {selectedIds.length} {isEn ? 'selected' : 'dipilih'}
+                  </span>
                   <button
                     type="button"
                     onClick={exitSelectionMode}
-                    aria-label="Tutup mod pilihan"
-                    title="Tutup mod pilihan"
+                    aria-label={isEn ? 'Exit selection mode' : 'Tutup mod pilihan'}
+                    title={isEn ? 'Exit selection mode' : 'Tutup mod pilihan'}
                     className="p-1.5 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer transition-colors"
                   >
                     <X className="w-4 h-4" />
@@ -725,9 +772,11 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
               </div>
             ) : (
               <div className={`px-4 py-2.5 border-b flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-stone-400 ${beliaTheme.surfaceMutedClass} ${beliaTheme.dividerClass}`}>
-                <span className="font-medium">Tekan lama item untuk memilih</span>
+                <span className="font-medium">
+                  {isEn ? 'Long press an item to select' : 'Tekan lama item untuk memilih'}
+                </span>
                 <span className="font-semibold tabular-nums text-slate-600 dark:text-stone-300">
-                  {filteredSortedSales.length} rekod
+                  {filteredSortedSales.length} {isEn ? 'records' : 'rekod'}
                 </span>
               </div>
             )
@@ -738,17 +787,19 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
             <div className="p-10 text-center space-y-1.5">
               <Coins className="w-9 h-9 text-slate-400 dark:text-stone-500 mx-auto" />
               <h4 className="text-sm font-semibold text-slate-900 dark:text-[#F4F1EA]">
-                Belum Ada Catatan Jualan
+                {isEn ? 'No Sales Records Yet' : 'Belum Ada Catatan Jualan'}
               </h4>
               <p className="text-xs text-slate-600 dark:text-stone-400">
-                Klik butang Tambah di atas untuk merekodkan jualan harian anda.
+                {isEn
+                  ? 'Click the Add button above to record your daily sales.'
+                  : 'Klik butang Tambah di atas untuk merekodkan jualan harian anda.'}
               </p>
             </div>
           ) : filteredSortedSales.length === 0 ? (
             <div className="p-10 text-center space-y-2">
               <Search className="w-8 h-8 text-slate-400 dark:text-stone-500 mx-auto" />
               <h4 className="text-sm font-semibold text-slate-900 dark:text-[#F4F1EA]">
-                Tiada Rekod Padan Dengan Carian
+                {isEn ? 'No Matching Records Found' : 'Tiada Rekod Padan Dengan Carian'}
               </h4>
               <button
                 type="button"
@@ -760,7 +811,7 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
                 }}
                 className={`text-xs font-semibold hover:underline cursor-pointer ${beliaTheme.accentTextClass}`}
               >
-                Set Semula
+                {isEn ? 'Reset Filters' : 'Set Semula'}
               </button>
             </div>
           ) : (
@@ -798,7 +849,7 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
                         type="checkbox"
                         checked={isChecked}
                         onChange={() => toggleSelectRow(r.id)}
-                        aria-label={`Pilih rekod bertarikh ${r.date}`}
+                        aria-label={isEn ? `Select record dated ${r.date}` : `Pilih rekod bertarikh ${r.date}`}
                         className="w-4 h-4 rounded border-slate-300 dark:border-stone-600 cursor-pointer accent-[#0B6E52] dark:accent-[#10B981]"
                       />
                     </div>
@@ -809,7 +860,7 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex items-center justify-between gap-2">
                       <span className={`text-sm font-bold truncate tabular-nums kbelia-trim ${isSelected ? beliaTheme.accentTextClass : 'text-slate-900 dark:text-[#F4F1EA]'}`}>
-                        {formatSaleDate(r.date)}
+                        {formatSaleDate(r.date, language)}
                       </span>
                       <span
                         className={`text-xs font-mono font-bold tabular-nums shrink-0 ${
@@ -822,10 +873,11 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
                       </span>
                     </div>
                     <p className="text-xs font-medium text-slate-600 dark:text-stone-400 tabular-nums truncate">
-                      Tunai RM {r.cashSales.toFixed(2)} &middot; QR RM {r.qrSales.toFixed(2)} &middot; Belanja RM {r.expenses.toFixed(2)}
+                      {isEn ? 'Cash' : 'Tunai'} RM {r.cashSales.toFixed(2)} &middot; QR RM {r.qrSales.toFixed(2)} &middot;{' '}
+                      {isEn ? 'Expenses' : 'Belanja'} RM {r.expenses.toFixed(2)}
                     </p>
                     <p className="text-xs text-slate-500 dark:text-stone-400 truncate">
-                      {r.notes || 'Rekod jualan harian'}
+                      {r.notes || (isEn ? 'Daily sales record' : 'Rekod jualan harian')}
                     </p>
                   </div>
                 </div>
@@ -841,7 +893,7 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
               totalItems={salesPagination.totalItems}
               itemsPerPage={7}
               onPageChange={salesPagination.setCurrentPage}
-              itemLabel="rekod jualan"
+              itemLabel={isEn ? 'sales records' : 'rekod jualan'}
             />
           ) : undefined
         }
@@ -849,8 +901,12 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
           !activeSale ? (
             <SidePreviewEmptyState
               icon={<Coins className="w-10 h-10 text-slate-400 dark:text-stone-500" />}
-              title="Tiada Rekod Dipilih"
-              description="Pecahan jualan tunai, bayaran QR, perbelanjaan dan nota harian akan dipaparkan di sini."
+              title={isEn ? 'No Record Selected' : 'Tiada Rekod Dipilih'}
+              description={
+                isEn
+                  ? 'Breakdown of cash sales, QR payments, expenses, and daily notes will appear here.'
+                  : 'Pecahan jualan tunai, bayaran QR, perbelanjaan dan nota harian akan dipaparkan di sini.'
+              }
             />
           ) : (() => {
             const totalSale = activeSale.cashSales + activeSale.qrSales;
@@ -864,7 +920,11 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
                       <Coins className="w-6 h-6" />
                     </div>
                   }
-                  title={`Catatan ${formatSaleDate(activeSale.date)}`}
+                  title={
+                    isEn
+                      ? `Entry for ${formatSaleDate(activeSale.date, language)}`
+                      : `Catatan ${formatSaleDate(activeSale.date, language)}`
+                  }
                   status={
                     <span
                       className={`px-2.5 py-0.5 rounded-lg text-xs font-semibold tabular-nums ${
@@ -873,7 +933,7 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
                           : 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300'
                       }`}
                     >
-                      {net >= 0 ? 'Baki Positif' : 'Baki Defisit'}
+                      {net >= 0 ? (isEn ? 'Positive Balance' : 'Baki Positif') : isEn ? 'Deficit Balance' : 'Baki Defisit'}
                     </span>
                   }
                   subtitle={activeSale.businessName || kioskName}
@@ -881,7 +941,9 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
                     <>
                       <span className="font-mono tabular-nums">{activeSale.date}</span>
                       <span>&middot;</span>
-                      <span className="tabular-nums">Jumlah Jualan: RM {totalSale.toFixed(2)}</span>
+                      <span className="tabular-nums">
+                        {isEn ? 'Total Sales' : 'Jumlah Jualan'}: RM {totalSale.toFixed(2)}
+                      </span>
                     </>
                   }
                   actions={
@@ -892,21 +954,21 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
                         className={`px-3.5 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 ${beliaTheme.secondaryButtonClass}`}
                       >
                         <Pencil className="w-3.5 h-3.5" />
-                        <span>Sunting</span>
+                        <span>{isEn ? 'Edit' : 'Sunting'}</span>
                       </button>
                       <button
                         type="button"
                         onClick={() =>
                           confirmDelete({
                             itemName: `${activeSale.date} - RM ${totalSale.toFixed(2)}`,
-                            itemType: 'Rekod Jualan Harian',
+                            itemType: isEn ? 'Daily Sales Record' : 'Rekod Jualan Harian',
                             onConfirm: () => handleDeleteRecord(activeSale.id)
                           })
                         }
                         className={`px-3.5 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 ${beliaTheme.dangerOutlineButtonClass}`}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
-                        <span>Padam</span>
+                        <span>{isEn ? 'Delete' : 'Padam'}</span>
                       </button>
                     </>
                   }
@@ -916,9 +978,9 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
                   <SidePreviewMetricsStrip
                     role="belia"
                     items={[
-                      { label: 'Jualan Tunai', value: `RM ${activeSale.cashSales.toFixed(2)}`, mono: true },
-                      { label: 'Bayaran DuitNow QR', value: `RM ${activeSale.qrSales.toFixed(2)}`, mono: true },
-                      { label: 'Perbelanjaan Harian', value: `RM ${activeSale.expenses.toFixed(2)}`, mono: true }
+                      { label: isEn ? 'Cash Sales' : 'Jualan Tunai', value: `RM ${activeSale.cashSales.toFixed(2)}`, mono: true },
+                      { label: isEn ? 'DuitNow QR Payments' : 'Bayaran DuitNow QR', value: `RM ${activeSale.qrSales.toFixed(2)}`, mono: true },
+                      { label: isEn ? 'Daily Expenses' : 'Perbelanjaan Harian', value: `RM ${activeSale.expenses.toFixed(2)}`, mono: true }
                     ]}
                   />
 
@@ -926,9 +988,9 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
                     role="belia"
                     columns={2}
                     items={[
-                      { label: 'Jumlah Jualan Kotor', value: `RM ${totalSale.toFixed(2)}`, mono: true },
+                      { label: isEn ? 'Gross Sales Total' : 'Jumlah Jualan Kotor', value: `RM ${totalSale.toFixed(2)}`, mono: true },
                       {
-                        label: 'Baki Bersih Harian',
+                        label: isEn ? 'Daily Net Balance' : 'Baki Bersih Harian',
                         value: `RM ${net.toFixed(2)}`,
                         mono: true,
                         accent: net >= 0
@@ -938,10 +1000,13 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
 
                   <div className="space-y-1.5">
                     <h5 className="text-xs kbelia-small-caps text-slate-500 dark:text-stone-400">
-                      Catatan Harian
+                      {isEn ? 'Daily Notes' : 'Catatan Harian'}
                     </h5>
                     <div className={`p-3.5 rounded-xl border text-sm text-slate-800 dark:text-stone-200 leading-relaxed whitespace-pre-line ${beliaTheme.surfaceMutedClass} ${beliaTheme.dividerClass}`}>
-                      {activeSale.notes || 'Tiada catatan tambahan direkodkan untuk tarikh ini.'}
+                      {activeSale.notes ||
+                        (isEn
+                          ? 'No additional notes recorded for this date.'
+                          : 'Tiada catatan tambahan direkodkan untuk tarikh ini.')}
                     </div>
                   </div>
                 </div>
@@ -962,8 +1027,10 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
           setEditingRecord(null);
           showToast({
             type: 'success',
-            title: 'Rekod Dikemas Kini',
-            message: `Rekod jualan bertarikh ${updated.date} berjaya disimpan.`
+            title: isEn ? 'Record Updated' : 'Rekod Dikemas Kini',
+            message: isEn
+              ? `Sales record dated ${updated.date} saved successfully.`
+              : `Rekod jualan bertarikh ${updated.date} berjaya disimpan.`
           });
         }}
       />

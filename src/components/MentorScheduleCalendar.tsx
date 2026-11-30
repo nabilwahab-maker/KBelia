@@ -729,6 +729,9 @@ export const MentorScheduleCalendar: React.FC<MentorScheduleCalendarProps> = ({
                           <img
                             src={currentMentor.avatarUrl}
                             alt={currentMentor.name}
+                            width={28}
+                            height={28}
+                            decoding="async"
                             referrerPolicy="no-referrer"
                             className="w-7 h-7 rounded-full object-cover ring-2 ring-[#1E40AF] bg-blue-900"
                           />
@@ -746,7 +749,7 @@ export const MentorScheduleCalendar: React.FC<MentorScheduleCalendarProps> = ({
                       onClick={() => setDismissedReminderIds((prev) => [...prev, activeReminder.id])}
                       title={isEn ? 'Dismiss reminder' : 'Tutup peringatan ini'}
                       aria-label={isEn ? 'Dismiss reminder' : 'Tutup peringatan'}
-                      className="w-8 h-8 rounded-xl bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-colors cursor-pointer"
+                      className="kbelia-hit-target w-8 h-8 rounded-xl bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-colors cursor-pointer"
                     >
                       <X className="w-4 h-4" />
                     </button>
@@ -915,7 +918,7 @@ export const MentorScheduleCalendar: React.FC<MentorScheduleCalendarProps> = ({
                   type="button"
                   onClick={() => navigatePeriod(-1)}
                   aria-label={isEn ? 'Previous period' : 'Tempoh sebelumnya'}
-                  className={`p-1.5 rounded-xl text-slate-700 dark:text-slate-200 transition-colors cursor-pointer ${mentorTheme.secondaryButtonClass}`}
+                  className={`kbelia-hit-target p-1.5 rounded-xl text-slate-700 dark:text-slate-200 transition-colors cursor-pointer ${mentorTheme.secondaryButtonClass}`}
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </button>
@@ -923,7 +926,7 @@ export const MentorScheduleCalendar: React.FC<MentorScheduleCalendarProps> = ({
                   type="button"
                   onClick={() => navigatePeriod(1)}
                   aria-label={isEn ? 'Next period' : 'Tempoh seterusnya'}
-                  className={`p-1.5 rounded-xl text-slate-700 dark:text-slate-200 transition-colors cursor-pointer ${mentorTheme.secondaryButtonClass}`}
+                  className={`kbelia-hit-target p-1.5 rounded-xl text-slate-700 dark:text-slate-200 transition-colors cursor-pointer ${mentorTheme.secondaryButtonClass}`}
                 >
                   <ChevronRight className="w-4 h-4" />
                 </button>
@@ -1513,7 +1516,9 @@ export const MentorScheduleCalendar: React.FC<MentorScheduleCalendarProps> = ({
                           {cleanPhone && (
                             <a
                               href={`https://wa.me/${cleanPhone}?text=${encodeURIComponent(
-                                `Salam ${reg.entrepreneurName}, saya ${currentMentor.name} dari Hab Usahawan KBelia.`
+                                isEn
+                                  ? `Hi ${reg.entrepreneurName}, I am ${currentMentor.name} from KBelia Entrepreneur Hub.`
+                                  : `Salam ${reg.entrepreneurName}, saya ${currentMentor.name} dari Hab Usahawan KBelia.`
                               )}`}
                               target="_blank"
                               rel="noopener noreferrer"
