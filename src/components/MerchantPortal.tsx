@@ -28,7 +28,6 @@ import {
   TrendingUp,
   BarChart3,
   Calendar,
-  Bell,
   ArrowUpRight,
   FileCheck,
   Activity,
@@ -95,6 +94,7 @@ import {
   LabelList
 } from 'recharts';
 import {
+  calculateOperationEndDate,
   formatDisplayDate,
   openAndPrintDocument,
   escapeHtml,
@@ -256,6 +256,16 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
   const [salesPeriod, setSalesPeriod] = useState<'weekly' | 'monthly' | 'quarterly'>('weekly');
   const [chartMode, setChartMode] = useState<'area' | 'bar'>('bar');
   const [selectedStepperIndex, setSelectedStepperIndex] = useState<number>(0);
+  const [salesTargetRm, setSalesTargetRm] = useState<number>(() => {
+    try {
+      const saved = Number(localStorage.getItem('kbelia_sales_target_rm'));
+      return Number.isFinite(saved) && saved >= 100 ? saved : 5000;
+    } catch {
+      return 5000;
+    }
+  });
+  const [isEditingTarget, setIsEditingTarget] = useState(false);
+  const [targetInputDraft, setTargetInputDraft] = useState<string>(() => String(salesTargetRm));
 
   // Business Form State
   const [businessName, setBusinessName] = useState(myBusiness?.businessName || '');
@@ -700,7 +710,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
           const currentHeader = getMerchantHeaderParts(activeTab, isMs);
 
           return (
-            <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="relative z-10">
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-stone-400 mb-1.5">
                   <span className="truncate">{bizLabel}</span>
@@ -924,13 +934,98 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
         const periodTotal = chartBars.reduce((s, b) => s + b.value, 0);
         const periodMax = Math.max(...chartBars.map(b => b.value), 0);
         const periodAvg = chartBars.length > 0 ? Math.round(periodTotal / chartBars.length) : 0;
+        const bestDayBar = chartBars.reduce<{ label: string; fullDate?: string; value: number } | null>(
+          (best, b) => (b.value > (best?.value ?? 0) ? b : best),
+          null
+        );
+
+        // Previous period comparison (+/- %) from real cashflowRecords
+        const anchorBaseDate = isHistoricalAnchor && latestRecordDate ? latestRecordDate : now;
+        const previousPeriodTotal = (() => {
+          if (datedCashflow.length === 0) return 0;
+          if (salesPeriod === 'weekly') {
+            const prevEnd = new Date(anchorBaseDate.getFullYear(), anchorBaseDate.getMonth(), anchorBaseDate.getDate() - 7);
+            const prevStart = new Date(anchorBaseDate.getFullYear(), anchorBaseDate.getMonth(), anchorBaseDate.getDate() - 13);
+            return datedCashflow
+              .filter((item) => item.parsedDate >= prevStart && item.parsedDate <= prevEnd)
+              .reduce((sum, item) => sum + (Number(item.record.cashSales) || 0) + (Number(item.record.qrSales) || 0), 0);
+          }
+          if (salesPeriod === 'monthly') {
+            const prevEnd = new Date(anchorBaseDate.getFullYear(), anchorBaseDate.getMonth() - 6, 31);
+            const prevStart = new Date(anchorBaseDate.getFullYear(), anchorBaseDate.getMonth() - 11, 1);
+            return datedCashflow
+              .filter((item) => item.parsedDate >= prevStart && item.parsedDate <= prevEnd)
+              .reduce((sum, item) => sum + (Number(item.record.cashSales) || 0) + (Number(item.record.qrSales) || 0), 0);
+          }
+          const prevYear = anchorBaseDate.getFullYear() - 1;
+          return datedCashflow
+            .filter((item) => item.parsedDate.getFullYear() === prevYear)
+            .reduce((sum, item) => sum + (Number(item.record.cashSales) || 0) + (Number(item.record.qrSales) || 0), 0);
+        })();
+        const periodDeltaPct =
+          previousPeriodTotal > 0
+            ? Math.round(((periodTotal - previousPeriodTotal) / previousPeriodTotal) * 100)
+            : null;
+
+        // Current / active month sales for monthly target & rent-to-sales ratio
+        const targetRefDate = latestRecordDate && datedCashflow.every((d) =>
+          d.parsedDate.getMonth() !== now.getMonth() || d.parsedDate.getFullYear() !== now.getFullYear()
+        )
+          ? latestRecordDate
+          : now;
+        const currentMonthSalesTotal = datedCashflow
+          .filter(
+            (item) =>
+              item.parsedDate.getMonth() === targetRefDate.getMonth() &&
+              item.parsedDate.getFullYear() === targetRefDate.getFullYear()
+          )
+          .reduce((sum, item) => sum + (Number(item.record.cashSales) || 0) + (Number(item.record.qrSales) || 0), 0);
+        const targetProgressPct =
+          salesTargetRm > 0 ? Math.min(100, Math.round((currentMonthSalesTotal / salesTargetRm) * 100)) : 0;
 
         // Payment Mix (Tunai vs Pembayaran QR) & Profit Margin synced with salesPeriod
         const periodCashTotal = chartBars.reduce((s, b) => s + b.cashSales, 0);
         const periodQrTotal = chartBars.reduce((s, b) => s + b.qrSales, 0);
+        const periodQrPct = periodTotal > 0 ? Math.round((periodQrTotal / periodTotal) * 100) : qrPercentAll;
         const periodExpensesTotal = chartBars.reduce((s, b) => s + b.expenses, 0);
         const periodNetProfit = periodTotal - periodExpensesTotal;
         const periodProfitMargin = periodTotal > 0 ? Math.round((periodNetProfit / periodTotal) * 100) : 0;
+
+        // Kiosk Rent, Lease Balance, Rent-to-Sales Ratio & Document Readiness
+        const activeKioskBooking = approvedBooking || primaryBooking;
+        const activeMonthlyRate = Number(
+          activeKioskBooking?.monthlyRate ?? activeSlotInfo?.monthlyRate ?? 150
+        );
+        const leaseRemainingDays = (() => {
+          if (!activeKioskBooking?.startDate) return null;
+          const st = new Date(activeKioskBooking.startDate);
+          if (Number.isNaN(st.getTime())) return null;
+          const end = new Date(st);
+          end.setMonth(end.getMonth() + (activeKioskBooking.durationMonths || 6));
+          return Math.ceil((end.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+        })();
+        const rentToSalesPct =
+          approvedBooking && currentMonthSalesTotal > 0
+            ? Math.round((activeMonthlyRate / currentMonthSalesTotal) * 100)
+            : null;
+        const readyDocsCount =
+          safeBookings.filter((b) => b.status === 'approved').length * 2 +
+          approvedGrants.length;
+
+        // 4-Criteria Youth Grant Eligibility Readiness
+        const hasBankInfo = Boolean(
+          (myBusiness?.bankName || userProfile?.bankName) &&
+          (myBusiness?.bankAccountNumber || userProfile?.bankAccountNumber)
+        );
+        const hasSalesRecord = safeCashflow.length > 0;
+        const hasMentorSession = safeMentorships.some((m) => m.status === 'confirmed' || m.status === 'completed');
+
+        // Product Stock & Price Analytics
+        const inStockProducts = safeProducts.filter((p) => p.inStock !== false);
+        const outOfStockProducts = safeProducts.filter((p) => p.inStock === false);
+        const productPrices = safeProducts.map((p) => Number(p.price) || 0).filter((p) => p >= 0);
+        const minProductPrice = productPrices.length > 0 ? Math.min(...productPrices) : 0;
+        const maxProductPrice = productPrices.length > 0 ? Math.max(...productPrices) : 0;
 
         const paymentMixSegments = [
           { name: isMs ? 'Bayaran Tanpa Tunai' : 'Cashless Payments', value: periodQrTotal, color: beliaTheme.chartSecondary },
@@ -1030,49 +1125,6 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                 : 'Record daily cash and QR sales to monitor business performance.'
           }
         ];
-
-        // Dynamic updates in clear direct language
-        const liveAlerts: { tag: string; time: string; title: string; body: string; action?: () => void }[] = [];
-        if (upcomingMentor) {
-          liveAlerts.push({
-            tag: isMs ? 'Bimbingan' : 'Mentoring',
-            time: upcomingMentor.preferredDate || (isMs ? 'Dijadualkan' : 'Scheduled'),
-            title: isMs ? `Sesi Mentor: ${upcomingMentor.topic}` : `Mentor Session: ${upcomingMentor.topic}`,
-            body: `${upcomingMentor.mentorName} · ${upcomingMentor.preferredTime} (${localizeMentorshipMode(upcomingMentor.mode, language)})`,
-            action: onOpenMentorshipClinic
-          });
-        }
-        if (safeTickets.length > 0) {
-          const latestTicket = safeTickets[0];
-          liveAlerts.push({
-            tag: isMs ? 'Aduan Kiosk' : 'Kiosk Support',
-            time:
-              latestTicket.status === 'resolved'
-                ? (isMs ? 'Selesai' : 'Resolved')
-                : latestTicket.status === 'in_progress'
-                  ? (isMs ? 'Sedang Diurus' : 'In Progress')
-                  : (isMs ? 'Diterima' : 'Received'),
-            title: `${latestTicket.issueCategory}`,
-            body: latestTicket.description,
-            action: () => onOpenBookingTab?.('manage')
-          });
-        }
-        if (latestGrant) {
-          liveAlerts.push({
-            tag: isMs ? 'Geran Belia' : 'Youth Grant',
-            time:
-              latestGrant.status === 'approved'
-                ? (isMs ? 'Diluluskan' : 'Approved')
-                : latestGrant.status === 'rejected'
-                  ? (isMs ? 'Ditolak' : 'Rejected')
-                  : (isMs ? 'Dalam Semakan' : 'Under Review'),
-            title: latestGrant.programTitle,
-            body: isMs
-              ? `Jumlah dipohon: ${latestGrant.grantAmount} (${latestGrant.businessName})`
-              : `Requested amount: ${latestGrant.grantAmount} (${latestGrant.businessName})`,
-            action: () => setActiveTab('vault')
-          });
-        }
 
         // Aggregate open pending items clearly
         const pendingApprovalItems: {
@@ -1299,17 +1351,29 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
 
               {/* Chart Content Area */}
               <div className="p-4 sm:p-5 flex flex-col gap-3 min-w-0">
-                {/* Calm Hairline-Divided Metric Strip */}
-                <div className={`grid grid-cols-3 divide-x pb-3 border-b text-center ${beliaTheme.dividerClass}`}>
-                  <div className="px-2">
+                {/* Calm Hairline-Divided Metric Strip with Best Day, Trend Delta & Cashless % */}
+                <div className={`grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x pb-3 border-b text-center ${beliaTheme.dividerClass}`}>
+                  <div className="px-2 py-1">
                     <span className="text-xs text-slate-500 dark:text-stone-400 block font-medium">
                       {isMs ? 'Jumlah Tempoh' : 'Period Total'}
                     </span>
                     <span className="font-mono tabular-nums text-base sm:text-lg font-bold text-slate-900 dark:text-[#F4F1EA]">
                       RM {periodTotal.toLocaleString()}
                     </span>
+                    {periodDeltaPct !== null && (
+                      <span
+                        className={`block text-[0.75rem] font-mono font-semibold tabular-nums ${
+                          periodDeltaPct >= 0
+                            ? 'text-emerald-700 dark:text-emerald-400'
+                            : 'text-rose-600 dark:text-rose-400'
+                        }`}
+                      >
+                        {periodDeltaPct >= 0 ? `+${periodDeltaPct}%` : `${periodDeltaPct}%`}{' '}
+                        {isMs ? 'tempoh lalu' : 'vs prior'}
+                      </span>
+                    )}
                   </div>
-                  <div className="px-2">
+                  <div className="px-2 py-1">
                     <span className="text-xs text-slate-500 dark:text-stone-400 block font-medium">
                       {isMs ? 'Purata' : 'Average'}
                     </span>
@@ -1317,13 +1381,96 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                       RM {periodAvg.toLocaleString()}
                     </span>
                   </div>
-                  <div className="px-2">
+                  <div className="px-2 py-1">
                     <span className="text-xs text-slate-500 dark:text-stone-400 block font-medium">
-                      {isMs ? 'Tertinggi' : 'Highest'}
+                      {isMs ? 'Hari Terbaik' : 'Best Day'}
                     </span>
                     <span className={`font-mono tabular-nums text-base sm:text-lg font-bold ${beliaTheme.accentStrongTextClass}`}>
                       RM {periodMax.toLocaleString()}
                     </span>
+                    {bestDayBar && bestDayBar.value > 0 && (
+                      <span className="block text-[0.75rem] text-slate-500 dark:text-stone-400 truncate">
+                        {bestDayBar.label}
+                      </span>
+                    )}
+                  </div>
+                  <div className="px-2 py-1">
+                    <span className="text-xs text-slate-500 dark:text-stone-400 block font-medium">
+                      {isMs ? 'Tanpa Tunai (QR)' : 'Cashless (QR)'}
+                    </span>
+                    <span className="font-mono tabular-nums text-base sm:text-lg font-bold text-slate-900 dark:text-[#F4F1EA]">
+                      {periodQrPct}%
+                    </span>
+                    <span className="block text-[0.75rem] font-mono text-slate-500 dark:text-stone-400 tabular-nums">
+                      {100 - periodQrPct}% {isMs ? 'Tunai' : 'Cash'}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Editable Monthly Sales Target Progress Strip */}
+                <div className={`px-3 py-2.5 rounded-xl border flex flex-col gap-1.5 ${beliaTheme.surfaceMutedClass} ${beliaTheme.dividerClass}`}>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div className="flex items-center gap-2">
+                      <TrendingUp className={`w-3.5 h-3.5 shrink-0 ${beliaTheme.accentTextClass}`} />
+                      <span className="font-semibold text-slate-800 dark:text-[#F4F1EA]">
+                        {isMs ? 'Sasaran Jualan Bulan Ini' : 'Monthly Sales Target'}
+                      </span>
+                      <span className="font-mono font-bold tabular-nums text-slate-600 dark:text-stone-300">
+                        RM {currentMonthSalesTotal.toLocaleString()} / RM {salesTargetRm.toLocaleString()} ({targetProgressPct}%)
+                      </span>
+                    </div>
+
+                    {isEditingTarget ? (
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          const parsed = Math.max(100, Math.round(Number(targetInputDraft) || 5000));
+                          setSalesTargetRm(parsed);
+                          setTargetInputDraft(String(parsed));
+                          setIsEditingTarget(false);
+                          try {
+                            localStorage.setItem('kbelia_sales_target_rm', String(parsed));
+                          } catch {
+                            // ignore
+                          }
+                          showToast(isMs ? 'Sasaran jualan bulanan dikemaskini.' : 'Monthly sales target updated.', 'success');
+                        }}
+                        className="flex items-center gap-1.5"
+                      >
+                        <input
+                          type="number"
+                          min={100}
+                          step={100}
+                          value={targetInputDraft}
+                          onChange={(e) => setTargetInputDraft(e.target.value)}
+                          className={`w-24 px-2 py-1 rounded-lg border text-xs font-mono ${beliaTheme.inputClass}`}
+                          aria-label={isMs ? 'Sasaran RM' : 'Target RM'}
+                        />
+                        <button
+                          type="submit"
+                          className={`px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer ${beliaTheme.primaryButtonClass}`}
+                        >
+                          {isMs ? 'Simpan' : 'Save'}
+                        </button>
+                      </form>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTargetInputDraft(String(salesTargetRm));
+                          setIsEditingTarget(true);
+                        }}
+                        className={`text-xs font-semibold hover:underline cursor-pointer ${beliaTheme.accentTextClass}`}
+                      >
+                        {isMs ? 'Ubah Sasaran' : 'Edit Target'}
+                      </button>
+                    )}
+                  </div>
+                  <div className="w-full h-1.5 rounded-full bg-slate-200 dark:bg-white/10 overflow-hidden">
+                    <div
+                      className={`h-full rounded-full transition-all duration-500 ${beliaTheme.progressFillClass}`}
+                      style={{ width: `${targetProgressPct}%` }}
+                    />
                   </div>
                 </div>
 
@@ -1507,265 +1654,516 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
             />
           </div>
 
-          {/* [3] Dua Lajur Ringkasan */}
+          {/* [3] Dua Lajur Operasi: Kiri (Sewa Kiosk & Permohonan) + Kanan (Kelayakan Geran, Roadmap & Produk) */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
-            {/* Lajur Kiri: Permohonan & Status Semasa */}
-            <div
-              style={{ '--stagger': 5 } as React.CSSProperties}
-              className={`animate-dashboard-card min-w-0 rounded-2xl border backdrop-blur-xs overflow-hidden transition-all duration-200 flex flex-col ${beliaTheme.surfaceClass}`}
-            >
-              <div className={`border-b py-3.5 px-5 flex items-center gap-2.5 ${beliaTheme.dividerClass}`}>
-                <Clock className={`w-4.5 h-4.5 shrink-0 ${beliaTheme.accentStrongTextClass}`} />
-                <h4 className="font-display text-base sm:text-[1.0625rem] font-bold text-slate-900 dark:text-[#F4F1EA] tracking-tight">
-                  {isMs ? 'Permohonan & Status Semasa' : 'Applications & Current Status'}
-                </h4>
-              </div>
+            {/* LAJUR KIRI */}
+            <div className="space-y-4 min-w-0">
+              {/* Kad 1 Kiri: Sewa Kiosk, Bil & Kesiapsiagaan Dokumen */}
+              <div
+                style={{ '--stagger': 5 } as React.CSSProperties}
+                className={`animate-dashboard-card min-w-0 rounded-2xl border backdrop-blur-xs overflow-hidden transition-all duration-200 flex flex-col ${beliaTheme.surfaceClass}`}
+              >
+                <div className={`border-b py-3.5 px-5 flex items-center justify-between gap-2 ${beliaTheme.dividerClass}`}>
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <Building2 className={`w-4.5 h-4.5 shrink-0 ${beliaTheme.accentTextClass}`} />
+                    <h4 className="font-display text-base sm:text-[1.0625rem] font-bold text-slate-900 dark:text-[#F4F1EA] tracking-tight truncate">
+                      {isMs ? 'Sewa Kiosk, Bil & Dokumen' : 'Kiosk Rent, Billing & Docs'}
+                    </h4>
+                  </div>
+                  {activeKioskBooking && (
+                    <span
+                      className={`text-xs font-mono font-bold tabular-nums shrink-0 ${
+                        activeKioskBooking.paymentStatus === 'paid'
+                          ? beliaTheme.accentTextClass
+                          : 'text-amber-600 dark:text-amber-400'
+                      }`}
+                    >
+                      {activeKioskBooking.slotCode}
+                    </span>
+                  )}
+                </div>
 
-              <div className="flex flex-col">
-                {topPendingApprovals.length === 0 ? (
-                  <div className="p-6 text-center flex flex-col items-center justify-center gap-3">
-                    <CheckCircle2 className={`w-7 h-7 ${beliaTheme.accentTextClass}`} />
-                    <div>
-                      <p className="text-sm sm:text-base font-semibold text-slate-900 dark:text-[#F4F1EA]">
-                        {isMs ? 'Tiada Permohonan Tertangguh' : 'No Pending Applications'}
+                {!activeKioskBooking ? (
+                  <div className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="space-y-1">
+                      <p className="text-sm font-semibold text-slate-900 dark:text-[#F4F1EA]">
+                        {isMs ? 'Belum Ada Kiosk Aktif' : 'No Active Kiosk Yet'}
                       </p>
-                      <p className="text-sm text-slate-600 dark:text-stone-400 mt-1 max-w-md leading-relaxed">
+                      <p className="text-[0.8125rem] text-slate-600 dark:text-stone-400 leading-relaxed">
                         {isMs
-                          ? 'Semua permohonan anda telah selesai disemak. Anda boleh mohon sewa kiosk atau semak dokumen rasmi anda di sini.'
-                          : 'All your applications have been reviewed. Apply for a kiosk or view your official letters here.'}
+                          ? 'Mohon unit kiosk modular bersubsidi di daerah pilihan anda untuk mula berniaga.'
+                          : 'Apply for a subsidized modular kiosk in your preferred Kelantan district.'}
                       </p>
                     </div>
-                    <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
-                      <button
-                        type="button"
-                        onClick={() => (onOpenBookingTab ? onOpenBookingTab('browse') : onOpenBookingModal?.())}
-                        className={`px-3.5 py-2 rounded-xl text-sm font-semibold transition-colors cursor-pointer ${beliaTheme.primaryButtonClass}`}
-                      >
-                        {isMs ? 'Mohon Sewa Kiosk' : 'Apply for Kiosk'}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setActiveTab('vault')}
-                        className={`px-3.5 py-2 rounded-xl text-sm font-semibold transition-colors cursor-pointer ${beliaTheme.secondaryButtonClass}`}
-                      >
-                        {isMs ? 'Lihat Dokumen' : 'View Documents'}
-                      </button>
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => (onOpenBookingTab ? onOpenBookingTab('browse') : onOpenBookingModal?.())}
+                      className={`px-4 py-2 rounded-xl text-xs font-semibold shrink-0 cursor-pointer ${beliaTheme.primaryButtonClass}`}
+                    >
+                      {isMs ? 'Mohon Kiosk' : 'Apply Kiosk'}
+                    </button>
                   </div>
                 ) : (
-                  <div className={`divide-y ${beliaTheme.dividerClass}`}>
-                    {topPendingApprovals.map((item) => (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={item.onAction}
-                        disabled={!item.onAction}
-                        className={`w-full text-left px-5 py-4 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${
-                          item.onAction
-                            ? 'cursor-pointer hover:bg-black/[0.025] dark:hover:bg-white/[0.03]'
-                            : 'cursor-default'
-                        }`}
-                      >
-                        <div className="min-w-0 flex-1 space-y-1">
-                          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-stone-400">
-                            <span className={`font-semibold ${beliaTheme.accentTextClass}`}>
-                              {item.category}
-                            </span>
-                            <span aria-hidden="true">·</span>
-                            <span className="font-mono tabular-nums">{item.dateLabel}</span>
-                            <span aria-hidden="true">·</span>
-                            <span className={`font-medium ${beliaTheme.accentStrongTextClass}`}>
-                              {item.statusLabel}
-                            </span>
-                          </div>
-                          <h5 className="text-sm font-semibold text-slate-900 dark:text-[#F4F1EA] leading-snug truncate">
-                            {item.title}
-                          </h5>
-                          <p className="text-[0.8125rem] text-slate-600 dark:text-stone-400 truncate">
-                            {item.subtitle}
-                          </p>
-                        </div>
+                  <div className="flex flex-col">
+                    <div className={`grid grid-cols-3 divide-x border-b text-center ${beliaTheme.dividerClass}`}>
+                      <div className="px-3 py-3">
+                        <span className="text-xs text-slate-500 dark:text-stone-400 block">
+                          {isMs ? 'Sewa Bulanan' : 'Monthly Rent'}
+                        </span>
+                        <span className="font-mono tabular-nums text-sm sm:text-base font-bold text-slate-900 dark:text-[#F4F1EA]">
+                          RM {activeMonthlyRate.toLocaleString()}
+                        </span>
+                        <span
+                          className={`block text-[0.75rem] font-semibold mt-0.5 ${
+                            activeKioskBooking.paymentStatus === 'paid'
+                              ? 'text-emerald-700 dark:text-emerald-400'
+                              : 'text-amber-600 dark:text-amber-400'
+                          }`}
+                        >
+                          {activeKioskBooking.paymentStatus === 'paid'
+                            ? isMs
+                              ? 'Lunas'
+                              : 'Paid'
+                            : isMs
+                              ? 'Perlu Bayar'
+                              : 'Payment Due'}
+                        </span>
+                      </div>
 
-                        {item.onAction && (
-                          <span className={`inline-flex items-center gap-1 text-[0.8125rem] font-semibold shrink-0 self-start sm:self-center ${beliaTheme.accentTextClass}`}>
-                            <span>{item.actionLabel}</span>
-                            <ChevronRight className="w-3.5 h-3.5" />
-                          </span>
+                      <div className="px-3 py-3">
+                        <span className="text-xs text-slate-500 dark:text-stone-400 block">
+                          {isMs ? 'Baki Tempoh' : 'Lease Balance'}
+                        </span>
+                        <span className="font-mono tabular-nums text-sm sm:text-base font-bold text-slate-900 dark:text-[#F4F1EA]">
+                          {leaseRemainingDays !== null
+                            ? leaseRemainingDays > 0
+                              ? `${leaseRemainingDays} ${isMs ? 'hari' : 'days'}`
+                              : isMs
+                                ? 'Tamat'
+                                : 'Ended'
+                            : `${activeKioskBooking.durationMonths} ${isMs ? 'bln' : 'mo'}`}
+                        </span>
+                        <span className="block text-[0.75rem] text-slate-500 dark:text-stone-400 truncate">
+                          {calculateOperationEndDate(
+                            activeKioskBooking.startDate,
+                            activeKioskBooking.durationMonths,
+                            language
+                          )}
+                        </span>
+                      </div>
+
+                      <div className="px-3 py-3">
+                        <span className="text-xs text-slate-500 dark:text-stone-400 block">
+                          {isMs ? 'Nisbah Sewa/Jualan' : 'Rent / Sales'}
+                        </span>
+                        <span className={`font-mono tabular-nums text-sm sm:text-base font-bold ${beliaTheme.accentStrongTextClass}`}>
+                          {rentToSalesPct !== null ? `${rentToSalesPct}%` : '-'}
+                        </span>
+                        <span className="block text-[0.75rem] text-slate-500 dark:text-stone-400 tabular-nums">
+                          {readyDocsCount} {isMs ? 'dokumen siap' : 'docs ready'}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="px-5 py-3.5 flex flex-wrap items-center justify-between gap-2.5">
+                      <div className="text-[0.8125rem] text-slate-600 dark:text-stone-300 min-w-0">
+                        <span className="font-semibold text-slate-900 dark:text-[#F4F1EA]">{activeKioskBooking.hubLocation}</span>
+                        <span className="mx-1.5" aria-hidden="true">·</span>
+                        <span>
+                          {activeKioskBooking.tenancySigned
+                            ? isMs
+                              ? 'Perjanjian Dimeterai'
+                              : 'Agreement Signed'
+                            : isMs
+                              ? 'Perjanjian Menunggu Tandatangan'
+                              : 'Agreement Needs Signature'}
+                        </span>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        {approvedBooking && !approvedBooking.tenancySigned && onOpenTenancyAgreement ? (
+                          <button
+                            type="button"
+                            onClick={() => onOpenTenancyAgreement(approvedBooking)}
+                            className={`px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer ${beliaTheme.primaryButtonClass}`}
+                          >
+                            {isMs ? 'Sahkan Perjanjian' : 'Sign Agreement'}
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => onOpenBookingTab?.('manage')}
+                            className={`px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer ${beliaTheme.primaryButtonClass}`}
+                          >
+                            {activeKioskBooking.paymentStatus === 'paid'
+                              ? isMs
+                                ? 'Urus Kiosk'
+                                : 'Manage Kiosk'
+                              : isMs
+                                ? 'Bayar Sewa'
+                                : 'Pay Rent'}
+                          </button>
                         )}
-                      </button>
-                    ))}
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab('vault')}
+                          className={`px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer ${beliaTheme.secondaryButtonClass}`}
+                        >
+                          {isMs ? 'Dokumen' : 'Documents'}
+                        </button>
+                      </div>
+                    </div>
                   </div>
                 )}
               </div>
-            </div>
 
-            {/* Lajur Kanan: Langkah Mula Berniaga */}
-            <div
-              style={{ '--stagger': 6 } as React.CSSProperties}
-              className={`animate-dashboard-card min-w-0 rounded-2xl border backdrop-blur-xs overflow-hidden transition-all duration-200 flex flex-col ${beliaTheme.surfaceClass}`}
-            >
-              <div className={`border-b py-3.5 px-5 flex items-center gap-2.5 ${beliaTheme.dividerClass}`}>
-                <FileCheck className={`w-4.5 h-4.5 shrink-0 ${beliaTheme.accentTextClass}`} />
-                <h4 className="font-display text-base sm:text-[1.0625rem] font-bold text-slate-900 dark:text-[#F4F1EA] tracking-tight">
-                  {isMs ? 'Langkah Mula Berniaga' : 'Startup Roadmap'}
-                </h4>
-              </div>
-
-              <div className="p-4 sm:p-5 flex flex-col justify-start gap-3">
-                <div className="grid grid-cols-5 gap-1.5" aria-hidden="true">
-                  {stepperItems.map((stepItem) => (
-                    <div
-                      key={stepItem.step}
-                      className={`h-1.5 rounded-full transition-colors duration-300 ${
-                        stepItem.status === 'completed'
-                          ? 'bg-[#10B981]'
-                          : stepItem.status === 'current'
-                          ? 'bg-[#E5B85C]'
-                          : 'bg-slate-200 dark:bg-white/10'
-                      }`}
-                    />
-                  ))}
+              {/* Kad 2 Kiri: Permohonan & Status Semasa */}
+              <div
+                style={{ '--stagger': 6 } as React.CSSProperties}
+                className={`animate-dashboard-card min-w-0 rounded-2xl border backdrop-blur-xs overflow-hidden transition-all duration-200 flex flex-col ${beliaTheme.surfaceClass}`}
+              >
+                <div className={`border-b py-3.5 px-5 flex items-center justify-between gap-2 ${beliaTheme.dividerClass}`}>
+                  <div className="flex items-center gap-2.5">
+                    <Clock className={`w-4.5 h-4.5 shrink-0 ${beliaTheme.accentStrongTextClass}`} />
+                    <h4 className="font-display text-base sm:text-[1.0625rem] font-bold text-slate-900 dark:text-[#F4F1EA] tracking-tight">
+                      {isMs ? 'Permohonan & Status Semasa' : 'Applications & Current Status'}
+                    </h4>
+                  </div>
+                  <span className="text-xs font-mono font-semibold text-slate-500 dark:text-stone-400 tabular-nums">
+                    {pendingApprovalItems.length}
+                  </span>
                 </div>
-                <div className={`divide-y ${beliaTheme.dividerClass}`}>
-                  {stepperItems.map((stepItem, idx) => {
-                    const isCompleted = stepItem.status === 'completed';
-                    const isCurrent = stepItem.status === 'current';
-                    const isSelected = selectedStepperIndex === idx;
 
-                    return (
-                      <div
-                        key={stepItem.step}
-                        onClick={() => setSelectedStepperIndex(idx)}
-                        className="py-3 first:pt-1 last:pb-1 transition-colors cursor-pointer hover:bg-black/[0.02] dark:hover:bg-white/[0.02] rounded-lg px-2 -mx-2"
-                      >
-                        <div className="flex items-start gap-3">
-                          <div className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 text-[0.78rem] font-bold ${
-                            isCompleted
-                              ? 'bg-[#0B6E52] dark:bg-[#10B981] text-white dark:text-[#07130F]'
-                              : isCurrent
-                              ? 'bg-[#E5B85C] text-[#101614]'
-                              : 'bg-slate-200 dark:bg-white/10 text-slate-600 dark:text-stone-400'
-                          }`}>
-                            {isCompleted ? <Check className="w-3.5 h-3.5" /> : stepItem.step}
-                          </div>
-
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-start justify-between gap-2">
-                              <h5 className="text-sm font-semibold text-slate-900 dark:text-[#F4F1EA] leading-snug break-words">
-                                {stepItem.title}
-                              </h5>
-                              <span className={`text-xs font-medium shrink-0 ${
-                                isCompleted
-                                  ? beliaTheme.accentTextClass
-                                  : isCurrent
-                                  ? beliaTheme.accentStrongTextClass
-                                  : 'text-slate-500 dark:text-stone-400'
-                              }`}>
-                                {isCompleted
-                                  ? (isMs ? 'Selesai' : 'Done')
-                                  : isCurrent
-                                    ? (isMs ? 'Sedang Diurus' : 'In Progress')
-                                    : (isMs ? 'Menunggu' : 'Upcoming')}
+                <div className="flex flex-col">
+                  {topPendingApprovals.length === 0 ? (
+                    <div className="p-5 text-center flex flex-col items-center justify-center gap-2.5">
+                      <CheckCircle2 className={`w-6 h-6 ${beliaTheme.accentTextClass}`} />
+                      <div>
+                        <p className="text-sm font-semibold text-slate-900 dark:text-[#F4F1EA]">
+                          {isMs ? 'Tiada Permohonan Tertangguh' : 'No Pending Applications'}
+                        </p>
+                        <p className="text-[0.8125rem] text-slate-600 dark:text-stone-400 mt-0.5 max-w-md leading-relaxed">
+                          {isMs
+                            ? 'Semua permohonan anda telah disemak. Anda boleh mohon kiosk baharu atau semak dokumen rasmi.'
+                            : 'All your applications have been reviewed. Apply for a kiosk or view your official letters.'}
+                        </p>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className={`divide-y ${beliaTheme.dividerClass}`}>
+                      {topPendingApprovals.map((item) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={item.onAction}
+                          disabled={!item.onAction}
+                          className={`w-full text-left px-5 py-3.5 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${
+                            item.onAction
+                              ? 'cursor-pointer hover:bg-black/[0.025] dark:hover:bg-white/[0.03]'
+                              : 'cursor-default'
+                          }`}
+                        >
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-stone-400">
+                              <span className={`font-semibold ${beliaTheme.accentTextClass}`}>
+                                {item.category}
+                              </span>
+                              <span aria-hidden="true">·</span>
+                              <span className="font-mono tabular-nums">{item.dateLabel}</span>
+                              <span aria-hidden="true">·</span>
+                              <span className={`font-medium ${beliaTheme.accentStrongTextClass}`}>
+                                {item.statusLabel}
                               </span>
                             </div>
-
-                            <div className="text-xs text-slate-500 dark:text-stone-400 mt-0.5 flex flex-wrap items-center gap-x-1.5">
-                              <span className="font-mono">{stepItem.date}</span>
-                              <span>·</span>
-                              <span>{stepItem.officer}</span>
-                            </div>
-
-                            {isSelected && (
-                              <p className="mt-2 text-[0.8125rem] text-slate-700 dark:text-stone-300 leading-relaxed animate-in fade-in duration-150">
-                                {stepItem.desc}
-                              </p>
-                            )}
+                            <h5 className="text-sm font-semibold text-slate-900 dark:text-[#F4F1EA] leading-snug truncate">
+                              {item.title}
+                            </h5>
+                            <p className="text-[0.8125rem] text-slate-600 dark:text-stone-400 truncate">
+                              {item.subtitle}
+                            </p>
                           </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-          </div>
 
-          {/* [4] Aktiviti & Notis Terkini */}
-          <div
-            style={{ '--stagger': 7 } as React.CSSProperties}
-            className={`animate-dashboard-card w-full rounded-2xl border backdrop-blur-xs overflow-hidden transition-all duration-200 flex flex-col ${beliaTheme.surfaceClass}`}
-          >
-            <div className={`border-b py-3.5 px-5 flex items-center gap-2.5 ${beliaTheme.dividerClass}`}>
-              <Bell className={`w-4.5 h-4.5 shrink-0 ${beliaTheme.accentTextClass}`} />
-              <h4 className="font-display text-base sm:text-[1.0625rem] font-bold text-slate-900 dark:text-[#F4F1EA] tracking-tight">
-                {isMs ? 'Aktiviti & Notis Terkini' : 'Recent Activity & Notices'}
-              </h4>
-            </div>
-
-            {liveAlerts.length === 0 ? (
-              <div className="p-6 text-center space-y-2.5">
-                <p className="text-[0.9375rem] font-semibold text-slate-900 dark:text-[#F4F1EA]">
-                  {isMs ? 'Belum Ada Aktiviti Terkini' : 'No Recent Activity Yet'}
-                </p>
-                <p className="text-[0.875rem] text-slate-600 dark:text-stone-400 leading-relaxed max-w-xl mx-auto">
-                  {isMs
-                    ? 'Tempah sesi bersama mentor atau lapor kerosakan kiosk anda pada bila-bila masa.'
-                    : 'Book a session with a mentor or submit a kiosk maintenance request anytime.'}
-                </p>
-                <div className="flex flex-wrap justify-center gap-2.5 pt-1">
-                  {onOpenMentorshipClinic && (
-                    <button
-                      type="button"
-                      onClick={onOpenMentorshipClinic}
-                      className={`px-4 py-2 rounded-xl text-[0.8125rem] font-semibold ${beliaTheme.primaryButtonClass}`}
-                    >
-                      {isMs ? 'Tempah Sesi Bimbingan' : 'Book Advisory Session'}
-                    </button>
-                  )}
-                  {onOpenMaintenanceModal && (
-                    <button
-                      type="button"
-                      onClick={onOpenMaintenanceModal}
-                      className={`px-4 py-2 rounded-xl text-[0.8125rem] font-semibold ${beliaTheme.secondaryButtonClass}`}
-                    >
-                      {isMs ? 'Lapor Kerosakan' : 'Report Issue'}
-                    </button>
+                          {item.onAction && (
+                            <span className={`inline-flex items-center gap-1 text-[0.8125rem] font-semibold shrink-0 self-start sm:self-center ${beliaTheme.accentTextClass}`}>
+                              <span>{item.actionLabel}</span>
+                              <ChevronRight className="w-3.5 h-3.5" />
+                            </span>
+                          )}
+                        </button>
+                      ))}
+                    </div>
                   )}
                 </div>
               </div>
-            ) : (
-              <div className={`flex flex-col divide-y ${beliaTheme.dividerClass}`}>
-                {liveAlerts.slice(0, 5).map((item, idx) => (
-                  <div
-                    key={idx}
-                    onClick={item.action}
-                    className={`px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${
-                      item.action ? 'cursor-pointer hover:bg-black/[0.025] dark:hover:bg-white/[0.03] transition-colors' : ''
-                    }`}
+            </div>
+
+            {/* LAJUR KANAN */}
+            <div className="space-y-4 min-w-0">
+              {/* Kad 1 Kanan: Ringkasan Produk Aktif & Stok */}
+              <div
+                style={{ '--stagger': 5 } as React.CSSProperties}
+                className={`animate-dashboard-card min-w-0 rounded-2xl border backdrop-blur-xs overflow-hidden transition-all duration-200 flex flex-col ${beliaTheme.surfaceClass}`}
+              >
+                <div className={`border-b py-3.5 px-5 flex items-center justify-between gap-2 ${beliaTheme.dividerClass}`}>
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <ShoppingBag className={`w-4.5 h-4.5 shrink-0 ${beliaTheme.accentTextClass}`} />
+                    <h4 className="font-display text-base sm:text-[1.0625rem] font-bold text-slate-900 dark:text-[#F4F1EA] tracking-tight truncate">
+                      {isMs ? 'Produk Aktif & Status Stok' : 'Active Products & Stock'}
+                    </h4>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('products')}
+                    className={`text-xs font-semibold hover:underline inline-flex items-center gap-0.5 cursor-pointer shrink-0 ${beliaTheme.accentTextClass}`}
                   >
-                    <div className="min-w-0 flex-1 space-y-0.5">
-                      <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-stone-400">
-                        <span className={`font-semibold ${beliaTheme.accentTextClass}`}>{item.tag}</span>
-                        <span aria-hidden="true">·</span>
-                        <span className="font-mono tabular-nums">{item.time}</span>
-                      </div>
-                      <h5 className="text-sm font-semibold text-slate-900 dark:text-[#F4F1EA] leading-snug truncate">
-                        {item.title}
-                      </h5>
-                      <p className="text-[0.8125rem] text-slate-600 dark:text-stone-400 truncate">
-                        {item.body}
+                    <span>{isMs ? 'Urus Produk' : 'Manage'}</span>
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+
+                {safeProducts.length === 0 ? (
+                  <div className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="space-y-1">
+                      <p className="text-sm font-semibold text-slate-900 dark:text-[#F4F1EA]">
+                        {isMs ? 'Katalog Produk Masih Kosong' : 'Product Catalog Is Empty'}
+                      </p>
+                      <p className="text-[0.8125rem] text-slate-600 dark:text-stone-400">
+                        {isMs
+                          ? 'Tambah produk jualan anda supaya dipaparkan pada direktori usahawan belia.'
+                          : 'Add your products so customers can discover your business in the directory.'}
                       </p>
                     </div>
-                    {item.action && (
-                      <span className={`inline-flex items-center gap-1 text-[0.8125rem] font-semibold shrink-0 self-start sm:self-center ${beliaTheme.accentTextClass}`}>
-                        <span>{isMs ? 'Buka' : 'Open'}</span>
-                        <ChevronRight className="w-3.5 h-3.5" />
-                      </span>
-                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveTab('products');
+                        setShowAddProduct(true);
+                      }}
+                      className={`px-4 py-2 rounded-xl text-xs font-semibold shrink-0 cursor-pointer inline-flex items-center gap-1.5 ${beliaTheme.primaryButtonClass}`}
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>{isMs ? 'Tambah Produk' : 'Add Product'}</span>
+                    </button>
                   </div>
-                ))}
+                ) : (
+                  <div className="flex flex-col">
+                    <div className={`grid grid-cols-3 divide-x border-b text-center text-xs ${beliaTheme.dividerClass}`}>
+                      <div className="py-2.5 px-2">
+                        <span className="text-slate-500 dark:text-stone-400 block">
+                          {isMs ? 'Stok Tersedia' : 'In Stock'}
+                        </span>
+                        <span className="font-mono font-bold text-sm text-slate-900 dark:text-[#F4F1EA] tabular-nums">
+                          {inStockProducts.length} / {safeProducts.length}
+                        </span>
+                      </div>
+                      <div className="py-2.5 px-2">
+                        <span className="text-slate-500 dark:text-stone-400 block">
+                          {isMs ? 'Habis Stok' : 'Out of Stock'}
+                        </span>
+                        <span
+                          className={`font-mono font-bold text-sm tabular-nums ${
+                            outOfStockProducts.length > 0
+                              ? 'text-amber-600 dark:text-amber-400'
+                              : 'text-emerald-700 dark:text-emerald-400'
+                          }`}
+                        >
+                          {outOfStockProducts.length}
+                        </span>
+                      </div>
+                      <div className="py-2.5 px-2">
+                        <span className="text-slate-500 dark:text-stone-400 block">
+                          {isMs ? 'Julat Harga' : 'Price Range'}
+                        </span>
+                        <span className="font-mono font-bold text-sm text-slate-900 dark:text-[#F4F1EA] tabular-nums">
+                          RM {minProductPrice.toFixed(0)}–{maxProductPrice.toFixed(0)}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className={`divide-y ${beliaTheme.dividerClass}`}>
+                      {safeProducts.slice(0, 3).map((prod) => {
+                        const dispProd = localizeProductDisplay(prod, language);
+                        const inStock = prod.inStock !== false;
+                        return (
+                          <div
+                            key={prod.id}
+                            className="px-5 py-3 flex items-center justify-between gap-3"
+                          >
+                            <div className="min-w-0 flex-1">
+                              <h5 className="text-sm font-semibold text-slate-900 dark:text-[#F4F1EA] truncate">
+                                {dispProd.name}
+                              </h5>
+                              <p className="text-xs text-slate-500 dark:text-stone-400 flex items-center gap-2 font-mono tabular-nums">
+                                <span>RM {Number(prod.price || 0).toFixed(2)}</span>
+                                <span aria-hidden="true">·</span>
+                                <span className={inStock ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}>
+                                  {inStock ? (isMs ? 'Tersedia' : 'In Stock') : isMs ? 'Habis Stok' : 'Out of Stock'}
+                                </span>
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              disabled={togglingStockId === prod.id}
+                              onClick={() => handleToggleProductStock(prod)}
+                              className={`px-2.5 py-1 rounded-lg text-xs font-semibold shrink-0 cursor-pointer ${beliaTheme.secondaryButtonClass}`}
+                            >
+                              {inStock
+                                ? isMs
+                                  ? 'Tanda Habis'
+                                  : 'Mark Out'
+                                : isMs
+                                  ? 'Ada Stok'
+                                  : 'Restock'}
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
               </div>
-            )}
+
+              {/* Kad 2 Kanan: Skor Kelayakan Geran (0–4) & Langkah Mula Berniaga */}
+              <div
+                style={{ '--stagger': 6 } as React.CSSProperties}
+                className={`animate-dashboard-card min-w-0 rounded-2xl border backdrop-blur-xs overflow-hidden transition-all duration-200 flex flex-col ${beliaTheme.surfaceClass}`}
+              >
+                <div className={`border-b py-3.5 px-5 flex items-center justify-between gap-2 ${beliaTheme.dividerClass}`}>
+                  <div className="flex items-center gap-2.5">
+                    <FileCheck className={`w-4.5 h-4.5 shrink-0 ${beliaTheme.accentTextClass}`} />
+                    <h4 className="font-display text-base sm:text-[1.0625rem] font-bold text-slate-900 dark:text-[#F4F1EA] tracking-tight">
+                      {isMs ? 'Kelayakan Geran & Langkah Mula' : 'Grant Readiness & Startup Steps'}
+                    </h4>
+                  </div>
+                  <span className={`font-mono text-xs font-bold tabular-nums ${beliaTheme.accentStrongTextClass}`}>
+                    {[hasSsm, hasBankInfo, hasSalesRecord, hasMentorSession].filter(Boolean).length}/4
+                  </span>
+                </div>
+
+                <div className="p-4 sm:p-5 flex flex-col justify-start gap-3.5">
+                  {/* 4-Criteria Grant Readiness Checklist */}
+                  <div className={`grid grid-cols-2 sm:grid-cols-4 gap-2 pb-3 border-b ${beliaTheme.dividerClass}`}>
+                    {[
+                      {
+                        label: 'SSM',
+                        done: hasSsm,
+                        action: () => setActiveTab('profile')
+                      },
+                      {
+                        label: isMs ? 'Akaun Bank' : 'Bank Info',
+                        done: hasBankInfo,
+                        action: () => (onOpenSettingsTab ? onOpenSettingsTab() : setActiveTab('profile'))
+                      },
+                      {
+                        label: isMs ? 'Rekod Jualan' : 'Sales Log',
+                        done: hasSalesRecord,
+                        action: () => setActiveTab('cashflow')
+                      },
+                      {
+                        label: isMs ? 'Sesi Mentor' : 'Mentoring',
+                        done: hasMentorSession,
+                        action: () => onOpenMentorshipClinic?.()
+                      }
+                    ].map((item) => (
+                      <button
+                        key={item.label}
+                        type="button"
+                        onClick={item.action}
+                        className={`px-2.5 py-2 rounded-xl border text-left transition-colors cursor-pointer ${beliaTheme.surfaceMutedClass} ${beliaTheme.dividerClass}`}
+                      >
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="text-xs font-semibold text-slate-800 dark:text-[#F4F1EA] truncate">
+                            {item.label}
+                          </span>
+                          <span className={`text-xs font-bold ${item.done ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`}>
+                            {item.done ? '✓' : '!'}
+                          </span>
+                        </div>
+                        <span className="text-[0.7rem] text-slate-500 dark:text-stone-400 block mt-0.5">
+                          {item.done ? (isMs ? 'Lengkap' : 'Ready') : isMs ? 'Perlu isi' : 'Missing'}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="grid grid-cols-5 gap-1.5" aria-hidden="true">
+                    {stepperItems.map((stepItem) => (
+                      <div
+                        key={stepItem.step}
+                        className={`h-1.5 rounded-full transition-colors duration-300 ${
+                          stepItem.status === 'completed'
+                            ? 'bg-[#10B981]'
+                            : stepItem.status === 'current'
+                            ? 'bg-[#E5B85C]'
+                            : 'bg-slate-200 dark:bg-white/10'
+                        }`}
+                      />
+                    ))}
+                  </div>
+
+                  <div className={`divide-y ${beliaTheme.dividerClass}`}>
+                    {stepperItems.map((stepItem, idx) => {
+                      const isCompleted = stepItem.status === 'completed';
+                      const isCurrent = stepItem.status === 'current';
+                      const isSelected = selectedStepperIndex === idx;
+
+                      return (
+                        <div
+                          key={stepItem.step}
+                          onClick={() => setSelectedStepperIndex(idx)}
+                          className="py-3 first:pt-1 last:pb-1 transition-colors cursor-pointer hover:bg-black/[0.02] dark:hover:bg-white/[0.02] rounded-lg px-2 -mx-2"
+                        >
+                          <div className="flex items-start gap-3">
+                            <div className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 text-[0.78rem] font-bold ${
+                              isCompleted
+                                ? 'bg-[#0B6E52] dark:bg-[#10B981] text-white dark:text-[#07130F]'
+                                : isCurrent
+                                ? 'bg-[#E5B85C] text-[#101614]'
+                                : 'bg-slate-200 dark:bg-white/10 text-slate-600 dark:text-stone-400'
+                            }`}>
+                              {isCompleted ? <Check className="w-3.5 h-3.5" /> : stepItem.step}
+                            </div>
+
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-start justify-between gap-2">
+                                <h5 className="text-sm font-semibold text-slate-900 dark:text-[#F4F1EA] leading-snug break-words">
+                                  {stepItem.title}
+                                </h5>
+                                <span className={`text-xs font-medium shrink-0 ${
+                                  isCompleted
+                                    ? beliaTheme.accentTextClass
+                                    : isCurrent
+                                    ? beliaTheme.accentStrongTextClass
+                                    : 'text-slate-500 dark:text-stone-400'
+                                }`}>
+                                  {isCompleted
+                                    ? (isMs ? 'Selesai' : 'Done')
+                                    : isCurrent
+                                      ? (isMs ? 'Sedang Diurus' : 'In Progress')
+                                      : (isMs ? 'Menunggu' : 'Upcoming')}
+                                </span>
+                              </div>
+
+                              <div className="text-xs text-slate-500 dark:text-stone-400 mt-0.5 flex flex-wrap items-center gap-x-1.5">
+                                <span className="font-mono">{stepItem.date}</span>
+                                <span>·</span>
+                                <span>{stepItem.officer}</span>
+                              </div>
+
+                              {isSelected && (
+                                <p className="mt-2 text-[0.8125rem] text-slate-700 dark:text-stone-300 leading-relaxed animate-in fade-in duration-150">
+                                  {stepItem.desc}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
 
         </div>

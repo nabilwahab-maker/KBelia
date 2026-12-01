@@ -232,7 +232,7 @@ export const NewsPage: React.FC<NewsPageProps> = ({
                 onClick={onOpenAdminNewsTab}
                 className={`px-3 py-2 text-xs sm:text-sm inline-flex items-center gap-1.5 ${roleTheme.secondaryButtonClass}`}
               >
-                <span>{isEn ? 'Admin Dashboard' : 'Papan Pemuka Pentadbir'}</span>
+                <span>Dashboard</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
             )}

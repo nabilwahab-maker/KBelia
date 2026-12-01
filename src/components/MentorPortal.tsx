@@ -1779,7 +1779,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
           const currentMentorHeader = getMentorHeaderParts(currentSubTab, !isEn);
 
           return (
-            <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="relative z-10">
               <div className="min-w-0">
                 <p className="text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
                   {!isEn ? 'Seluruh Negeri Kelantan' : 'Across Kelantan'}
@@ -1892,57 +1892,104 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
           }
         ];
 
+        // Mentor Operational Metrics for Dashboard Overview
+        const completedCount = mentorRegistrations.filter(r => r.status === 'completed').length;
+        const activeRegistrationsCount = mentorRegistrations.filter(r => r.status !== 'cancelled').length;
+        const sessionCompletionRate =
+          activeRegistrationsCount > 0 ? Math.round((completedCount / activeRegistrationsCount) * 100) : 0;
+
+        const unfinishedActionTasksCount = mentorLogs.reduce(
+          (sum, log) => sum + (log.actionItems?.filter(item => !item.completed).length || 0),
+          0
+        );
+
+        const pendingSessionsList = [...mentorRegistrations]
+          .filter(r => r.status === 'pending')
+          .sort((a, b) => (a.preferredDate || '9999-99-99').localeCompare(b.preferredDate || '9999-99-99'));
+
+        const pendingGrantsForMentor = (grantApplications || []).filter(
+          g => g.status === 'pending' && !g.mentorEndorsed
+        );
+
+        const completedMissingLogs = mentorRegistrations.filter(reg => {
+          if (reg.status !== 'completed') return false;
+          const regBiz = (reg.businessName || '').trim().toLowerCase();
+          const regName = (reg.entrepreneurName || '').trim().toLowerCase();
+          return !mentorLogs.some(l => {
+            const logBiz = (l.businessName || '').trim().toLowerCase();
+            const logName = (l.menteeName || '').trim().toLowerCase();
+            return (regBiz && logBiz === regBiz) || (regName && logName === regName);
+          });
+        });
+
+        const urgentInboxCount =
+          pendingSessionsList.length + pendingGrantsForMentor.length + completedMissingLogs.length;
+
+        const activeUpcomingSessions = [...mentorRegistrations]
+          .filter(r => r.status === 'confirmed' || r.status === 'pending')
+          .sort((a, b) => {
+            const aDate = a.preferredDate || '9999-12-31';
+            const bDate = b.preferredDate || '9999-12-31';
+            if (aDate !== bDate) return aDate.localeCompare(bDate);
+            return a.status === 'confirmed' && b.status !== 'confirmed' ? -1 : 1;
+          });
+
+        // Weekly & Open Published Slots Summary
+        const slotStorageKey = `kbelia_mentor_published_slots_${currentMentor.id}`;
+        let localPublishedSlots: PublishedMentorSlot[] = [];
+        try {
+          const rawSlots = localStorage.getItem(slotStorageKey);
+          if (rawSlots) {
+            const parsedSlots = JSON.parse(rawSlots);
+            if (Array.isArray(parsedSlots)) localPublishedSlots = parsedSlots;
+          }
+        } catch {
+          // ignore
+        }
+        const mergedOpenSlots = [...(currentMentor.publishedSlots || []), ...localPublishedSlots].filter(
+          (slot, idx, arr) =>
+            slot &&
+            !mentorRegistrations.some(
+              r => r.status !== 'cancelled' && r.preferredDate === slot.date && r.preferredTime === slot.time
+            ) &&
+            arr.findIndex(s => s.id === slot.id || (s.date === slot.date && s.time === slot.time)) === idx
+        );
+        const todayIso = toLocalIsoDate(new Date());
+        const next7DaysIso = getPlusDaysIso(7);
+        const weeklyOpenSlots = mergedOpenSlots.filter(
+          s => !s.date || (s.date >= todayIso && s.date <= next7DaysIso)
+        );
+        const displayOpenSlots = weeklyOpenSlots.length > 0 ? weeklyOpenSlots : mergedOpenSlots;
+        const onlineSlotsCount = displayOpenSlots.filter(
+          s => normalizeMentorshipMode(s.mode) === 'Google Meet'
+        ).length;
+        const campusSlotsCount = Math.max(0, displayOpenSlots.length - onlineSlotsCount);
+
+        const computeGrantReadinessScore = (grant: GrantApplication) => {
+          const matchedBiz = businesses.find(
+            b =>
+              (grant.applicantId && b.ownerId === grant.applicantId) ||
+              b.businessName?.trim().toLowerCase() === grant.businessName?.trim().toLowerCase()
+          );
+          const hasSsm = Boolean((grant.ssmNumber || matchedBiz?.ssmNumber || '').trim());
+          const hasBank = Boolean((matchedBiz?.bankName && matchedBiz?.bankAccountNumber) || grant.applicantPhone);
+          const hasPurpose = Boolean((grant.fundPurpose || '').trim().length >= 10);
+          const hasCoachingOrLog =
+            mentorRegistrations.some(
+              r =>
+                (r.status === 'completed' || r.status === 'confirmed') &&
+                ((grant.applicantId && r.applicantId === grant.applicantId) ||
+                  r.businessName?.trim().toLowerCase() === grant.businessName?.trim().toLowerCase())
+            ) ||
+            mentorLogs.some(
+              l => l.businessName?.trim().toLowerCase() === grant.businessName?.trim().toLowerCase()
+            );
+          const passed = [hasSsm, hasBank, hasPurpose, hasCoachingOrLog].filter(Boolean).length;
+          return { passed, total: 4, pct: Math.round((passed / 4) * 100) };
+        };
+
         return (
         <div className="space-y-4 animate-in fade-in duration-200">
-          {/* Quick Actions Bar */}
-          <div className={`rounded-2xl border backdrop-blur-xs p-3.5 sm:px-5 flex flex-wrap items-center justify-start gap-3 ${mentorTheme.surfaceClass}`}>
-            <span className="text-xs font-semibold kbelia-small-caps text-slate-500 dark:text-slate-400">
-              {!isEn ? 'Tindakan Pantas' : 'Quick Actions'}
-            </span>
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => handleOpenCreateSlotWithPrefill()}
-                className={`px-3.5 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 ${mentorTheme.primaryButtonClass}`}
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>{!isEn ? 'Buka Slot' : 'Create Slot'}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => handleSubTabChange('sessions')}
-                className={`px-3.5 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 ${mentorTheme.secondaryButtonClass}`}
-              >
-                <Calendar className="w-3.5 h-3.5" />
-                <span>{!isEn ? `Semak Sesi (${pendingCount})` : `Review Sessions (${pendingCount})`}</span>
-              </button>
-              <button
-                type="button"
-                onClick={openCreateLogModal}
-                className={`px-3.5 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 ${mentorTheme.secondaryButtonClass}`}
-              >
-                <FileText className="w-3.5 h-3.5" />
-                <span>{!isEn ? 'Tulis Rekod Sesi' : 'Write Session Note'}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => handleSubTabChange('readiness')}
-                className={`px-3.5 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 ${mentorTheme.secondaryButtonClass}`}
-              >
-                <ClipboardCheck className="w-3.5 h-3.5" />
-                <span>{!isEn ? 'Semak Geran' : 'Grant Check'}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => handleSubTabChange('impact')}
-                className={`px-3.5 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 ${mentorTheme.secondaryButtonClass}`}
-              >
-                <BarChart3 className="w-3.5 h-3.5" />
-                <span>{!isEn ? 'Laporan Ringkas' : 'Summary Report'}</span>
-              </button>
-            </div>
-          </div>
-
           {/* Open Editorial 4-Column Summary Strip */}
           <EditorialMetricStrip
             role="mentor"
@@ -1961,7 +2008,9 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                 id: 'mentor-sessions',
                 label: !isEn ? 'Sesi Dijadualkan' : 'Scheduled Sessions',
                 value: confirmedCount,
-                summary: !isEn ? 'Dalam talian & bersemuka' : 'Online & in-person',
+                summary: !isEn
+                  ? `${sessionCompletionRate}% kadar selesai (${completedCount} tamat)`
+                  : `${sessionCompletionRate}% completion (${completedCount} completed)`,
                 highlightTone: 'secondary',
                 onClick: () => handleSubTabChange('sessions')
               },
@@ -1969,7 +2018,9 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                 id: 'mentor-endorsements',
                 label: !isEn ? 'Sokongan Disahkan' : 'Verified Support',
                 value: totalEndorsementsCount,
-                summary: !isEn ? 'Disyorkan untuk fasa seterusnya' : 'Recommended for next phase',
+                summary: !isEn
+                  ? `${pendingGrantsForMentor.length} geran tunggu sokongan`
+                  : `${pendingGrantsForMentor.length} grants awaiting review`,
                 highlightTone: 'neutral',
                 onClick: () => handleSubTabChange('endorsements')
               },
@@ -1977,7 +2028,9 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                 id: 'mentor-notes',
                 label: !isEn ? 'Catatan Bimbingan' : 'Coaching Notes',
                 value: totalLogbookCount,
-                summary: !isEn ? 'Perkongsian & panduan susulan' : 'Follow-up notes & guidance',
+                summary: !isEn
+                  ? `${unfinishedActionTasksCount} tugasan susulan belum selesai`
+                  : `${unfinishedActionTasksCount} follow-up tasks open`,
                 highlightTone: 'neutral',
                 onClick: () => handleSubTabChange('logbook')
               }
@@ -2128,181 +2181,396 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
             />
           </div>
 
-          {/* [3] Dua Lajur Ringkasan Seimbang Tanpa Kotak Bertindih */}
+          {/* [3] Peti Tindakan Segera Mentor + Jadual Sesi Aktif Sebenar */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
 
-            {/* Lajur Kiri: Jadual Sesi Terdekat */}
+            {/* Lajur Kiri: Peti Tindakan Segera Mentor */}
             <div
               style={{ '--stagger': 5 } as React.CSSProperties}
-              className={`animate-dashboard-card min-w-0 rounded-2xl p-4 sm:p-5 border backdrop-blur-xs transition-all duration-200 flex flex-col justify-start ${mentorTheme.surfaceClass}`}
+              className={`animate-dashboard-card min-w-0 rounded-2xl p-4 sm:p-5 border backdrop-blur-xs transition-all duration-200 flex flex-col justify-between ${mentorTheme.surfaceClass}`}
             >
-              <div className={`flex items-center gap-2 pb-3 border-b mb-1 ${mentorTheme.dividerClass}`}>
-                <Calendar className={`w-4.5 h-4.5 shrink-0 ${mentorTheme.accentTextClass}`} />
-                <h3 className="font-display text-base sm:text-lg font-bold text-slate-900 dark:text-[#F1F5F9] tracking-tight">
-                  {isEn ? 'Upcoming Sessions' : 'Jadual Sesi Terdekat'}
-                </h3>
-              </div>
+              <div>
+                <div className={`flex flex-wrap items-center justify-between gap-2 pb-3 border-b mb-1 ${mentorTheme.dividerClass}`}>
+                  <div className="flex items-center gap-2 min-w-0">
+                    <ClipboardCheck className={`w-4.5 h-4.5 shrink-0 ${mentorTheme.accentTextClass}`} />
+                    <h3 className="font-display text-base sm:text-lg font-bold text-slate-900 dark:text-[#F1F5F9] tracking-tight truncate">
+                      {isEn ? 'Mentor Urgent Action Inbox' : 'Peti Tindakan Segera Mentor'}
+                    </h3>
+                  </div>
+                  <span className="font-mono text-xs font-bold tabular-nums text-slate-600 dark:text-slate-300">
+                    {urgentInboxCount} {isEn ? 'pending' : 'perlu tindakan'}
+                  </span>
+                </div>
 
-              <div className={`divide-y ${mentorTheme.dividerClass}`}>
-                {mentorRegistrations.slice(0, 3).map((reg) => {
-                  const visuals = resolveMenteeVisuals(
-                    {
-                      applicantId: reg.applicantId,
-                      entrepreneurName: reg.entrepreneurName,
-                      businessName: reg.businessName,
-                      category: reg.businessCategory
-                    },
-                    businesses
-                  );
-                  const statusTone =
-                    reg.status === 'confirmed'
-                      ? mentorTheme.accentStrongTextClass
-                      : reg.status === 'completed'
-                      ? 'text-emerald-600 dark:text-emerald-400'
-                      : 'text-amber-600 dark:text-amber-400';
-
-                  return (
+                <div className={`divide-y ${mentorTheme.dividerClass}`}>
+                  {pendingSessionsList.slice(0, 2).map((reg) => (
                     <div
-                      key={reg.id}
-                      className="py-3.5 last:pb-1 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                      key={`inbox-session-${reg.id}`}
+                      className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
                     >
-                      <div className="flex items-start gap-3 min-w-0 flex-1">
-                        <div className={`w-20 h-20 rounded-xl overflow-hidden border bg-slate-100 dark:bg-slate-900 shrink-0 mt-0.5 ${mentorTheme.dividerClass}`}>
-                          <PortalImage
-                            src={visuals.businessUrl}
-                            alt={reg.businessName}
-                            fallbackType="business"
-                            className="w-full h-full object-cover"
-                          />
+                      <div className="min-w-0 flex-1 space-y-0.5">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-[11px] font-semibold uppercase tracking-wide text-amber-600 dark:text-amber-400">
+                            {isEn ? 'Session Approval' : 'Sahkan Sesi'}
+                          </span>
+                          <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">&middot;</span>
+                          <span className="text-sm font-semibold text-slate-900 dark:text-[#F1F6FA] truncate">
+                            {reg.entrepreneurName}
+                          </span>
                         </div>
-
-                        <div className="min-w-0 flex-1 space-y-1">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-sm font-semibold text-slate-900 dark:text-[#F1F6FA] leading-snug break-words">
-                              {reg.entrepreneurName}
-                            </span>
-                            <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">&middot;</span>
-                            <span className={`text-xs font-semibold shrink-0 ${statusTone}`}>
-                              {localizeMentorshipStatus(reg.status, language)}
-                            </span>
-                          </div>
-                          <p className="text-[0.875rem] text-slate-600 dark:text-slate-300 leading-relaxed break-words">
-                            {reg.businessName} &middot; <span className="font-medium text-slate-900 dark:text-[#F1F6FA]">{localizeDistrict(reg.district, language)}</span>
-                          </p>
-                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500 dark:text-slate-400 pt-0.5">
-                            <Clock className="w-3 h-3 shrink-0" />
-                            <span>{reg.preferredDate || (isEn ? 'To be scheduled' : 'Akan ditetapkan')} &middot; {reg.preferredTime || '10:00 AM'}</span>
-                            <span>&middot;</span>
-                            <span>{localizeMentorshipMode(reg.mode, language)}</span>
-                          </div>
-                        </div>
+                        <p className="text-xs text-slate-600 dark:text-slate-300 truncate">
+                          {reg.businessName} &middot; {reg.preferredDate || (isEn ? 'Flexible' : 'Fleksibel')} ({localizeMentorshipMode(reg.mode, language)})
+                        </p>
                       </div>
-
-                      <div className="shrink-0">
-                        {reg.status === 'pending' ? (
-                          <button
-                            type="button"
-                            onClick={() => handleStatusChange(reg, 'confirmed')}
-                            className={`px-3.5 py-2 rounded-xl text-[0.8125rem] font-semibold shadow-2xs ${mentorTheme.primaryButtonClass}`}
-                          >
-                            {isEn ? 'Confirm' : 'Sahkan'}
-                          </button>
-                        ) : reg.meetingLink ? (
-                          <a
-                            href={reg.meetingLink}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className={`px-3.5 py-2 rounded-xl text-[0.8125rem] font-semibold inline-flex items-center gap-1.5 shadow-2xs ${mentorTheme.primaryButtonClass}`}
-                          >
-                            <Video className="w-3.5 h-3.5" />
-                            <span>Google Meet</span>
-                          </a>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setSelectedSessionId(reg.id);
-                              if (reg.status === 'completed') setStatusFilter('completed');
-                              else setStatusFilter('all');
-                              handleSubTabChange('sessions');
-                            }}
-                            className={`px-3.5 py-2 rounded-xl text-[0.8125rem] font-semibold ${mentorTheme.secondaryButtonClass}`}
-                          >
-                            {isEn ? 'Details' : 'Butiran'}
-                          </button>
-                        )}
+                      <div className="shrink-0 flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => handleStatusChange(reg, 'confirmed')}
+                          className={`px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer ${mentorTheme.primaryButtonClass}`}
+                        >
+                          {isEn ? 'Confirm' : 'Sahkan'}
+                        </button>
                       </div>
                     </div>
-                  );
-                })}
+                  ))}
 
-                {mentorRegistrations.length === 0 && (
-                  <div className="py-8 text-center text-sm text-slate-500 dark:text-slate-400">
-                    {isEn ? 'No active appointments at the moment.' : 'Tiada temujanji aktif buat masa ini.'}
-                  </div>
-                )}
+                  {pendingGrantsForMentor.slice(0, 2).map((grant) => {
+                    const readiness = computeGrantReadinessScore(grant);
+                    return (
+                      <div
+                        key={`inbox-grant-${grant.id}`}
+                        className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                      >
+                        <div className="min-w-0 flex-1 space-y-0.5">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className={`text-[11px] font-semibold uppercase tracking-wide ${mentorTheme.accentStrongTextClass}`}>
+                              {isEn ? 'Grant Review' : 'Sokongan Geran'}
+                            </span>
+                            <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">&middot;</span>
+                            <span className="text-sm font-semibold text-slate-900 dark:text-[#F1F6FA] truncate">
+                              {grant.businessName}
+                            </span>
+                            <span className="text-xs font-mono font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                              {readiness.pct}% {isEn ? 'ready' : 'sedia'}
+                            </span>
+                          </div>
+                          <p className="text-xs text-slate-600 dark:text-slate-300 truncate">
+                            {grant.applicantName} &middot; {grant.grantAmount} ({readiness.passed}/{readiness.total} {isEn ? 'criteria' : 'kriteria'})
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => openEndorseGrantModal(grant)}
+                          className={`px-3 py-1.5 rounded-xl text-xs font-semibold shrink-0 cursor-pointer ${mentorTheme.secondaryButtonClass}`}
+                        >
+                          {isEn ? 'Review & Endorse' : 'Semak & Sokong'}
+                        </button>
+                      </div>
+                    );
+                  })}
+
+                  {completedMissingLogs.slice(0, 2).map((reg) => (
+                    <div
+                      key={`inbox-log-${reg.id}`}
+                      className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                    >
+                      <div className="min-w-0 flex-1 space-y-0.5">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-[11px] font-semibold uppercase tracking-wide text-blue-600 dark:text-blue-400">
+                            {isEn ? 'Missing Logbook' : 'Log Sesi Belum Diisi'}
+                          </span>
+                          <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">&middot;</span>
+                          <span className="text-sm font-semibold text-slate-900 dark:text-[#F1F6FA] truncate">
+                            {reg.entrepreneurName}
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-600 dark:text-slate-300 truncate">
+                          {reg.businessName} &middot; {reg.topic}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => openCreateLogForMentee(reg.entrepreneurName, reg.businessName)}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-semibold shrink-0 cursor-pointer ${mentorTheme.secondaryButtonClass}`}
+                      >
+                        {isEn ? 'Write Log' : 'Tulis Log'}
+                      </button>
+                    </div>
+                  ))}
+
+                  {urgentInboxCount === 0 && (
+                    <div className="py-8 text-center space-y-1.5">
+                      <CheckCircle2 className="w-6 h-6 mx-auto text-emerald-600 dark:text-emerald-400" />
+                      <p className="text-sm font-semibold text-slate-900 dark:text-[#F1F6FA]">
+                        {isEn ? 'All Urgent Actions Clear' : 'Semua Tindakan Segera Selesai'}
+                      </p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                        {isEn
+                          ? 'No pending sessions, unendorsed grants, or missing logbooks right now.'
+                          : 'Tiada sesi menunggu, permohonan geran belum disokong atau log tertunggak.'}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className={`mt-3 pt-3 border-t flex flex-wrap items-center justify-between gap-2 text-xs ${mentorTheme.dividerClass}`}>
+                <span className="text-slate-600 dark:text-slate-300">
+                  {isEn ? 'Open mentee follow-up tasks:' : 'Tugasan susulan usahawan belum selesai:'}{' '}
+                  <strong className="font-mono tabular-nums text-slate-900 dark:text-[#F1F6FA]">{unfinishedActionTasksCount}</strong>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => handleSubTabChange('logbook')}
+                  className={`font-semibold inline-flex items-center gap-1 hover:underline cursor-pointer ${mentorTheme.accentTextClass}`}
+                >
+                  <span>{isEn ? 'Open Logbook' : 'Buka Logbook'}</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
               </div>
             </div>
 
-            {/* Lajur Kanan: Senarai Sokongan Terkini */}
+            {/* Lajur Kanan: Jadual Sesi Aktif Sebenar & Jalur Slot Minggu Ini */}
             <div
               style={{ '--stagger': 6 } as React.CSSProperties}
-              className={`animate-dashboard-card min-w-0 rounded-2xl p-4 sm:p-5 border backdrop-blur-xs transition-all duration-200 flex flex-col justify-start ${mentorTheme.surfaceClass}`}
+              className={`animate-dashboard-card min-w-0 rounded-2xl p-4 sm:p-5 border backdrop-blur-xs transition-all duration-200 flex flex-col justify-between ${mentorTheme.surfaceClass}`}
             >
-              <div className={`flex items-center gap-2 pb-3 border-b mb-1 ${mentorTheme.dividerClass}`}>
+              <div>
+                <div className={`flex flex-wrap items-center justify-between gap-2 pb-3 border-b mb-1 ${mentorTheme.dividerClass}`}>
+                  <div className="flex items-center gap-2">
+                    <Calendar className={`w-4.5 h-4.5 shrink-0 ${mentorTheme.accentTextClass}`} />
+                    <h3 className="font-display text-base sm:text-lg font-bold text-slate-900 dark:text-[#F1F5F9] tracking-tight">
+                      {isEn ? 'Active Upcoming Sessions' : 'Jadual Sesi Aktif Terdekat'}
+                    </h3>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleSubTabChange('sessions')}
+                    className={`text-xs font-semibold inline-flex items-center gap-0.5 hover:underline cursor-pointer ${mentorTheme.accentTextClass}`}
+                  >
+                    <span>{isEn ? 'All Sessions' : 'Semua Sesi'}</span>
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+
+                <div className={`divide-y ${mentorTheme.dividerClass}`}>
+                  {activeUpcomingSessions.slice(0, 3).map((reg) => {
+                    const visuals = resolveMenteeVisuals(
+                      {
+                        applicantId: reg.applicantId,
+                        entrepreneurName: reg.entrepreneurName,
+                        businessName: reg.businessName,
+                        category: reg.businessCategory
+                      },
+                      businesses
+                    );
+                    const statusTone =
+                      reg.status === 'confirmed'
+                        ? mentorTheme.accentStrongTextClass
+                        : 'text-amber-600 dark:text-amber-400';
+
+                    return (
+                      <div
+                        key={reg.id}
+                        className="py-3 last:pb-1 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                      >
+                        <div className="flex items-start gap-3 min-w-0 flex-1">
+                          <div className={`w-14 h-14 rounded-xl overflow-hidden border bg-slate-100 dark:bg-slate-900 shrink-0 mt-0.5 ${mentorTheme.dividerClass}`}>
+                            <PortalImage
+                              src={visuals.businessUrl}
+                              alt={reg.businessName}
+                              fallbackType="business"
+                              className="w-full h-full object-cover"
+                            />
+                          </div>
+
+                          <div className="min-w-0 flex-1 space-y-0.5">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="text-sm font-semibold text-slate-900 dark:text-[#F1F6FA] leading-snug break-words">
+                                {reg.entrepreneurName}
+                              </span>
+                              <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">&middot;</span>
+                              <span className={`text-xs font-semibold shrink-0 ${statusTone}`}>
+                                {localizeMentorshipStatus(reg.status, language)}
+                              </span>
+                            </div>
+                            <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed truncate">
+                              {reg.businessName} &middot; {localizeDistrict(reg.district, language)}
+                            </p>
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500 dark:text-slate-400 pt-0.5">
+                              <Clock className="w-3 h-3 shrink-0" />
+                              <span>{reg.preferredDate || (isEn ? 'To be scheduled' : 'Akan ditetapkan')} &middot; {reg.preferredTime || '10:00 AM'}</span>
+                              <span>&middot;</span>
+                              <span>{localizeMentorshipMode(reg.mode, language)}</span>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="shrink-0 flex flex-wrap items-center gap-1.5">
+                          {reg.meetingLink && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (typeof navigator !== 'undefined' && navigator.clipboard) {
+                                  void navigator.clipboard.writeText(reg.meetingLink || '');
+                                }
+                                showToast(isEn ? 'Google Meet link copied!' : 'Pautan Google Meet disalin!');
+                              }}
+                              title={isEn ? 'Copy Meet Link' : 'Salin Pautan Meet'}
+                              className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1 cursor-pointer ${mentorTheme.secondaryButtonClass}`}
+                            >
+                              <Copy className="w-3.5 h-3.5" />
+                              <span>{isEn ? 'Copy Link' : 'Salin Pautan'}</span>
+                            </button>
+                          )}
+
+                          {reg.status === 'pending' ? (
+                            <button
+                              type="button"
+                              onClick={() => handleStatusChange(reg, 'confirmed')}
+                              className={`px-3 py-1.5 rounded-xl text-xs font-semibold shadow-2xs cursor-pointer ${mentorTheme.primaryButtonClass}`}
+                            >
+                              {isEn ? 'Confirm' : 'Sahkan'}
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                handleStatusChange(reg, 'completed');
+                                openCreateLogForMentee(reg.entrepreneurName, reg.businessName);
+                              }}
+                              className={`px-3 py-1.5 rounded-xl text-xs font-semibold shadow-2xs inline-flex items-center gap-1 cursor-pointer ${mentorTheme.primaryButtonClass}`}
+                            >
+                              <Check className="w-3.5 h-3.5" />
+                              <span>{isEn ? 'Complete & Log' : 'Selesai & Log'}</span>
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+
+                  {activeUpcomingSessions.length === 0 && (
+                    <div className="py-8 text-center text-sm text-slate-500 dark:text-slate-400">
+                      {isEn ? 'No active upcoming appointments at the moment.' : 'Tiada temujanji aktif terdekat buat masa ini.'}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Jalur Slot Minggu Ini */}
+              <div className={`mt-3 pt-3 border-t flex flex-wrap items-center justify-between gap-2 text-xs ${mentorTheme.dividerClass}`}>
+                <div className="flex flex-wrap items-center gap-2 text-slate-600 dark:text-slate-300">
+                  <span className="font-semibold text-slate-900 dark:text-[#F1F6FA]">
+                    {isEn ? 'Weekly Open Slots:' : 'Jalur Slot Terbuka Minggu Ini:'}
+                  </span>
+                  <span className="font-mono font-bold tabular-nums text-slate-900 dark:text-[#F1F6FA]">
+                    {displayOpenSlots.length}
+                  </span>
+                  <span>
+                    ({onlineSlotsCount} {isEn ? 'Online' : 'Dalam Talian'} &middot; {campusSlotsCount} {isEn ? 'Campus' : 'Kampus'})
+                  </span>
+                </div>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => handleOpenCreateSlotWithPrefill()}
+                    className={`font-semibold inline-flex items-center gap-1 hover:underline cursor-pointer ${mentorTheme.accentTextClass}`}
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>{isEn ? 'Add Slot' : 'Buka Slot'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleSubTabChange('schedule')}
+                    className={`font-semibold inline-flex items-center gap-0.5 hover:underline cursor-pointer ${mentorTheme.accentTextClass}`}
+                  >
+                    <span>{isEn ? 'Schedule' : 'Jadual'}</span>
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          {/* [4] Senarai Sokongan Terkini (Ringkasan Pantas) */}
+          <div
+            style={{ '--stagger': 7 } as React.CSSProperties}
+            className={`animate-dashboard-card min-w-0 rounded-2xl p-4 sm:p-5 border backdrop-blur-xs transition-all duration-200 flex flex-col justify-start ${mentorTheme.surfaceClass}`}
+          >
+            <div className={`flex flex-wrap items-center justify-between gap-2 pb-3 border-b mb-1 ${mentorTheme.dividerClass}`}>
+              <div className="flex items-center gap-2">
                 <Award className={`w-4.5 h-4.5 shrink-0 ${mentorTheme.accentStrongTextClass}`} />
                 <h3 className="font-display text-base sm:text-lg font-bold text-slate-900 dark:text-[#F1F5F9] tracking-tight">
                   {isEn ? 'Recent Grant Endorsements' : 'Senarai Sokongan Terkini'}
                 </h3>
               </div>
-
-              <div className={`divide-y ${mentorTheme.dividerClass}`}>
-                {mentorEndorsements.slice(0, 3).map((end) => (
-                  <div
-                    key={end.id}
-                    className="py-3.5 last:pb-1 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                  >
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-sm font-semibold text-slate-900 dark:text-[#F1F6FA] leading-snug break-words">
-                          {end.menteeName}
-                        </span>
-                        <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">&middot;</span>
-                        <span className={`text-xs font-mono font-semibold tabular-nums shrink-0 ${mentorTheme.accentStrongTextClass}`}>
-                          {end.recommendedAmount}
-                        </span>
-                      </div>
-                      <p className="text-[0.875rem] text-slate-700 dark:text-slate-300 leading-relaxed break-words">
-                        {end.businessName} &middot; <span className="text-slate-500 dark:text-slate-400">{localizeDistrict(end.district, language)}</span>
-                      </p>
-                      <p className="text-xs font-mono text-slate-500 dark:text-slate-400 pt-0.5 break-words">
-                        {isEn ? 'Ref' : 'Rujukan'}: {end.endorsementCode} &middot; {isEn ? 'Date' : 'Tarikh'}: {end.issuedAt}
-                      </p>
-                    </div>
-
-                    <div className="shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSelectedEndorsementId(end.id);
-                          handleSubTabChange('endorsements');
-                        }}
-                        className={`px-3.5 py-2 rounded-xl text-[0.8125rem] font-semibold shadow-2xs ${mentorTheme.secondaryButtonClass}`}
-                      >
-                        {isEn ? 'View' : 'Lihat'}
-                      </button>
-                    </div>
-                  </div>
-                ))}
-
-                {mentorEndorsements.length === 0 && (
-                  <div className="py-8 text-center text-sm text-slate-500 dark:text-slate-400">
-                    {isEn ? 'No support letters issued yet.' : 'Belum ada rekod sokongan dikeluarkan.'}
-                  </div>
-                )}
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveEndorsementGrantId(null);
+                    setIsNewEndorsementModalOpen(true);
+                  }}
+                  className={`text-xs font-semibold inline-flex items-center gap-1 hover:underline cursor-pointer ${mentorTheme.accentTextClass}`}
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>{isEn ? 'Issue Endorsement' : 'Syor Sokongan'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleSubTabChange('endorsements')}
+                  className={`text-xs font-semibold inline-flex items-center gap-0.5 hover:underline cursor-pointer ${mentorTheme.accentTextClass}`}
+                >
+                  <span>{isEn ? 'View All' : 'Lihat Semua'}</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
               </div>
             </div>
 
+            <div className={`grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x ${mentorTheme.dividerClass}`}>
+              {mentorEndorsements.slice(0, 3).map((end) => (
+                <div
+                  key={end.id}
+                  className="py-3 md:px-4 first:md:pl-0 last:md:pr-0 flex items-center justify-between gap-3"
+                >
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-sm font-semibold text-slate-900 dark:text-[#F1F6FA] truncate">
+                        {end.menteeName}
+                      </span>
+                      <span className={`text-xs font-mono font-semibold tabular-nums shrink-0 ${mentorTheme.accentStrongTextClass}`}>
+                        {end.recommendedAmount}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-700 dark:text-slate-300 truncate">
+                      {end.businessName} &middot; {localizeDistrict(end.district, language)}
+                    </p>
+                    <p className="text-[11px] font-mono text-slate-500 dark:text-slate-400 truncate">
+                      {end.endorsementCode} &middot; {end.issuedAt}
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedEndorsementId(end.id);
+                      handleSubTabChange('endorsements');
+                    }}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-semibold shrink-0 cursor-pointer ${mentorTheme.secondaryButtonClass}`}
+                  >
+                    {isEn ? 'View' : 'Lihat'}
+                  </button>
+                </div>
+              ))}
+
+              {mentorEndorsements.length === 0 && (
+                <div className="col-span-3 py-6 text-center text-sm text-slate-500 dark:text-slate-400">
+                  {isEn ? 'No support letters issued yet.' : 'Belum ada rekod sokongan dikeluarkan.'}
+                </div>
+              )}
+            </div>
           </div>
 
           {/* Senarai Usahawan Dalam Bimbingan (Reference Table) */}
@@ -2435,6 +2703,25 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                     <tbody className={`divide-y ${mentorTheme.dividerClass} text-sm`}>
                       {overviewPagination.paginatedItems.map((mentee) => {
                         const hasEndorsement = mentorEndorsements.some(e => e.menteeName.toLowerCase() === mentee.entrepreneurName.toLowerCase());
+                        const menteeBiz = businesses.find(
+                          b =>
+                            (mentee.applicantId && b.ownerId === mentee.applicantId) ||
+                            b.businessName?.trim().toLowerCase() === mentee.businessName?.trim().toLowerCase()
+                        );
+                        const savedCheck = grantChecks.find(
+                          c =>
+                            c.mentorId === currentMentor.id &&
+                            c.menteeKey === (mentee.businessName || mentee.entrepreneurName || '').trim().toLowerCase()
+                        );
+                        const readinessPassed = savedCheck
+                          ? [savedCheck.hasSsm, savedCheck.hasSalesRecord, savedCheck.attendedSession, savedCheck.productReady].filter(Boolean).length
+                          : [
+                              Boolean(menteeBiz?.ssmNumber?.trim()),
+                              Boolean(menteeBiz?.bankName && menteeBiz?.bankAccountNumber),
+                              mentee.status === 'completed' || mentee.status === 'confirmed',
+                              mentorLogs.some(l => l.businessName?.trim().toLowerCase() === mentee.businessName?.trim().toLowerCase())
+                            ].filter(Boolean).length;
+                        const readinessPct = Math.round((readinessPassed / 4) * 100);
                         const visuals = resolveMenteeVisuals(
                           {
                             applicantId: mentee.applicantId,
@@ -2467,7 +2754,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                               <div className="text-[0.8125rem] text-slate-500 dark:text-slate-400 truncate">{mentee.topic}</div>
                             </td>
                             <td className="py-3.5 px-4 whitespace-nowrap">
-                              <span className={`text-[0.8125rem] font-semibold ${
+                              <div className={`text-[0.8125rem] font-semibold ${
                                 hasEndorsement
                                   ? 'text-emerald-600 dark:text-emerald-400'
                                   : 'text-slate-500 dark:text-slate-400'
@@ -2479,7 +2766,10 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                                   : isEn
                                   ? 'Not Yet Endorsed'
                                   : 'Belum Disokong'}
-                              </span>
+                              </div>
+                              <div className="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400 mt-0.5">
+                                {isEn ? 'Readiness' : 'Kesediaan'}: {readinessPct}% ({readinessPassed}/4)
+                              </div>
                             </td>
                             <td className="py-3.5 px-4 whitespace-nowrap">
                               <span className={`text-[0.8125rem] font-semibold ${

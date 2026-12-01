@@ -237,7 +237,7 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
           items: [
             {
               key: 'admin:queue',
-              label: isMs ? 'Papan Pemuka Pentadbir' : 'Admin Dashboard',
+              label: 'Dashboard',
               keywords: 'dashboard ringkasan utama kelulusan giliran semakan permohonan overview queue papan pemuka pentadbir',
               icon: LayoutDashboard,
               isActive:
@@ -247,7 +247,7 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
             },
             {
               key: 'admin:bookings',
-              label: isMs ? 'Permohonan Kiosk' : 'Kiosk Applications',
+              label: isMs ? 'Mohon Kiosk' : 'Kiosk Apps',
               keywords: 'permohonan tempahan kiosk kapsul sewa bookings applications',
               icon: Clock,
               isActive: activeTab === 'admin' && adminSubTab === 'bookings',
@@ -255,7 +255,7 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
             },
             {
               key: 'admin:slots',
-              label: isMs ? 'Pengurusan Slot Kiosk' : 'Kiosk Slot Management',
+              label: isMs ? 'Slot Kiosk' : 'Kiosk Slots',
               keywords: 'pengurusan slot kiosk tapak lokasi kapsul slots management',
               icon: Building2,
               isActive: activeTab === 'admin' && adminSubTab === 'slots',
@@ -263,7 +263,7 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
             },
             {
               key: 'admin:academic',
-              label: isMs ? 'Pemantauan Kiosk' : 'Kiosk Monitoring',
+              label: isMs ? 'Pantau Kiosk' : 'Monitor Kiosks',
               keywords: 'senarai kiosk pemantauan jajahan semakan status kekosongan monitoring',
               icon: MapPin,
               isActive: activeTab === 'academic',
@@ -276,7 +276,7 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
           items: [
             {
               key: 'admin:ceed',
-              label: isMs ? 'Geran & Program Belia' : 'Youth Grants & Programs',
+              label: isMs ? 'Geran & Dana' : 'Youth Grants',
               keywords: 'geran program belia pemantauan status peruntukan dana bantuan grant',
               icon: Award,
               isActive: activeTab === 'ceed',
@@ -284,7 +284,7 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
             },
             {
               key: 'admin:programs',
-              label: isMs ? 'Urus Geran & Program' : 'Manage Grants & Programs',
+              label: isMs ? 'Urus Geran' : 'Manage Grants',
               keywords: 'urus program geran inisiatif dana kelantan programs',
               icon: Network,
               isActive: activeTab === 'admin' && adminSubTab === 'programs',
@@ -292,7 +292,7 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
             },
             {
               key: 'admin:mentors',
-              label: isMs ? 'Senarai Panel Mentor' : 'Mentor Panel',
+              label: isMs ? 'Panel Mentor' : 'Mentor Panel',
               keywords: 'senarai panel mentor bimbingan dalaman rakan industri kbelia mentors',
               icon: GraduationCap,
               isActive: activeTab === 'admin' && adminSubTab === 'mentors',
@@ -300,7 +300,7 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
             },
             {
               key: 'admin:events',
-              label: isMs ? 'Urus Acara & Karnival' : 'Manage Events',
+              label: isMs ? 'Urus Acara' : 'Manage Events',
               keywords: 'urus acara karnival ekspo bengkel tempahan peserta events',
               icon: Calendar,
               isActive: activeTab === 'admin' && adminSubTab === 'events',
@@ -313,7 +313,7 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
           items: [
             {
               key: 'admin:businesses',
-              label: isMs ? 'Senarai Usahawan' : 'Registered Entrepreneurs',
+              label: isMs ? 'Senarai Niaga' : 'Businesses',
               keywords: 'senarai usahawan berdaftar direktori perniagaan ssm businesses entrepreneurs',
               icon: Store,
               isActive: activeTab === 'admin' && adminSubTab === 'businesses',
@@ -321,7 +321,7 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
             },
             {
               key: 'admin:hepa',
-              label: isMs ? 'Direktori Usahawan' : 'Entrepreneur Directory',
+              label: isMs ? 'Direktori' : 'Directory',
               keywords: 'direktori usahawan semakan ssm audit directory',
               icon: ClipboardCheck,
               isActive: activeTab === 'hepa',
@@ -329,7 +329,7 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
             },
             {
               key: 'admin:b2b',
-              label: isMs ? 'Urus Pembekal B2B' : 'Manage B2B Suppliers',
+              label: isMs ? 'Urus B2B' : 'Manage B2B',
               keywords: 'urus pembekal b2b iklan gambar ruang niaga suppliers admin',
               icon: Megaphone,
               isActive: activeTab === 'admin' && adminSubTab === 'b2b',
@@ -337,7 +337,7 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
             },
             {
               key: 'admin:news',
-              label: isMs ? 'Urus Berita Portal' : 'Manage Portal News',
+              label: isMs ? 'Urus Berita' : 'Manage News',
               keywords: 'urus berita portal pengumuman warta news manager admin',
               icon: Newspaper,
               isActive: activeTab === 'admin' && adminSubTab === 'news',
@@ -345,7 +345,7 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
             },
             {
               key: 'admin:users',
-              label: isMs ? 'Pengurusan Pengguna' : 'User Management',
+              label: isMs ? 'Urus Pengguna' : 'Manage Users',
               keywords: 'pengurusan urus pengguna akaun profil ahli peranan user management users',
               icon: Users,
               isActive: activeTab === 'admin' && adminSubTab === 'users',
@@ -353,7 +353,7 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
             },
             {
               key: 'admin:settings',
-              label: isMs ? 'Tetapan Operasi' : 'Portal Operations',
+              label: isMs ? 'Operasi' : 'Operations',
               keywords: 'tetapan operasi kawalan parameter system settings operations',
               icon: Sliders,
               isActive: activeTab === 'admin' && adminSubTab === 'settings',
@@ -369,7 +369,7 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
           items: [
             {
               key: 'mentor:overview',
-              label: isMs ? 'Papan Pemuka Mentor' : 'Mentor Dashboard',
+              label: 'Dashboard',
               keywords: 'dashboard ringkasan papan pemuka mentor overview',
               icon: LayoutDashboard,
               isActive:
@@ -379,7 +379,7 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
             },
             {
               key: 'mentor:sessions',
-              label: isMs ? 'Sesi Bimbingan' : 'Advisory Sessions',
+              label: isMs ? 'Sesi Bimbingan' : 'Sessions',
               keywords: 'sesi bimbingan kalendar temujanji belia google meet advisory sessions',
               icon: Calendar,
               isActive: activeTab === 'mentor' && mentorSubTab === 'sessions',
@@ -387,7 +387,7 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
             },
             {
               key: 'mentor:mentees',
-              label: isMs ? 'Usahawan Bimbingan' : 'Assigned Entrepreneurs',
+              label: isMs ? 'Usahawan' : 'Mentees',
               keywords: 'usahawan bimbingan senarai belia perniagaan ssm mentees',
               icon: Users,
               isActive: activeTab === 'mentor' && mentorSubTab === 'mentees',
@@ -395,7 +395,7 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
             },
             {
               key: 'mentor:logbook',
-              label: isMs ? 'Rekod Sesi Bimbingan' : 'Session Logbook',
+              label: isMs ? 'Rekod Sesi' : 'Logbook',
               keywords: 'rekod sesi bimbingan log jurnal nota kpi kemajuan tugasan logbook',
               icon: FileText,
               isActive: activeTab === 'mentor' && mentorSubTab === 'logbook',
@@ -403,7 +403,7 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
             },
             {
               key: 'mentor:schedule',
-              label: isMs ? 'Jadual Bimbingan' : 'Advisory Schedule',
+              label: isMs ? 'Jadual' : 'Schedule',
               keywords: 'jadual bimbingan kalendar temu janji slot schedule calendar',
               icon: CalendarDays,
               isActive: activeTab === 'mentor' && mentorSubTab === 'schedule',
@@ -416,7 +416,7 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
           items: [
             {
               key: 'mentor:readiness',
-              label: isMs ? 'Semakan Kelayakan Geran' : 'Grant Eligibility Check',
+              label: isMs ? 'Kelayakan Geran' : 'Grant Check',
               keywords: 'semakan kelayakan geran ssm jualan readiness eligibility',
               icon: ClipboardCheck,
               isActive: activeTab === 'mentor' && mentorSubTab === 'readiness',
@@ -424,7 +424,7 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
             },
             {
               key: 'mentor:endorsements',
-              label: isMs ? 'Surat Sokongan Geran' : 'Grant Endorsements',
+              label: isMs ? 'Sokongan Geran' : 'Endorsements',
               keywords: 'surat sokongan geran perakuan dana kelulusan benih pemangkin endorsements',
               icon: Award,
               isActive: activeTab === 'mentor' && mentorSubTab === 'endorsements',
@@ -437,7 +437,7 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
           items: [
             {
               key: 'mentor:impact',
-              label: isMs ? 'Laporan Bimbingan' : 'Advisory Report',
+              label: isMs ? 'Laporan' : 'Reports',
               keywords: 'laporan bimbingan statistik daerah sektor cetak impact report',
               icon: BarChart3,
               isActive: activeTab === 'mentor' && mentorSubTab === 'impact',
@@ -445,7 +445,7 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
             },
             {
               key: 'mentor:profile',
-              label: isMs ? 'Profil Mentor' : 'Mentor Profile',
+              label: isMs ? 'Profil Mentor' : 'Profile',
               keywords: 'profil mentor kepakaran maklumat mentor profile',
               icon: Sliders,
               isActive: activeTab === 'mentor' && mentorSubTab === 'profile',
@@ -460,7 +460,7 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
           items: [
             {
               key: 'youth:overview',
-              label: isMs ? 'Papan Pemuka Usahawan' : 'Entrepreneur Dashboard',
+              label: 'Dashboard',
               keywords: 'dashboard ringkasan papan pemuka usahawan belia overview',
               icon: LayoutDashboard,
               isActive:
@@ -478,7 +478,7 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
             },
             {
               key: 'youth:cashflow',
-              label: isMs ? 'Rekod Jualan Harian' : 'Daily Sales Log',
+              label: isMs ? 'Jualan Harian' : 'Daily Sales',
               keywords: 'rekod jualan harian aliran tunai pos untung sales cashflow',
               icon: Coins,
               isActive: activeTab === 'merchant' && merchantSubTab === 'cashflow',
@@ -486,7 +486,7 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
             },
             {
               key: 'youth:profile',
-              label: isMs ? 'Profil Perniagaan' : 'Business Profile',
+              label: isMs ? 'Profil Niaga' : 'Business Info',
               keywords: 'profil perniagaan syarikat ssm business profile',
               icon: Store,
               isActive: activeTab === 'merchant' && merchantSubTab === 'profile',
@@ -494,7 +494,7 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
             },
             {
               key: 'youth:products',
-              label: isMs ? 'Katalog Produk' : 'Product Catalog',
+              label: isMs ? 'Produk' : 'Products',
               keywords: 'katalog produk barangan perkhidmatan products catalog',
               icon: ShoppingBag,
               isActive: activeTab === 'merchant' && merchantSubTab === 'products',
@@ -502,7 +502,7 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
             },
             {
               key: 'youth:vault',
-              label: isMs ? 'Dokumen Rasmi' : 'Official Documents',
+              label: isMs ? 'Dokumen' : 'Documents',
               keywords: 'dokumen rasmi surat tawaran perjanjian vault documents',
               icon: FileCheck,
               isActive: activeTab === 'merchant' && merchantSubTab === 'vault',
@@ -510,7 +510,7 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
             },
             {
               key: 'youth:card',
-              label: isMs ? 'Kad Digital Perniagaan' : 'Digital Business Card',
+              label: isMs ? 'Kad Digital' : 'Digital Card',
               keywords: 'kad digital perniagaan whatsapp pautan qr card',
               icon: MessageCircle,
               isActive: activeTab === 'merchant' && merchantSubTab === 'card',
@@ -523,7 +523,7 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
           items: [
             {
               key: 'youth:ceed',
-              label: isMs ? 'Geran & Program Belia' : 'Youth Grants & Programs',
+              label: isMs ? 'Geran & Dana' : 'Grants',
               keywords: 'geran program belia permohonan latihan pembiayaan modal grant',
               icon: Award,
               isActive: activeTab === 'ceed',
@@ -531,7 +531,7 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
             },
             {
               key: 'youth:mentorship',
-              label: isMs ? 'Bimbingan Mentor' : 'Mentor Advisory',
+              label: isMs ? 'Bimbingan' : 'Mentorship',
               keywords: 'bimbingan sesi mentor konsultasi advisory mentoring',
               icon: GraduationCap,
               isActive: activeTab === 'mentorship',
@@ -539,7 +539,7 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
             },
             {
               key: 'youth:b2b',
-              label: isMs ? 'Rangkaian Pembekal B2B' : 'B2B Supplier Network',
+              label: isMs ? 'Pembekal B2B' : 'B2B Network',
               keywords: 'rangkaian pembekal b2b peluang borong ruang niaga market supplier',
               icon: Network,
               isActive: activeTab === 'b2b',
@@ -547,7 +547,7 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
             },
             {
               key: 'youth:events',
-              label: isMs ? 'Acara & Karnival' : 'Events & Carnivals',
+              label: isMs ? 'Acara' : 'Events',
               keywords: 'acara karnival ekspo bengkel jadual events carnivals',
               icon: Calendar,
               isActive: activeTab === 'events',
@@ -560,7 +560,7 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
           items: [
             {
               key: 'youth:hepa',
-              label: isMs ? 'Direktori Usahawan' : 'Entrepreneur Directory',
+              label: isMs ? 'Direktori' : 'Directory',
               keywords: 'direktori usahawan kelantan perniagaan produk perkhidmatan ssm directory',
               icon: Compass,
               isActive: activeTab === 'hepa',
@@ -641,7 +641,7 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
   const sidebarBody = (
     <aside
       id="kbelia-left-sidebar"
-      className={`w-64 h-full border-r p-4 flex flex-col justify-between gap-4 shrink-0 transition-colors duration-200 select-none overflow-y-auto z-30 ${roleTheme.sidebarBgClass}`}
+      className={`w-[272px] h-full border-r p-4 flex flex-col justify-between gap-4 shrink-0 transition-colors duration-200 select-none overflow-y-auto z-30 ${roleTheme.sidebarBgClass}`}
     >
       <div className="space-y-4">
         {isMobileOpen && onCloseMobile && (
@@ -769,7 +769,7 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
               }`}
             />
             <TabLabel
-              text={isMs ? 'Tetapan Akaun' : 'Account Settings'}
+              text={isMs ? 'Tetapan Akaun' : 'Settings'}
               alignStart={true}
               className="min-w-0 max-w-full truncate whitespace-nowrap"
             />

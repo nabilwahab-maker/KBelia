@@ -46,7 +46,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
-import { NotificationDropdown } from './NotificationDropdown';
+import { HeaderNotificationContext, NotificationDropdown } from './NotificationDropdown';
 import { KBeliaLogo } from './KBeliaLogo';
 import { showToast } from './ToastNotification';
 import { DashboardRole, getRoleTheme } from '../utils/roleTheme';
@@ -98,6 +98,7 @@ interface UMKHeaderProps {
   onSelectSlot?: (slot: CapsuleSlot) => void;
   onSelectBusiness?: (biz: BusinessListing) => void;
   onOpenGrantModal?: (title?: string, amount?: string) => void;
+  notificationContext?: HeaderNotificationContext;
 }
 
 export const UMKHeader: React.FC<UMKHeaderProps> = ({
@@ -114,7 +115,8 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
   programs = [],
   onSelectSlot,
   onSelectBusiness,
-  onOpenGrantModal
+  onOpenGrantModal,
+  notificationContext
 }) => {
   const { user, userProfile, isAdmin, isMentor, isYouth, isDemoSession, logout, loginAsDemoUser } = useAuth();
   const currentRole: DashboardRole = isAdmin ? 'admin' : isMentor ? 'mentor' : 'belia';
@@ -169,7 +171,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
       const mentorQuickLinks = [
         {
           id: 'overview' as MentorSubTab,
-          label: isEn ? 'Mentor Dashboard' : 'Papan Pemuka Mentor',
+          label: 'Dashboard',
           desc: isEn ? 'KPIs, district breakdown & upcoming appointments' : 'KPI, pecahan jajahan & janji temu terdekat'
         },
         {
@@ -829,7 +831,13 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
           </div>
 
           {/* Notification Bell Dropdown */}
-          <NotificationDropdown onNavigateTab={(tab) => setActiveTab(tab as UMKTab)} />
+          <NotificationDropdown
+            onNavigateTab={(tab) => setActiveTab(tab as UMKTab)}
+            onSelectMerchantSubTab={onSelectMerchantSubTab}
+            onSelectAdminSubTab={onSelectAdminSubTab}
+            onSelectMentorSubTab={onSelectMentorSubTab}
+            smartContext={notificationContext}
+          />
 
             {/* Small Screen 3-Dots Overflow Menu */}
             <div className="relative md:hidden">
@@ -901,7 +909,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                           className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                         >
                           <LayoutDashboard className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">{isEn ? 'Admin Dashboard' : 'Papan Pemuka Pentadbir'}</span>
+                          <span className="truncate">Dashboard</span>
                         </button>
                         <button
                           type="button"
@@ -909,7 +917,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                           className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                         >
                           <Clock className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">{language === 'en' ? 'Kiosk Applications' : 'Permohonan Kiosk'}</span>
+                          <span className="truncate">{language === 'en' ? 'Kiosk Apps' : 'Mohon Kiosk'}</span>
                         </button>
                         <button
                           type="button"
@@ -917,7 +925,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                           className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                         >
                           <Building2 className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">{language === 'en' ? 'Kiosk Slot Management' : 'Pengurusan Slot Kiosk'}</span>
+                          <span className="truncate">{language === 'en' ? 'Kiosk Slots' : 'Slot Kiosk'}</span>
                         </button>
                         <button
                           type="button"
@@ -925,7 +933,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                           className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                         >
                           <MapPin className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">{language === 'en' ? 'Kiosk Monitoring' : 'Pemantauan Kiosk'}</span>
+                          <span className="truncate">{language === 'en' ? 'Monitor Kiosks' : 'Pantau Kiosk'}</span>
                         </button>
                         <button
                           type="button"
@@ -933,7 +941,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                           className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                         >
                           <Award className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">{language === 'en' ? 'Youth Grants & Programs' : 'Geran & Program Belia'}</span>
+                          <span className="truncate">{language === 'en' ? 'Youth Grants' : 'Geran & Dana'}</span>
                         </button>
                         <button
                           type="button"
@@ -941,7 +949,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                           className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                         >
                           <Network className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">{language === 'en' ? 'Manage Grants & Programs' : 'Urus Geran & Program'}</span>
+                          <span className="truncate">{language === 'en' ? 'Manage Grants' : 'Urus Geran'}</span>
                         </button>
                         <button
                           type="button"
@@ -949,7 +957,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                           className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                         >
                           <GraduationCap className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">{language === 'en' ? 'Mentor Panel' : 'Senarai Panel Mentor'}</span>
+                          <span className="truncate">{language === 'en' ? 'Mentor Panel' : 'Panel Mentor'}</span>
                         </button>
                         <button
                           type="button"
@@ -957,7 +965,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                           className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                         >
                           <Calendar className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">{language === 'en' ? 'Manage Events' : 'Urus Acara & Karnival'}</span>
+                          <span className="truncate">{language === 'en' ? 'Manage Events' : 'Urus Acara'}</span>
                         </button>
                         <button
                           type="button"
@@ -965,7 +973,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                           className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                         >
                           <Store className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">{language === 'en' ? 'Registered Entrepreneurs' : 'Senarai Usahawan'}</span>
+                          <span className="truncate">{language === 'en' ? 'Businesses' : 'Senarai Niaga'}</span>
                         </button>
                         <button
                           type="button"
@@ -973,7 +981,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                           className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                         >
                           <ClipboardCheck className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">{language === 'en' ? 'Entrepreneur Directory' : 'Direktori Usahawan'}</span>
+                          <span className="truncate">{language === 'en' ? 'Directory' : 'Direktori'}</span>
                         </button>
                         <button
                           type="button"
@@ -981,7 +989,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                           className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                         >
                           <Megaphone className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">{language === 'en' ? 'Manage B2B Suppliers' : 'Urus Pembekal B2B'}</span>
+                          <span className="truncate">{language === 'en' ? 'Manage B2B' : 'Urus B2B'}</span>
                         </button>
                         <button
                           type="button"
@@ -989,7 +997,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                           className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                         >
                           <Newspaper className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">{language === 'en' ? 'Manage Portal News' : 'Urus Berita Portal'}</span>
+                          <span className="truncate">{language === 'en' ? 'Manage News' : 'Urus Berita'}</span>
                         </button>
                         <button
                           type="button"
@@ -997,7 +1005,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                           className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                         >
                           <Users className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">{language === 'en' ? 'User Management' : 'Pengurusan Pengguna'}</span>
+                          <span className="truncate">{language === 'en' ? 'Manage Users' : 'Urus Pengguna'}</span>
                         </button>
                         <button
                           type="button"
@@ -1005,7 +1013,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                           className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                         >
                           <Sliders className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">{language === 'en' ? 'Portal Operations' : 'Tetapan Operasi'}</span>
+                          <span className="truncate">{language === 'en' ? 'Operations' : 'Operasi'}</span>
                         </button>
                       </>
                     )}
@@ -1018,7 +1026,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                           className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                         >
                           <LayoutDashboard className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">{isEn ? 'Mentor Dashboard' : 'Papan Pemuka Mentor'}</span>
+                          <span className="truncate">Dashboard</span>
                         </button>
                         <button
                           type="button"
@@ -1026,7 +1034,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                           className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                         >
                           <Calendar className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">{language === 'en' ? 'Advisory Sessions' : 'Sesi Bimbingan'}</span>
+                          <span className="truncate">{language === 'en' ? 'Sessions' : 'Sesi Bimbingan'}</span>
                         </button>
                         <button
                           type="button"
@@ -1034,7 +1042,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                           className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                         >
                           <Users className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">{language === 'en' ? 'Assigned Entrepreneurs' : 'Usahawan Bimbingan'}</span>
+                          <span className="truncate">{language === 'en' ? 'Mentees' : 'Usahawan'}</span>
                         </button>
                         <button
                           type="button"
@@ -1042,7 +1050,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                           className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                         >
                           <FileText className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">{language === 'en' ? 'Session Logbook' : 'Rekod Sesi Bimbingan'}</span>
+                          <span className="truncate">{language === 'en' ? 'Logbook' : 'Rekod Sesi'}</span>
                         </button>
                         <button
                           type="button"
@@ -1050,7 +1058,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                           className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                         >
                           <CalendarDays className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">{language === 'en' ? 'Advisory Schedule' : 'Jadual Bimbingan'}</span>
+                          <span className="truncate">{language === 'en' ? 'Schedule' : 'Jadual'}</span>
                         </button>
                         <button
                           type="button"
@@ -1058,7 +1066,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                           className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                         >
                           <ClipboardCheck className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">{language === 'en' ? 'Grant Eligibility Check' : 'Semakan Kelayakan Geran'}</span>
+                          <span className="truncate">{language === 'en' ? 'Grant Check' : 'Kelayakan Geran'}</span>
                         </button>
                         <button
                           type="button"
@@ -1066,7 +1074,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                           className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                         >
                           <Award className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">{language === 'en' ? 'Grant Endorsements' : 'Surat Sokongan Geran'}</span>
+                          <span className="truncate">{language === 'en' ? 'Endorsements' : 'Sokongan Geran'}</span>
                         </button>
                         <button
                           type="button"
@@ -1074,7 +1082,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                           className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                         >
                           <BarChart3 className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">{language === 'en' ? 'Advisory Report' : 'Laporan Bimbingan'}</span>
+                          <span className="truncate">{language === 'en' ? 'Reports' : 'Laporan'}</span>
                         </button>
                         <button
                           type="button"
@@ -1082,7 +1090,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                           className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                         >
                           <Sliders className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">{language === 'en' ? 'Mentor Profile' : 'Profil Mentor'}</span>
+                          <span className="truncate">{language === 'en' ? 'Profile' : 'Profil Mentor'}</span>
                         </button>
                       </>
                     )}
@@ -1095,7 +1103,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                           className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                         >
                           <LayoutDashboard className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">{isEn ? 'Entrepreneur Dashboard' : 'Papan Pemuka Usahawan'}</span>
+                          <span className="truncate">Dashboard</span>
                         </button>
                         <button
                           type="button"
@@ -1111,7 +1119,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                           className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                         >
                           <Coins className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">{language === 'en' ? 'Daily Sales Log' : 'Rekod Jualan Harian'}</span>
+                          <span className="truncate">{language === 'en' ? 'Daily Sales' : 'Jualan Harian'}</span>
                         </button>
                         <button
                           type="button"
@@ -1119,7 +1127,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                           className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                         >
                           <Store className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">{language === 'en' ? 'Business Profile' : 'Profil Perniagaan'}</span>
+                          <span className="truncate">{language === 'en' ? 'Business Info' : 'Profil Niaga'}</span>
                         </button>
                         <button
                           type="button"
@@ -1127,7 +1135,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                           className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                         >
                           <ShoppingBag className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">{language === 'en' ? 'Product Catalog' : 'Katalog Produk'}</span>
+                          <span className="truncate">{language === 'en' ? 'Products' : 'Produk'}</span>
                         </button>
                         <button
                           type="button"
@@ -1135,7 +1143,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                           className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                         >
                           <FileCheck className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">{language === 'en' ? 'Official Documents' : 'Dokumen Rasmi'}</span>
+                          <span className="truncate">{language === 'en' ? 'Documents' : 'Dokumen'}</span>
                         </button>
                         <button
                           type="button"
@@ -1143,7 +1151,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                           className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                         >
                           <MessageCircle className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">{language === 'en' ? 'Digital Business Card' : 'Kad Digital Perniagaan'}</span>
+                          <span className="truncate">{language === 'en' ? 'Digital Card' : 'Kad Digital'}</span>
                         </button>
                         <button
                           type="button"
@@ -1151,7 +1159,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                           className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                         >
                           <Award className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">{language === 'en' ? 'Youth Grants & Programs' : 'Geran & Program Belia'}</span>
+                          <span className="truncate">{language === 'en' ? 'Grants' : 'Geran & Dana'}</span>
                         </button>
                         <button
                           type="button"
@@ -1159,7 +1167,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                           className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                         >
                           <GraduationCap className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">{language === 'en' ? 'Mentor Advisory' : 'Bimbingan Mentor'}</span>
+                          <span className="truncate">{language === 'en' ? 'Mentorship' : 'Bimbingan'}</span>
                         </button>
                         <button
                           type="button"
@@ -1167,7 +1175,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                           className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                         >
                           <Network className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">{language === 'en' ? 'B2B Supplier Network' : 'Rangkaian Pembekal B2B'}</span>
+                          <span className="truncate">{language === 'en' ? 'B2B Network' : 'Pembekal B2B'}</span>
                         </button>
                         <button
                           type="button"
@@ -1175,7 +1183,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                           className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                         >
                           <Calendar className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">{language === 'en' ? 'Events & Carnivals' : 'Acara & Karnival'}</span>
+                          <span className="truncate">{language === 'en' ? 'Events' : 'Acara'}</span>
                         </button>
                         <button
                           type="button"
@@ -1183,7 +1191,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                           className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                         >
                           <Compass className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">{language === 'en' ? 'Entrepreneur Directory' : 'Direktori Usahawan'}</span>
+                          <span className="truncate">{language === 'en' ? 'Directory' : 'Direktori'}</span>
                         </button>
                       </>
                     )}
@@ -1373,9 +1381,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                       )}
                       <span>
                         {isAdmin
-                          ? language === 'en'
-                            ? 'Admin Dashboard'
-                            : 'Papan Pemuka Pentadbir'
+                          ? 'Dashboard'
                           : isMentor
                           ? language === 'en'
                             ? 'Mentor Profile'

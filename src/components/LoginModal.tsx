@@ -133,7 +133,7 @@ export const LoginModal: React.FC = () => {
       if (res.success) {
         loginPassShake.clearError();
         setLastFailedAction(null);
-        setSuccessNotice(isEn ? 'Sign in successful! Opening portal...' : 'Log masuk berjaya! Membuka papan pemuka...');
+        setSuccessNotice(isEn ? 'Sign in successful! Opening Dashboard...' : 'Log masuk berjaya! Membuka Dashboard...');
         setTimeout(() => {
           closeLoginModal();
         }, 500);

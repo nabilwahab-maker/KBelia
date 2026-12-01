@@ -187,7 +187,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
       if (result.success) {
         loginPassShake.clearError();
         setLastFailedAction(null);
-        setSuccessMsg(isEn ? 'Sign in successful! Loading dashboard...' : 'Log masuk berjaya! Membuka papan pemuka...');
+        setSuccessMsg(isEn ? 'Sign in successful! Loading Dashboard...' : 'Log masuk berjaya! Membuka Dashboard...');
         setTimeout(() => {
           if (activeRole === 'admin') setActiveTab('admin');
           else if (activeRole === 'mentor') setActiveTab('mentor');
@@ -247,7 +247,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
       if (res.success) {
         regPassShake.clearError();
         setLastFailedAction(null);
-        setSuccessMsg(isEn ? 'Registration successful! Launching your entrepreneur dashboard...' : 'Pendaftaran berjaya! Sesi aktif dicipta. Membuka papan pemuka usahawan...');
+        setSuccessMsg(isEn ? 'Registration successful! Launching your Dashboard...' : 'Pendaftaran berjaya! Sesi aktif dicipta. Membuka Dashboard...');
         setTimeout(() => {
           setActiveTab('merchant');
         }, 700);

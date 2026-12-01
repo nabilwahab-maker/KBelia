@@ -160,7 +160,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ setActiveTab }) => {
       if (res.success) {
         passShake.clearError();
         setLastFailedAction(null);
-        setSuccessMessage(isEn ? 'Registration successful! Launching your entrepreneur dashboard...' : 'Pendaftaran berjaya! Membuka papan pemuka usahawan belia anda...');
+        setSuccessMessage(isEn ? 'Registration successful! Launching your Dashboard...' : 'Pendaftaran berjaya! Membuka Dashboard anda...');
         setTimeout(() => {
           setActiveTab('merchant');
         }, 800);
@@ -194,7 +194,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ setActiveTab }) => {
     try {
       const res = await loginWithGoogle();
       if (res.success) {
-        setSuccessMessage(isEn ? 'Google sign up successful! Redirecting...' : 'Pendaftaran Google berjaya! Mengalihkan ke papan pemuka...');
+        setSuccessMessage(isEn ? 'Google sign up successful! Redirecting...' : 'Pendaftaran Google berjaya! Mengalihkan ke Dashboard...');
         setTimeout(() => {
           setActiveTab('merchant');
         }, 600);

@@ -40,7 +40,7 @@ export function getMerchantHeaderParts(
       return isMs ? makeParts('Kad Digital ', 'Perniagaan') : makeParts('Digital Business ', 'Card');
     case 'overview':
     default:
-      return isMs ? makeParts('Papan Pemuka ', 'Usahawan') : makeParts('Entrepreneur ', 'Dashboard');
+      return makeParts('', 'Dashboard');
   }
 }
 
@@ -73,7 +73,7 @@ export function getAdminHeaderParts(
       return isMs ? makeParts('Tetapan ', 'Operasi') : makeParts('Portal ', 'Operations');
     case 'queue':
     default:
-      return isMs ? makeParts('Papan Pemuka ', 'Pentadbir') : makeParts('Admin ', 'Dashboard');
+      return makeParts('', 'Dashboard');
   }
 }
 
@@ -100,7 +100,7 @@ export function getMentorHeaderParts(
       return isMs ? makeParts('Profil ', 'Mentor') : makeParts('Mentor ', 'Profile');
     case 'overview':
     default:
-      return isMs ? makeParts('Papan Pemuka ', 'Mentor') : makeParts('Mentor ', 'Dashboard');
+      return makeParts('', 'Dashboard');
   }
 }
 

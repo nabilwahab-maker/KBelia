@@ -530,7 +530,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
               <p className="text-[0.9375rem] text-black dark:text-white/75 max-w-md mx-auto leading-relaxed mb-4">
                 {isEn
                   ? 'Our officers are reviewing your application. Check your latest status in your dashboard. Once approved, your official QR-verified Offer Letter will be available immediately.'
-                  : 'Pegawai kami sedang menyemak permohonan anda. Sila semak status terkini di Papan Pemuka anda. Sebaik diluluskan, Surat Tawaran Rasmi berkod QR akan terus tersedia.'}
+                  : 'Pegawai kami sedang menyemak permohonan anda. Sila semak status terkini di Dashboard anda. Sebaik diluluskan, Surat Tawaran Rasmi berkod QR akan terus tersedia.'}
               </p>
               <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-sm text-black dark:text-white mb-6 max-w-sm mx-auto">
                 {isEn ? 'Your Reference Number:' : 'Nombor Rujukan Anda:'}{' '}

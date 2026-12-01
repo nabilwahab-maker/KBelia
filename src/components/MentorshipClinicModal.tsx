@@ -225,7 +225,7 @@ export const MentorshipClinicModal: React.FC<MentorshipClinicModalProps> = ({
                     </>
                   ) : (
                     <>
-                      Permohonan anda telah dihantar terus ke papan pemuka{' '}
+                      Permohonan anda telah dihantar terus ke Dashboard{' '}
                       <span className="font-bold text-black dark:text-white/75">{selectedMentor?.name}</span>. Mentor akan menyemak butiran dan mengesahkan temujanji anda.
                     </>
                   )}

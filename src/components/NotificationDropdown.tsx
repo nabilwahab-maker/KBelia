@@ -8,7 +8,19 @@ import {
   User,
   Inbox
 } from 'lucide-react';
-import { YouthNotification } from '../types';
+import {
+  BusinessListing,
+  CapsuleBooking,
+  GrantApplication,
+  MaintenanceTicket,
+  MentoringLogEntry,
+  MentorshipRegistration,
+  PortalSettings,
+  YouthNotification,
+  MerchantSubTab,
+  AdminSubTab,
+  MentorSubTab
+} from '../types';
 import {
   getStoredNotifications,
   markAllNotificationsReadStatus,
@@ -21,12 +33,52 @@ import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { Tooltip } from './MotionPrimitives';
 import { useModalDismiss } from '../hooks/useModalDismiss';
 
-interface NotificationDropdownProps {
-  onNavigateTab?: (tab: string) => void;
+export interface HeaderNotificationContext {
+  myBookings?: CapsuleBooking[];
+  myGrants?: GrantApplication[];
+  myMentorships?: MentorshipRegistration[];
+  bookings?: CapsuleBooking[];
+  grantApplications?: GrantApplication[];
+  maintenanceTickets?: MaintenanceTicket[];
+  businesses?: BusinessListing[];
+  mentorshipRegistrations?: MentorshipRegistration[];
+  portalSettings?: PortalSettings;
+  mentorId?: string;
 }
 
+interface NotificationDropdownProps {
+  onNavigateTab?: (tab: string) => void;
+  onSelectMerchantSubTab?: (sub: MerchantSubTab) => void;
+  onSelectAdminSubTab?: (sub: AdminSubTab) => void;
+  onSelectMentorSubTab?: (sub: MentorSubTab) => void;
+  smartContext?: HeaderNotificationContext;
+}
+
+const SMART_READ_STORAGE_KEY = 'kbelia_smart_alerts_read_v1';
+
+const computeRemainingDays = (startDate?: string, durationMonths = 6): number | null => {
+  if (!startDate) return null;
+  const start = new Date(startDate);
+  if (Number.isNaN(start.getTime())) return null;
+  const end = new Date(start);
+  end.setMonth(end.getMonth() + (durationMonths || 6));
+  const diffMs = end.getTime() - Date.now();
+  return Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+};
+
+const ageInDays = (iso?: string): number => {
+  if (!iso) return 0;
+  const ms = new Date(iso).getTime();
+  if (Number.isNaN(ms)) return 0;
+  return Math.max(0, Math.floor((Date.now() - ms) / (1000 * 60 * 60 * 24)));
+};
+
 export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({
-  onNavigateTab
+  onNavigateTab,
+  onSelectMerchantSubTab,
+  onSelectAdminSubTab,
+  onSelectMentorSubTab,
+  smartContext
 }) => {
   const { user, userProfile, isAdmin, isDemoSession } = useAuth();
   const { language } = useLanguage();
@@ -37,6 +89,18 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({
   const [isOpen, setIsOpen] = useState(false);
   useModalDismiss(isOpen, () => setIsOpen(false));
   const [notifications, setNotifications] = useState<YouthNotification[]>(getStoredNotifications);
+  const [readSmartIds, setReadSmartIds] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem(SMART_READ_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {
+      // ignore
+    }
+    return [];
+  });
 
   useEffect(() => {
     const unsub = subscribeNotifications(
@@ -53,8 +117,264 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({
     return () => unsub();
   }, [user?.uid, isAdmin, isMentor, isDemoSession]);
 
+  // Synthesize role-specific smart operational alerts so removing bottom notice cards never drops critical reminders
+  const smartAlerts = React.useMemo<YouthNotification[]>(() => {
+    if (!smartContext) return [];
+    const alerts: YouthNotification[] = [];
+    const readSet = new Set(readSmartIds);
+    const nowIso = new Date().toISOString();
+
+    // 1. Portal maintenance notice routed to Header Bell for non-admins
+    if (!isAdmin && smartContext.portalSettings?.systemStatus === 'maintenance') {
+      const id = 'smart-system-maintenance';
+      alerts.push({
+        id,
+        title: isEn ? 'System Maintenance Mode Active' : 'Mod Penyelenggaraan Sistem Aktif',
+        message:
+          smartContext.portalSettings.portalAnnouncement?.trim() ||
+          (isEn
+            ? 'Some new applications are temporarily paused during maintenance.'
+            : 'Sebahagian permohonan baharu ditutup buat sementara waktu sepanjang penyelenggaraan.'),
+        category: 'announcement',
+        sender: 'Admin KBelia',
+        senderRole: 'system',
+        targetRole: 'all',
+        targetUserId: '',
+        timestamp: isEn ? 'System Alert' : 'Makluman Sistem',
+        isRead: readSet.has(id),
+        actionTab: isMentor ? 'mentor' : 'merchant',
+        updatedAt: nowIso
+      });
+    }
+
+    // 2. Youth Entrepreneur operational reminders
+    if (!isAdmin && !isMentor) {
+      const approvedBookings = (smartContext.myBookings || []).filter((b) => b.status === 'approved');
+      approvedBookings.forEach((b) => {
+        if (b.paymentStatus !== 'paid') {
+          const id = `smart-rent-unpaid-${b.id}`;
+          alerts.push({
+            id,
+            title: isEn ? `Kiosk Rent Payment Due (${b.slotCode})` : `Bil Sewa Kiosk Perlu Dibayar (${b.slotCode})`,
+            message: isEn
+              ? `Monthly rent RM ${Number(b.monthlyRate || 150).toLocaleString()} for ${b.hubLocation} is awaiting settlement.`
+              : `Sewa bulanan RM ${Number(b.monthlyRate || 150).toLocaleString()} di ${b.hubLocation} menunggu pengesahan bayaran.`,
+            category: 'reminder',
+            sender: 'Kewangan KBelia',
+            senderRole: 'system',
+            targetRole: 'youth',
+            targetUserId: user?.uid || '',
+            timestamp: isEn ? 'Action Required' : 'Tindakan Diperlukan',
+            isRead: readSet.has(id),
+            actionTab: 'academic',
+            updatedAt: nowIso
+          });
+        } else if (!b.tenancySigned) {
+          const id = `smart-tenancy-sign-${b.id}`;
+          alerts.push({
+            id,
+            title: isEn ? `Sign Tenancy Agreement (${b.slotCode})` : `Sahkan Perjanjian Kiosk (${b.slotCode})`,
+            message: isEn
+              ? `Your digital tenancy agreement for ${b.hubLocation} is ready for confirmation.`
+              : `Surat perjanjian digital kiosk di ${b.hubLocation} sedia untuk ditandatangani.`,
+            category: 'status',
+            sender: 'Sistem Kiosk KBelia',
+            senderRole: 'system',
+            targetRole: 'youth',
+            targetUserId: user?.uid || '',
+            timestamp: isEn ? 'Pending' : 'Menunggu',
+            isRead: readSet.has(id),
+            actionTab: 'academic',
+            updatedAt: nowIso
+          });
+        }
+        const remaining = computeRemainingDays(b.startDate, b.durationMonths);
+        if (remaining !== null && remaining <= 14) {
+          const id = `smart-rent-expiring-${b.id}`;
+          alerts.push({
+            id,
+            title: isEn ? `Kiosk Lease Ending Soon (${b.slotCode})` : `Tempoh Sewa Kiosk Hampir Tamat (${b.slotCode})`,
+            message:
+              remaining <= 0
+                ? isEn
+                  ? `Lease term for ${b.hubLocation} has reached its end date.`
+                  : `Tempoh sewa kiosk di ${b.hubLocation} telah tamat.`
+                : isEn
+                  ? `${remaining} days remaining on your ${b.hubLocation} lease.`
+                  : `Baki ${remaining} hari lagi sebelum tempoh sewa di ${b.hubLocation} tamat.`,
+            category: 'reminder',
+            sender: 'Pengurusan Kiosk',
+            senderRole: 'system',
+            targetRole: 'youth',
+            targetUserId: user?.uid || '',
+            timestamp: remaining <= 0 ? (isEn ? 'Expired' : 'Tamat') : `${remaining}d`,
+            isRead: readSet.has(id),
+            actionTab: 'academic',
+            updatedAt: nowIso
+          });
+        }
+      });
+    }
+
+    // 3. Mentor operational reminders
+    if (isMentor) {
+      const regs = smartContext.mentorshipRegistrations || [];
+      let mentorLogs: MentoringLogEntry[] = [];
+      try {
+        const rawLogs = localStorage.getItem('kbelia_mentor_logs_v1');
+        if (rawLogs) {
+          const parsed = JSON.parse(rawLogs);
+          if (Array.isArray(parsed)) mentorLogs = parsed;
+        }
+      } catch {
+        // ignore
+      }
+      const unloggedCompleted = regs.filter(
+        (r) =>
+          r.status === 'completed' &&
+          !mentorLogs.some(
+            (l) =>
+              (!smartContext.mentorId || l.mentorId === smartContext.mentorId) &&
+              l.businessName?.trim().toLowerCase() === r.businessName?.trim().toLowerCase()
+          )
+      );
+      if (unloggedCompleted.length > 0) {
+        const id = `smart-mentor-unlogged-${unloggedCompleted.length}`;
+        alerts.push({
+          id,
+          title: isEn
+            ? `${unloggedCompleted.length} Completed Sessions Need Logbook`
+            : `${unloggedCompleted.length} Sesi Selesai Perlukan Logbook`,
+          message: isEn
+            ? `Record coaching minutes for ${unloggedCompleted[0].entrepreneurName} and other completed sessions.`
+            : `Rekodkan minit bimbingan bagi ${unloggedCompleted[0].entrepreneurName} dan sesi selesai lain.`,
+          category: 'reminder',
+          sender: 'Sistem Logbook Mentor',
+          senderRole: 'system',
+          targetRole: 'mentor',
+          targetUserId: user?.uid || '',
+          timestamp: isEn ? 'Action Required' : 'Perlu Log',
+          isRead: readSet.has(id),
+          actionTab: 'mentor:logbook',
+          updatedAt: nowIso
+        });
+      }
+
+      const grantsNeedingEndorsement = (smartContext.grantApplications || []).filter(
+        (g) => g.status === 'pending' && !g.mentorEndorsed
+      );
+      if (grantsNeedingEndorsement.length > 0) {
+        const id = `smart-mentor-grants-${grantsNeedingEndorsement.length}`;
+        alerts.push({
+          id,
+          title: isEn
+            ? `${grantsNeedingEndorsement.length} Grants Awaiting Mentor Support`
+            : `${grantsNeedingEndorsement.length} Geran Menunggu Sokongan Mentor`,
+          message: isEn
+            ? `Review grant readiness for ${grantsNeedingEndorsement[0].businessName} before Admin approval.`
+            : `Semak kesediaan geran ${grantsNeedingEndorsement[0].businessName} sebelum kelulusan Pentadbir.`,
+          category: 'status',
+          sender: 'Unit Geran KBelia',
+          senderRole: 'system',
+          targetRole: 'mentor',
+          targetUserId: user?.uid || '',
+          timestamp: isEn ? 'Queue' : 'Barisan',
+          isRead: readSet.has(id),
+          actionTab: 'mentor:readiness',
+          updatedAt: nowIso
+        });
+      }
+    }
+
+    // 4. Admin operational reminders (SLA > 3 days & expiring contracts)
+    if (isAdmin) {
+      const overdueBookings = (smartContext.bookings || []).filter(
+        (b) => b.status === 'pending' && ageInDays(b.createdAt) > 3
+      );
+      const overdueGrants = (smartContext.grantApplications || []).filter(
+        (g) => g.status === 'pending' && ageInDays(g.createdAt) > 3
+      );
+      const overdueTickets = (smartContext.maintenanceTickets || []).filter(
+        (t) => t.status !== 'resolved' && ageInDays(t.createdAt) > 3
+      );
+      const unapprovedBiz = (smartContext.businesses || []).filter((b) => !b.isApproved);
+      const slaTotal = overdueBookings.length + overdueGrants.length + overdueTickets.length;
+
+      if (slaTotal > 0) {
+        const id = `smart-admin-sla-${slaTotal}`;
+        alerts.push({
+          id,
+          title: isEn ? `SLA Alert: ${slaTotal} Items Over 3 Days` : `Amaran SLA: ${slaTotal} Rekod Melebihi 3 Hari`,
+          message: isEn
+            ? `${overdueBookings.length} kiosk, ${overdueGrants.length} grant, and ${overdueTickets.length} facility items require urgent review.`
+            : `${overdueBookings.length} kiosk, ${overdueGrants.length} geran, dan ${overdueTickets.length} aduan fasiliti menunggu semakan segera.`,
+          category: 'reminder',
+          sender: 'Pemantau SLA KBelia',
+          senderRole: 'system',
+          targetRole: 'admin',
+          targetUserId: '',
+          timestamp: 'SLA >3h',
+          isRead: readSet.has(id),
+          actionTab: 'admin:queue',
+          updatedAt: nowIso
+        });
+      }
+
+      if (unapprovedBiz.length > 0) {
+        const id = `smart-admin-unapproved-biz-${unapprovedBiz.length}`;
+        alerts.push({
+          id,
+          title: isEn
+            ? `${unapprovedBiz.length} New Businesses Pending Verification`
+            : `${unapprovedBiz.length} Perniagaan Baharu Menunggu Pengesahan`,
+          message: isEn
+            ? `${unapprovedBiz[0].businessName} and ${Math.max(0, unapprovedBiz.length - 1)} others await directory verification.`
+            : `${unapprovedBiz[0].businessName} menunggu pengesahan untuk paparan direktori belia.`,
+          category: 'status',
+          sender: 'Direktori KBelia',
+          senderRole: 'system',
+          targetRole: 'admin',
+          targetUserId: '',
+          timestamp: isEn ? 'Verify' : 'Sah',
+          isRead: readSet.has(id),
+          actionTab: 'admin:queue',
+          updatedAt: nowIso
+        });
+      }
+
+      const expiringContracts = (smartContext.bookings || []).filter((b) => {
+        if (b.status !== 'approved') return false;
+        const rem = computeRemainingDays(b.startDate, b.durationMonths);
+        return rem !== null && rem <= 14;
+      });
+      if (expiringContracts.length > 0) {
+        const id = `smart-admin-expiring-${expiringContracts.length}`;
+        alerts.push({
+          id,
+          title: isEn
+            ? `${expiringContracts.length} Kiosk Leases Ending <= 14 Days`
+            : `${expiringContracts.length} Kontrak Kiosk Tamat <= 14 Hari`,
+          message: isEn
+            ? `${expiringContracts[0].businessName} (${expiringContracts[0].slotCode}) requires renewal or handover check.`
+            : `${expiringContracts[0].businessName} (${expiringContracts[0].slotCode}) hampir tamat tempoh sewaan.`,
+          category: 'reminder',
+          sender: 'Unit Sewa KBelia',
+          senderRole: 'system',
+          targetRole: 'admin',
+          targetUserId: '',
+          timestamp: '<=14h',
+          isRead: readSet.has(id),
+          actionTab: 'admin:bookings',
+          updatedAt: nowIso
+        });
+      }
+    }
+
+    return alerts;
+  }, [smartContext, readSmartIds, isAdmin, isMentor, isEn, user?.uid]);
+
   // Filter strictly according to current active account type & specific user ID
-  const filteredNotifications = notifications.filter(n => {
+  const filteredStored = notifications.filter(n => {
     if (n.targetUserId && user?.uid && n.targetUserId !== user.uid) {
       return false;
     }
@@ -69,6 +389,8 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({
     return n.targetRole === 'youth' || n.targetRole === 'all' || (!n.targetRole && n.senderRole !== 'admin');
   });
 
+  const filteredNotifications = [...smartAlerts, ...filteredStored];
+
   const allowedTabsForRole = isAdmin
     ? new Set(['home', 'admin', 'academic', 'ceed', 'hepa', 'news', 'community', 'settings'])
     : isMentor
@@ -77,18 +399,54 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({
 
   const unreadCount = filteredNotifications.filter(n => !n.isRead).length;
 
+  const persistSmartReadIds = (ids: string[]) => {
+    const unique = Array.from(new Set(ids));
+    setReadSmartIds(unique);
+    try {
+      localStorage.setItem(SMART_READ_STORAGE_KEY, JSON.stringify(unique));
+    } catch {
+      // ignore
+    }
+  };
+
   const markAllAsRead = () => {
-    const activeIds = new Set(filteredNotifications.map(n => n.id));
+    const smartIds = smartAlerts.map((a) => a.id);
+    if (smartIds.length > 0) {
+      persistSmartReadIds([...readSmartIds, ...smartIds]);
+    }
+    const activeIds = new Set(filteredStored.map(n => n.id));
     void markAllNotificationsReadStatus(activeIds, notifications).then((updated) => {
       setNotifications(updated);
     });
   };
 
   const markAsRead = (id: string, tab?: string) => {
-    void markNotificationReadStatus(id, notifications).then((updated) => {
-      setNotifications(updated);
-    });
+    if (id.startsWith('smart-')) {
+      persistSmartReadIds([...readSmartIds, id]);
+    } else {
+      void markNotificationReadStatus(id, notifications).then((updated) => {
+        setNotifications(updated);
+      });
+    }
     if (tab && onNavigateTab) {
+      if (tab.includes(':')) {
+        const [mainTab, subTab] = tab.split(':');
+        if (mainTab === 'mentor' && onSelectMentorSubTab) {
+          onSelectMentorSubTab(subTab as MentorSubTab);
+          setIsOpen(false);
+          return;
+        }
+        if (mainTab === 'admin' && onSelectAdminSubTab) {
+          onSelectAdminSubTab(subTab as AdminSubTab);
+          setIsOpen(false);
+          return;
+        }
+        if (mainTab === 'merchant' && onSelectMerchantSubTab) {
+          onSelectMerchantSubTab(subTab as MerchantSubTab);
+          setIsOpen(false);
+          return;
+        }
+      }
       const safeTab = allowedTabsForRole.has(tab)
         ? tab
         : isAdmin

@@ -13,7 +13,6 @@ import {
   Database, 
   AlertCircle,
   MessageCircle,
-  Settings,
   Sliders,
   UserCheck,
   RefreshCw,
@@ -33,7 +32,9 @@ import {
   MapPin,
   Star,
   Eye,
-  EyeOff
+  EyeOff,
+  ChevronDown,
+  ChevronUp
 } from 'lucide-react';
 import { 
   BusinessListing, 
@@ -378,6 +379,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   ]);
 
   const [adminChartMode, setAdminChartMode] = useState<'districts' | 'pipeline'>('districts');
+  const [selectedDistrictFilter, setSelectedDistrictFilter] = useState<KelantanDistrict | null>(null);
+  const [showEcosystemReport, setShowEcosystemReport] = useState(false);
+  const [oneClickBusyId, setOneClickBusyId] = useState<string | null>(null);
   const [reviewNoteInput, setReviewNoteInput] = useState<{ [bookingId: string]: string }>({});
 
   // Slot modal / form state
@@ -976,14 +980,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
         {(() => {
           const adminDisplayName = userProfile?.fullName || user?.displayName || (isMs ? 'Pentadbir KBelia' : 'KBelia Admin');
-          const pendingBookingsCount = safeBookings.filter(b => b && b.status === 'pending').length;
-          const pendingGrantsCount = (grantApplications || []).filter(g => g.status === 'pending').length;
-          const openTicketsCount = (maintenanceTickets || []).filter(t => t.status !== 'resolved').length;
-
           const currentAdminHeader = getAdminHeaderParts(adminTab, isMs);
 
           return (
-            <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="relative z-10">
               <div className="min-w-0">
                 <p className={`text-xs sm:text-[13px] font-semibold mb-1 ${adminTheme.accentTextClass}`}>
                   {isMs ? 'Seluruh Negeri Kelantan' : 'Across Kelantan'}
@@ -1009,15 +1009,123 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         })()}
       </div>
 
+      {message && (
+        <div className={`p-3.5 rounded-xl text-sm font-medium flex items-center justify-between border ${
+          message.type === 'success'
+            ? 'bg-emerald-50 dark:bg-emerald-950/40 text-stone-900 dark:text-[#F5F2EC] border-emerald-200 dark:border-emerald-800/70'
+            : 'bg-rose-50 dark:bg-rose-950/40 text-stone-900 dark:text-[#F5F2EC] border-rose-200 dark:border-rose-800/70'
+        }`}>
+          <div className="flex items-center gap-2">
+            {message.type === 'success' ? (
+              <CheckCircle2 className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" />
+            ) : (
+              <AlertCircle className="w-4 h-4 text-rose-700 dark:text-rose-400 shrink-0" />
+            )}
+            <span>{message.text}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setMessage(null)}
+            className="text-sm font-bold opacity-60 hover:opacity-100 px-2 py-0.5 cursor-pointer"
+          >
+            &times;
+          </button>
+        </div>
+      )}
+
       {/* 4 Compact Summary KPI Cards */}
       {(() => {
-        const approvedBookingsCount = safeBookings.filter(b => b && b.status === 'approved').length;
-        const availableSlotsCount = safeSlots.filter(s => s && s.status === 'available').length;
-        const pendingGrantsCount = (grantApplications || []).filter(g => g.status === 'pending').length;
-        const approvedGrantsCount = (grantApplications || []).filter(g => g.status === 'approved').length;
-        const openTicketsCount = (maintenanceTickets || []).filter(t => t.status !== 'resolved').length;
+        const allApprovedBookings = safeBookings.filter(b => b && b.status === 'approved');
+        const globalPaidBookings = allApprovedBookings.filter(b => b.paymentStatus === 'paid');
+        const globalPaidMonthlyRm = globalPaidBookings.reduce((sum, b) => sum + (Number(b.monthlyRate) || 150), 0);
+        const globalRentCompliancePct =
+          allApprovedBookings.length > 0 ? Math.round((globalPaidBookings.length / allApprovedBookings.length) * 100) : 100;
 
-        // District data for Recharts BarChart (All 10 Kelantan districts, real slots + starter baseline for unseeded districts)
+        const unapprovedBusinessesList = safeBusinesses.filter(b => !b.isApproved);
+        const globalPendingGrantsCount = (grantApplications || []).filter(g => g.status === 'pending').length;
+        const globalOpenTicketsCount = (maintenanceTickets || []).filter(t => t.status !== 'resolved').length;
+
+        // Scoped data when interactive district chart bar is clicked
+        const scopedSlots = selectedDistrictFilter
+          ? safeSlots.filter(s => s.district === selectedDistrictFilter)
+          : safeSlots;
+        const scopedSlotIds = new Set(scopedSlots.map(s => s.id));
+        const scopedSlotCodes = new Set(scopedSlots.map(s => s.code));
+        const scopedBookings = selectedDistrictFilter
+          ? safeBookings.filter(
+              b =>
+                scopedSlotIds.has(b.slotId) ||
+                scopedSlotCodes.has(b.slotCode) ||
+                (b.hubLocation || '').toLowerCase().includes(selectedDistrictFilter.toLowerCase())
+            )
+          : safeBookings;
+        const scopedGrants = selectedDistrictFilter
+          ? (grantApplications || []).filter(g => g.district === selectedDistrictFilter)
+          : (grantApplications || []);
+        const scopedTickets = selectedDistrictFilter
+          ? (maintenanceTickets || []).filter(
+              t =>
+                scopedSlotCodes.has(t.slotCode) ||
+                (t.kioskName || '').toLowerCase().includes(selectedDistrictFilter.toLowerCase())
+            )
+          : (maintenanceTickets || []);
+        const scopedBusinesses = selectedDistrictFilter
+          ? safeBusinesses.filter(b => b.district === selectedDistrictFilter)
+          : safeBusinesses;
+
+        const approvedBookingsCount = scopedBookings.filter(b => b && b.status === 'approved').length;
+        const scopedPendingBookingsCount = scopedBookings.filter(b => b && b.status === 'pending').length;
+        const availableSlotsCount = scopedSlots.filter(s => s && s.status === 'available').length;
+        const scopedOccupiedCount = scopedSlots.filter(s => s && s.status === 'occupied').length;
+        const scopedOccupancyRate =
+          scopedSlots.length > 0 ? Math.round((scopedOccupiedCount / scopedSlots.length) * 100) : 0;
+
+        const pendingGrantsCount = scopedGrants.filter(g => g.status === 'pending').length;
+        const approvedGrantsCount = scopedGrants.filter(g => g.status === 'approved').length;
+        const openTicketsCount = scopedTickets.filter(t => t.status !== 'resolved').length;
+
+        // Financial & Lease Expiry Metrics
+        const scopedApprovedBookings = scopedBookings.filter(b => b && b.status === 'approved');
+        const paidScopedBookings = scopedApprovedBookings.filter(b => b.paymentStatus === 'paid');
+        const unpaidScopedBookings = scopedApprovedBookings.filter(b => b.paymentStatus !== 'paid');
+        const paidRentRm = paidScopedBookings.reduce(
+          (sum, b) => sum + (Number(b.paidAmount) || (Number(b.monthlyRate) || 150) * (Number(b.durationMonths) || 1)),
+          0
+        );
+        const unpaidRentRm = unpaidScopedBookings.reduce(
+          (sum, b) => sum + (Number(b.monthlyRate) || 150) * (Number(b.durationMonths) || 1),
+          0
+        );
+        const rentCompliancePct =
+          scopedApprovedBookings.length > 0
+            ? Math.round((paidScopedBookings.length / scopedApprovedBookings.length) * 100)
+            : 100;
+        const vacantPotentialRm = scopedSlots
+          .filter(s => s && s.status === 'available')
+          .reduce((sum, s) => sum + (Number(s.monthlyRate) || 150), 0);
+
+        const nowMs = Date.now();
+        const expiringWithin14DaysCount = scopedApprovedBookings.filter(b => {
+          const startMs = Date.parse(b.startDate || b.createdAt || '');
+          if (Number.isNaN(startMs)) return false;
+          const endDt = new Date(startMs);
+          endDt.setMonth(endDt.getMonth() + (Number(b.durationMonths) || 1));
+          const daysLeft = (endDt.getTime() - nowMs) / 86400000;
+          return daysLeft >= 0 && daysLeft <= 14;
+        }).length;
+
+        // Highest Facility Fault Category
+        const ticketPoolForFault = scopedTickets.filter(t => t.status !== 'resolved').length > 0
+          ? scopedTickets.filter(t => t.status !== 'resolved')
+          : scopedTickets;
+        const faultCountMap = new Map<string, number>();
+        ticketPoolForFault.forEach(t => {
+          const cat = t.issueCategory || (isMs ? 'Lain-lain' : 'Others');
+          faultCountMap.set(cat, (faultCountMap.get(cat) || 0) + 1);
+        });
+        const topFaultEntry = Array.from(faultCountMap.entries()).sort((a, b) => b[1] - a[1])[0] || null;
+
+        // District data for Recharts BarChart (All 10 Kelantan districts)
         const districtShortLabel = (d: KelantanDistrict) =>
           d === 'Kota Bharu' ? 'K. Bharu'
             : d === 'Tanah Merah' ? 'T. Merah'
@@ -1039,31 +1147,170 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           };
         });
 
-        // Pipeline data for Recharts BarChart (strictly from live application/ticket counts)
         const pipelineChartData = [
-          { label: 'Kapsul Mohon', jumlah: safeBookings.length },
-          { label: 'Kapsul Lulus', jumlah: approvedBookingsCount },
-          { label: 'Geran Mohon', jumlah: (grantApplications || []).length },
-          { label: 'Geran Lulus', jumlah: approvedGrantsCount },
-          { label: 'Sesi Mentor', jumlah: mentorshipRegistrations.length },
-          { label: 'Aduan Aktif', jumlah: openTicketsCount }
+          { label: isMs ? 'Kapsul Mohon' : 'Kiosk Applied', jumlah: scopedBookings.length },
+          { label: isMs ? 'Kapsul Lulus' : 'Kiosk Approved', jumlah: approvedBookingsCount },
+          { label: isMs ? 'Geran Mohon' : 'Grant Applied', jumlah: scopedGrants.length },
+          { label: isMs ? 'Geran Lulus' : 'Grant Approved', jumlah: approvedGrantsCount },
+          { label: isMs ? 'Sesi Mentor' : 'Mentor Sessions', jumlah: mentorshipRegistrations.length },
+          { label: isMs ? 'Aduan Aktif' : 'Open Tickets', jumlah: openTicketsCount }
         ];
 
-        const bookingApprovalRate = safeBookings.length > 0 ? Math.round((approvedBookingsCount / safeBookings.length) * 100) : 0;
-        const totalGrantsCount = (grantApplications || []).length;
-        const grantApprovalRate = totalGrantsCount > 0 ? Math.round((approvedGrantsCount / totalGrantsCount) * 100) : 0;
-        const activeDistrictsCount = districtChartData.filter(d => d.beroperasi > 0).length;
         const availableDistricts = districtChartData.filter(d => d.tersedia > 0);
-
-        const capsuleOperatingCount = safeSlots.filter(s => s && s.status === 'occupied').length;
-        const capsuleMaintenanceCount = safeSlots.filter(s => s && s.status === 'maintenance').length;
-        const capsuleReservedCount = safeSlots.filter(s => s && s.status === 'reserved').length;
+        const capsuleOperatingCount = scopedSlots.filter(s => s && s.status === 'occupied').length;
+        const capsuleMaintenanceCount = scopedSlots.filter(s => s && s.status === 'maintenance').length;
+        const capsuleReservedCount = scopedSlots.filter(s => s && s.status === 'reserved').length;
         const capsuleStatusSegments = [
-          { name: 'Aktif', value: capsuleOperatingCount, color: adminTheme.chartPrimary },
-          { name: 'Tersedia', value: availableSlotsCount, color: adminTheme.chartSecondary },
-          { name: 'Dalam Penjagaan', value: capsuleMaintenanceCount, color: '#E5B85C' },
-          { name: 'Tempahan', value: capsuleReservedCount, color: adminTheme.chartTertiary }
+          { name: isMs ? 'Aktif' : 'Active', value: capsuleOperatingCount, color: adminTheme.chartPrimary },
+          { name: isMs ? 'Tersedia' : 'Available', value: availableSlotsCount, color: adminTheme.chartSecondary },
+          { name: isMs ? 'Dalam Penjagaan' : 'Maintenance', value: capsuleMaintenanceCount, color: '#E5B85C' },
+          { name: isMs ? 'Tempahan' : 'Reserved', value: capsuleReservedCount, color: adminTheme.chartTertiary }
         ];
+
+        // Unified 1-Click Approval Queue with SLA (>3 days / 72h)
+        type UnifiedQueueItem = {
+          uid: string;
+          kind: 'booking' | 'grant' | 'ticket' | 'business';
+          categoryLabel: string;
+          title: string;
+          subtitle: string;
+          createdAt: string;
+          isSlaOverdue: boolean;
+          ageDays: number;
+          actionLabel: string;
+          onOneClick: () => Promise<void>;
+        };
+
+        const computeSlaInfo = (iso?: string) => {
+          const ts = Date.parse(iso || '');
+          if (Number.isNaN(ts)) return { isSlaOverdue: false, ageDays: 0 };
+          const days = Math.max(0, Math.floor((nowMs - ts) / 86400000));
+          return { isSlaOverdue: (nowMs - ts) / 3600000 > 72, ageDays: days };
+        };
+
+        const unifiedApprovalItems: UnifiedQueueItem[] = [
+          ...scopedBookings
+            .filter(b => b && b.status === 'pending')
+            .map((b) => {
+              const sla = computeSlaInfo(b.createdAt);
+              return {
+                uid: `q-booking-${b.id}`,
+                kind: 'booking' as const,
+                categoryLabel: isMs ? 'Sewa Kiosk' : 'Kiosk Rental',
+                title: `${b.businessName} · ${b.slotCode}`,
+                subtitle: `${b.applicantName} (${b.durationMonths} ${isMs ? 'bln' : 'mo'})`,
+                createdAt: b.createdAt || '',
+                ...sla,
+                actionLabel: isMs ? 'Luluskan' : 'Approve',
+                onOneClick: async () => {
+                  setOneClickBusyId(`q-booking-${b.id}`);
+                  try {
+                    await handleDirectAdminBookingStatus(b, 'approved');
+                  } finally {
+                    setOneClickBusyId(null);
+                  }
+                }
+              };
+            }),
+          ...scopedGrants
+            .filter(g => g.status === 'pending' && g.mentorEndorsed)
+            .map((g) => {
+              const sla = computeSlaInfo(g.mentorEndorsedAt || g.createdAt);
+              return {
+                uid: `q-grant-${g.id}`,
+                kind: 'grant' as const,
+                categoryLabel: isMs ? 'Geran Disokong Mentor' : 'Endorsed Grant',
+                title: `${g.businessName} · ${g.grantAmount}`,
+                subtitle: isMs
+                  ? `Disokong oleh ${g.endorsedByMentorName || 'Mentor'}`
+                  : `Endorsed by ${g.endorsedByMentorName || 'Mentor'}`,
+                createdAt: g.mentorEndorsedAt || g.createdAt || '',
+                ...sla,
+                actionLabel: isMs ? 'Lulus Geran' : 'Approve Grant',
+                onOneClick: async () => {
+                  setOneClickBusyId(`q-grant-${g.id}`);
+                  try {
+                    await updateGrantApplicationStatus(
+                      g.id,
+                      'approved',
+                      isMs ? 'Diluluskan Pentadbir melalui Barisan 1-Klik.' : 'Approved by Admin via 1-Click Queue.',
+                      g
+                    );
+                    showToast(
+                      isMs ? `Permohonan geran ${g.businessName} diluluskan!` : `Grant for ${g.businessName} approved!`,
+                      'success'
+                    );
+                    onRefresh();
+                  } catch {
+                    showToast(isMs ? 'Gagal meluluskan geran.' : 'Failed to approve grant.', 'error');
+                  } finally {
+                    setOneClickBusyId(null);
+                  }
+                }
+              };
+            }),
+          ...scopedBusinesses
+            .filter(biz => !biz.isApproved)
+            .map((biz) => {
+              const sla = computeSlaInfo(biz.createdAt);
+              return {
+                uid: `q-biz-${biz.id}`,
+                kind: 'business' as const,
+                categoryLabel: isMs ? 'Perniagaan Baharu' : 'New Business',
+                title: biz.businessName,
+                subtitle: `${biz.ownerName} · ${biz.district}`,
+                createdAt: biz.createdAt || '',
+                ...sla,
+                actionLabel: isMs ? 'Sahkan' : 'Verify',
+                onOneClick: async () => {
+                  setOneClickBusyId(`q-biz-${biz.id}`);
+                  try {
+                    await handleToggleApprovedBusiness(biz);
+                  } finally {
+                    setOneClickBusyId(null);
+                  }
+                }
+              };
+            }),
+          ...scopedTickets
+            .filter(t => t.status !== 'resolved')
+            .map((t) => {
+              const sla = computeSlaInfo(t.createdAt);
+              return {
+                uid: `q-ticket-${t.id}`,
+                kind: 'ticket' as const,
+                categoryLabel: isMs ? 'Aduan Kiosk' : 'Maintenance Ticket',
+                title: `${t.slotCode} · ${t.issueCategory}`,
+                subtitle: t.description || t.reporterName,
+                createdAt: t.createdAt || '',
+                ...sla,
+                actionLabel: isMs ? 'Selesaikan' : 'Resolve',
+                onOneClick: async () => {
+                  setOneClickBusyId(`q-ticket-${t.id}`);
+                  try {
+                    await updateMaintenanceTicketStatus(
+                      t.id,
+                      'resolved',
+                      isMs ? 'Diselesaikan oleh pentadbir.' : 'Resolved by administrator.',
+                      t
+                    );
+                    showToast(
+                      isMs ? `Aduan kiosk ${t.slotCode} ditandakan selesai.` : `Ticket for ${t.slotCode} resolved.`,
+                      'success'
+                    );
+                    onRefresh();
+                  } catch {
+                    showToast(isMs ? 'Gagal mengemaskini aduan.' : 'Failed to resolve ticket.', 'error');
+                  } finally {
+                    setOneClickBusyId(null);
+                  }
+                }
+              };
+            })
+        ].sort((a, b) => {
+          if (a.isSlaOverdue !== b.isSlaOverdue) return a.isSlaOverdue ? -1 : 1;
+          return (a.createdAt || '').localeCompare(b.createdAt || '');
+        });
 
         return (
           <>
@@ -1071,18 +1318,32 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               role="admin"
               items={[
                 {
+                  id: 'admin-rent',
+                  label: isMs ? 'Kutipan Sewa Bulanan' : 'Monthly Rent Collection',
+                  value: `RM ${globalPaidMonthlyRm.toLocaleString(isMs ? 'ms-MY' : 'en-MY')}`,
+                  summary: isMs
+                    ? `${globalRentCompliancePct}% patuh (${globalPaidBookings.length}/${allApprovedBookings.length} lunas)`
+                    : `${globalRentCompliancePct}% compliant (${globalPaidBookings.length}/${allApprovedBookings.length} paid)`,
+                  highlightTone: 'primary',
+                  onClick: () => setAdminTab('bookings')
+                },
+                {
                   id: 'admin-review',
                   label: isMs ? 'Perlu Semakan' : 'Pending Review',
                   value: pendingBookingsCount,
-                  summary: isMs ? 'Menanti pengesahan seterusnya' : 'Awaiting next confirmation',
-                  highlightTone: 'primary',
+                  summary: isMs
+                    ? `${globalPendingGrantsCount} geran & ${globalOpenTicketsCount} aduan aktif`
+                    : `${globalPendingGrantsCount} grants & ${globalOpenTicketsCount} open tickets`,
+                  highlightTone: 'secondary',
                   onClick: () => setAdminTab('bookings')
                 },
                 {
                   id: 'admin-community',
                   label: isMs ? 'Komuniti Niaga' : 'Business Community',
                   value: businesses.length,
-                  summary: isMs ? 'Perniagaan aktif dalam rangkaian' : 'Active businesses in network',
+                  summary: isMs
+                    ? `${unapprovedBusinessesList.length} menunggu pengesahan direktori`
+                    : `${unapprovedBusinessesList.length} awaiting directory approval`,
                   highlightTone: 'neutral',
                   onClick: () => setAdminTab('businesses')
                 },
@@ -1091,315 +1352,362 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   label: isMs ? 'Pengisian Ruang' : 'Space Occupancy',
                   value: `${occupancyRate}%`,
                   summary: isMs
-                    ? `${occupiedSlotsCount} ruang sedang digunakan`
-                    : `${occupiedSlotsCount} spaces currently active`,
-                  highlightTone: 'secondary',
-                  onClick: () => setAdminTab('slots')
-                },
-                {
-                  id: 'admin-initiatives',
-                  label: isMs ? 'Inisiatif Aktif' : 'Active Initiatives',
-                  value: programs.length,
-                  summary: isMs ? 'Program bimbingan & sokongan berjalan' : 'Ongoing coaching & support',
+                    ? `${occupiedSlotsCount}/${safeSlots.length} kiosk aktif beroperasi`
+                    : `${occupiedSlotsCount}/${safeSlots.length} kiosks actively occupied`,
                   highlightTone: 'neutral',
-                  onClick: () => setAdminTab('programs')
+                  onClick: () => setAdminTab('slots')
                 }
               ]}
             />
 
-            {/* Ringkasan Ekosistem: Graf Rangkaian -> Dua Lajur Aliran -> Perkembangan Komuniti */}
+            {/* Ringkasan Ekosistem: Graf Rangkaian -> Dua Lajur Operasi & Barisan Kelulusan -> Laporan Ekosistem Boleh Lipat */}
             {adminTab === 'queue' && (
               <div key="queue-analytics" className="space-y-3.5 animate-dashboard-tab">
-                {/* 1. Seksyen Analitik 2:1 — Graf Rangkaian (2 Bahagian) + Donat Ruang Niaga (1 Bahagian) */}
+                {/* 1. Seksyen Analitik 2:1 — Graf Rangkaian Interaktif (2 Bahagian) + Donat Ruang Niaga (1 Bahagian) */}
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-3.5 items-stretch">
-                <div
-                  style={{ '--stagger': 4 } as React.CSSProperties}
-                  className={`animate-dashboard-card lg:col-span-2 h-full relative rounded-2xl border backdrop-blur-xs overflow-hidden transition-all duration-200 flex flex-col justify-between min-w-0 ${adminTheme.surfaceClass}`}
-                >
-                <div className={`px-4 py-3.5 border-b flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${adminTheme.dividerClass}`}>
-                    <div className="flex items-center gap-2.5">
-                      <BarChart3 className={`w-5 h-5 shrink-0 ${adminTheme.accentTextClass}`} />
-                      <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-[#F5F2EC] tracking-tight">
-                        Statistik Kiosk &amp; Permohonan Semasa
-                      </h3>
-                    </div>
-
-                    <div className={`flex flex-wrap items-center gap-1 p-1 rounded-xl border self-start sm:self-auto ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
-                      <button
-                        type="button"
-                        onClick={() => setAdminChartMode('districts')}
-                        className={`px-3 py-1.5 rounded-lg text-[0.8125rem] font-semibold transition-all cursor-pointer whitespace-nowrap ${
-                          adminChartMode === 'districts'
-                            ? adminTheme.segmentedActiveClass
-                            : 'text-slate-600 dark:text-stone-300 hover:text-slate-900 dark:hover:text-white'
-                        }`}
-                      >
-                        Mengikut Daerah
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setAdminChartMode('pipeline')}
-                        className={`px-3 py-1.5 rounded-lg text-[0.8125rem] font-semibold transition-all cursor-pointer whitespace-nowrap ${
-                          adminChartMode === 'pipeline'
-                            ? adminTheme.segmentedActiveClass
-                            : 'text-slate-600 dark:text-stone-300 hover:text-slate-900 dark:hover:text-white'
-                        }`}
-                      >
-                        Status Permohonan
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="p-2 pt-3 pb-1 min-w-0">
-                    <div className="relative h-[210px] w-full min-w-0 [&_.recharts-cartesian-axis-tick_text]:fill-slate-600 dark:[&_.recharts-cartesian-axis-tick_text]:fill-stone-300">
-                      <div className="absolute inset-0">
-                      <ResponsiveContainer width="100%" height="100%" minWidth={0} initialDimension={{ width: 600, height: 210 }}>
-                        {adminChartMode === 'districts' ? (
-                          <BarChart
-                            data={districtChartData}
-                            barCategoryGap="8%"
-                            barGap={3}
-                            margin={{ top: 18, right: 4, left: 0, bottom: 2 }}
+                  <div
+                    style={{ '--stagger': 4 } as React.CSSProperties}
+                    className={`animate-dashboard-card lg:col-span-2 h-full relative rounded-2xl border backdrop-blur-xs overflow-hidden transition-all duration-200 flex flex-col justify-between min-w-0 ${adminTheme.surfaceClass}`}
+                  >
+                    <div className={`px-4 py-3.5 border-b flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${adminTheme.dividerClass}`}>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <BarChart3 className={`w-5 h-5 shrink-0 ${adminTheme.accentTextClass}`} />
+                        <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-[#F5F2EC] tracking-tight">
+                          {isMs ? 'Statistik Kiosk & Permohonan Semasa' : 'Live Kiosk & Application Analytics'}
+                        </h3>
+                        {selectedDistrictFilter && (
+                          <button
+                            type="button"
+                            onClick={() => setSelectedDistrictFilter(null)}
+                            className={`text-xs font-semibold px-2 py-0.5 rounded-lg border inline-flex items-center gap-1 cursor-pointer ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass} ${adminTheme.accentStrongTextClass}`}
                           >
-                            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(168, 162, 158, 0.22)" />
-                            <XAxis dataKey="district" height={24} tickMargin={4} tick={{ fontSize: 11.5, fontWeight: 600 }} interval={0} padding={{ left: 0, right: 0 }} axisLine={false} tickLine={false} />
-                            <YAxis width={24} tickMargin={2} domain={[0, (dataMax: number) => Math.max(dataMax, 1)]} allowDecimals={false} tick={{ fontSize: 13, fontWeight: 500 }} axisLine={false} tickLine={false} />
-                            <Tooltip
-                              cursor={{ fill: 'rgba(217, 138, 78, 0.12)' }}
-                              content={({ active, payload }) => {
-                                if (active && payload && payload.length) {
-                                  const d = payload[0].payload as { fullName: string; beroperasi: number; tersedia: number };
-                                  return (
-                                    <div className={`px-3.5 py-2.5 rounded-xl text-sm font-mono shadow-xl border ${adminTheme.tooltipBgClass}`}>
-                                      <div className="font-bold mb-1">{d.fullName}</div>
-                                      <div className="opacity-90">Aktif / Tempahan: {d.beroperasi}</div>
-                                      <div className="opacity-90">Ruang Tersedia: {d.tersedia}</div>
-                                    </div>
-                                  );
-                                }
-                                return null;
-                              }}
-                            />
-                            <Bar
-                              dataKey="beroperasi"
-                              name="Aktif"
-                              fill={adminTheme.chartPrimary}
-                              radius={[5, 5, 0, 0]}
-                              maxBarSize={64}
-                              minPointSize={(val) => (Number(val) > 0 ? 4 : 0)}
-                              isAnimationActive={!prefersReducedMotion}
-                              animationDuration={650}
-                              animationEasing="ease-out"
-                              shape={(barProps: unknown) => (
-                                <AnimatedShimmerBar
-                                  {...(barProps as AnimatedShimmerBarProps)}
-                                  radius={5}
-                                  reducedMotion={prefersReducedMotion}
-                                />
-                              )}
-                            >
-                              <LabelList
-                                dataKey="beroperasi"
-                                position="top"
-                                formatter={(val: unknown) => (Number(val) > 0 ? String(val) : '')}
-                                className="fill-slate-800 dark:fill-stone-200 font-mono"
-                                style={{ fontSize: 11.5, fontWeight: 700 }}
-                              />
-                            </Bar>
-                            <Bar
-                              dataKey="tersedia"
-                              name="Tersedia"
-                              fill={adminTheme.chartSecondary}
-                              radius={[5, 5, 0, 0]}
-                              maxBarSize={64}
-                              minPointSize={(val) => (Number(val) > 0 ? 4 : 0)}
-                              isAnimationActive={!prefersReducedMotion}
-                              animationDuration={650}
-                              animationEasing="ease-out"
-                              shape={(barProps: unknown) => (
-                                <AnimatedShimmerBar
-                                  {...(barProps as AnimatedShimmerBarProps)}
-                                  radius={5}
-                                  reducedMotion={prefersReducedMotion}
-                                />
-                              )}
-                            >
-                              <LabelList
-                                dataKey="tersedia"
-                                position="top"
-                                formatter={(val: unknown) => (Number(val) > 0 ? String(val) : '')}
-                                className="fill-slate-800 dark:fill-stone-200 font-mono"
-                                style={{ fontSize: 11.5, fontWeight: 700 }}
-                              />
-                            </Bar>
-                          </BarChart>
-                        ) : (
-                          <BarChart
-                            data={pipelineChartData}
-                            barCategoryGap="10%"
-                            margin={{ top: 18, right: 4, left: 0, bottom: 2 }}
-                          >
-                            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(168, 162, 158, 0.22)" />
-                            <XAxis dataKey="label" height={24} tickMargin={4} tick={{ fontSize: 12, fontWeight: 600 }} interval={0} padding={{ left: 0, right: 0 }} axisLine={false} tickLine={false} />
-                            <YAxis width={24} tickMargin={2} domain={[0, (dataMax: number) => Math.max(dataMax, 1)]} allowDecimals={false} tick={{ fontSize: 13, fontWeight: 500 }} axisLine={false} tickLine={false} />
-                            <Tooltip
-                              cursor={{ fill: 'rgba(217, 138, 78, 0.12)' }}
-                              content={({ active, payload }) => {
-                                if (active && payload && payload.length) {
-                                  const d = payload[0].payload as { label: string; jumlah: number };
-                                  return (
-                                    <div className={`px-3.5 py-2.5 rounded-xl text-sm font-mono shadow-xl border ${adminTheme.tooltipBgClass}`}>
-                                      <div className="opacity-80 text-[0.8125rem]">{d.label}</div>
-                                      <div className="font-bold">{d.jumlah} Rekod</div>
-                                    </div>
-                                  );
-                                }
-                                return null;
-                              }}
-                            />
-                            <Bar
-                              dataKey="jumlah"
-                              name="Ringkasan Aktiviti Semasa"
-                              fill={adminTheme.chartPrimary}
-                              radius={[6, 6, 0, 0]}
-                              maxBarSize={110}
-                              minPointSize={(val) => (Number(val) > 0 ? 4 : 0)}
-                              isAnimationActive={!prefersReducedMotion}
-                              animationDuration={650}
-                              animationEasing="ease-out"
-                              shape={(barProps: unknown) => (
-                                <AnimatedShimmerBar
-                                  {...(barProps as AnimatedShimmerBarProps)}
-                                  radius={6}
-                                  reducedMotion={prefersReducedMotion}
-                                />
-                              )}
-                            >
-                              <LabelList
-                                dataKey="jumlah"
-                                position="top"
-                                formatter={(val: unknown) => (Number(val) > 0 ? String(val) : '0')}
-                                className="fill-slate-800 dark:fill-stone-200 font-mono"
-                                style={{ fontSize: 12.5, fontWeight: 700 }}
-                              />
-                            </Bar>
-                          </BarChart>
+                            <span>{selectedDistrictFilter}</span>
+                            <span aria-hidden="true">&times;</span>
+                          </button>
                         )}
-                      </ResponsiveContainer>
+                      </div>
+
+                      <div className={`flex flex-wrap items-center gap-1 p-1 rounded-xl border self-start sm:self-auto ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
+                        <button
+                          type="button"
+                          onClick={() => setAdminChartMode('districts')}
+                          className={`px-3 py-1.5 rounded-lg text-[0.8125rem] font-semibold transition-all cursor-pointer whitespace-nowrap ${
+                            adminChartMode === 'districts'
+                              ? adminTheme.segmentedActiveClass
+                              : 'text-slate-600 dark:text-stone-300 hover:text-slate-900 dark:hover:text-white'
+                          }`}
+                        >
+                          {isMs ? 'Mengikut Daerah' : 'By District'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setAdminChartMode('pipeline')}
+                          className={`px-3 py-1.5 rounded-lg text-[0.8125rem] font-semibold transition-all cursor-pointer whitespace-nowrap ${
+                            adminChartMode === 'pipeline'
+                              ? adminTheme.segmentedActiveClass
+                              : 'text-slate-600 dark:text-stone-300 hover:text-slate-900 dark:hover:text-white'
+                          }`}
+                        >
+                          {isMs ? 'Status Permohonan' : 'Application Pipeline'}
+                        </button>
                       </div>
                     </div>
-                  </div>
 
-                  <div className={`px-4 py-2.5 border-t flex flex-wrap items-center justify-between gap-2 text-sm ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
-                    {adminChartMode === 'districts' ? (
-                      <>
-                        <div className="flex flex-wrap items-center gap-4">
-                          <span className="inline-flex items-center gap-1.5 font-semibold text-slate-800 dark:text-[#F5F2EC]">
+                    <div className="p-2 pt-3 pb-1 min-w-0">
+                      <div className="relative h-[210px] w-full min-w-0 [&_.recharts-cartesian-axis-tick_text]:fill-slate-600 dark:[&_.recharts-cartesian-axis-tick_text]:fill-stone-300">
+                        <div className="absolute inset-0">
+                          <ResponsiveContainer width="100%" height="100%" minWidth={0} initialDimension={{ width: 600, height: 210 }}>
+                            {adminChartMode === 'districts' ? (
+                              <BarChart
+                                data={districtChartData}
+                                barCategoryGap="8%"
+                                barGap={3}
+                                margin={{ top: 18, right: 4, left: 0, bottom: 2 }}
+                                onClick={(state) => {
+                                  const idx = typeof state?.activeTooltipIndex === 'number' ? state.activeTooltipIndex : -1;
+                                  const clickedDistrict =
+                                    (idx >= 0 ? districtChartData[idx]?.fullName : undefined) ||
+                                    districtChartData.find(d => d.district === String(state?.activeLabel || ''))?.fullName;
+                                  if (clickedDistrict) {
+                                    setSelectedDistrictFilter(prev => (prev === clickedDistrict ? null : clickedDistrict));
+                                  }
+                                }}
+                              >
+                                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(168, 162, 158, 0.22)" />
+                                <XAxis dataKey="district" height={24} tickMargin={4} tick={{ fontSize: 11.5, fontWeight: 600 }} interval={0} padding={{ left: 0, right: 0 }} axisLine={false} tickLine={false} />
+                                <YAxis width={24} tickMargin={2} domain={[0, (dataMax: number) => Math.max(dataMax, 1)]} allowDecimals={false} tick={{ fontSize: 13, fontWeight: 500 }} axisLine={false} tickLine={false} />
+                                <Tooltip
+                                  cursor={{ fill: 'rgba(217, 138, 78, 0.12)' }}
+                                  content={({ active, payload }) => {
+                                    if (active && payload && payload.length) {
+                                      const d = payload[0].payload as { fullName: string; beroperasi: number; tersedia: number };
+                                      return (
+                                        <div className={`px-3.5 py-2.5 rounded-xl text-sm font-mono shadow-xl border ${adminTheme.tooltipBgClass}`}>
+                                          <div className="font-bold mb-1">{d.fullName}</div>
+                                          <div className="opacity-90">{isMs ? 'Aktif / Tempahan' : 'Active / Reserved'}: {d.beroperasi}</div>
+                                          <div className="opacity-90">{isMs ? 'Ruang Tersedia' : 'Available Slots'}: {d.tersedia}</div>
+                                          <div className="text-[11px] opacity-75 mt-1">
+                                            {isMs ? 'Klik bar untuk tapis daerah' : 'Click bar to filter district'}
+                                          </div>
+                                        </div>
+                                      );
+                                    }
+                                    return null;
+                                  }}
+                                />
+                                <Bar
+                                  dataKey="beroperasi"
+                                  name={isMs ? 'Aktif' : 'Active'}
+                                  fill={adminTheme.chartPrimary}
+                                  radius={[5, 5, 0, 0]}
+                                  maxBarSize={64}
+                                  minPointSize={(val) => (Number(val) > 0 ? 4 : 0)}
+                                  className="cursor-pointer"
+                                  isAnimationActive={!prefersReducedMotion}
+                                  animationDuration={650}
+                                  animationEasing="ease-out"
+                                  shape={(barProps: unknown) => (
+                                    <AnimatedShimmerBar
+                                      {...(barProps as AnimatedShimmerBarProps)}
+                                      radius={5}
+                                      reducedMotion={prefersReducedMotion}
+                                    />
+                                  )}
+                                >
+                                  <LabelList
+                                    dataKey="beroperasi"
+                                    position="top"
+                                    formatter={(val: unknown) => (Number(val) > 0 ? String(val) : '')}
+                                    className="fill-slate-800 dark:fill-stone-200 font-mono"
+                                    style={{ fontSize: 11.5, fontWeight: 700 }}
+                                  />
+                                </Bar>
+                                <Bar
+                                  dataKey="tersedia"
+                                  name={isMs ? 'Tersedia' : 'Available'}
+                                  fill={adminTheme.chartSecondary}
+                                  radius={[5, 5, 0, 0]}
+                                  maxBarSize={64}
+                                  minPointSize={(val) => (Number(val) > 0 ? 4 : 0)}
+                                  className="cursor-pointer"
+                                  isAnimationActive={!prefersReducedMotion}
+                                  animationDuration={650}
+                                  animationEasing="ease-out"
+                                  shape={(barProps: unknown) => (
+                                    <AnimatedShimmerBar
+                                      {...(barProps as AnimatedShimmerBarProps)}
+                                      radius={5}
+                                      reducedMotion={prefersReducedMotion}
+                                    />
+                                  )}
+                                >
+                                  <LabelList
+                                    dataKey="tersedia"
+                                    position="top"
+                                    formatter={(val: unknown) => (Number(val) > 0 ? String(val) : '')}
+                                    className="fill-slate-800 dark:fill-stone-200 font-mono"
+                                    style={{ fontSize: 11.5, fontWeight: 700 }}
+                                  />
+                                </Bar>
+                              </BarChart>
+                            ) : (
+                              <BarChart
+                                data={pipelineChartData}
+                                barCategoryGap="10%"
+                                margin={{ top: 18, right: 4, left: 0, bottom: 2 }}
+                              >
+                                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(168, 162, 158, 0.22)" />
+                                <XAxis dataKey="label" height={24} tickMargin={4} tick={{ fontSize: 12, fontWeight: 600 }} interval={0} padding={{ left: 0, right: 0 }} axisLine={false} tickLine={false} />
+                                <YAxis width={24} tickMargin={2} domain={[0, (dataMax: number) => Math.max(dataMax, 1)]} allowDecimals={false} tick={{ fontSize: 13, fontWeight: 500 }} axisLine={false} tickLine={false} />
+                                <Tooltip
+                                  cursor={{ fill: 'rgba(217, 138, 78, 0.12)' }}
+                                  content={({ active, payload }) => {
+                                    if (active && payload && payload.length) {
+                                      const d = payload[0].payload as { label: string; jumlah: number };
+                                      return (
+                                        <div className={`px-3.5 py-2.5 rounded-xl text-sm font-mono shadow-xl border ${adminTheme.tooltipBgClass}`}>
+                                          <div className="opacity-80 text-[0.8125rem]">{d.label}</div>
+                                          <div className="font-bold">{d.jumlah} {isMs ? 'Rekod' : 'Records'}</div>
+                                        </div>
+                                      );
+                                    }
+                                    return null;
+                                  }}
+                                />
+                                <Bar
+                                  dataKey="jumlah"
+                                  name={isMs ? 'Ringkasan Aktiviti Semasa' : 'Current Activity Summary'}
+                                  fill={adminTheme.chartPrimary}
+                                  radius={[6, 6, 0, 0]}
+                                  maxBarSize={110}
+                                  minPointSize={(val) => (Number(val) > 0 ? 4 : 0)}
+                                  isAnimationActive={!prefersReducedMotion}
+                                  animationDuration={650}
+                                  animationEasing="ease-out"
+                                  shape={(barProps: unknown) => (
+                                    <AnimatedShimmerBar
+                                      {...(barProps as AnimatedShimmerBarProps)}
+                                      radius={6}
+                                      reducedMotion={prefersReducedMotion}
+                                    />
+                                  )}
+                                >
+                                  <LabelList
+                                    dataKey="jumlah"
+                                    position="top"
+                                    formatter={(val: unknown) => (Number(val) > 0 ? String(val) : '0')}
+                                    className="fill-slate-800 dark:fill-stone-200 font-mono"
+                                    style={{ fontSize: 12.5, fontWeight: 700 }}
+                                  />
+                                </Bar>
+                              </BarChart>
+                            )}
+                          </ResponsiveContainer>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className={`px-4 py-2.5 border-t flex flex-wrap items-center justify-between gap-2 text-sm ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
+                      {adminChartMode === 'districts' ? (
+                        <>
+                          <div className="flex flex-wrap items-center gap-4">
+                            <span className="inline-flex items-center gap-1.5 font-semibold text-slate-800 dark:text-[#F5F2EC]">
+                              <span className="w-3 h-3 rounded-xs shrink-0" style={{ backgroundColor: adminTheme.chartPrimary }} />
+                              <span>{isMs ? 'Aktif / Tempahan' : 'Active / Reserved'}</span>
+                            </span>
+                            <span className="inline-flex items-center gap-1.5 font-semibold text-slate-800 dark:text-[#F5F2EC]">
+                              <span className="w-3 h-3 rounded-xs shrink-0" style={{ backgroundColor: adminTheme.chartSecondary }} />
+                              <span>{isMs ? 'Ruang Tersedia' : 'Available Slots'}</span>
+                            </span>
+                            <span className="text-xs text-slate-500 dark:text-stone-400">
+                              {selectedDistrictFilter
+                                ? (isMs ? `Ditapis: ${selectedDistrictFilter}` : `Filtered: ${selectedDistrictFilter}`)
+                                : (isMs ? 'Klik bar daerah untuk tapis' : 'Click a district bar to filter')}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2.5">
+                            {selectedDistrictFilter && (
+                              <button
+                                type="button"
+                                onClick={() => setSelectedDistrictFilter(null)}
+                                className={`text-xs font-semibold hover:underline cursor-pointer ${adminTheme.accentTextClass}`}
+                              >
+                                {isMs ? 'Set Semula' : 'Reset Filter'}
+                              </button>
+                            )}
+                            <span className="font-mono font-semibold tabular-nums text-slate-600 dark:text-stone-300">
+                              {scopedOccupiedCount + availableSlotsCount} {isMs ? 'Ruang Niaga' : 'Kiosk Units'}
+                            </span>
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          <div className="flex items-center gap-2 font-semibold text-slate-800 dark:text-[#F5F2EC]">
                             <span className="w-3 h-3 rounded-xs shrink-0" style={{ backgroundColor: adminTheme.chartPrimary }} />
-                            <span>Aktif / Tempahan</span>
+                            <span>{isMs ? 'Ringkasan Aktiviti Semasa' : 'Current Activity Summary'}</span>
+                          </div>
+                          <span className="font-mono font-semibold tabular-nums text-slate-600 dark:text-stone-300">
+                            {pipelineChartData.reduce((sum, item) => sum + item.jumlah, 0)} {isMs ? 'Jumlah Aktiviti' : 'Total Activities'}
                           </span>
-                          <span className="inline-flex items-center gap-1.5 font-semibold text-slate-800 dark:text-[#F5F2EC]">
-                            <span className="w-3 h-3 rounded-xs shrink-0" style={{ backgroundColor: adminTheme.chartSecondary }} />
-                            <span>Ruang Tersedia</span>
-                          </span>
-                        </div>
-                        <span className="font-mono font-semibold tabular-nums text-slate-600 dark:text-stone-300">
-                          {occupiedSlotsCount + availableSlotsCount} Ruang Niaga
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        <div className="flex items-center gap-2 font-semibold text-slate-800 dark:text-[#F5F2EC]">
-                          <span className="w-3 h-3 rounded-xs shrink-0" style={{ backgroundColor: adminTheme.chartPrimary }} />
-                          <span>Ringkasan Aktiviti Semasa</span>
-                        </div>
-                        <span className="font-mono font-semibold tabular-nums text-slate-600 dark:text-stone-300">
-                          {pipelineChartData.reduce((sum, item) => sum + item.jumlah, 0)} Jumlah Aktiviti
-                        </span>
-                      </>
-                    )}
+                        </>
+                      )}
+                    </div>
                   </div>
+
+                  <RoleDonutCard
+                    className="lg:col-span-1 h-full"
+                    role="admin"
+                    title={selectedDistrictFilter
+                      ? (isMs ? `Unit Kiosk · ${selectedDistrictFilter}` : `Kiosk Units · ${selectedDistrictFilter}`)
+                      : (isMs ? 'Status Unit Kiosk' : 'Kiosk Unit Status')}
+                    icon={Building2}
+                    segments={capsuleStatusSegments}
+                    centerValue={scopedSlots.length}
+                    centerLabel={isMs ? 'Jumlah Kiosk' : 'Total Kiosks'}
+                    valueUnit={isMs ? 'unit' : 'units'}
+                    summaryPairs={[
+                      { label: isMs ? 'Sedia Disewa' : 'Ready to Rent', value: `${availableSlotsCount} ${isMs ? 'unit' : 'units'}`, dotColor: adminTheme.chartSecondary },
+                      { label: isMs ? 'Dalam Penjagaan' : 'Maintenance', value: `${capsuleMaintenanceCount} ${isMs ? 'unit' : 'units'}`, dotColor: adminTheme.chartPrimary }
+                    ]}
+                    emptyState={{
+                      title: isMs ? 'Tiada Unit Kiosk' : 'No Kiosk Units',
+                      description: isMs
+                        ? 'Tambah unit kiosk baharu untuk memantau status sewaan dan pembaikan.'
+                        : 'Add new kiosk units to track rental occupancy and maintenance.',
+                      actionLabel: isMs ? 'Urus Kiosk' : 'Manage Kiosks',
+                      onAction: () => setAdminTab('slots')
+                    }}
+                    staggerIndex={5}
+                  />
                 </div>
 
-                <RoleDonutCard
-                  className="lg:col-span-1 h-full"
-                  role="admin"
-                  title="Status Unit Kiosk"
-                  icon={Building2}
-                  segments={capsuleStatusSegments}
-                  centerValue={safeSlots.length}
-                  centerLabel="Jumlah Kiosk"
-                  valueUnit="unit"
-                  summaryPairs={[
-                    { label: 'Sedia Disewa', value: `${availableSlotsCount} unit`, dotColor: adminTheme.chartSecondary },
-                    { label: 'Dalam Penjagaan', value: `${capsuleMaintenanceCount} unit`, dotColor: adminTheme.chartPrimary }
-                  ]}
-                  emptyState={{
-                    title: 'Tiada Unit Kiosk',
-                    description: 'Tambah unit kiosk baharu untuk memantau status sewaan dan pembaikan.',
-                    actionLabel: 'Urus Kiosk',
-                    onAction: () => setAdminTab('slots')
-                  }}
-                  staggerIndex={5}
-                />
-                </div>
-
-                {/* 2. Dua Lajur Seimbang Tanpa Kotak Bertindih */}
+                {/* 2. Dua Lajur Seimbang: Ringkasan Operasi & Kutipan Sewa (Kiri) + Barisan Kelulusan 1-Klik Bersepadu (Kanan) */}
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 items-stretch">
-                  {/* Lajur Kiri: Ringkasan Operasi Kelantan (Pembahagi Garis Halus) */}
+                  {/* Lajur Kiri: Ringkasan Operasi & Kutipan Sewa Kelantan */}
                   <div
                     style={{ '--stagger': 5 } as React.CSSProperties}
                     className={`animate-dashboard-card relative min-w-0 h-full rounded-2xl border backdrop-blur-xs overflow-hidden transition-all duration-200 flex flex-col justify-start ${adminTheme.surfaceClass}`}
                   >
-                    <div className={`px-4 py-3.5 border-b ${adminTheme.dividerClass}`}>
-                      <div className="flex items-center gap-2.5">
+                    <div className={`px-4 py-3.5 border-b flex flex-wrap items-center justify-between gap-2 ${adminTheme.dividerClass}`}>
+                      <div className="flex items-center gap-2.5 min-w-0">
                         <Building2 className={`w-4.5 h-4.5 shrink-0 ${adminTheme.accentTextClass}`} />
-                        <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-[#F5F2EC] tracking-tight">
-                          Ringkasan Operasi Kelantan
+                        <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-[#F5F2EC] tracking-tight truncate">
+                          {selectedDistrictFilter
+                            ? (isMs ? `Operasi & Sewaan · ${selectedDistrictFilter}` : `Operations & Rent · ${selectedDistrictFilter}`)
+                            : (isMs ? 'Ringkasan Operasi & Kutipan Sewa' : 'Operations & Rent Collection Summary')}
                         </h3>
                       </div>
+                      {selectedDistrictFilter && (
+                        <button
+                          type="button"
+                          onClick={() => setSelectedDistrictFilter(null)}
+                          className={`text-xs font-semibold hover:underline cursor-pointer ${adminTheme.accentTextClass}`}
+                        >
+                          {isMs ? 'Semua Daerah' : 'All Districts'}
+                        </button>
+                      )}
                     </div>
 
-                    {/* Baris 1: 3 Kolum Ringkas Berpembahagi Nipis */}
+                    {/* Baris 1: 3 Kolum Kewangan & Kontrak */}
                     <div className={`grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x ${adminTheme.dividerClass} border-b`}>
                       <div className="px-4 py-3.5">
                         <div className="text-xs font-medium text-slate-500 dark:text-stone-400">
-                          Kadar Kelulusan Kiosk
+                          {isMs ? 'Sewa Lunas' : 'Paid Rent'}
                         </div>
                         <div className="mt-1.5 flex items-baseline justify-between gap-2">
-                          <span className="text-lg font-bold font-mono text-slate-900 dark:text-[#F5F2EC] tabular-nums">
-                            {bookingApprovalRate}%
+                          <span className="text-base sm:text-lg font-bold font-mono text-emerald-700 dark:text-emerald-400 tabular-nums">
+                            RM {paidRentRm.toLocaleString(isMs ? 'ms-MY' : 'en-MY')}
                           </span>
                           <span className="text-xs font-mono text-slate-500 dark:text-stone-400 tabular-nums">
-                            {approvedBookingsCount} diluluskan
+                            {rentCompliancePct}% {isMs ? 'patuh' : 'paid'}
                           </span>
                         </div>
                       </div>
 
                       <div className="px-4 py-3.5">
                         <div className="text-xs font-medium text-slate-500 dark:text-stone-400">
-                          Kadar Kelulusan Geran
+                          {isMs ? 'Tunggakan Sewa' : 'Unpaid Arrears'}
                         </div>
                         <div className="mt-1.5 flex items-baseline justify-between gap-2">
-                          <span className="text-lg font-bold font-mono text-slate-900 dark:text-[#F5F2EC] tabular-nums">
-                            {grantApprovalRate}%
+                          <span className={`text-base sm:text-lg font-bold font-mono tabular-nums ${unpaidRentRm > 0 ? 'text-amber-700 dark:text-amber-400' : 'text-slate-900 dark:text-[#F5F2EC]'}`}>
+                            RM {unpaidRentRm.toLocaleString(isMs ? 'ms-MY' : 'en-MY')}
                           </span>
                           <span className="text-xs font-mono text-slate-500 dark:text-stone-400 tabular-nums">
-                            {approvedGrantsCount} diluluskan
+                            {unpaidScopedBookings.length} {isMs ? 'akaun' : 'accts'}
                           </span>
                         </div>
                       </div>
 
                       <div className="px-4 py-3.5">
                         <div className="text-xs font-medium text-slate-500 dark:text-stone-400">
-                          Daerah Aktif
+                          {isMs ? 'Potensi Slot Kosong' : 'Vacant Potential'}
                         </div>
                         <div className="mt-1.5 flex items-baseline justify-between gap-2">
-                          <span className="text-lg font-bold font-mono text-slate-900 dark:text-[#F5F2EC] tabular-nums">
-                            {activeDistrictsCount} Daerah
+                          <span className="text-base sm:text-lg font-bold font-mono text-slate-900 dark:text-[#F5F2EC] tabular-nums">
+                            RM {vacantPotentialRm.toLocaleString(isMs ? 'ms-MY' : 'en-MY')}{isMs ? '/bln' : '/mo'}
                           </span>
                           <span className="text-xs font-mono text-slate-500 dark:text-stone-400 tabular-nums">
-                            {occupiedSlotsCount} disewa
+                            {expiringWithin14DaysCount} {isMs ? 'tamat <=14h' : 'exp <=14d'}
                           </span>
                         </div>
                       </div>
@@ -1410,37 +1718,50 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       <div className="p-4 flex flex-col justify-start gap-2.5">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="text-sm font-semibold text-slate-900 dark:text-[#F5F2EC]">
-                            Daerah Ada Kiosk Kosong
+                            {isMs ? 'Daerah Ada Kiosk Kosong' : 'Districts With Vacancies'}
                           </span>
                           <button
                             type="button"
                             onClick={() => setAdminTab('slots')}
                             className={`text-[0.8125rem] font-semibold hover:underline inline-flex items-center gap-0.5 cursor-pointer shrink-0 ${adminTheme.accentTextClass}`}
                           >
-                            <span>Urus Kiosk</span>
+                            <span>{isMs ? 'Urus Kiosk' : 'Manage Kiosks'}</span>
                             <ChevronRight className="w-3.5 h-3.5" />
                           </button>
                         </div>
 
                         {availableDistricts.length > 0 ? (
                           <div className="flex flex-wrap gap-1.5">
-                            {availableDistricts.map((d) => (
-                              <button
-                                key={d.fullName}
-                                type="button"
-                                onClick={() => setAdminTab('slots')}
-                                className={`px-2.5 py-1 rounded-xl border text-[0.8125rem] font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer hover:border-[#9A5628] dark:hover:border-[#D98A4E] ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass} text-slate-800 dark:text-[#F5F2EC]`}
-                              >
-                                <span>{d.fullName}</span>
-                                <span className={`font-mono font-bold tabular-nums ${adminTheme.accentStrongTextClass}`}>
-                                  {d.tersedia}
-                                </span>
-                              </button>
-                            ))}
+                            {availableDistricts.map((d) => {
+                              const isSelectedChip = selectedDistrictFilter === d.fullName;
+                              return (
+                                <button
+                                  key={d.fullName}
+                                  type="button"
+                                  onClick={() =>
+                                    setSelectedDistrictFilter(prev =>
+                                      prev === d.fullName ? null : (d.fullName as KelantanDistrict)
+                                    )
+                                  }
+                                  className={`px-2.5 py-1 rounded-xl border text-[0.8125rem] font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                                    isSelectedChip
+                                      ? adminTheme.segmentedActiveClass
+                                      : `${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass} text-slate-800 dark:text-[#F5F2EC] hover:border-[#9A5628] dark:hover:border-[#D98A4E]`
+                                  }`}
+                                >
+                                  <span>{d.fullName}</span>
+                                  <span className={`font-mono font-bold tabular-nums ${isSelectedChip ? '' : adminTheme.accentStrongTextClass}`}>
+                                    {d.tersedia}
+                                  </span>
+                                </button>
+                              );
+                            })}
                           </div>
                         ) : (
                           <p className="text-[0.8125rem] text-slate-600 dark:text-stone-400">
-                            Semua unit kiosk di seluruh Kelantan telah penuh disewa buat masa ini.
+                            {isMs
+                              ? 'Semua unit kiosk di seluruh Kelantan telah penuh disewa buat masa ini.'
+                              : 'All kiosk units across Kelantan are fully occupied right now.'}
                           </p>
                         )}
                       </div>
@@ -1448,175 +1769,201 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       <div className="p-4 flex flex-col justify-start gap-2.5">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="text-sm font-semibold text-slate-900 dark:text-[#F5F2EC]">
-                            Baki Permohonan Semasa
+                            {isMs ? 'Kerosakan Tertinggi & Semakan' : 'Top Fault & Review Load'}
                           </span>
                           <button
                             type="button"
                             onClick={() => setAdminTab('bookings')}
                             className={`text-[0.8125rem] font-semibold hover:underline inline-flex items-center gap-0.5 cursor-pointer shrink-0 ${adminTheme.accentTextClass}`}
                           >
-                            <span>Semak</span>
+                            <span>{isMs ? 'Semak' : 'Review'}</span>
                             <ChevronRight className="w-3.5 h-3.5" />
                           </button>
                         </div>
 
                         <div className="space-y-2">
                           <div className="flex items-center justify-between text-[0.8125rem] text-slate-600 dark:text-stone-300">
-                            <span>Kadar Kiosk Diisi</span>
-                            <span className="font-mono font-bold text-slate-900 dark:text-[#F5F2EC] tabular-nums">{occupancyRate}%</span>
+                            <span>{isMs ? 'Kadar Kiosk Diisi' : 'Kiosk Occupancy Rate'}</span>
+                            <span className="font-mono font-bold text-slate-900 dark:text-[#F5F2EC] tabular-nums">{scopedOccupancyRate}%</span>
                           </div>
                           <div className="w-full h-2 rounded-full bg-[#E5DFD5] dark:bg-[#2E2A26] overflow-hidden">
                             <div
                               className={`h-full rounded-full transition-all duration-500 ${adminTheme.progressFillClass}`}
-                              style={{ width: `${Math.min(100, Math.max(0, occupancyRate))}%` }}
+                              style={{ width: `${Math.min(100, Math.max(0, scopedOccupancyRate))}%` }}
                             />
                           </div>
-                          <p className="text-[0.8125rem] text-slate-500 dark:text-stone-400 tabular-nums">
-                            {pendingBookingsCount + pendingGrantsCount} permohonan menunggu semakan.
+                          <p className="text-xs text-slate-600 dark:text-stone-300">
+                            {topFaultEntry
+                              ? isMs
+                                ? `Kerosakan tertinggi: ${topFaultEntry[0]} (${topFaultEntry[1]} tiket)`
+                                : `Top fault category: ${topFaultEntry[0]} (${topFaultEntry[1]} tickets)`
+                              : isMs
+                                ? 'Tiada rekod kerosakan fasiliti aktif.'
+                                : 'No active facility fault records.'}
+                          </p>
+                          <p className="text-xs text-slate-500 dark:text-stone-400 tabular-nums">
+                            {scopedPendingBookingsCount + pendingGrantsCount}{' '}
+                            {isMs ? 'permohonan menunggu semakan.' : 'applications awaiting review.'}
                           </p>
                         </div>
                       </div>
                     </div>
                   </div>
 
-                  {/* Lajur Kanan: Perkara Memerlukan Perhatian (Baris Mengalir Tanpa Sub-Kotak) */}
+                  {/* Lajur Kanan: Barisan Kelulusan 1-Klik Bersepadu */}
                   <div
                     style={{ '--stagger': 6 } as React.CSSProperties}
-                    className={`animate-dashboard-card relative min-w-0 h-full rounded-2xl border backdrop-blur-xs overflow-hidden transition-all duration-200 flex flex-col justify-start ${adminTheme.surfaceClass}`}
+                    className={`animate-dashboard-card relative min-w-0 h-full rounded-2xl border backdrop-blur-xs overflow-hidden transition-all duration-200 flex flex-col justify-between ${adminTheme.surfaceClass}`}
                   >
-                    <div className={`px-4 py-3.5 border-b ${adminTheme.dividerClass}`}>
-                      <div className="flex items-center gap-2.5">
-                        <Activity className={`w-4.5 h-4.5 shrink-0 ${adminTheme.accentTextClass}`} />
-                        <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-[#F5F2EC] tracking-tight">
-                          Perlu Tindakan Segera
-                        </h3>
+                    <div>
+                      <div className={`px-4 py-3.5 border-b flex flex-wrap items-center justify-between gap-2 ${adminTheme.dividerClass}`}>
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <Activity className={`w-4.5 h-4.5 shrink-0 ${adminTheme.accentTextClass}`} />
+                          <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-[#F5F2EC] tracking-tight truncate">
+                            {isMs ? 'Barisan Kelulusan 1-Klik Bersepadu' : 'Unified 1-Click Approval Queue'}
+                          </h3>
+                        </div>
+                        <span className="font-mono text-xs font-bold tabular-nums text-slate-600 dark:text-stone-300">
+                          {unifiedApprovalItems.length} {isMs ? 'item' : 'items'}
+                        </span>
+                      </div>
+
+                      <div className={`divide-y ${adminTheme.dividerClass} px-4 sm:px-5`}>
+                        {unifiedApprovalItems.slice(0, 5).map((item) => (
+                          <div
+                            key={item.uid}
+                            className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                          >
+                            <div className="min-w-0 flex-1 space-y-0.5">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className={`text-[11px] font-semibold uppercase tracking-wide ${adminTheme.accentStrongTextClass}`}>
+                                  {item.categoryLabel}
+                                </span>
+                                {item.isSlaOverdue && (
+                                  <span className="text-[11px] font-mono font-bold text-rose-700 dark:text-rose-400">
+                                    &middot; {isMs ? `SLA > 3 Hari (${item.ageDays}h)` : `SLA > 3 Days (${item.ageDays}d)`}
+                                  </span>
+                                )}
+                              </div>
+                              <div className="text-sm font-semibold text-slate-900 dark:text-[#F5F2EC] truncate">
+                                {item.title}
+                              </div>
+                              <div className="text-xs text-slate-500 dark:text-stone-400 truncate">
+                                {item.subtitle}
+                              </div>
+                            </div>
+
+                            <button
+                              type="button"
+                              disabled={oneClickBusyId === item.uid}
+                              onClick={() => void item.onOneClick()}
+                              className={`px-3 py-1.5 rounded-xl text-xs font-semibold shrink-0 cursor-pointer disabled:opacity-60 ${adminTheme.primaryButtonClass}`}
+                            >
+                              {oneClickBusyId === item.uid
+                                ? (isMs ? 'Memproses...' : 'Processing...')
+                                : item.actionLabel}
+                            </button>
+                          </div>
+                        ))}
+
+                        {unifiedApprovalItems.length === 0 && (
+                          <div className="py-10 text-center space-y-1.5">
+                            <CheckCircle2 className="w-6 h-6 mx-auto text-emerald-600 dark:text-emerald-400" />
+                            <p className="text-sm font-semibold text-slate-900 dark:text-[#F5F2EC]">
+                              {isMs ? 'Tiada Barisan Kelulusan Tertunggak' : 'No Pending Approval Backlog'}
+                            </p>
+                            <p className="text-xs text-slate-500 dark:text-stone-400">
+                              {isMs
+                                ? 'Semua permohonan kiosk, geran disokong mentor, perniagaan baharu dan aduan telah diselesaikan.'
+                                : 'All kiosk bookings, endorsed grants, new businesses, and tickets are up to date.'}
+                            </p>
+                          </div>
+                        )}
                       </div>
                     </div>
 
-                    <div className={`divide-y ${adminTheme.dividerClass} px-4 sm:px-5`}>
-                      <button
-                        type="button"
-                        onClick={() => setAdminTab('bookings')}
-                        className="w-full py-3.5 flex items-center justify-between gap-3 transition-colors hover:opacity-85 cursor-pointer text-left"
-                      >
-                        <div className="flex items-start gap-3 min-w-0 flex-1">
-                          <Clock className={`w-4.5 h-4.5 mt-0.5 shrink-0 ${adminTheme.accentTextClass}`} />
-                          <div className="min-w-0 flex-1 space-y-0.5">
-                            <div className="text-sm font-semibold text-slate-900 dark:text-[#F5F2EC] leading-snug break-words">
-                              Permohonan Kiosk
-                            </div>
-                            <div className="text-xs sm:text-[0.8125rem] text-slate-500 dark:text-stone-400 leading-relaxed break-words">
-                              Menunggu semakan admin
-                            </div>
-                          </div>
-                        </div>
-                        <span className={`font-mono tabular-nums text-base font-bold shrink-0 ${adminTheme.accentTextClass}`}>
-                          {pendingBookingsCount}
-                        </span>
-                      </button>
-
-                      <div className="w-full py-3.5 flex items-center justify-between gap-3">
-                        <div className="flex items-start gap-3 min-w-0 flex-1">
-                          <Award className={`w-4.5 h-4.5 mt-0.5 shrink-0 ${adminTheme.accentStrongTextClass}`} />
-                          <div className="min-w-0 flex-1 space-y-0.5">
-                            <div className="text-sm font-semibold text-slate-900 dark:text-[#F5F2EC] leading-snug break-words">
-                              Permohonan Geran Belia
-                            </div>
-                            <div className="text-xs sm:text-[0.8125rem] text-slate-500 dark:text-stone-400 leading-relaxed break-words">
-                              {approvedGrantsCount} telah diluluskan
-                            </div>
-                          </div>
-                        </div>
-                        <span className="font-mono tabular-nums text-base font-bold text-slate-900 dark:text-[#F5F2EC] shrink-0">
-                          {pendingGrantsCount}
-                        </span>
+                    <div className={`px-4 py-2.5 border-t flex flex-wrap items-center justify-between gap-2 text-xs ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
+                      <span className="text-slate-600 dark:text-stone-300">
+                        {isMs ? 'Sesi mentor aktif:' : 'Active mentorship sessions:'}{' '}
+                        <strong className="font-mono tabular-nums text-slate-900 dark:text-[#F5F2EC]">{mentorshipRegistrations.length}</strong>
+                      </span>
+                      <div className="flex items-center gap-3">
+                        <button
+                          type="button"
+                          onClick={() => setAdminTab('bookings')}
+                          className={`font-semibold hover:underline cursor-pointer ${adminTheme.accentTextClass}`}
+                        >
+                          {isMs ? 'Tempahan' : 'Bookings'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setAdminTab('businesses')}
+                          className={`font-semibold hover:underline cursor-pointer ${adminTheme.accentTextClass}`}
+                        >
+                          {isMs ? 'Perniagaan' : 'Businesses'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setAdminTab('mentors')}
+                          className={`font-semibold hover:underline cursor-pointer ${adminTheme.accentTextClass}`}
+                        >
+                          {isMs ? 'Mentor' : 'Mentors'}
+                        </button>
                       </div>
-
-                      <div className="w-full py-3.5 flex items-center justify-between gap-3">
-                        <div className="flex items-start gap-3 min-w-0 flex-1">
-                          <Wrench className="w-4.5 h-4.5 mt-0.5 shrink-0 text-amber-600 dark:text-amber-400" />
-                          <div className="min-w-0 flex-1 space-y-0.5">
-                            <div className="text-sm font-semibold text-slate-900 dark:text-[#F5F2EC] leading-snug break-words">
-                              Aduan Kerosakan Kiosk
-                            </div>
-                            <div className="text-xs sm:text-[0.8125rem] text-slate-500 dark:text-stone-400 leading-relaxed break-words">
-                              Permintaan baik pulih kiosk
-                            </div>
-                          </div>
-                        </div>
-                        <span className="font-mono tabular-nums text-base font-bold text-slate-900 dark:text-[#F5F2EC] shrink-0">
-                          {openTicketsCount}
-                        </span>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => setAdminTab('mentors')}
-                        className="w-full py-3.5 flex items-center justify-between gap-3 transition-colors hover:opacity-85 cursor-pointer text-left"
-                      >
-                        <div className="flex items-start gap-3 min-w-0 flex-1">
-                          <GraduationCap className={`w-4.5 h-4.5 mt-0.5 shrink-0 ${adminTheme.accentTextClass}`} />
-                          <div className="min-w-0 flex-1 space-y-0.5">
-                            <div className="text-sm font-semibold text-slate-900 dark:text-[#F5F2EC] leading-snug break-words">
-                              Sesi Mentor
-                            </div>
-                            <div className="text-xs sm:text-[0.8125rem] text-slate-500 dark:text-stone-400 leading-relaxed break-words">
-                              {mentors.length} mentor aktif
-                            </div>
-                          </div>
-                        </div>
-                        <span className="font-mono tabular-nums text-base font-bold text-slate-900 dark:text-[#F5F2EC] shrink-0">
-                          {mentorshipRegistrations.length}
-                        </span>
-                      </button>
                     </div>
                   </div>
                 </div>
               </div>
             )}
 
-            {/* Organized Report Section Across All User Types */}
+            {/* Collapsible Ecosystem Report Section Across All User Types */}
             {adminTab === 'queue' && (
-              <UserTypeReportSection
-                businesses={safeBusinesses}
-                bookings={safeBookings}
-                grantApplications={grantApplications || []}
-                mentors={mentors}
-                mentorshipRegistrations={mentorshipRegistrations}
-                maintenanceTickets={maintenanceTickets || []}
-                programs={safePrograms}
-                newsItems={newsItems}
-                communityPosts={communityPosts}
-                portalSettings={portalSettings}
-              />
+              <div className={`rounded-2xl border backdrop-blur-xs overflow-hidden ${adminTheme.surfaceClass}`}>
+                <button
+                  type="button"
+                  onClick={() => setShowEcosystemReport(prev => !prev)}
+                  className="w-full px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 text-left hover:opacity-90 cursor-pointer"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <FileText className={`w-4.5 h-4.5 shrink-0 ${adminTheme.accentTextClass}`} />
+                    <div className="min-w-0">
+                      <span className="text-sm sm:text-base font-bold text-slate-900 dark:text-[#F5F2EC] block truncate">
+                        {isMs ? 'Laporan Ekosistem Mengikut Segmen Pengguna' : 'Ecosystem Report by User Segment'}
+                      </span>
+                      <span className="text-xs text-slate-500 dark:text-stone-400">
+                        {isMs
+                          ? 'Buka untuk melihat ringkasan Usahawan Belia, Mentor, Pentadbir & B2B'
+                          : 'Expand to view Youth Entrepreneurs, Mentors, Admin & B2B breakdown'}
+                      </span>
+                    </div>
+                  </div>
+                  <span className={`inline-flex items-center gap-1 text-xs font-semibold shrink-0 ${adminTheme.accentTextClass}`}>
+                    <span>{showEcosystemReport ? (isMs ? 'Tutup' : 'Collapse') : (isMs ? 'Lihat Laporan' : 'Expand Report')}</span>
+                    {showEcosystemReport ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                  </span>
+                </button>
+
+                {showEcosystemReport && (
+                  <div className={`p-4 border-t ${adminTheme.dividerClass}`}>
+                    <UserTypeReportSection
+                      businesses={safeBusinesses}
+                      bookings={safeBookings}
+                      grantApplications={grantApplications || []}
+                      mentors={mentors}
+                      mentorshipRegistrations={mentorshipRegistrations}
+                      maintenanceTickets={maintenanceTickets || []}
+                      programs={safePrograms}
+                      newsItems={newsItems}
+                      communityPosts={communityPosts}
+                      portalSettings={portalSettings}
+                    />
+                  </div>
+                )}
+              </div>
             )}
           </>
         );
       })()}
-
-      {message && (
-        <div className={`mb-5 p-4 rounded-xl text-sm font-medium flex items-center justify-between border ${
-          message.type === 'success'
-            ? 'bg-emerald-50 dark:bg-emerald-950/40 text-stone-900 dark:text-[#F5F2EC] border-emerald-200 dark:border-emerald-800/70'
-            : 'bg-rose-50 dark:bg-rose-950/40 text-stone-900 dark:text-[#F5F2EC] border-rose-200 dark:border-rose-800/70'
-        }`}>
-          <div className="flex items-center gap-2">
-            {message.type === 'success' ? (
-              <CheckCircle2 className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" />
-            ) : (
-              <AlertCircle className="w-4 h-4 text-rose-700 dark:text-rose-400 shrink-0" />
-            )}
-            <span>{message.text}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setMessage(null)}
-            className="text-sm font-bold opacity-60 hover:opacity-100 px-2 py-0.5 cursor-pointer"
-          >
-            ×
-          </button>
-        </div>
-      )}
 
       {/* TAB 0: ADVANCED 1-CLICK APPROVAL QUEUE & AUDIT EXPORTS */}
       {(adminTab === 'queue' || adminTab === 'sync') && (
@@ -4252,7 +4599,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           onRefresh();
         }}
       />
-
     </div>
   );
 };
