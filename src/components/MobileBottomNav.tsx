@@ -76,15 +76,21 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
             id: 'admin-kiosk',
             label: 'Kiosk',
             icon: Building2,
-            isActive: activeTab === 'academic',
-            onClick: () => setActiveTab('academic')
+            isActive: activeTab === 'admin' && adminSubTab === 'slots',
+            onClick: () => {
+              onSelectAdminSubTab?.('slots');
+              setActiveTab('admin');
+            }
           },
           {
             id: 'admin-grants',
             label: isMs ? 'Geran' : 'Grants',
             icon: Award,
-            isActive: activeTab === 'ceed',
-            onClick: () => setActiveTab('ceed')
+            isActive: activeTab === 'admin' && adminSubTab === 'programs',
+            onClick: () => {
+              onSelectAdminSubTab?.('programs');
+              setActiveTab('admin');
+            }
           },
           {
             id: 'admin-settings',

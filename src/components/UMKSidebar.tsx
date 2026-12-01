@@ -7,7 +7,6 @@ import {
   Search,
   GraduationCap,
   Calendar,
-  CalendarDays,
   Network,
   Coins,
   FileCheck,
@@ -22,9 +21,9 @@ import {
   Newspaper,
   Megaphone,
   ClipboardCheck,
-  MapPin,
   Compass,
-  Settings
+  Settings,
+  Calculator
 } from 'lucide-react';
 import { UMKTab } from './UMKHeader';
 import { useAuth } from '../context/AuthContext';
@@ -260,28 +259,12 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
               icon: Building2,
               isActive: activeTab === 'admin' && adminSubTab === 'slots',
               onClick: () => goAdmin('slots', 'admin:slots')
-            },
-            {
-              key: 'admin:academic',
-              label: isMs ? 'Pantau Kiosk' : 'Monitor Kiosks',
-              keywords: 'senarai kiosk pemantauan jajahan semakan status kekosongan monitoring',
-              icon: MapPin,
-              isActive: activeTab === 'academic',
-              onClick: () => goTab('academic', 'admin:academic')
             }
           ]
         },
         {
           title: isMs ? 'Geran, Mentor & Acara' : 'Grants, Mentors & Events',
           items: [
-            {
-              key: 'admin:ceed',
-              label: isMs ? 'Geran & Dana' : 'Youth Grants',
-              keywords: 'geran program belia pemantauan status peruntukan dana bantuan grant',
-              icon: Award,
-              isActive: activeTab === 'ceed',
-              onClick: () => goTab('ceed', 'admin:ceed')
-            },
             {
               key: 'admin:programs',
               label: isMs ? 'Urus Geran' : 'Manage Grants',
@@ -318,14 +301,6 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
               icon: Store,
               isActive: activeTab === 'admin' && adminSubTab === 'businesses',
               onClick: () => goAdmin('businesses', 'admin:businesses')
-            },
-            {
-              key: 'admin:hepa',
-              label: isMs ? 'Direktori' : 'Directory',
-              keywords: 'direktori usahawan semakan ssm audit directory',
-              icon: ClipboardCheck,
-              isActive: activeTab === 'hepa',
-              onClick: () => goTab('hepa', 'admin:hepa')
             },
             {
               key: 'admin:b2b',
@@ -379,10 +354,10 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
             },
             {
               key: 'mentor:sessions',
-              label: isMs ? 'Sesi Bimbingan' : 'Sessions',
-              keywords: 'sesi bimbingan kalendar temujanji belia google meet advisory sessions',
+              label: isMs ? 'Sesi & Jadual' : 'Sessions & Schedule',
+              keywords: 'sesi bimbingan jadual kalendar temujanji belia slot google meet advisory sessions schedule calendar',
               icon: Calendar,
-              isActive: activeTab === 'mentor' && mentorSubTab === 'sessions',
+              isActive: activeTab === 'mentor' && (mentorSubTab === 'sessions' || mentorSubTab === 'schedule'),
               onClick: () => goMentor('sessions', 'mentor:sessions')
             },
             {
@@ -400,14 +375,6 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
               icon: FileText,
               isActive: activeTab === 'mentor' && mentorSubTab === 'logbook',
               onClick: () => goMentor('logbook', 'mentor:logbook')
-            },
-            {
-              key: 'mentor:schedule',
-              label: isMs ? 'Jadual' : 'Schedule',
-              keywords: 'jadual bimbingan kalendar temu janji slot schedule calendar',
-              icon: CalendarDays,
-              isActive: activeTab === 'mentor' && mentorSubTab === 'schedule',
-              onClick: () => goMentor('schedule', 'mentor:schedule')
             }
           ]
         },
@@ -528,6 +495,14 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
               icon: Award,
               isActive: activeTab === 'ceed',
               onClick: () => goTab('ceed', 'youth:ceed')
+            },
+            {
+              key: 'youth:calculator',
+              label: isMs ? 'Kalkulator Geran' : 'Grant Calculator',
+              keywords: 'kalkulator kelayakan geran dana bantuan anggaran calculator eligibility',
+              icon: Calculator,
+              isActive: activeTab === 'calculator',
+              onClick: () => goTab('calculator', 'youth:calculator')
             },
             {
               key: 'youth:mentorship',

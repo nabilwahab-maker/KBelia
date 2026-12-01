@@ -691,11 +691,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 key={`${item.id}-${idx}`}
                 onClick={() => {
                   if (!user) {
-                    requireBeliaLogin(
-                      isBM
-                        ? 'Sila log masuk untuk melihat direktori penuh usahawan dan lokasi kiosk.'
-                        : 'Please sign in to explore the full community directory and kiosk locations.'
+                    const targetEl = document.getElementById(
+                      item.target === 'academic' ? 'kiosk' : 'direktori'
                     );
+                    targetEl?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                     return;
                   }
                   navigateToPage(item.target);
@@ -853,17 +852,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               const dispLead = localizeSlotDisplay(leadSlot, language);
               return (
               <div
-                onClick={() => {
-                  if (!user) {
-                    requireBeliaLogin(
-                      isBM
-                        ? 'Sila log masuk akaun Belia untuk lihat maklumat kiosk dan buat tempahan.'
-                        : 'Please sign in with a Belia account to view kiosk details and book.'
-                    );
-                    return;
-                  }
-                  onSelectSlot(leadSlot);
-                }}
+                onClick={() => onSelectSlot(leadSlot)}
                 className={`lg:col-span-7 rounded-2xl overflow-hidden flex flex-col justify-between transition-all duration-300 cursor-pointer group ${cardSurface}`}
               >
                 <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#18211E]">
@@ -907,7 +896,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                       <span className={`font-display text-lg font-bold tabular-nums ${surfaceTextPrimary}`}>
                         RM{leadSlot.dailyRate}{' '}
                         <span className={`text-sm font-normal ${surfaceTextMuted}`}>
-                          / {isBM ? 'hari' : 'day'}
+                          {isBM ? 'sehari' : 'per day'}
                         </span>
                       </span>
                     </div>
@@ -932,17 +921,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 return (
                 <div
                   key={slot.id}
-                  onClick={() => {
-                    if (!user) {
-                      requireBeliaLogin(
-                        isBM
-                          ? 'Sila log masuk akaun Belia untuk melihat butiran penuh ruang niaga dan membuat tempahan.'
-                          : 'Please sign in with a Belia account to view space details and book.'
-                      );
-                      return;
-                    }
-                    onSelectSlot(slot);
-                  }}
+                  onClick={() => onSelectSlot(slot)}
                   className={`flex-1 rounded-2xl overflow-hidden flex flex-col sm:flex-row lg:flex-col xl:flex-row transition-all duration-300 cursor-pointer group ${cardSurface}`}
                 >
                   <div className="sm:w-44 lg:w-full xl:w-44 h-44 sm:h-auto lg:h-40 xl:h-auto shrink-0 overflow-hidden bg-[#18211E]">
@@ -978,7 +957,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                         RM{slot.dailyRate}
                         <span className={`font-normal text-xs ${surfaceTextMuted}`}>
                           {' '}
-                          / {isBM ? 'hari' : 'day'}
+                          {isBM ? 'sehari' : 'per day'}
                         </span>
                       </span>
                       <span
@@ -1043,17 +1022,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               return (
                 <article
                   key={biz.id}
-                  onClick={() => {
-                    if (!user) {
-                      requireBeliaLogin(
-                        isBM
-                          ? 'Sila log masuk akaun Belia untuk melihat profil penuh usahawan dan produk mereka.'
-                          : 'Please sign in with a Belia account to explore shop profiles and catalogs.'
-                      );
-                      return;
-                    }
-                    onSelectBusiness(biz);
-                  }}
+                  onClick={() => onSelectBusiness(biz)}
                   className={`rounded-2xl p-6 flex flex-col justify-between gap-5 transition-all duration-300 cursor-pointer group ${cardSurface}`}
                 >
                   <div className="space-y-4">
@@ -1334,28 +1303,24 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
             <div className="flex items-center gap-3 pt-1">
               <a
-                href="https://facebook.com"
-                target="_blank"
-                rel="noreferrer"
-                aria-label={isBM ? 'Laman Komuniti' : 'Community Page'}
+                href="#kiosk"
+                aria-label={isBM ? 'Teroka Lokasi Kiosk' : 'Explore Kiosk Locations'}
                 className={`kbelia-hit-target w-9 h-9 rounded-xl border ${hairlineBorder} flex items-center justify-center ${surfaceTextMuted} hover:text-emerald-400 transition-colors`}
               >
                 <Globe className="w-4 h-4" />
               </a>
               <a
-                href="https://tiktok.com"
-                target="_blank"
-                rel="noreferrer"
-                aria-label={isBM ? 'Saluran Video Komuniti' : 'Community Video Channel'}
+                href="mailto:urusetia@kbelia.kelantan.gov.my"
+                aria-label={isBM ? 'Emel Rasmi Urusetia' : 'Official Secretariat Email'}
                 className={`kbelia-hit-target w-9 h-9 rounded-xl border ${hairlineBorder} flex items-center justify-center ${surfaceTextMuted} hover:text-emerald-400 transition-colors`}
               >
-                <Video className="w-4 h-4" />
+                <Mail className="w-4 h-4" />
               </a>
               <a
-                href="https://wa.me/601123456789"
+                href="https://wa.me/601120508890"
                 target="_blank"
                 rel="noreferrer"
-                aria-label={isBM ? 'Talian Bantuan' : 'Helpdesk'}
+                aria-label={isBM ? 'Talian Bantuan WhatsApp' : 'WhatsApp Helpdesk'}
                 className={`kbelia-hit-target w-9 h-9 rounded-xl border ${hairlineBorder} flex items-center justify-center ${surfaceTextMuted} hover:text-emerald-400 transition-colors`}
               >
                 <Compass className="w-4 h-4" />

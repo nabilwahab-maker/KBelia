@@ -61,7 +61,7 @@ export const exportSalesToExcel = (
     return {
       Bil: index + 1,
       Tarikh: r.date || '-',
-      'Kiosk / Perniagaan': r.businessName || kioskName || 'Kiosk KBelia',
+      'Kiosk & Perniagaan': r.businessName || kioskName || 'Kiosk KBelia',
       'Jualan Tunai (RM)': Number(cash.toFixed(2)),
       'Jualan DuitNow QR (RM)': Number(qr.toFixed(2)),
       'Jumlah Jualan Kasar (RM)': Number(gross.toFixed(2)),
@@ -103,7 +103,7 @@ export const exportMentorReportToExcel = (params: {
 
   const summarySheet = XLSX.utils.json_to_sheet([
     { Perkara: 'Nama Mentor', Nilai: params.mentorName },
-    { Perkara: 'Agensi / Institusi', Nilai: params.mentorAgency },
+    { Perkara: 'Agensi atau Institusi', Nilai: params.mentorAgency },
     { Perkara: 'Tarikh Laporan', Nilai: formatSheetDate(new Date().toISOString()) },
     { Perkara: 'Jumlah Belia Diselia', Nilai: params.totalMentees },
     { Perkara: 'Sesi Bimbingan Selesai', Nilai: params.completedSessions },

@@ -121,7 +121,6 @@ export const RoleDonutCard: React.FC<RoleDonutCardProps> = ({
                       content={({ active, payload }) => {
                         if (active && payload && payload.length) {
                           const item = payload[0].payload as RoleDonutSegment;
-                          const pct = totalValue > 0 ? Math.round((item.value / totalValue) * 100) : 0;
                           const formattedValue =
                             resolvedUnit === 'RM'
                               ? `RM ${item.value.toLocaleString(numLocale)}`
@@ -130,7 +129,7 @@ export const RoleDonutCard: React.FC<RoleDonutCardProps> = ({
                             <div className={`px-3.5 py-2.5 rounded-xl text-sm font-mono shadow-xl border z-50 ${theme.tooltipBgClass}`}>
                               <div className="font-bold mb-0.5">{item.name}</div>
                               <div className="opacity-90 tabular-nums">
-                                {formattedValue} · {pct}%
+                                {formattedValue}
                               </div>
                               {item.secondaryLabel && (
                                 <div className="text-[0.8125rem] opacity-75 mt-0.5">{item.secondaryLabel}</div>
@@ -158,37 +157,35 @@ export const RoleDonutCard: React.FC<RoleDonutCardProps> = ({
 
             {/* Clean Legend List */}
             <div className="space-y-2 pt-1">
-              {visibleSegments.slice(0, 5).map((seg) => {
-                const pct = totalValue > 0 ? Math.round((seg.value / totalValue) * 100) : 0;
-                return (
-                  <div
-                    key={seg.name}
-                    className="flex items-center justify-between gap-2 text-[0.8125rem] leading-snug"
-                  >
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span
-                        className="w-2.5 h-2.5 rounded-full shrink-0"
-                        style={{ backgroundColor: seg.color }}
-                        aria-hidden="true"
-                      />
-                      <span className="font-medium text-slate-800 dark:text-stone-200 truncate">
-                        {seg.name}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-2.5 shrink-0 font-mono tabular-nums text-slate-600 dark:text-stone-300">
-                      <span className="text-[0.8125rem] text-slate-500 dark:text-stone-400">
-                        {seg.secondaryLabel ||
-                          (resolvedUnit === 'RM'
-                            ? `RM ${seg.value.toLocaleString(numLocale)}`
-                            : `${seg.value} ${resolvedUnit}`)}
-                      </span>
-                      <span className="font-bold text-slate-900 dark:text-[#F5F3EE] min-w-[2.25rem] text-right">
-                        {pct}%
-                      </span>
-                    </div>
+              {visibleSegments.slice(0, 5).map((seg) => (
+                <div
+                  key={seg.name}
+                  className="flex items-center justify-between gap-2 text-[0.8125rem] leading-snug"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span
+                      className="w-2.5 h-2.5 rounded-full shrink-0"
+                      style={{ backgroundColor: seg.color }}
+                      aria-hidden="true"
+                    />
+                    <span className="font-medium text-slate-800 dark:text-stone-200 truncate">
+                      {seg.name}
+                    </span>
                   </div>
-                );
-              })}
+                  <div className="flex items-center gap-2.5 shrink-0 font-mono tabular-nums text-slate-600 dark:text-stone-300">
+                    {seg.secondaryLabel && (
+                      <span className="text-[0.8125rem] text-slate-500 dark:text-stone-400">
+                        {seg.secondaryLabel}
+                      </span>
+                    )}
+                    <span className="font-bold text-slate-900 dark:text-[#F5F3EE] text-right">
+                      {resolvedUnit === 'RM'
+                        ? `RM ${seg.value.toLocaleString(numLocale)}`
+                        : `${seg.value.toLocaleString(numLocale)} ${resolvedUnit}`}
+                    </span>
+                  </div>
+                </div>
+              ))}
             </div>
           </>
         ) : (

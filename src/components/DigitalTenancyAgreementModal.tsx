@@ -232,7 +232,7 @@ export const DigitalTenancyAgreementModal: React.FC<DigitalTenancyAgreementModal
             {isEn ? (
               <>
                 <li><strong>Premises:</strong> Modular Kiosk unit coded <strong>{booking.slotCode}</strong> located at <strong>{booking.hubLocation}</strong>.</li>
-                <li><strong>Subsidized Rental Rate:</strong> Monthly rental fee of <strong>RM {monthlyRate.toFixed(2)}/month</strong> (after applying state youth entrepreneurship subsidy).</li>
+                <li><strong>Subsidized Rental Rate:</strong> Monthly rental fee of <strong>RM {monthlyRate.toFixed(2)} per month</strong> (after applying state youth entrepreneurship subsidy).</li>
                 <li><strong>Tenancy &amp; Operations Term:</strong> Tenancy term is <strong>{booking.durationMonths} months</strong> starting from <strong>{formatDisplayDate(booking.startDate, language)}</strong> until <strong>{calculateOperationEndDate(booking.startDate, booking.durationMonths, language)}</strong>.</li>
                 <li><strong>Cleanliness &amp; Conduct:</strong> Tenant must maintain kiosk hygiene, adhere to Halal standards, and comply with local council (<span className="kbelia-acro">PBT</span>) guidelines.</li>
                 <li><strong>Exclusive Rights:</strong> This kiosk unit may not be sub-leased to any third party.</li>

@@ -236,7 +236,7 @@ export const EditBookingModal: React.FC<EditBookingModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2">
               <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">
-                Unit Kiosk / Kapsul <span className="text-black dark:text-white">*</span>
+                Unit Kiosk atau Kapsul <span className="text-black dark:text-white">*</span>
               </label>
               <select
                 value={slotId}
@@ -245,7 +245,7 @@ export const EditBookingModal: React.FC<EditBookingModalProps> = ({
               >
                 {slots.map((s) => (
                   <option key={s.id} value={s.id}>
-                    {s.code} · {s.name} ({s.district}) - RM{s.monthlyRate}/bulan
+                    {s.code} · {s.name} ({s.district}) - RM{s.monthlyRate} sebulan
                   </option>
                 ))}
               </select>
@@ -575,7 +575,7 @@ export const EditGrantModal: React.FC<EditGrantModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2">
               <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">
-                Nama Program / Geran <span className="text-black dark:text-white">*</span>
+                Nama Program atau Geran <span className="text-black dark:text-white">*</span>
               </label>
               <input
                 type="text"
@@ -991,7 +991,7 @@ export const EditMaintenanceTicketModal: React.FC<EditMaintenanceTicketModalProp
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Catatan Teknikal / Pentadbir</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Catatan Teknikal atau Pentadbir</label>
               <input
                 type="text"
                 value={adminNotes}
@@ -1333,7 +1333,7 @@ export const EditMentorshipModal: React.FC<EditMentorshipModalProps> = ({
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Cabaran / Catatan</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Cabaran atau Catatan</label>
               <textarea
                 rows={2}
                 value={challenges}
@@ -1343,7 +1343,7 @@ export const EditMentorshipModal: React.FC<EditMentorshipModalProps> = ({
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Pautan Mesyuarat / Nota Mentor</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Pautan Mesyuarat atau Nota Mentor</label>
               <input
                 type="text"
                 value={meetingLink || notes}

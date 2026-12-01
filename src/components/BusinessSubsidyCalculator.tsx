@@ -254,7 +254,7 @@ export const BusinessSubsidyCalculator: React.FC<BusinessSubsidyCalculatorProps>
               <div>
                 <span className="text-black/70 dark:text-white/75 block text-[0.8125rem]">{t('break_even_target_label')}</span>
                 <span className="font-bold text-black dark:text-white/75 tabular-nums">
-                  RM {dailyBreakEven} / {language === 'en' ? 'day' : 'hari'}
+                  RM {dailyBreakEven} {language === 'en' ? 'per day' : 'sehari'}
                 </span>
               </div>
             </div>
@@ -267,7 +267,7 @@ export const BusinessSubsidyCalculator: React.FC<BusinessSubsidyCalculatorProps>
                   {t('zakat_nisab_label')}
                 </span>
                 <span className="font-bold tabular-nums">
-                  ~RM {estimatedZakat} / {language === 'en' ? 'year' : 'tahun'}
+                  ~RM {estimatedZakat} {language === 'en' ? 'per year' : 'setahun'}
                 </span>
               </div>
             )}
@@ -285,8 +285,8 @@ export const BusinessSubsidyCalculator: React.FC<BusinessSubsidyCalculatorProps>
               </h4>
               <p className="text-[0.9375rem] text-black dark:text-white mt-1 leading-relaxed">
                 {language === 'en' 
-                  ? `Based on projected sales of RM${dailySales}/day, you qualify to apply for this startup capital assistance to cover raw materials or digital POS equipment.`
-                  : `Berdasarkan unjuran jualan RM${dailySales}/hari, anda layak memohon bantuan modal permulaan ini untuk menampung kos bahan mentah atau sistem POS digital.`}
+                  ? `Based on projected sales of RM${dailySales} per day, you qualify to apply for this startup capital assistance to cover raw materials or digital POS equipment.`
+                  : `Berdasarkan unjuran jualan RM${dailySales} sehari, anda layak memohon bantuan modal permulaan ini untuk menampung kos bahan mentah atau sistem POS digital.`}
               </p>
             </div>
 

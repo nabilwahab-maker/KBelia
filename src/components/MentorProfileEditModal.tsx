@@ -343,7 +343,7 @@ export const MentorProfileEditModal: React.FC<MentorProfileEditModalProps> = ({
 
             <div>
               <label className="block text-sm font-medium text-black dark:text-white mb-1.5">
-                {isEn ? 'Designation / Title' : 'Jawatan'} <span className={modalTheme.accentTextClass}>*</span>
+                {isEn ? 'Designation' : 'Jawatan'} <span className={modalTheme.accentTextClass}>*</span>
               </label>
               <input
                 type="text"
@@ -368,7 +368,7 @@ export const MentorProfileEditModal: React.FC<MentorProfileEditModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-black dark:text-white mb-1.5">
-                {isEn ? 'Agency / Organization' : 'Agensi'} <span className={modalTheme.accentTextClass}>*</span>
+                {isEn ? 'Agency or Organization' : 'Agensi'} <span className={modalTheme.accentTextClass}>*</span>
               </label>
               <input
                 type="text"

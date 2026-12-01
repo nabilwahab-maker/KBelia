@@ -63,7 +63,7 @@ export const OfficialApprovalReportModal: React.FC<OfficialApprovalReportModalPr
     year: 'numeric'
   });
 
-  const reportRef = `KBelia/AUDIT-LULUS/${new Date().getFullYear()}/${String(new Date().getMonth() + 1).padStart(2, '0')}-${String(new Date().getDate()).padStart(2, '0')}`;
+  const reportRef = `KBelia-AUDIT-LULUS-${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}-${String(new Date().getDate()).padStart(2, '0')}`;
 
   // Direct High-Resolution PDF Download with Royal Frame
   const handleSavePdf = async () => {
@@ -326,7 +326,7 @@ export const OfficialApprovalReportModal: React.FC<OfficialApprovalReportModalPr
                 </div>
                 <div className="p-3 bg-slate-50 rounded-xl border border-slate-300">
                   <span className="text-[0.8125rem] text-black/75 kbelia-small-caps block">Jumlah Sewaan Kiosk</span>
-                  <span className="text-lg sm:text-xl font-black text-black tabular-nums">RM{totalKioskSubsidy.toLocaleString()}/bulan</span>
+                  <span className="text-lg sm:text-xl font-black text-black tabular-nums">RM{totalKioskSubsidy.toLocaleString()} sebulan</span>
                 </div>
                 <div className="p-3 bg-slate-50 rounded-xl border border-slate-300">
                   <span className="text-[0.8125rem] text-black/75 kbelia-small-caps block">Geran Diluluskan</span>

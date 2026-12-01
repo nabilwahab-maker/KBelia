@@ -11,11 +11,16 @@ import {
   X,
   XCircle
 } from 'lucide-react';
-import { GrantApplication, YouthProgram } from '../types';
+import { GrantApplication, ProgramRegistration, YouthProgram } from '../types';
 import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
 import { useConfirmDelete } from '../context/ConfirmDeleteContext';
-import { deleteProgram, saveProgram } from '../services/dataService';
+import {
+  deleteProgram,
+  saveProgram,
+  saveProgramRegistrationRecord,
+  subscribeProgramRegistrations
+} from '../services/dataService';
 import { showToast } from './ToastNotification';
 import { PortalImage } from './PortalImage';
 import { resolveProgramImage } from '../utils/visualAssets';
@@ -40,8 +45,10 @@ import { useModalDismiss } from '../hooks/useModalDismiss';
 interface ProgramsSectionProps {
   programs: YouthProgram[];
   grantApplications?: GrantApplication[];
+  programRegistrations?: ProgramRegistration[];
   onOpenGrantModal?: (title?: string, amount?: string) => void;
   onCancelGrant?: (grant: GrantApplication) => Promise<void> | void;
+  onRequireLogin?: (message: string) => void;
   onAddProgram?: () => void;
   onRefresh?: () => void;
   isReadOnly?: boolean;
@@ -52,14 +59,16 @@ const ITEMS_PER_PAGE = 6;
 export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
   programs = [],
   grantApplications = [],
+  programRegistrations,
   onOpenGrantModal,
   onCancelGrant,
+  onRequireLogin,
   onAddProgram,
   onRefresh,
   isReadOnly = false
 }) => {
   const { language } = useLanguage();
-  const { user, isAdmin, isMentor } = useAuth();
+  const { user, userProfile, isAdmin, isMentor, openLoginModal } = useAuth();
   const { confirmDelete } = useConfirmDelete();
   const isEn = language === 'en';
   const isAdminView = isAdmin || isReadOnly;
@@ -73,27 +82,30 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
   const [activeNotice, setActiveNotice] = useState<string | null>(null);
   const [cancellingGrantId, setCancellingGrantId] = useState<string | null>(null);
+  const [savingRegistrationId, setSavingRegistrationId] = useState<string | null>(null);
   const [editingProgram, setEditingProgram] = useState<YouthProgram | null>(null);
   const [detailProgram, setDetailProgram] = useState<YouthProgram | null>(null);
-
-  const storageKey = `kbelia_program_registrations_${user?.uid || 'guest'}`;
-  const [registeredIds, setRegisteredIds] = useState<string[]>(() => {
-    try {
-      const saved = localStorage.getItem(storageKey);
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  });
+  const [liveRegistrations, setLiveRegistrations] = useState<ProgramRegistration[]>([]);
 
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem(storageKey);
-      setRegisteredIds(saved ? JSON.parse(saved) : []);
-    } catch {
-      setRegisteredIds([]);
+    if (programRegistrations) {
+      setLiveRegistrations(programRegistrations);
+      return;
     }
-  }, [storageKey]);
+    if (!user?.uid) {
+      setLiveRegistrations([]);
+      return;
+    }
+    return subscribeProgramRegistrations(user.uid, isAdminView, setLiveRegistrations);
+  }, [programRegistrations, user?.uid, isAdminView]);
+
+  const effectiveRegistrations = programRegistrations ?? liveRegistrations;
+  const registeredIds = useMemo(() => {
+    if (!user?.uid) return [];
+    return effectiveRegistrations
+      .filter((item) => item.userId === user.uid && item.status === 'registered')
+      .map((item) => item.programId);
+  }, [effectiveRegistrations, user?.uid]);
 
   const programDetailDismiss = useModalDismiss(Boolean(detailProgram), () => setDetailProgram(null));
 
@@ -275,8 +287,25 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
     }
   };
 
-  const handleProgramAction = (prog: YouthProgram) => {
+  const handleProgramAction = async (prog: YouthProgram) => {
     const isGrantScheme = prog.category === 'Geran & Dana';
+
+    if (!user) {
+      const loginMsg = isEn
+        ? 'Please sign in with a youth entrepreneur account to submit an application or join this program.'
+        : 'Sila log masuk akaun Usahawan Belia untuk memohon geran atau mendaftar program ini.';
+      if (onRequireLogin) {
+        onRequireLogin(loginMsg);
+      } else {
+        showToast({
+          type: 'info',
+          title: isEn ? 'Sign In Required' : 'Log Masuk Diperlukan',
+          message: loginMsg
+        });
+        openLoginModal('user');
+      }
+      return;
+    }
 
     if (isGrantScheme) {
       if (onOpenGrantModal) {
@@ -293,6 +322,17 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
       return;
     }
 
+    if (isAdmin || isMentor) {
+      showToast({
+        type: 'warning',
+        title: isEn ? 'Role Access Restricted' : 'Batas Peranan Sistem',
+        message: isEn
+          ? 'Program registration is reserved for Youth Entrepreneur accounts.'
+          : 'Pendaftaran penyertaan program dikhaskan untuk akaun Usahawan Belia sahaja.'
+      });
+      return;
+    }
+
     if (registeredIds.includes(prog.id)) {
       showToast({
         type: 'info',
@@ -304,42 +344,81 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
       return;
     }
 
-    const updated = [...registeredIds, prog.id];
-    setRegisteredIds(updated);
     try {
-      localStorage.setItem(storageKey, JSON.stringify(updated));
-    } catch {
-      // ignore storage errors
-    }
+      setSavingRegistrationId(prog.id);
+      const saved = await saveProgramRegistrationRecord({
+        id: `${user.uid}__${prog.id}`,
+        programId: prog.id,
+        programTitle: prog.title,
+        programCategory: prog.category,
+        userId: user.uid,
+        userName: userProfile?.fullName || user.displayName || 'Usahawan Belia',
+        userEmail: user.email || '',
+        userPhone: userProfile?.phone || userProfile?.whatsapp || '',
+        businessName: userProfile?.businessName || '',
+        status: 'registered'
+      });
 
-    const noticeMsg = isEn
-      ? `Registration for “${prog.title}” recorded. Secretariat will send confirmation details before the event date.`
-      : `Pendaftaran penyertaan “${prog.title}” berjaya direkodkan. Pihak Pentadbir KBelia akan menghubungi anda sebelum tarikh program.`;
-    setActiveNotice(noticeMsg);
-    showToast({
-      type: 'success',
-      title: isEn ? 'Participation Recorded' : 'Penyertaan Direkodkan',
-      message: prog.title
-    });
+      setLiveRegistrations((prev) => [saved, ...prev.filter((item) => item.id !== saved.id)]);
+      const noticeMsg = isEn
+        ? `Registration for “${prog.title}” recorded. Secretariat will send confirmation details before the event date.`
+        : `Pendaftaran penyertaan “${prog.title}” berjaya direkodkan. Pihak Pentadbir KBelia akan menghubungi anda sebelum tarikh program.`;
+      setActiveNotice(noticeMsg);
+      showToast({
+        type: 'success',
+        title: isEn ? 'Participation Recorded' : 'Penyertaan Direkodkan',
+        message: prog.title
+      });
+      onRefresh?.();
+    } catch {
+      showToast({
+        type: 'error',
+        title: isEn ? 'Registration Failed' : 'Pendaftaran Gagal',
+        message: isEn
+          ? 'Could not save your program registration. Please try again.'
+          : 'Gagal menyimpan pendaftaran program anda. Sila cuba lagi.'
+      });
+    } finally {
+      setSavingRegistrationId(null);
+    }
   };
 
-  const handleCancelProgramRegistration = (prog: YouthProgram) => {
-    const updated = registeredIds.filter((id) => id !== prog.id);
-    setRegisteredIds(updated);
+  const handleCancelProgramRegistration = async (prog: YouthProgram) => {
+    if (!user || savingRegistrationId === prog.id) return;
     try {
-      localStorage.setItem(storageKey, JSON.stringify(updated));
+      setSavingRegistrationId(prog.id);
+      const saved = await saveProgramRegistrationRecord({
+        id: `${user.uid}__${prog.id}`,
+        programId: prog.id,
+        programTitle: prog.title,
+        programCategory: prog.category,
+        userId: user.uid,
+        userName: userProfile?.fullName || user.displayName || 'Usahawan Belia',
+        userEmail: user.email || '',
+        userPhone: userProfile?.phone || userProfile?.whatsapp || '',
+        businessName: userProfile?.businessName || '',
+        status: 'cancelled'
+      });
+      setLiveRegistrations((prev) => [saved, ...prev.filter((item) => item.id !== saved.id)]);
+      const noticeMsg = isEn
+        ? `Your registration for “${prog.title}” has been cancelled.`
+        : `Penyertaan anda untuk “${prog.title}” telah dibatalkan.`;
+      setActiveNotice(noticeMsg);
+      showToast({
+        type: 'info',
+        title: isEn ? 'Registration Cancelled' : 'Penyertaan Dibatalkan',
+        message: prog.title
+      });
+      onRefresh?.();
     } catch {
-      // ignore storage errors
+      showToast({
+        type: 'error',
+        title: isEn ? 'Cancellation Failed' : 'Pembatalan Gagal',
+        message: isEn ? 'Could not cancel your registration.' : 'Gagal membatalkan penyertaan anda.'
+      });
+    } finally {
+      setSavingRegistrationId(null);
     }
-    const noticeMsg = isEn
-      ? `Your registration for “${prog.title}” has been cancelled.`
-      : `Penyertaan anda untuk “${prog.title}” telah dibatalkan.`;
-    setActiveNotice(noticeMsg);
-    showToast({
-      type: 'info',
-      title: isEn ? 'Registration Cancelled' : 'Penyertaan Dibatalkan',
-      message: prog.title
-    });
   };
 
   const handleCancelGrantClick = async (grant: GrantApplication) => {
@@ -1120,7 +1199,7 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
                   <Calendar className="w-4 h-4 text-black/55 dark:text-white/60 shrink-0 mt-0.5" />
                   <div>
                     <span className="text-xs font-semibold kbelia-small-caps text-black/55 dark:text-white/60 block">
-                      {isEn ? 'Schedule / Closing' : 'Tarikh / Tempoh'}
+                      {isEn ? 'Schedule & Closing' : 'Tarikh dan Tempoh'}
                     </span>
                     <span className="font-semibold text-black dark:text-white tabular-nums">
                       {displayDetail.date}

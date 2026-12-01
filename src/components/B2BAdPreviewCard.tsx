@@ -78,7 +78,7 @@ export const B2BAdPreviewCard: React.FC<B2BAdPreviewCardProps> = ({
                 }`}
               >
                 {type === 'supply'
-                  ? (isEn ? 'Supplying / Wholesale' : 'Membekal (Tawaran)')
+                  ? (isEn ? 'Wholesale Supply' : 'Membekal (Tawaran)')
                   : (isEn ? 'Seeking Supply' : 'Mencari Bekalan')}
               </span>
               <span className="text-[0.8125rem] text-black/70 dark:text-white/75 font-mono">

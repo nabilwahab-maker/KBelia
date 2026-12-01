@@ -552,3 +552,19 @@ export interface YouthEvent {
   updatedAt?: string;
 }
 
+export interface ProgramRegistration {
+  id: string;
+  programId: string;
+  programTitle: string;
+  programCategory: YouthProgram['category'] | string;
+  userId: string;
+  userName: string;
+  userEmail?: string;
+  userPhone?: string;
+  businessName?: string;
+  status: 'registered' | 'cancelled';
+  createdAt: string;
+  updatedAt: string;
+}
+
+

@@ -6,20 +6,23 @@ import {
   MapPin,
   Megaphone,
   MessageCircle,
+  Plus,
   Sparkles,
   User,
   X
 } from 'lucide-react';
 import { collection, onSnapshot } from 'firebase/firestore';
-import { B2BListing } from '../types';
+import { B2BListing, KelantanDistrict } from '../types';
 import { INITIAL_B2B_LISTINGS } from '../data/b2bData';
 import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
 import { db } from '../lib/firebase';
 import {
   getDeletedIds,
-  isProductionAuthenticated
+  isProductionAuthenticated,
+  saveB2BListingRecord
 } from '../services/dataService';
+import { showToast } from './ToastNotification';
 import {
   mergeUniqueById,
   subscribeCrossTabSync,
@@ -38,11 +41,29 @@ import { useModalDismiss } from '../hooks/useModalDismiss';
 const ITEMS_PER_PAGE = 6;
 const SPOTLIGHT_ROTATE_MS = 6000;
 
-export const B2BMarketSection: React.FC = () => {
+const DISTRICTS: KelantanDistrict[] = [
+  'Kota Bharu',
+  'Bachok',
+  'Pasir Mas',
+  'Tumpat',
+  'Tanah Merah',
+  'Machang',
+  'Pasir Puteh',
+  'Kuala Krai',
+  'Gua Musang',
+  'Jeli'
+];
+
+interface B2BMarketSectionProps {
+  defaultBusinessName?: string;
+}
+
+export const B2BMarketSection: React.FC<B2BMarketSectionProps> = ({ defaultBusinessName }) => {
   const { language } = useLanguage();
-  const { user, isDemoSession, isAdmin, isMentor } = useAuth();
+  const { user, userProfile, isDemoSession, isAdmin, isMentor } = useAuth();
   const isEn = language === 'en';
   const roleTheme = getRoleTheme(getDashboardRole(isAdmin, isMentor));
+  const isYouthUser = Boolean(user && !isAdmin && !isMentor);
 
   const [listings, setListings] = useState<B2BListing[]>(() => {
     try {
@@ -124,13 +145,21 @@ export const B2BMarketSection: React.FC = () => {
   const [spotlightIndex, setSpotlightIndex] = useState<number>(0);
   const [isSpotlightPaused, setIsSpotlightPaused] = useState<boolean>(false);
   const [detailListing, setDetailListing] = useState<B2BListing | null>(null);
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [formType, setFormType] = useState<'supply' | 'demand'>('supply');
+  const [formTitle, setFormTitle] = useState('');
+  const [formBusiness, setFormBusiness] = useState('');
+  const [formDistrict, setFormDistrict] = useState<KelantanDistrict>('Kota Bharu');
+  const [formWhatsapp, setFormWhatsapp] = useState('');
+  const [formDescription, setFormDescription] = useState('');
+  const [isSubmittingAd, setIsSubmittingAd] = useState(false);
 
   const spotlightCount = listings.length;
   const safeSpotlightIndex = spotlightCount > 0 ? spotlightIndex % spotlightCount : 0;
   const spotlightListing = spotlightCount > 0 ? listings[safeSpotlightIndex] : null;
 
   useEffect(() => {
-    if (spotlightCount <= 1 || isSpotlightPaused || detailListing) return;
+    if (spotlightCount <= 1 || isSpotlightPaused || detailListing || isCreateModalOpen) return;
     if (
       typeof window !== 'undefined' &&
       window.matchMedia &&
@@ -144,9 +173,78 @@ export const B2BMarketSection: React.FC = () => {
     }, SPOTLIGHT_ROTATE_MS);
 
     return () => window.clearInterval(timer);
-  }, [spotlightCount, isSpotlightPaused, detailListing]);
+  }, [spotlightCount, isSpotlightPaused, detailListing, isCreateModalOpen]);
 
   const detailModalDismiss = useModalDismiss(Boolean(detailListing), () => setDetailListing(null));
+  const createModalDismiss = useModalDismiss(isCreateModalOpen, () => setIsCreateModalOpen(false));
+
+  const handleOpenCreateAdModal = () => {
+    setFormType('supply');
+    setFormTitle('');
+    setFormBusiness(defaultBusinessName || userProfile?.businessName || '');
+    const userDist = (userProfile?.district as KelantanDistrict) || 'Kota Bharu';
+    setFormDistrict(DISTRICTS.includes(userDist) ? userDist : 'Kota Bharu');
+    setFormWhatsapp(userProfile?.whatsapp || userProfile?.phone || '');
+    setFormDescription('');
+    setIsCreateModalOpen(true);
+  };
+
+  const handleCreateB2BSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user || isSubmittingAd) return;
+
+    const cleanWa = formWhatsapp.replace(/[^0-9]/g, '');
+    if (!formTitle.trim() || !formBusiness.trim() || !formDescription.trim() || cleanWa.length < 9) {
+      showToast({
+        type: 'warning',
+        title: isEn ? 'Incomplete Details' : 'Maklumat Tidak Lengkap',
+        message: isEn
+          ? 'Please enter the ad title, business name, description, and a valid WhatsApp number.'
+          : 'Sila lengkapkan tajuk iklan, nama perniagaan, penerangan dan nombor WhatsApp yang sah.'
+      });
+      return;
+    }
+
+    const normalizedWa = cleanWa.startsWith('60')
+      ? cleanWa
+      : cleanWa.startsWith('0')
+      ? `6${cleanWa}`
+      : `60${cleanWa}`;
+
+    try {
+      setIsSubmittingAd(true);
+      const saved = await saveB2BListingRecord({
+        id: `b2b-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+        ownerId: user.uid,
+        authorName: userProfile?.fullName || user.displayName || 'Usahawan Belia',
+        authorBusiness: formBusiness.trim(),
+        district: formDistrict,
+        type: formType,
+        title: formTitle.trim(),
+        description: formDescription.trim(),
+        whatsapp: normalizedWa,
+        date: isEn ? 'Today' : 'Hari ini'
+      });
+
+      setListings((prev) => [saved, ...prev.filter((item) => item.id !== saved.id)]);
+      setIsCreateModalOpen(false);
+      showToast({
+        type: 'success',
+        title: isEn ? 'B2B Listing Published' : 'Iklan B2B Diterbitkan',
+        message: saved.title
+      });
+    } catch {
+      showToast({
+        type: 'error',
+        title: isEn ? 'Publish Failed' : 'Gagal Menerbitkan Iklan',
+        message: isEn
+          ? 'Could not publish your B2B listing. Please try again.'
+          : 'Gagal menerbitkan iklan B2B anda. Sila cuba lagi.'
+      });
+    } finally {
+      setIsSubmittingAd(false);
+    }
+  };
 
   const buildWhatsAppHref = (item: B2BListing) => {
     const localized = localizeB2BDisplay(item, language);
@@ -229,6 +327,17 @@ export const B2BMarketSection: React.FC = () => {
             />
           </p>
         </div>
+        {isYouthUser && (
+          <button
+            type="button"
+            id="btn-youth-create-b2b"
+            onClick={handleOpenCreateAdModal}
+            className={`px-3.5 py-2 text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 shrink-0 ${roleTheme.primaryButtonClass}`}
+          >
+            <Plus className="w-4 h-4" />
+            <span>{isEn ? 'Post B2B Ad' : 'Iklan B2B'}</span>
+          </button>
+        )}
       </div>
 
       {/* Compact Horizontal Featured Spotlight Carousel */}
@@ -795,6 +904,179 @@ export const B2BMarketSection: React.FC = () => {
         </div>
         );
       })()}
+
+      {/* Youth B2B Ad Creation Modal */}
+      {isCreateModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-[2px]"
+          onClick={createModalDismiss.handleBackdropClick}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="create-b2b-modal-title"
+        >
+          <div
+            className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-4 border-b border-slate-200 dark:border-zinc-800 flex items-center justify-between gap-3">
+              <div>
+                <h2
+                  id="create-b2b-modal-title"
+                  className="text-lg font-extrabold text-black dark:text-white tracking-tight"
+                >
+                  {isEn ? 'Publish B2B Ad' : 'Siar Iklan Rangkaian B2B'}
+                </h2>
+                <p className="text-xs text-black/60 dark:text-white/65 mt-0.5">
+                  {isEn
+                    ? 'Offer wholesale stock or request raw materials from Kelantan youth suppliers.'
+                    : 'Tawarkan stok borong atau cari pembekal bahan mentah sesama usahawan belia.'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsCreateModalOpen(false)}
+                aria-label={isEn ? 'Close modal' : 'Tutup tetingkap'}
+                className={roleTheme.iconButtonClass}
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateB2BSubmit} className="p-5 space-y-4">
+              <div>
+                <label className="block text-xs font-bold kbelia-small-caps text-black/65 dark:text-white/70 mb-1.5">
+                  {isEn ? 'Listing Type' : 'Jenis Iklan'}
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  {[
+                    { id: 'supply' as const, label: isEn ? 'Supplying Goods' : 'Membekal Produk' },
+                    { id: 'demand' as const, label: isEn ? 'Seeking Supplier' : 'Mencari Pembekal' }
+                  ].map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setFormType(opt.id)}
+                      className={`px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition-colors cursor-pointer ${
+                        formType === opt.id
+                          ? `${roleTheme.segmentedActiveClass} border-transparent`
+                          : 'bg-slate-50 dark:bg-zinc-950 text-black dark:text-white border-slate-200 dark:border-zinc-700'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold kbelia-small-caps text-black/65 dark:text-white/70 mb-1.5">
+                  {isEn ? 'Ad Title' : 'Tajuk Iklan'}
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={formTitle}
+                  onChange={(e) => setFormTitle(e.target.value)}
+                  placeholder={
+                    isEn
+                      ? 'Example: Wholesale Packaging Cups and Lids'
+                      : 'Contoh: Bekalan Cawan Plastik dan Penutup Borong'
+                  }
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-sm text-black dark:text-white focus:outline-hidden focus:ring-2 focus:ring-blue-500/40"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold kbelia-small-caps text-black/65 dark:text-white/70 mb-1.5">
+                    {isEn ? 'Business Name' : 'Nama Perniagaan'}
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={formBusiness}
+                    onChange={(e) => setFormBusiness(e.target.value)}
+                    placeholder={isEn ? 'Enter business name' : 'Masukkan nama perniagaan'}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-sm text-black dark:text-white focus:outline-hidden focus:ring-2 focus:ring-blue-500/40"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold kbelia-small-caps text-black/65 dark:text-white/70 mb-1.5">
+                    {isEn ? 'District' : 'Daerah'}
+                  </label>
+                  <select
+                    value={formDistrict}
+                    onChange={(e) => setFormDistrict(e.target.value as KelantanDistrict)}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-sm text-black dark:text-white focus:outline-hidden focus:ring-2 focus:ring-blue-500/40"
+                  >
+                    {DISTRICTS.map((dist) => (
+                      <option key={dist} value={dist}>
+                        {dist}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold kbelia-small-caps text-black/65 dark:text-white/70 mb-1.5">
+                  {isEn ? 'WhatsApp Number' : 'Nombor WhatsApp'}
+                </label>
+                <input
+                  type="tel"
+                  required
+                  value={formWhatsapp}
+                  onChange={(e) => setFormWhatsapp(e.target.value)}
+                  placeholder="Contoh: 0199123456"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-sm text-black dark:text-white tabular-nums focus:outline-hidden focus:ring-2 focus:ring-blue-500/40"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold kbelia-small-caps text-black/65 dark:text-white/70 mb-1.5">
+                  {isEn ? 'Supply or Request Details' : 'Penerangan Bekalan atau Permintaan'}
+                </label>
+                <textarea
+                  rows={4}
+                  required
+                  value={formDescription}
+                  onChange={(e) => setFormDescription(e.target.value)}
+                  placeholder={
+                    isEn
+                      ? 'State minimum order quantity, delivery coverage, or specifications needed.'
+                      : 'Nyatakan kuantiti minimum, kawasan penghantaran atau spesifikasi yang diperlukan.'
+                  }
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-sm text-black dark:text-white focus:outline-hidden focus:ring-2 focus:ring-blue-500/40 resize-none"
+                />
+              </div>
+
+              <div className="pt-2 flex items-center justify-end gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setIsCreateModalOpen(false)}
+                  className={`px-4 py-2 text-sm ${roleTheme.secondaryButtonClass}`}
+                >
+                  {isEn ? 'Cancel' : 'Batal'}
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmittingAd}
+                  className={`px-4 py-2 text-sm font-bold ${roleTheme.primaryButtonClass}`}
+                >
+                  {isSubmittingAd
+                    ? isEn
+                      ? 'Publishing...'
+                      : 'Menerbitkan...'
+                    : isEn
+                    ? 'Publish Ad'
+                    : 'Siar Iklan'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

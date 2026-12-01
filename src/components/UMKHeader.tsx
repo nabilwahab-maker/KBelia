@@ -1,46 +1,27 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { 
-  Home, 
   Briefcase, 
   Building2, 
   Menu,
   X,
   LogOut, 
-  User, 
   ShieldCheck, 
   Store, 
   LogIn, 
   Clock,
-  Bell,
   Sun,
   Moon,
   ChevronsLeft,
   ChevronsRight,
   GraduationCap,
-  MoreVertical,
-  Coins,
   Award,
-  Network,
-  Users,
   FileCheck,
-  LayoutDashboard,
-  Calendar,
   Sparkles,
   Search,
-  ExternalLink,
   Check,
   Newspaper,
   MessagesSquare,
   MapPin,
-  ClipboardCheck,
-  BarChart3,
-  Sliders,
-  FileText,
-  ShoppingBag,
-  MessageCircle,
-  Compass,
-  Megaphone,
-  CalendarDays,
   ChevronDown
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -51,6 +32,7 @@ import { KBeliaLogo } from './KBeliaLogo';
 import { showToast } from './ToastNotification';
 import { DashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { CapsuleSlot, BusinessListing, YouthProgram, MerchantSubTab, AdminSubTab, MentorSubTab } from '../types';
+import { findOwnedBusiness } from '../services/dataService';
 import {
   localizeBusinessCategory,
   localizeDistrict,
@@ -127,7 +109,6 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   useModalDismiss(showLogoutConfirm, () => setShowLogoutConfirm(false));
   const [notificationOpen, setNotificationOpen] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [globalSearch, setGlobalSearch] = useState('');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [themeDropdownOpen, setThemeDropdownOpen] = useState(false);
@@ -294,8 +275,8 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
           };
 
   const myBusiness = useMemo(
-    () => (businesses || []).find(b => b.ownerId === user?.uid || (user?.email && b.ownerEmail === user.email)),
-    [businesses, user?.uid, user?.email]
+    () => findOwnedBusiness(businesses || [], user),
+    [businesses, user]
   );
 
   const roleDetails = useMemo(() => {
@@ -304,7 +285,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
         sectionTitle: language === 'en' ? 'Administration Details' : 'Maklumat Pentadbiran',
         rows: [
           {
-            label: isEn ? 'Department' : 'Jabatan / Bahagian',
+            label: isEn ? 'Department' : 'Jabatan atau Bahagian',
             value: userProfile?.department || (isEn ? 'KBelia Kelantan Secretariat' : 'Urus Setia KBelia Kelantan'),
             icon: 'building' as const,
           },
@@ -327,11 +308,11 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
         sectionTitle: isEn ? 'Agency & Mentorship Details' : 'Maklumat Agensi & Bimbingan',
         rows: [
           {
-            label: isEn ? 'Agency / Institution' : 'Agensi / Institusi',
+            label: isEn ? 'Agency or Institution' : 'Agensi atau Institusi',
             value:
               userProfile?.institution ||
               userProfile?.department ||
-              (isEn ? 'Entrepreneur Hub / Industry Partner' : 'Hab Usahawan / Rakan Industri'),
+              (isEn ? 'Entrepreneur Hub · Industry Partner' : 'Hab Usahawan · Rakan Industri'),
             icon: 'building' as const,
           },
           {
@@ -373,7 +354,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
           icon: 'pin' as const,
         },
         {
-          label: language === 'en' ? 'SSM Status / Number' : 'Status / Nombor SSM',
+          label: language === 'en' ? 'SSM Status & Number' : 'Status dan Nombor SSM',
           value: ssmValue,
           icon: 'file' as const,
         },
@@ -408,7 +389,17 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
             <button
               id="kbelia-logo-btn"
               type="button"
-              onClick={() => setActiveTab(user ? 'home' : 'landing')}
+              onClick={() =>
+                setActiveTab(
+                  user
+                    ? isAdmin
+                      ? 'admin'
+                      : userProfile?.role === 'mentor'
+                      ? 'mentor'
+                      : 'merchant'
+                    : 'landing'
+                )
+              }
               className={`flex items-center gap-2.5 hover:opacity-95 transition-opacity text-left shrink-0 cursor-pointer ${isSidebarCollapsed ? 'justify-center' : ''}`}
               aria-label={isEn ? 'KBelia — Back to Home' : 'KBelia — Kembali ke Laman Utama'}
             >
@@ -760,7 +751,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
 
           {/* Theme Mode Selector Dropdown */}
           <div ref={themeDropdownRef} className="relative">
-            <Tooltip side="bottom" content={isEn ? 'Choose Theme Mode (Light / Dark)' : 'Pilih Mod Tema (Cerah / Gelap)'} disabled={themeDropdownOpen}>
+            <Tooltip side="bottom" content={isEn ? 'Choose Theme Mode (Light or Dark)' : 'Pilih Mod Tema (Cerah atau Gelap)'} disabled={themeDropdownOpen}>
               <button
                 id="kbelia-darkmode-toggle"
                 type="button"
@@ -839,367 +830,6 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
             smartContext={notificationContext}
           />
 
-            {/* Small Screen 3-Dots Overflow Menu */}
-            <div className="relative md:hidden">
-              <Tooltip side="bottom" content={isEn ? 'More Navigation Options' : 'Pilihan Navigasi Lanjut'} disabled={mobileMenuOpen}>
-                <button
-                  type="button"
-                  onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                  className={`p-2 rounded-xl border transition-colors cursor-pointer ${
-                    mobileMenuOpen 
-                      ? 'bg-amber-50 text-black border-amber-300 dark:bg-slate-800 dark:text-white/75 dark:border-amber-400' 
-                      : 'text-black dark:text-white hover:text-black hover:bg-amber-50 dark:hover:bg-slate-800 border-slate-300 dark:border-slate-600 dark:hover:text-white'
-                  }`}
-                  aria-label={isEn ? 'Small screen navigation menu' : 'Menu navigasi skrin kecil'}
-                >
-                  <MoreVertical className="w-4 h-4" />
-                </button>
-              </Tooltip>
-
-              {mobileMenuOpen && (
-                <div className="absolute right-0 mt-2 w-60 max-w-[calc(100vw-1.5rem)] bg-white dark:bg-slate-800 rounded-2xl shadow-xl border border-slate-300 dark:border-slate-600 p-2.5 z-50 animate-popover-enter">
-                  <div className="text-[0.8125rem] kbelia-small-caps text-black/75 dark:text-white/80 px-2.5 py-1 mb-1">
-                    {t('nav_quick_nav')}
-                  </div>
-                  <div className="space-y-1">
-                    <button
-                      type="button"
-                      onClick={() => { setActiveTab('home'); setMobileMenuOpen(false); }}
-                      className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left transition-colors cursor-pointer ${
-                        activeTab === 'home' 
-                          ? 'bg-blue-50 dark:bg-blue-950/60 text-black dark:text-white border border-blue-200 dark:border-blue-800/70' 
-                          : 'text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700'
-                      }`}
-                    >
-                      <Home className="w-4 h-4 text-black dark:text-white/75" />
-                      <span>{t('nav_portal_main')}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => { setActiveTab('news'); setMobileMenuOpen(false); }}
-                      className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left transition-colors cursor-pointer ${
-                        activeTab === 'news' 
-                          ? 'bg-amber-50 dark:bg-amber-950/60 text-black dark:text-white border border-amber-200 dark:border-amber-800/70' 
-                          : 'text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700'
-                      }`}
-                    >
-                      <Newspaper className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                      <span className="truncate">{isEn ? 'News & Announcements' : 'Berita & Pengumuman'}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => { setActiveTab('community'); setMobileMenuOpen(false); }}
-                      className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left transition-colors cursor-pointer ${
-                        activeTab === 'community' 
-                          ? 'bg-blue-50 dark:bg-blue-950/60 text-black dark:text-white border border-blue-200 dark:border-blue-800/70' 
-                          : 'text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700'
-                      }`}
-                    >
-                      <MessagesSquare className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                      <span className="truncate">{isEn ? 'Entrepreneur Community' : 'Komuniti Usahawan'}</span>
-                    </button>
-
-                    {isAdmin && (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => { setActiveTab('admin'); onSelectAdminSubTab?.('queue'); setMobileMenuOpen(false); }}
-                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-                        >
-                          <LayoutDashboard className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">Dashboard</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => { setActiveTab('admin'); onSelectAdminSubTab?.('bookings'); setMobileMenuOpen(false); }}
-                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-                        >
-                          <Clock className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">{language === 'en' ? 'Kiosk Apps' : 'Mohon Kiosk'}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => { setActiveTab('admin'); onSelectAdminSubTab?.('slots'); setMobileMenuOpen(false); }}
-                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-                        >
-                          <Building2 className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">{language === 'en' ? 'Kiosk Slots' : 'Slot Kiosk'}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => { setActiveTab('academic'); setMobileMenuOpen(false); }}
-                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-                        >
-                          <MapPin className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">{language === 'en' ? 'Monitor Kiosks' : 'Pantau Kiosk'}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => { setActiveTab('ceed'); setMobileMenuOpen(false); }}
-                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-                        >
-                          <Award className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">{language === 'en' ? 'Youth Grants' : 'Geran & Dana'}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => { setActiveTab('admin'); onSelectAdminSubTab?.('programs'); setMobileMenuOpen(false); }}
-                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-                        >
-                          <Network className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">{language === 'en' ? 'Manage Grants' : 'Urus Geran'}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => { setActiveTab('admin'); onSelectAdminSubTab?.('mentors'); setMobileMenuOpen(false); }}
-                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-                        >
-                          <GraduationCap className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">{language === 'en' ? 'Mentor Panel' : 'Panel Mentor'}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => { setActiveTab('admin'); onSelectAdminSubTab?.('events'); setMobileMenuOpen(false); }}
-                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-                        >
-                          <Calendar className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">{language === 'en' ? 'Manage Events' : 'Urus Acara'}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => { setActiveTab('admin'); onSelectAdminSubTab?.('businesses'); setMobileMenuOpen(false); }}
-                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-                        >
-                          <Store className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">{language === 'en' ? 'Businesses' : 'Senarai Niaga'}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => { setActiveTab('hepa'); setMobileMenuOpen(false); }}
-                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-                        >
-                          <ClipboardCheck className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">{language === 'en' ? 'Directory' : 'Direktori'}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => { setActiveTab('admin'); onSelectAdminSubTab?.('b2b'); setMobileMenuOpen(false); }}
-                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-                        >
-                          <Megaphone className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">{language === 'en' ? 'Manage B2B' : 'Urus B2B'}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => { setActiveTab('admin'); onSelectAdminSubTab?.('news'); setMobileMenuOpen(false); }}
-                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-                        >
-                          <Newspaper className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">{language === 'en' ? 'Manage News' : 'Urus Berita'}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => { setActiveTab('admin'); onSelectAdminSubTab?.('users'); setMobileMenuOpen(false); }}
-                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-                        >
-                          <Users className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">{language === 'en' ? 'Manage Users' : 'Urus Pengguna'}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => { setActiveTab('admin'); onSelectAdminSubTab?.('settings'); setMobileMenuOpen(false); }}
-                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-                        >
-                          <Sliders className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">{language === 'en' ? 'Operations' : 'Operasi'}</span>
-                        </button>
-                      </>
-                    )}
-
-                    {isMentor && (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => { setActiveTab('mentor'); onSelectMentorSubTab?.('overview'); setMobileMenuOpen(false); }}
-                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-                        >
-                          <LayoutDashboard className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">Dashboard</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => { setActiveTab('mentor'); onSelectMentorSubTab?.('sessions'); setMobileMenuOpen(false); }}
-                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-                        >
-                          <Calendar className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">{language === 'en' ? 'Sessions' : 'Sesi Bimbingan'}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => { setActiveTab('mentor'); onSelectMentorSubTab?.('mentees'); setMobileMenuOpen(false); }}
-                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-                        >
-                          <Users className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">{language === 'en' ? 'Mentees' : 'Usahawan'}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => { setActiveTab('mentor'); onSelectMentorSubTab?.('logbook'); setMobileMenuOpen(false); }}
-                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-                        >
-                          <FileText className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">{language === 'en' ? 'Logbook' : 'Rekod Sesi'}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => { setActiveTab('mentor'); onSelectMentorSubTab?.('schedule'); setMobileMenuOpen(false); }}
-                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-                        >
-                          <CalendarDays className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">{language === 'en' ? 'Schedule' : 'Jadual'}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => { setActiveTab('mentor'); onSelectMentorSubTab?.('readiness'); setMobileMenuOpen(false); }}
-                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-                        >
-                          <ClipboardCheck className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">{language === 'en' ? 'Grant Check' : 'Kelayakan Geran'}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => { setActiveTab('mentor'); onSelectMentorSubTab?.('endorsements'); setMobileMenuOpen(false); }}
-                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-                        >
-                          <Award className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">{language === 'en' ? 'Endorsements' : 'Sokongan Geran'}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => { setActiveTab('mentor'); onSelectMentorSubTab?.('impact'); setMobileMenuOpen(false); }}
-                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-                        >
-                          <BarChart3 className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">{language === 'en' ? 'Reports' : 'Laporan'}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => { setActiveTab('mentor'); onSelectMentorSubTab?.('profile'); setMobileMenuOpen(false); }}
-                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-                        >
-                          <Sliders className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">{language === 'en' ? 'Profile' : 'Profil Mentor'}</span>
-                        </button>
-                      </>
-                    )}
-
-                    {!isAdmin && userProfile?.role !== 'mentor' && (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => { setActiveTab('merchant'); if (onSelectMerchantSubTab) onSelectMerchantSubTab('overview'); setMobileMenuOpen(false); }}
-                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-                        >
-                          <LayoutDashboard className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">Dashboard</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => { setActiveTab('academic'); setMobileMenuOpen(false); }}
-                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-                        >
-                          <Building2 className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">{language === 'en' ? 'Youth Kiosks' : 'Kiosk Belia'}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => { setActiveTab('merchant'); if (onSelectMerchantSubTab) onSelectMerchantSubTab('cashflow'); setMobileMenuOpen(false); }}
-                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-                        >
-                          <Coins className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">{language === 'en' ? 'Daily Sales' : 'Jualan Harian'}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => { setActiveTab('merchant'); if (onSelectMerchantSubTab) onSelectMerchantSubTab('profile'); setMobileMenuOpen(false); }}
-                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-                        >
-                          <Store className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">{language === 'en' ? 'Business Info' : 'Profil Niaga'}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => { setActiveTab('merchant'); if (onSelectMerchantSubTab) onSelectMerchantSubTab('products'); setMobileMenuOpen(false); }}
-                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-                        >
-                          <ShoppingBag className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">{language === 'en' ? 'Products' : 'Produk'}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => { setActiveTab('merchant'); if (onSelectMerchantSubTab) onSelectMerchantSubTab('vault'); setMobileMenuOpen(false); }}
-                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-                        >
-                          <FileCheck className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">{language === 'en' ? 'Documents' : 'Dokumen'}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => { setActiveTab('merchant'); if (onSelectMerchantSubTab) onSelectMerchantSubTab('card'); setMobileMenuOpen(false); }}
-                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-                        >
-                          <MessageCircle className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">{language === 'en' ? 'Digital Card' : 'Kad Digital'}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => { setActiveTab('ceed'); setMobileMenuOpen(false); }}
-                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-                        >
-                          <Award className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">{language === 'en' ? 'Grants' : 'Geran & Dana'}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => { setActiveTab('mentorship'); setMobileMenuOpen(false); }}
-                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-                        >
-                          <GraduationCap className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">{language === 'en' ? 'Mentorship' : 'Bimbingan'}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => { setActiveTab('b2b'); setMobileMenuOpen(false); }}
-                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-                        >
-                          <Network className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">{language === 'en' ? 'B2B Network' : 'Pembekal B2B'}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => { setActiveTab('events'); setMobileMenuOpen(false); }}
-                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-                        >
-                          <Calendar className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">{language === 'en' ? 'Events' : 'Acara'}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => { setActiveTab('hepa'); setMobileMenuOpen(false); }}
-                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-left text-black dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-                        >
-                          <Compass className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                          <span className="truncate">{language === 'en' ? 'Directory' : 'Direktori'}</span>
-                        </button>
-                      </>
-                    )}
-                  </div>
-                </div>
-              )}
-            </div>
-
             {/* User Profile Dropdown */}
             {user ? (
               <div ref={profileDropdownRef} className="relative">
@@ -1234,10 +864,6 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                       </span>
                     )}
                   </span>
-                  <span
-                    aria-hidden="true"
-                    className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-slate-900"
-                  />
                 </span>
 
                 <span className="hidden sm:flex flex-col items-start text-left min-w-0">
@@ -1282,10 +908,6 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                           </span>
                         )}
                       </div>
-                      <span
-                        aria-hidden="true"
-                        className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-slate-900"
-                      />
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5">
@@ -1389,25 +1011,6 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                           : language === 'en'
                           ? 'Business Profile'
                           : 'Profil Perniagaan'}
-                      </span>
-                    </button>
-
-                    <button
-                      id="kbelia-dropdown-settings-btn"
-                      type="button"
-                      onClick={() => {
-                        setProfileDropdownOpen(false);
-                        setActiveTab('settings');
-                      }}
-                      className={`w-full flex items-center gap-2.5 px-3 py-2 text-sm font-semibold rounded-xl text-left transition-colors cursor-pointer ${
-                        activeTab === 'settings'
-                          ? roleTheme.activeNavClass
-                          : 'text-slate-800 dark:text-white hover:bg-black/[0.04] dark:hover:bg-white/[0.05]'
-                      }`}
-                    >
-                      <User className="w-4 h-4 shrink-0" />
-                      <span>
-                        {language === 'en' ? 'Account Settings' : 'Tetapan Akaun'}
                       </span>
                     </button>
 

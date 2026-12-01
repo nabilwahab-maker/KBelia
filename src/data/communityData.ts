@@ -62,7 +62,7 @@ export const INITIAL_COMMUNITY_POSTS: CommunityPost[] = [
   },
   {
     id: 'comm-demo-03',
-    title: 'Mencari Pembekal Bungkusan Kraft Mesra Alam & Pelekat Produk Sekitar Pasir Mas / Kota Bharu',
+    title: 'Mencari Pembekal Bungkusan Kraft Mesra Alam & Pelekat Produk Sekitar Pasir Mas atau Kota Bharu',
     content:
       'Perniagaan sambal bilis rangup kami sedang membuat persediaan untuk menyertai Ekspo Usahawan Belia hujung bulan ini. Kami memerlukan pembekal tempatan yang boleh mencetak pelekat kalis minyak serta membekalkan botol kaca 200ml dalam kuantiti awal 300 unit.\n\nJika ada rakan usahawan percetakan atau pembekal di sekitar Kelantan yang menawarkan harga borong, mohon kongsikan maklumat di sini.',
     category: 'Jaringan Daerah',

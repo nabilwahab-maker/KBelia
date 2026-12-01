@@ -53,8 +53,8 @@ const getSectorBreakdown = (isEn: boolean): SectorData[] => [
   {
     name: isEn ? 'Food & Beverages (F&B)' : 'Makanan & Minuman',
     shortName: isEn ? 'Food & Beverages' : 'Makanan & Minuman',
-    descriptionMs: 'Sektor ini menyumbang sebanyak 38% daripada keseluruhan usahawan belia aktif di Kelantan dengan sokongan pembiayaan geran permulaan dan bimbingan pensijilan Halal.',
-    descriptionEn: 'This sector contributes 38% of all active youth entrepreneurs in Kelantan, backed by startup grant financing and Halal certification coaching.',
+    descriptionMs: 'Sektor ini menghimpunkan 48 daripada 128 usahawan belia aktif di Kelantan dengan sokongan pembiayaan geran permulaan dan bimbingan pensijilan Halal.',
+    descriptionEn: 'This sector brings together 48 of 128 active youth entrepreneurs in Kelantan, backed by startup grant financing and Halal certification coaching.',
     percentage: 38,
     entrepreneurs: 48,
     color: '#D97706',
@@ -63,8 +63,8 @@ const getSectorBreakdown = (isEn: boolean): SectorData[] => [
   {
     name: isEn ? 'Fashion, Batik & Kelantan Crafts' : 'Fesyen, Batik & Kraf Kelantan',
     shortName: isEn ? 'Batik & Crafts' : 'Batik & Kraf',
-    descriptionMs: 'Sektor ini menyumbang sebanyak 24% daripada keseluruhan usahawan belia aktif di Kelantan dengan tumpuan kepada pemasaran digital dan rekaan warisan moden.',
-    descriptionEn: 'This sector accounts for 24% of active Kelantan youth entrepreneurs, focusing on digital marketing and contemporary heritage craft design.',
+    descriptionMs: 'Sektor ini menghimpunkan 31 daripada 128 usahawan belia aktif di Kelantan dengan tumpuan kepada pemasaran digital dan rekaan warisan moden.',
+    descriptionEn: 'This sector includes 31 of 128 active Kelantan youth entrepreneurs, focusing on digital marketing and contemporary heritage craft design.',
     percentage: 24,
     entrepreneurs: 31,
     color: '#E11D48',
@@ -73,8 +73,8 @@ const getSectorBreakdown = (isEn: boolean): SectorData[] => [
   {
     name: isEn ? 'Technology & Digital Services' : 'Teknologi & Servis Digital',
     shortName: isEn ? 'Digital Tech' : 'Teknologi Digital',
-    descriptionMs: 'Sektor ini menyumbang sebanyak 18% daripada keseluruhan usahawan belia aktif di Kelantan merangkumi studio kreatif, e-dagang dan perkhidmatan digital.',
-    descriptionEn: 'This sector makes up 18% of active Kelantan youth entrepreneurs, spanning creative studios, e-commerce, and digital services.',
+    descriptionMs: 'Sektor ini menghimpunkan 23 daripada 128 usahawan belia aktif di Kelantan merangkumi studio kreatif, e-dagang dan perkhidmatan digital.',
+    descriptionEn: 'This sector includes 23 of 128 active Kelantan youth entrepreneurs, spanning creative studios, e-commerce, and digital services.',
     percentage: 18,
     entrepreneurs: 23,
     color: '#2563EB',
@@ -83,8 +83,8 @@ const getSectorBreakdown = (isEn: boolean): SectorData[] => [
   {
     name: isEn ? 'Youth Agriculture & Agrotech' : 'Pertanian & Agrotek Belia',
     shortName: isEn ? 'Agrotech' : 'Pertanian & Agrotek',
-    descriptionMs: 'Sektor ini menyumbang sebanyak 12% daripada keseluruhan usahawan belia aktif di Kelantan dengan integrasi pembungkusan moden dan rantaian bekalan setempat.',
-    descriptionEn: 'This sector represents 12% of active Kelantan youth entrepreneurs, integrating modern food packaging and local supply chains.',
+    descriptionMs: 'Sektor ini menghimpunkan 15 daripada 128 usahawan belia aktif di Kelantan dengan integrasi pembungkusan moden dan rantaian bekalan setempat.',
+    descriptionEn: 'This sector includes 15 of 128 active Kelantan youth entrepreneurs, integrating modern food packaging and local supply chains.',
     percentage: 12,
     entrepreneurs: 15,
     color: '#059669',
@@ -93,8 +93,8 @@ const getSectorBreakdown = (isEn: boolean): SectorData[] => [
   {
     name: isEn ? 'Retail & Lifestyle' : 'Runcit & Gaya Hidup',
     shortName: isEn ? 'Retail & Lifestyle' : 'Runcit & Gaya Hidup',
-    descriptionMs: 'Sektor ini menyumbang sebanyak 8% daripada keseluruhan usahawan belia aktif di Kelantan melalui kiosk modular di lokasi tumpuan komuniti.',
-    descriptionEn: 'This sector accounts for 8% of active Kelantan youth entrepreneurs operating modular kiosks at high-footfall community hubs.',
+    descriptionMs: 'Sektor ini menghimpunkan 11 daripada 128 usahawan belia aktif di Kelantan melalui kiosk modular di lokasi tumpuan komuniti.',
+    descriptionEn: 'This sector includes 11 of 128 active Kelantan youth entrepreneurs operating modular kiosks at high-footfall community hubs.',
     percentage: 8,
     entrepreneurs: 11,
     color: '#0D9488',
@@ -215,7 +215,7 @@ export const CommunityAnalyticsWidget: React.FC<CommunityAnalyticsWidgetProps> =
           </div>
           <span className="inline-flex items-center gap-1 text-[0.8125rem] sm:text-sm font-medium text-black/80 dark:text-white/80 mt-1.5">
             <ArrowUpRight className="w-3.5 h-3.5" />
-            {Math.min(99, Math.round((liveKiosksOccupied / Math.max(45, liveKiosksOccupied + 7)) * 1000) / 10)}% {isEn ? 'Occupancy Rate' : 'Kadar Pengisian'}
+            {liveKiosksOccupied} {isEn ? 'of' : 'daripada'} {Math.max(45, liveKiosksOccupied + 7)} {isEn ? 'kiosks active' : 'kiosk aktif'}
           </span>
         </div>
 
@@ -236,7 +236,7 @@ export const CommunityAnalyticsWidget: React.FC<CommunityAnalyticsWidgetProps> =
           </div>
           <span className="inline-flex items-center gap-1 text-[0.8125rem] sm:text-sm font-medium text-black/80 dark:text-white/80 mt-1.5">
             <ShieldCheck className="w-3.5 h-3.5" />
-            {isEn ? '100% Transparent & Audited' : '100% Telus & Beraudit'}
+            {isEn ? 'Transparent & Audited' : 'Telus & Beraudit'}
           </span>
         </div>
 
@@ -279,7 +279,7 @@ export const CommunityAnalyticsWidget: React.FC<CommunityAnalyticsWidgetProps> =
               RM 68.4K
             </span>
             <span className="text-sm font-medium text-black/75 dark:text-white/80">
-              {isEn ? '/ year' : '/ setahun'}
+              {isEn ? 'per year' : 'setahun'}
             </span>
           </div>
           <span className="inline-flex items-center gap-1 text-[0.8125rem] sm:text-sm font-medium text-black/80 dark:text-white/80 mt-1.5">
@@ -319,11 +319,8 @@ export const CommunityAnalyticsWidget: React.FC<CommunityAnalyticsWidgetProps> =
                       </span>
                     </div>
                     <div className="flex items-center gap-3 shrink-0">
-                      <span className="text-sm text-black/75 dark:text-white/80 tabular-nums">
-                        {sec.entrepreneurs} {isEn ? 'Merchants' : 'Peniaga'}
-                      </span>
                       <span className="font-bold font-mono text-[0.9375rem] text-black dark:text-white tabular-nums">
-                        {sec.percentage}%
+                        {sec.entrepreneurs} {isEn ? 'Merchants' : 'Peniaga'}
                       </span>
                     </div>
                   </div>
@@ -346,7 +343,7 @@ export const CommunityAnalyticsWidget: React.FC<CommunityAnalyticsWidgetProps> =
               <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-300 dark:border-slate-700">
                 <div>
                   <h3 className="text-base sm:text-lg font-extrabold text-black dark:text-white tracking-tight">
-                    {isEn ? 'Sector Share Chart' : 'Graf Peratusan Sektor'}
+                    {isEn ? 'Merchants by Sector' : 'Pecahan Peniaga Mengikut Sektor'}
                   </h3>
                 </div>
                 <span className="text-[0.8125rem] font-mono font-bold px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-black dark:text-white tabular-nums">
@@ -393,7 +390,7 @@ export const CommunityAnalyticsWidget: React.FC<CommunityAnalyticsWidgetProps> =
                             <div className="px-3.5 py-2.5 rounded-xl bg-slate-900 text-white text-sm shadow-xl border border-slate-700">
                               <div className="font-bold text-white">{sec.name}</div>
                               <div className="font-mono tabular-nums text-white/90 mt-0.5">
-                                {sec.percentage}% ({sec.entrepreneurs} {isEn ? 'Founders' : 'Usahawan'})
+                                {sec.entrepreneurs} {isEn ? 'Merchants' : 'Peniaga'} ({isEn ? `out of ${totalEntrepreneurs}` : `daripada ${totalEntrepreneurs}`})
                               </div>
                             </div>
                           );
@@ -410,10 +407,10 @@ export const CommunityAnalyticsWidget: React.FC<CommunityAnalyticsWidgetProps> =
                     {activeSector.shortName}
                   </span>
                   <span className="text-2xl sm:text-3xl font-extrabold font-mono text-black dark:text-white tabular-nums leading-tight mt-0.5">
-                    {activeSector.percentage}%
+                    {activeSector.entrepreneurs}
                   </span>
                   <span className="text-[0.8125rem] font-medium text-black/75 dark:text-white/80 tabular-nums">
-                    {activeSector.entrepreneurs} {isEn ? 'Founders' : 'Orang'}
+                    {isEn ? 'Merchants' : 'Peniaga'}
                   </span>
                 </div>
               </div>
@@ -438,7 +435,7 @@ export const CommunityAnalyticsWidget: React.FC<CommunityAnalyticsWidgetProps> =
                       />
                       <span className="truncate">{sec.shortName}</span>
                     </span>
-                    <span className="font-mono font-bold tabular-nums shrink-0">{sec.percentage}%</span>
+                    <span className="font-mono font-bold tabular-nums shrink-0">{sec.entrepreneurs} {isEn ? 'ppl' : 'org'}</span>
                   </button>
                 ))}
               </div>
@@ -472,10 +469,10 @@ export const CommunityAnalyticsWidget: React.FC<CommunityAnalyticsWidgetProps> =
               </div>
               <div>
                 <span className="text-[0.8125rem] kbelia-small-caps text-black/75 dark:text-white/80 block">
-                  {isEn ? 'Market Share' : 'Sumbangan Pasaran'}
+                  {isEn ? 'Out of Total' : 'Daripada Keseluruhan'}
                 </span>
                 <span className="text-2xl font-extrabold font-mono text-black dark:text-white tabular-nums mt-0.5 block">
-                  {activeSector.percentage}%
+                  {totalEntrepreneurs} {isEn ? 'Merchants' : 'Peniaga'}
                 </span>
               </div>
             </div>
@@ -601,7 +598,7 @@ export const CommunityAnalyticsWidget: React.FC<CommunityAnalyticsWidgetProps> =
 
           <div className="flex items-center justify-end gap-2 text-sm text-black/75 dark:text-white/80 pt-3.5">
             <span className="font-bold text-black dark:text-white">
-              {isEn ? '+180% Year-over-Year Growth' : 'Pertumbuhan +180% Tahun ke Tahun'}
+              {isEn ? '+85 New Founders This Year' : '+85 Usahawan Baharu Tahun Ini'}
             </span>
           </div>
         </div>

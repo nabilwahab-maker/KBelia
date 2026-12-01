@@ -23,8 +23,8 @@ export const ImageDropzone: React.FC<ImageDropzoneProps> = ({
   const resolvedSublabel =
     sublabel ||
     (isEn
-      ? 'Drag & drop an image here or click to choose from your gallery / device files (JPG, PNG, WebP)'
-      : 'Seret & lepas gambar di sini atau klik untuk pilih dari galeri / fail peranti (JPG, PNG, WebP)');
+      ? 'Drag & drop an image here or click to choose from your gallery or device files (JPG, PNG, WebP)'
+      : 'Seret & lepas gambar di sini atau klik untuk pilih dari galeri atau fail peranti (JPG, PNG, WebP)');
   const [isDragging, setIsDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);

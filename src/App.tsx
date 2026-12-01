@@ -30,6 +30,7 @@ import {
   CommunityPost,
   CommunityReply,
   GrantEndorsement,
+  ProgramRegistration,
   MerchantSubTab,
   AdminSubTab,
   MentorSubTab,
@@ -50,6 +51,7 @@ import {
 import { INITIAL_PORTAL_NEWS } from './data/newsData';
 import { INITIAL_COMMUNITY_POSTS, INITIAL_COMMUNITY_REPLIES } from './data/communityData';
 import { 
+  findOwnedBusiness,
   getDeletedIds, 
   isProductionAuthenticated,
   seedInitialData, 
@@ -60,6 +62,7 @@ import {
   loadLocalDemoCommunityReplies,
   saveMentorshipRegistrationRecord,
   saveMentorProfileRecord,
+  subscribeProgramRegistrations,
   updateGrantApplicationStatus,
   getSeededDemoCashflowRecords
 } from './services/dataService';
@@ -262,9 +265,14 @@ function MainApp() {
   const [communityReplies, setCommunityReplies] = useState<CommunityReply[]>(INITIAL_COMMUNITY_REPLIES);
   const [isCommunityLoading, setIsCommunityLoading] = useState(false);
   const [grantEndorsements, setGrantEndorsements] = useState<GrantEndorsement[]>([]);
+  const [programRegistrations, setProgramRegistrations] = useState<ProgramRegistration[]>([]);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
   const [syncError, setSyncError] = useState<string | null>(null);
   const [authStalled, setAuthStalled] = useState(false);
+
+  useEffect(() => {
+    return subscribeProgramRegistrations(user?.uid, isAdmin, setProgramRegistrations);
+  }, [user?.uid, user?.isDemo, isAdmin, refreshTrigger]);
 
   useEffect(() => {
     if (!authLoading) {
@@ -1546,11 +1554,8 @@ function MainApp() {
 
   const handleOpenBookingForSlot = (slot: CapsuleSlot) => {
     if (!user) {
-      promptBeliaLoginForAction(
-        language === 'en'
-          ? 'Please sign in with a Belia account to view full kiosk details or submit an application.'
-          : 'Sila log masuk akaun Belia Kelantan untuk melihat butiran penuh kiosk atau membuat permohonan.'
-      );
+      setSelectedSlotForTenantDetail(slot);
+      setIsTenantDetailModalOpen(true);
       return;
     }
 
@@ -1598,14 +1603,6 @@ function MainApp() {
   };
 
   const handleOpenTenantDetail = (slot: CapsuleSlot) => {
-    if (!user) {
-      promptBeliaLoginForAction(
-        language === 'en'
-          ? 'Please sign in with a Belia account to view tenant details.'
-          : 'Sila log masuk akaun Belia Kelantan untuk melihat profil penyewa kiosk.'
-      );
-      return;
-    }
     setSelectedSlotForTenantDetail(slot);
     setIsTenantDetailModalOpen(true);
   };
@@ -1703,14 +1700,6 @@ function MainApp() {
   };
 
   const handleOpenBusinessDetail = (biz: BusinessListing) => {
-    if (!user) {
-      promptBeliaLoginForAction(
-        language === 'en'
-          ? 'Please sign in with a Belia account to inspect entrepreneur product details.'
-          : 'Sila log masuk akaun Belia Kelantan untuk melihat butiran produk dan berhubung dengan rakan usahawan.'
-      );
-      return;
-    }
     setSelectedBusinessForDetail(biz);
     setIsBusinessDetailModalOpen(true);
   };
@@ -1739,7 +1728,7 @@ function MainApp() {
   };
 
   // Strictly role-scoped derived collections
-  const myBusiness = isYouth ? (businesses.find(b => b.ownerId === user?.uid) || null) : null;
+  const myBusiness = isYouth ? findOwnedBusiness(businesses, user) : null;
   const myProducts = isYouth ? products.filter(p => p.ownerId === user?.uid || (myBusiness && p.businessId === myBusiness.id)) : [];
   const myBookings = isYouth ? bookings.filter(b => b.applicantId === user?.uid) : [];
   const myYouthGrants = isYouth
@@ -1765,6 +1754,26 @@ function MainApp() {
           onSelectBusiness={handleOpenBusinessDetail}
           onOpenNewBooking={handleOpenNewBooking}
           onOpenGrantModal={handleOpenGrantModal}
+        />
+
+        <CapsuleTenantDetailModal
+          isOpen={isTenantDetailModalOpen}
+          onClose={() => setIsTenantDetailModalOpen(false)}
+          slot={selectedSlotForTenantDetail}
+          businesses={businesses}
+          products={products}
+          onSelectBusiness={(biz) => {
+            setIsTenantDetailModalOpen(false);
+            handleOpenBusinessDetail(biz);
+          }}
+          onApplySlot={(slot) => {
+            setIsTenantDetailModalOpen(false);
+            promptBeliaLoginForAction(
+              language === 'en'
+                ? `Please sign in with a Youth Entrepreneur account to apply for kiosk ${slot.code}.`
+                : `Sila log masuk akaun Usahawan Belia untuk memohon unit kiosk ${slot.code}.`
+            );
+          }}
         />
 
         <BusinessDetailModal
@@ -2014,6 +2023,7 @@ function MainApp() {
                     products={products}
                     bookings={bookings}
                     programs={programs}
+                    programRegistrations={programRegistrations}
                     grantApplications={grantApplications}
                     grantEndorsements={grantEndorsements}
                     mentorshipRegistrations={mentorshipRegistrations}
@@ -2243,8 +2253,10 @@ function MainApp() {
                 <ProgramsSection 
                   programs={programs} 
                   grantApplications={isAdmin ? grantApplications : myYouthGrants}
+                  programRegistrations={programRegistrations}
                   onOpenGrantModal={isYouth ? handleOpenGrantModal : undefined}
                   onCancelGrant={isYouth ? handleCancelGrantApplication : undefined}
+                  onRequireLogin={promptBeliaLoginForAction}
                   onAddProgram={isAdmin ? () => { setAdminSubTab('programs'); navigateWithSkeleton('admin', 'programs'); } : undefined}
                   onRefresh={triggerRefresh}
                   isReadOnly={isAdmin}
@@ -2314,7 +2326,7 @@ function MainApp() {
               </div>
             ) : (
               <div className="pt-0.5">
-                <B2BMarketSection />
+                <B2BMarketSection defaultBusinessName={myBusiness?.businessName} />
               </div>
             );
           })()}
@@ -2394,6 +2406,7 @@ function MainApp() {
                   products={products}
                   bookings={bookings}
                   programs={programs}
+                  programRegistrations={programRegistrations}
                   grantApplications={grantApplications}
                   grantEndorsements={grantEndorsements}
                   mentorshipRegistrations={mentorshipRegistrations}
@@ -2678,6 +2691,10 @@ function MainApp() {
         onSelectBusiness={(biz) => {
           setSelectedBusinessForDetail(biz);
           setIsBusinessDetailModalOpen(true);
+        }}
+        onApplySlot={(slot) => {
+          setIsTenantDetailModalOpen(false);
+          handleOpenBookingForSlot(slot);
         }}
       />
 

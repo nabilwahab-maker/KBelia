@@ -71,7 +71,7 @@ interface AuthContextType {
   loginInitialTab: 'user' | 'admin' | 'mentor';
   openLoginModal: (tab?: 'user' | 'admin' | 'mentor') => void;
   closeLoginModal: () => void;
-  loginWithGoogle: () => Promise<{ success: boolean; error?: string }>;
+  loginWithGoogle: () => Promise<{ success: boolean; error?: string; role?: UserProfile['role'] }>;
   loginWithCredentials: (
     email: string,
     pass: string,
@@ -476,7 +476,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, [clearStoredSession, saveSession, terminateSessionDueToIdle]);
 
-  const loginWithGoogle = async (): Promise<{ success: boolean; error?: string }> => {
+  const loginWithGoogle = async (): Promise<{ success: boolean; error?: string; role?: UserProfile['role'] }> => {
     try {
       setAuthError(null);
       const result = await signInWithPopup(auth, googleProvider);
@@ -517,7 +517,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUserProfile(profile);
       saveSession(authUserData, profile);
       setIsLoginModalOpen(false);
-      return { success: true };
+      return { success: true, role: profile.role };
     } catch (error: any) {
       const code = error?.code || '';
       let message = 'Gagal log masuk dengan Google.';

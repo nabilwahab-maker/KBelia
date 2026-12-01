@@ -247,7 +247,7 @@ export const AdminB2BManager: React.FC = () => {
     setDistrict('Kota Bharu');
     setWhatsapp('0123456789');
     setDescription(
-      'Menyediakan bekalan borong biji kopi sangai tempatan (1kg–20kg/minggu) dengan harga istimewa usahawan kiosk belia serta penghantaran sekitar Kelantan.'
+      'Menyediakan bekalan borong biji kopi sangai tempatan (1kg–20kg seminggu) dengan harga istimewa usahawan kiosk belia serta penghantaran sekitar Kelantan.'
     );
     setImageUrl(b2bKopiSangaiImg);
     showToast('Contoh iklan bergambar diisikan pada borang & pratonton.', 'info');

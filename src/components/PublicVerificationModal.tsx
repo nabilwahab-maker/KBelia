@@ -131,11 +131,11 @@ const generateVerificationSlipHtml = (record: VerifiedRecordState, lang: Support
 
             <table class="info-table">
               <tr><th>${isEn ? 'Reference Serial No.' : 'Nombor Siri Rujukan'}</th><td><strong style="font-family:monospace;">${escapeHtml(record.refCode)}</strong></td></tr>
-              <tr><th>${isEn ? 'Recipient / Owner Name' : 'Nama Penerima / Pemilik'}</th><td><strong>${escapeHtml(record.recipient)}</strong></td></tr>
-              <tr><th>${isEn ? 'Premises / Program / Address' : 'Premis / Program / Alamat'}</th><td>${escapeHtml(record.kioskLocation)}</td></tr>
-              <tr><th>${isEn ? 'Business / District' : 'Perniagaan / Daerah'}</th><td>${escapeHtml(record.district)}</td></tr>
-              <tr><th>${isEn ? 'Details / Allocation' : 'Butiran / Peruntukan'}</th><td><strong>${escapeHtml(record.rate)}</strong></td></tr>
-              <tr><th>${isEn ? 'Validity Period / Date' : 'Tempoh Sah / Tarikh'}</th><td>${escapeHtml(record.issueDate)} ${isEn ? 'to' : 'hingga'} ${escapeHtml(record.expiryDate)}</td></tr>
+              <tr><th>${isEn ? 'Recipient or Owner Name' : 'Nama Penerima dan Pemilik'}</th><td><strong>${escapeHtml(record.recipient)}</strong></td></tr>
+              <tr><th>${isEn ? 'Premises, Program or Address' : 'Premis, Program atau Alamat'}</th><td>${escapeHtml(record.kioskLocation)}</td></tr>
+              <tr><th>${isEn ? 'Business & District' : 'Perniagaan dan Daerah'}</th><td>${escapeHtml(record.district)}</td></tr>
+              <tr><th>${isEn ? 'Details & Allocation' : 'Butiran dan Peruntukan'}</th><td><strong>${escapeHtml(record.rate)}</strong></td></tr>
+              <tr><th>${isEn ? 'Validity Period' : 'Tempoh Sah dan Tarikh'}</th><td>${escapeHtml(record.issueDate)} ${isEn ? 'to' : 'hingga'} ${escapeHtml(record.expiryDate)}</td></tr>
               <tr><th>${isEn ? 'Issuing Authority' : 'Pihak Berkuasa Pengeluar'}</th><td>${escapeHtml(record.issuer)}</td></tr>
             </table>
 
@@ -212,7 +212,7 @@ export const PublicVerificationModal: React.FC<PublicVerificationModalProps> = (
         recipient: `${matchedBooking.applicantName}${matchedBooking.applicantMyKad ? ` (${maskMyKad(matchedBooking.applicantMyKad)})` : ''}`,
         kioskLocation: `${matchedBooking.hubLocation} (${matchedBooking.slotCode})`,
         district: matchedBooking.businessName,
-        rate: isEn ? `RM ${rateVal}/month (KBelia Subsidy)` : `RM ${rateVal}/bulan (Subsidi KBelia)`,
+        rate: isEn ? `RM ${rateVal} per month (KBelia Subsidy)` : `RM ${rateVal} sebulan (Subsidi KBelia)`,
         issueDate: formatDisplayDate(matchedBooking.startDate, language),
         expiryDate: calculateOperationEndDate(matchedBooking.startDate, matchedBooking.durationMonths, language),
         issuer: isEn ? 'Kelantan Youth Entrepreneur Development Hub (KBelia)' : 'Hab Pembangunan Usahawan Belia Kelantan (KBelia)'
@@ -511,13 +511,13 @@ export const PublicVerificationModal: React.FC<PublicVerificationModalProps> = (
                 </div>
                 <div>
                   <span className="text-black/70 dark:text-white/75 block text-[0.8125rem]">
-                    {isEn ? 'Location / Premises:' : 'Lokasi / Premis:'}
+                    {isEn ? 'Location & Premises:' : 'Lokasi dan Premis:'}
                   </span>
                   <span className="font-semibold text-black dark:text-white">{verifiedRecord.kioskLocation}</span>
                 </div>
                 <div>
                   <span className="text-black/70 dark:text-white/75 block text-[0.8125rem]">
-                    {isEn ? 'Rate / Status Details:' : 'Butiran Kadar / Status:'}
+                    {isEn ? 'Rate & Status Details:' : 'Butiran Kadar dan Status:'}
                   </span>
                   <span className="font-semibold text-black dark:text-white">
                     <AcronymText text={verifiedRecord.rate} />

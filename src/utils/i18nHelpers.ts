@@ -285,7 +285,7 @@ const PROGRAM_EN_MAP: Record<
   'prog-01': {
     title: 'Kelantan Youth Kiosk Launch Grant 2026 (Phase 2)',
     date: 'Applications Open: 1st – 30th Monthly',
-    location: 'Online / Bachok Entrepreneur Hub',
+    location: 'Online & Bachok Entrepreneur Hub',
     description:
       'Up to 50% youth kiosk rental subsidy for the first 6 months plus RM3,000 startup micro-funding for Kelantan youth aged 18–35.',
     organizer: 'Youth Entrepreneur Development Unit & KBelia Hub',
@@ -551,7 +551,7 @@ const EVENT_EN_MAP: Record<
     time: '10:00 AM – 10:00 PM',
     location: 'Kota Bharu Sentral Concourse',
     organizer: 'KBelia Hub & Kelantan Craft Council',
-    fee: 'RM50 / Booth (Subsidized)',
+    fee: 'RM50 per Booth (Subsidized)',
     description: 'Three-day exhibition featuring 40+ youth F&B, batik, and digital lifestyle stalls.'
   },
   'evt-2': {

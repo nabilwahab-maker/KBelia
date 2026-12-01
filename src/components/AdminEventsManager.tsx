@@ -706,10 +706,10 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
                         { label: 'Waktu Program', value: selectedEvent.time || '-' },
                         {
                           label: 'Kuota Tapak',
-                          value: `${selectedEvent.boothsAvailable} / ${selectedEvent.totalBooths} kosong`,
+                          value: `${selectedEvent.boothsAvailable} daripada ${selectedEvent.totalBooths} kosong`,
                           accent: true
                         },
-                        { label: 'Yuran / Tajaan', value: selectedEvent.fee || 'Percuma' }
+                        { label: 'Yuran atau Tajaan', value: selectedEvent.fee || 'Percuma' }
                       ]}
                     />
 
@@ -1067,7 +1067,7 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Yuran / Tajaan</label>
+                  <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Yuran atau Tajaan</label>
                   <input
                     type="text"
                     value={fee}

@@ -334,7 +334,7 @@ export const AdminUsersManager: React.FC<AdminUsersManagerProps> = ({ onRefresh 
     u.role === 'user'
       ? u.businessName || 'Belum daftar perniagaan'
       : u.role === 'mentor'
-      ? u.institution || 'Hab Usahawan / Rakan Industri'
+      ? u.institution || 'Hab Usahawan · Rakan Industri'
       : u.designation || 'Pentadbir Portal KBelia';
 
   return (
@@ -605,9 +605,9 @@ export const AdminUsersManager: React.FC<AdminUsersManagerProps> = ({ onRefresh 
                     {selectedUser.role === 'mentor' ? (
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
                         <div>
-                          <span className="text-xs text-slate-500 dark:text-stone-400 block">Institusi / Agensi</span>
+                          <span className="text-xs text-slate-500 dark:text-stone-400 block">Institusi atau Agensi</span>
                           <span className="font-semibold text-black dark:text-white kbelia-trim">
-                            {selectedUser.institution || 'Hab Usahawan / Rakan Industri'}
+                            {selectedUser.institution || 'Hab Usahawan · Rakan Industri'}
                           </span>
                         </div>
                         <div>
@@ -765,7 +765,7 @@ export const AdminUsersManager: React.FC<AdminUsersManagerProps> = ({ onRefresh 
                         type="text"
                         value={businessName}
                         onChange={(e) => setBusinessName(e.target.value)}
-                        placeholder="Nama syarikat / perniagaan"
+                        placeholder="Nama syarikat atau perniagaan"
                         className={`w-full px-3.5 py-2.5 rounded-xl text-sm focus:outline-none ${adminTheme.inputClass}`}
                       />
                     </div>
@@ -785,12 +785,12 @@ export const AdminUsersManager: React.FC<AdminUsersManagerProps> = ({ onRefresh 
                 {(editingUser ? editingUser.role : role) === 'mentor' && (
                   <>
                     <div>
-                      <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Institusi / Agensi</label>
+                      <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Institusi atau Agensi</label>
                       <input
                         type="text"
                         value={institution}
                         onChange={(e) => setInstitution(e.target.value)}
-                        placeholder="Hab Usahawan / Rakan Industri"
+                        placeholder="Hab Usahawan · Rakan Industri"
                         className={`w-full px-3.5 py-2.5 rounded-xl text-sm focus:outline-none ${adminTheme.inputClass}`}
                       />
                     </div>

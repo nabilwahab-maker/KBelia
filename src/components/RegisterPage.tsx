@@ -721,7 +721,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ setActiveTab }) => {
             <button
               type="button"
               onClick={toggleTheme}
-              aria-label={isEn ? 'Toggle Light/Dark Mode' : 'Tukar Mod Cerah/Gelap'}
+              aria-label={isEn ? 'Toggle Light or Dark Mode' : 'Tukar Mod Cerah atau Gelap'}
               className="w-11 h-11 rounded-full bg-white hover:bg-amber-50 text-black border border-slate-300 flex items-center justify-center shadow-sm transition-colors cursor-pointer interactive-lift"
             >
               {theme === 'dark' ? (

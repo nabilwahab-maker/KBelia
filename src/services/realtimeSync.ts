@@ -31,6 +31,8 @@ export type SyncEntityType =
   | 'event_booking'
   | 'event'
   | 'user_account'
+  | 'grant_check'
+  | 'program_registration'
   | 'deleted';
 
 export interface DemoSyncDoc<T = Record<string, unknown>> {

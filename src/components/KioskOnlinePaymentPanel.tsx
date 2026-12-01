@@ -49,7 +49,7 @@ export const formatPaymentMethodLabel = (
     return 'DuitNow QR';
   }
   if (method === 'card') {
-    return channel ? `${isEn ? 'Card' : 'Kad'} (${channel})` : isEn ? 'Credit / Debit Card' : 'Kad Kredit / Debit';
+    return channel ? `${isEn ? 'Card' : 'Kad'} (${channel})` : isEn ? 'Credit or Debit Card' : 'Kad Kredit atau Debit';
   }
   return isEn ? 'Unpaid' : 'Belum Dibayar';
 };
@@ -138,7 +138,7 @@ export const KioskOnlinePaymentPanel: React.FC<KioskOnlinePaymentPanelProps> = (
   const handleExpiryChange = (raw: string) => {
     const digits = raw.replace(/\D/g, '').slice(0, 4);
     if (digits.length >= 3) {
-      setCardExpiry(`${digits.slice(0, 2)}/${digits.slice(2)}`);
+      setCardExpiry(`${digits.slice(0, 2)}-${digits.slice(2)}`);
     } else {
       setCardExpiry(digits);
     }
@@ -185,12 +185,12 @@ export const KioskOnlinePaymentPanel: React.FC<KioskOnlinePaymentPanelProps> = (
         );
         return;
       }
-      const expMatch = cardExpiry.match(/^(\d{2})\/(\d{2})$/);
+      const expMatch = cardExpiry.match(/^(\d{2})-(\d{2})$/);
       if (!expMatch) {
         setValidationError(
           isEn
-            ? 'Please enter the card expiry date in MM/YY format.'
-            : 'Sila masukkan tarikh luput kad dalam format MM/YY.'
+            ? 'Please enter the card expiry date in MM-YY format.'
+            : 'Sila masukkan tarikh luput kad dalam format BB-TT (contoh: 08-28).'
         );
         return;
       }
@@ -313,8 +313,8 @@ export const KioskOnlinePaymentPanel: React.FC<KioskOnlinePaymentPanelProps> = (
           },
           {
             id: 'card' as const,
-            label: isEn ? 'Credit / Debit Card' : 'Kad Kredit / Debit',
-            shortLabel: isEn ? 'Credit / Debit Card' : 'Kad Kredit / Debit',
+            label: isEn ? 'Credit or Debit Card' : 'Kad Kredit atau Debit',
+            shortLabel: isEn ? 'Credit or Debit Card' : 'Kad Kredit atau Debit',
             icon: CreditCard
           }
         ].map((tab) => {
@@ -524,13 +524,13 @@ export const KioskOnlinePaymentPanel: React.FC<KioskOnlinePaymentPanelProps> = (
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="text-xs kbelia-small-caps text-black/65 dark:text-white/70 block mb-1.5">
-                {isEn ? 'Expiry Date (MM/YY) *' : 'Tarikh Luput (MM/YY) *'}
+                {isEn ? 'Expiry Date (MM-YY) *' : 'Tarikh Luput (BB-TT) *'}
               </label>
               <input
                 type="text"
                 inputMode="numeric"
                 autoComplete="cc-exp"
-                placeholder="MM/YY"
+                placeholder={isEn ? 'MM-YY' : 'BB-TT'}
                 maxLength={5}
                 value={cardExpiry}
                 onChange={(e) => handleExpiryChange(e.target.value)}

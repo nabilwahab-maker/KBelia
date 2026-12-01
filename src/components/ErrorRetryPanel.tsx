@@ -87,7 +87,7 @@ export class AppErrorBoundary extends React.Component<
       errorMessage:
         error instanceof Error
           ? error.message
-          : 'Ralat paparan tidak dijangka berlaku. / An unexpected display error occurred.',
+          : 'Ralat paparan tidak dijangka berlaku. Sila cuba muat semula halaman.',
     };
   }
 
@@ -117,7 +117,7 @@ export class AppErrorBoundary extends React.Component<
             </div>
             <div className="space-y-1">
               <h2 className="text-lg font-bold text-black dark:text-white">
-                Paparan portal mengalami gangguan / Portal view encountered an error
+                Paparan portal mengalami gangguan sementara
               </h2>
               <p className="text-sm text-black/75 dark:text-white/80 leading-relaxed">
                 {this.state.errorMessage}
@@ -132,14 +132,14 @@ export class AppErrorBoundary extends React.Component<
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-bold transition-colors cursor-pointer"
             >
               <RefreshCw className="w-4 h-4" />
-              <span>Cuba Semula / Retry</span>
+              <span>Cuba Semula</span>
             </button>
             <button
               type="button"
               onClick={this.handleHardReload}
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-black dark:text-white text-sm font-semibold hover:bg-slate-100 dark:hover:bg-zinc-700 transition-colors cursor-pointer"
             >
-              <span>Muat Semula Halaman / Reload Page</span>
+              <span>Muat Semula Halaman</span>
             </button>
           </div>
         </div>

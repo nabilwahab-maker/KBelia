@@ -86,9 +86,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
   const { language } = useLanguage();
   const isEn = language === 'en';
 
-  // Mode: 'login' or 'register'
-  const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
-
   // Role: 'user' | 'mentor' | 'admin'
   const [activeRole, setActiveRole] = useState<'user' | 'admin' | 'mentor'>('user');
   const activeRoleTheme = getRoleTheme(
@@ -101,24 +98,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
   const [showPassword, setShowPassword] = useState(false);
   const [keepLoggedIn, setKeepLoggedIn] = useState(true);
 
-  // Register Form
-  const [regFirstName, setRegFirstName] = useState('');
-  const [regLastName, setRegLastName] = useState('');
-  const [regEmail, setRegEmail] = useState('');
-  const [regPhone, setRegPhone] = useState('');
-  const [regDistrict, setRegDistrict] = useState<KelantanDistrict>('Kota Bharu');
-  const [regPassword, setRegPassword] = useState('');
-  const [showRegPassword, setShowRegPassword] = useState(false);
-  const [regAgreeTerms, setRegAgreeTerms] = useState(true);
-
   // Password wrong-input shake controllers (Rule 3)
   const loginPassShake = usePasswordErrorShake();
-  const regPassShake = usePasswordErrorShake();
 
   // States
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submissionAction, setSubmissionAction] = useState<'login' | 'register' | 'google' | null>(null);
-  const [lastFailedAction, setLastFailedAction] = useState<'login' | 'register' | 'google' | null>(null);
+  const [submissionAction, setSubmissionAction] = useState<'login' | 'google' | null>(null);
+  const [lastFailedAction, setLastFailedAction] = useState<'login' | 'google' | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [showForgotModal, setShowForgotModal] = useState(false);
   const { handleBackdropClick: handleForgotBackdropClick } = useModalDismiss(
@@ -130,16 +116,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
     {
       email: bilingualRules.email(),
       password: bilingualRules.password(1),
-    },
-    language
-  );
-
-  const registerValidation = useFormValidation(
-    {
-      firstName: bilingualRules.required('nama pertama', 'your first name'),
-      lastName: bilingualRules.required('nama akhir', 'your last name'),
-      email: bilingualRules.email(),
-      password: bilingualRules.password(6),
     },
     language
   );
@@ -157,9 +133,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
     clearAuthError();
     setLastFailedAction(null);
     loginValidation.resetValidation();
-    registerValidation.resetValidation();
     loginPassShake.clearError();
-    regPassShake.clearError();
     setSuccessMsg(null);
   }, [loginInitialTab]);
 
@@ -211,66 +185,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
     await executeLogin();
   };
 
-  // Handle Register Submit (Session Method - Direct to Dashboard)
-  const executeRegister = async () => {
-    setSuccessMsg(null);
-    clearAuthError();
-    setLastFailedAction(null);
-
-    const validationErrors = registerValidation.validateAll({
-      firstName: regFirstName,
-      lastName: regLastName,
-      email: regEmail,
-      password: regPassword,
-    });
-    if (Object.keys(validationErrors).length > 0) {
-      if (validationErrors.password) {
-        regPassShake.triggerError();
-      }
-      return;
-    }
-
-    const fullName = `${regFirstName.trim()} ${regLastName.trim()}`.trim() || regFirstName.trim() || regLastName.trim();
-
-    setIsSubmitting(true);
-    setSubmissionAction('register');
-    try {
-      const res = await registerNewUser(
-        fullName,
-        regEmail.trim(),
-        regDistrict,
-        regPhone.trim() || '+60110000000',
-        `${fullName} Enterprise`,
-        regPassword.trim()
-      );
-
-      if (res.success) {
-        regPassShake.clearError();
-        setLastFailedAction(null);
-        setSuccessMsg(isEn ? 'Registration successful! Launching your Dashboard...' : 'Pendaftaran berjaya! Sesi aktif dicipta. Membuka Dashboard...');
-        setTimeout(() => {
-          setActiveTab('merchant');
-        }, 700);
-      } else {
-        setLastFailedAction('register');
-        if ((res.error || '').toLowerCase().includes('kata laluan') || (res.error || '').toLowerCase().includes('password')) {
-          regPassShake.triggerError();
-        }
-      }
-    } catch {
-      setLastFailedAction('register');
-    } finally {
-      setIsSubmitting(false);
-      setSubmissionAction(null);
-    }
-  };
-
-  const handleRegisterSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    await executeRegister();
-  };
-
-  // Google Login Handler
+  // Google Login Handler (role-aware redirect)
   const handleGoogleLogin = async () => {
     setIsSubmitting(true);
     setSubmissionAction('google');
@@ -280,7 +195,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
       const res = await loginWithGoogle();
       if (res.success) {
         setSuccessMsg(isEn ? 'Google sign in successful!' : 'Log masuk Google berjaya!');
-        setTimeout(() => setActiveTab('merchant'), 500);
+        const targetTab: UMKTab =
+          res.role === 'admin' ? 'admin' : res.role === 'mentor' ? 'mentor' : 'merchant';
+        setTimeout(() => setActiveTab(targetTab), 500);
       } else {
         setLastFailedAction('google');
       }
@@ -388,22 +305,14 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
             {/* HEADING & SUBTITLE */}
             <div className="mb-6 sm:mb-8 text-left">
               <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-black dark:text-white tracking-tight">
-                {authMode === 'login' 
-                  ? (isEn ? 'Sign In' : 'Log Masuk') 
-                  : (isEn ? 'Create Account' : 'Daftar Akaun Baharu')}
+                {isEn ? 'Sign In' : 'Log Masuk'}
               </h1>
               <p className="text-[0.9375rem] lg:text-base text-black/70 dark:text-white/75 mt-2 font-normal leading-relaxed">
-                {authMode === 'login'
-                  ? (isEn 
-                      ? 'Enter your email and password to sign in!' 
-                      : 'Masukkan emel dan kata laluan anda untuk log masuk!')
-                  : (isEn 
-                      ? 'Register your official youth entrepreneur credentials.' 
-                      : 'Isi butiran perniagaan dan akaun rasmi usahawan belia Kelantan.')}
+                {isEn
+                  ? 'Enter your email and password to sign in!'
+                  : 'Masukkan emel dan kata laluan anda untuk log masuk!'}
               </p>
             </div>
-
-
 
             {/* ALERT NOTICES: ERROR & SUCCESS */}
             {authError && (
@@ -416,9 +325,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
                 onRetry={
                   lastFailedAction === 'google'
                     ? handleGoogleLogin
-                    : lastFailedAction === 'register'
-                      ? executeRegister
-                      : executeLogin
+                    : executeLogin
                 }
               />
             )}
@@ -430,9 +337,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
               </div>
             )}
 
-            <DirectionalStepPanel stepKey={authMode} orderIndex={authMode === 'login' ? 0 : 1}>
+            <DirectionalStepPanel stepKey={activeRole} orderIndex={0}>
             {/* FORM 1: LOGIN MODE */}
-            {authMode === 'login' ? (
               <form noValidate onSubmit={handleLoginSubmit} className="space-y-4">
                 
                 {/* ROLE PILLS (Usahawan / Mentor / Pentadbir) */}
@@ -678,316 +584,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
                 )}
 
               </form>
-            ) : (
-              /* FORM 2: SIGN UP MODE */
-              <form noValidate onSubmit={handleRegisterSubmit} className="space-y-4">
-                
-                {/* FIRST NAME & LAST NAME */}
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">
-                      {isEn ? 'First Name *' : 'Nama Pertama *'}
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      aria-invalid={Boolean(registerValidation.errors.firstName)}
-                      value={regFirstName}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        setRegFirstName(val);
-                        registerValidation.handleFieldChange('firstName', val, {
-                          firstName: val,
-                          lastName: regLastName,
-                          email: regEmail,
-                          password: regPassword,
-                        });
-                      }}
-                      onBlur={() =>
-                        registerValidation.handleFieldBlur('firstName', regFirstName, {
-                          firstName: regFirstName,
-                          lastName: regLastName,
-                          email: regEmail,
-                          password: regPassword,
-                        })
-                      }
-                      placeholder={isEn ? 'Enter first name' : 'Masukkan nama pertama'}
-                      className={`w-full px-3.5 py-2.5 text-sm sm:text-[0.9375rem] rounded-xl text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:outline-none focus:ring-2 transition-all border ${
-                        registerValidation.errors.firstName
-                          ? 'bg-rose-50/75 dark:bg-rose-950/35 border-rose-500 ring-2 ring-rose-500/20'
-                          : 'bg-slate-50 dark:bg-slate-800 border-slate-300 dark:border-slate-600 focus:bg-white dark:focus:bg-slate-800 focus:ring-blue-500/30 focus:border-blue-600 dark:focus:border-blue-500'
-                      }`}
-                    />
-                    {registerValidation.errors.firstName && (
-                      <p className="mt-1 text-xs font-semibold text-rose-600 dark:text-rose-400">
-                        {registerValidation.errors.firstName}
-                      </p>
-                    )}
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">
-                      {isEn ? 'Last Name *' : 'Nama Akhir *'}
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      aria-invalid={Boolean(registerValidation.errors.lastName)}
-                      value={regLastName}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        setRegLastName(val);
-                        registerValidation.handleFieldChange('lastName', val, {
-                          firstName: regFirstName,
-                          lastName: val,
-                          email: regEmail,
-                          password: regPassword,
-                        });
-                      }}
-                      onBlur={() =>
-                        registerValidation.handleFieldBlur('lastName', regLastName, {
-                          firstName: regFirstName,
-                          lastName: regLastName,
-                          email: regEmail,
-                          password: regPassword,
-                        })
-                      }
-                      placeholder={isEn ? 'Enter last name' : 'Masukkan nama akhir'}
-                      className={`w-full px-3.5 py-2.5 text-sm sm:text-[0.9375rem] rounded-xl text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:outline-none focus:ring-2 transition-all border ${
-                        registerValidation.errors.lastName
-                          ? 'bg-rose-50/75 dark:bg-rose-950/35 border-rose-500 ring-2 ring-rose-500/20'
-                          : 'bg-slate-50 dark:bg-slate-800 border-slate-300 dark:border-slate-600 focus:bg-white dark:focus:bg-slate-800 focus:ring-blue-500/30 focus:border-blue-600 dark:focus:border-blue-500'
-                      }`}
-                    />
-                    {registerValidation.errors.lastName && (
-                      <p className="mt-1 text-xs font-semibold text-rose-600 dark:text-rose-400">
-                        {registerValidation.errors.lastName}
-                      </p>
-                    )}
-                  </div>
-                </div>
-
-                {/* EMAIL */}
-                <div>
-                  <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">
-                    {isEn ? 'Email *' : 'Emel *'}
-                  </label>
-                  <input
-                    type="email"
-                    required
-                    aria-invalid={Boolean(registerValidation.errors.email)}
-                    value={regEmail}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setRegEmail(val);
-                      registerValidation.handleFieldChange('email', val, {
-                        firstName: regFirstName,
-                        lastName: regLastName,
-                        email: val,
-                        password: regPassword,
-                      });
-                    }}
-                    onBlur={() =>
-                      registerValidation.handleFieldBlur('email', regEmail, {
-                        firstName: regFirstName,
-                        lastName: regLastName,
-                        email: regEmail,
-                        password: regPassword,
-                      })
-                    }
-                    placeholder={isEn ? 'Enter email address' : 'Masukkan alamat emel'}
-                    className={`w-full px-3.5 py-2.5 text-sm sm:text-[0.9375rem] rounded-xl text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:outline-none focus:ring-2 transition-all border ${
-                      registerValidation.errors.email
-                        ? 'bg-rose-50/75 dark:bg-rose-950/35 border-rose-500 ring-2 ring-rose-500/20'
-                        : 'bg-slate-50 dark:bg-slate-800 border-slate-300 dark:border-slate-600 focus:bg-white dark:focus:bg-slate-800 focus:ring-blue-500/30 focus:border-blue-600 dark:focus:border-blue-500'
-                    }`}
-                  />
-                  {registerValidation.errors.email && (
-                    <p className="mt-1 text-xs font-semibold text-rose-600 dark:text-rose-400">
-                      {registerValidation.errors.email}
-                    </p>
-                  )}
-                </div>
-
-                {/* PASSWORD WITH SHOW/HIDE EYE */}
-                <div>
-                  <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">
-                    {isEn ? 'Password *' : 'Kata Laluan *'}
-                  </label>
-                  <div
-                    key={regPassShake.shakeTick}
-                    className={`relative ${regPassShake.isShaking ? 'animate-password-shake' : ''}`}
-                  >
-                    <input
-                      type={showRegPassword ? 'text' : 'password'}
-                      required
-                      aria-invalid={regPassShake.hasError || Boolean(registerValidation.errors.password)}
-                      value={regPassword}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        setRegPassword(val);
-                        if (regPassShake.hasError) regPassShake.clearError();
-                        registerValidation.handleFieldChange('password', val, {
-                          firstName: regFirstName,
-                          lastName: regLastName,
-                          email: regEmail,
-                          password: val,
-                        });
-                      }}
-                      onBlur={() =>
-                        registerValidation.handleFieldBlur('password', regPassword, {
-                          firstName: regFirstName,
-                          lastName: regLastName,
-                          email: regEmail,
-                          password: regPassword,
-                        })
-                      }
-                      placeholder={isEn ? 'Enter password' : 'Masukkan kata laluan'}
-                      className={`w-full pl-3.5 pr-11 py-2.5 text-sm sm:text-[0.9375rem] rounded-xl text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:outline-none focus:ring-2 transition-all border ${
-                        regPassShake.hasError || registerValidation.errors.password
-                          ? 'bg-rose-50/75 dark:bg-rose-950/35 border-rose-500 dark:border-rose-500 ring-2 ring-rose-500/25 focus:border-rose-600 focus:ring-rose-500/35'
-                          : 'bg-slate-50 dark:bg-slate-800 border-slate-300 dark:border-slate-600 focus:bg-white dark:focus:bg-slate-800 focus:ring-blue-500/30 focus:border-blue-600 dark:focus:border-blue-500'
-                      }`}
-                    />
-                    <Tooltip
-                      side="left"
-                      content={showRegPassword ? (isEn ? 'Hide password' : 'Sembunyi kata laluan') : (isEn ? 'Show password' : 'Papar kata laluan')}
-                      className="!absolute right-3.5 top-1/2 -translate-y-1/2"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => setShowRegPassword(!showRegPassword)}
-                        aria-label={showRegPassword ? (isEn ? 'Hide password' : 'Sembunyi kata laluan') : (isEn ? 'Show password' : 'Papar kata laluan')}
-                        className="kbelia-hit-target text-black/70 dark:text-white/75 hover:text-black dark:hover:text-white transition-colors cursor-pointer flex items-center justify-center"
-                      >
-                        {showRegPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                      </button>
-                    </Tooltip>
-                  </div>
-                  {registerValidation.errors.password && (
-                    <p className="mt-1 text-xs font-semibold text-rose-600 dark:text-rose-400">
-                      {registerValidation.errors.password}
-                    </p>
-                  )}
-                </div>
-
-                {/* DISTRICT & PHONE CHIPS */}
-                <div className="grid grid-cols-2 gap-3 pt-1">
-                  <div>
-                    <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">
-                      {isEn ? 'District' : 'Jajahan'}
-                    </label>
-                    <select
-                      value={regDistrict}
-                      onChange={(e) => setRegDistrict(e.target.value as KelantanDistrict)}
-                      className="w-full px-3 py-2.5 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-xl text-black dark:text-white focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600 cursor-pointer dark:focus:border-blue-500"
-                    >
-                      {DISTRICT_LIST.map((d) => (
-                        <option key={d} value={d}>{d}</option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">
-                      {isEn ? 'Phone Number' : 'Nombor Telefon'}
-                    </label>
-                    <input
-                      type="tel"
-                      value={regPhone}
-                      onChange={(e) => setRegPhone(e.target.value)}
-                      placeholder={isEn ? 'Enter phone number' : 'Masukkan nombor telefon'}
-                      className="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-xl text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600 dark:focus:border-blue-500"
-                    />
-                  </div>
-                </div>
-
-                {/* TERMS & PRIVACY CHECKBOX */}
-                <div className="pt-1">
-                  <label className="flex items-start gap-2.5 text-sm text-black dark:text-white/75 cursor-pointer select-none">
-                    <input
-                      type="checkbox"
-                      required
-                      checked={regAgreeTerms}
-                      onChange={(e) => setRegAgreeTerms(e.target.checked)}
-                      className="w-4 h-4 mt-0.5 rounded border-slate-300 text-black dark:text-white focus:ring-blue-500/30 cursor-pointer accent-blue-600 shrink-0"
-                    />
-                    <span className="leading-snug">
-                      {isEn ? (
-                        <>
-                          By creating an account means you agree to the{' '}
-                          <button 
-                            type="button" 
-                            onClick={(e) => { e.preventDefault(); setShowForgotModal(true); }}
-                            className="font-bold text-black dark:text-white hover:underline inline"
-                          >
-                            Terms and Conditions
-                          </button>
-                          , and our{' '}
-                          <button 
-                            type="button" 
-                            onClick={(e) => { e.preventDefault(); setShowForgotModal(true); }}
-                            className="font-bold text-black dark:text-white hover:underline inline"
-                          >
-                            Privacy Policy
-                          </button>
-                        </>
-                      ) : (
-                        <>
-                          Dengan mendaftar akaun, anda bersetuju dengan{' '}
-                          <button 
-                            type="button" 
-                            onClick={(e) => { e.preventDefault(); setShowForgotModal(true); }}
-                            className="font-bold text-black dark:text-white hover:underline inline"
-                          >
-                            Terma dan Syarat
-                          </button>
-                          , serta{' '}
-                          <button 
-                            type="button" 
-                            onClick={(e) => { e.preventDefault(); setShowForgotModal(true); }}
-                            className="font-bold text-black dark:text-white hover:underline inline"
-                          >
-                            Dasar Privasi
-                          </button>{' '}
-                          KBelia Kelantan.
-                        </>
-                      )}
-                    </span>
-                  </label>
-                </div>
-
-                {/* SUBMIT BUTTON */}
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className={`w-full mt-2 py-3.5 px-4 text-sm sm:text-[0.9375rem] flex items-center justify-center gap-2 shadow-sm hover:shadow-md disabled:opacity-60 disabled:cursor-not-allowed ${getRoleTheme('belia').primaryButtonClass}`}
-                >
-                  <UserPlus className="w-4 h-4" />
-                  <span>
-                    {submissionAction === 'register'
-                      ? (isEn ? 'Creating account...' : 'Sedang mendaftar...')
-                      : (isEn ? 'Sign Up' : 'Daftar')}
-                  </span>
-                </button>
-
-                {/* BOTTOM TOGGLE TO SIGN IN */}
-                <div className="pt-2 text-center text-sm text-black/70 dark:text-white/75">
-                  <span>{isEn ? 'Already have an account? ' : 'Sudah ada akaun? '}</span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAuthMode('login');
-                      clearAuthError();
-                    }}
-                    className="font-bold text-black dark:text-white/75 hover:underline cursor-pointer"
-                  >
-                    {isEn ? 'Sign In' : 'Log Masuk'}
-                  </button>
-                </div>
-
-              </form>
-            )}
             </DirectionalStepPanel>
 
           </div>
@@ -1162,7 +758,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
             <button
               type="button"
               onClick={toggleTheme}
-              aria-label={isEn ? 'Toggle Light/Dark Mode' : 'Tukar Mod Cerah/Gelap'}
+              aria-label={isEn ? 'Toggle Light or Dark Mode' : 'Tukar Mod Cerah atau Gelap'}
               className="w-11 h-11 rounded-full bg-slate-900/85 hover:bg-slate-800 text-slate-200 border border-slate-700/80 hover:border-blue-400/50 flex items-center justify-center shadow-lg shadow-slate-950/50 backdrop-blur-md transition-colors cursor-pointer"
             >
               {theme === 'dark' ? (

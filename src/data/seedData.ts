@@ -313,7 +313,7 @@ export const INITIAL_PROGRAMS: YouthProgram[] = [
     title: 'Geran Pelancaran Kiosk Belia Kelantan 2026 (Fasa 2)',
     category: 'Geran & Dana',
     date: 'Permohonan Dibuka: 1 - 30 Setiap Bulan',
-    location: 'Atas Talian / Hab Usahawan Bachok',
+    location: 'Atas Talian & Hab Usahawan Bachok',
     description: 'Bantuan subsidi sewaan kiosk belia sehingga 50% selama 6 bulan pertama serta pembiayaan mikro permulaan RM3,000 untuk belia Kelantan berumur 18-35 tahun.',
     organizer: 'Unit Pembangunan Usahawan Belia & Hab Usahawan KBelia',
     grantAmount: 'RM3,000 + Subsidi Sewa Kiosk',

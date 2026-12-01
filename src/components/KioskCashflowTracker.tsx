@@ -179,8 +179,8 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
         ],
         isEn,
         {
-          asc: isEn ? 'Notes / Title (A - Z)' : 'Catatan / Tajuk (A - Z)',
-          desc: isEn ? 'Notes / Title (Z - A)' : 'Catatan / Tajuk (Z - A)'
+          asc: isEn ? 'Notes or Title (A - Z)' : 'Catatan atau Tajuk (A - Z)',
+          desc: isEn ? 'Notes or Title (Z - A)' : 'Catatan atau Tajuk (Z - A)'
         }
       ),
     [isEn]
@@ -390,18 +390,17 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
   const totalRevenue = salesRecords.reduce((acc, r) => acc + r.cashSales + r.qrSales, 0);
   const totalExpenses = salesRecords.reduce((acc, r) => acc + r.expenses, 0);
   const netProfit = totalRevenue - totalExpenses;
-  const qrPercentage = totalRevenue > 0
-    ? Math.round((salesRecords.reduce((acc, r) => acc + r.qrSales, 0) / totalRevenue) * 100)
-    : 0;
+  const totalQrSales = salesRecords.reduce((acc, r) => acc + r.qrSales, 0);
 
   const formattedRevenue = `RM ${totalRevenue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const formattedExpenses = `RM ${totalExpenses.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const formattedNetProfit = `RM ${netProfit.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const formattedQrSales = `RM ${totalQrSales.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
   const animatedRevenue = useAnimatedMetric(formattedRevenue);
   const animatedExpenses = useAnimatedMetric(formattedExpenses);
   const animatedNetProfit = useAnimatedMetric(formattedNetProfit);
-  const animatedQrPct = useAnimatedMetric(`${qrPercentage}%`);
+  const animatedQrSales = useAnimatedMetric(formattedQrSales);
 
   const beliaTheme = getRoleTheme('belia');
 
@@ -452,7 +451,7 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
             {isEn ? 'QR Payments' : 'Bayaran QR'}
           </span>
           <span className={`text-xl sm:text-2xl font-bold font-mono tabular-nums tracking-tight ${beliaTheme.accentStrongTextClass}`}>
-            {animatedQrPct}
+            {animatedQrSales}
           </span>
         </div>
       </div>

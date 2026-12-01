@@ -157,7 +157,7 @@ export const generateOfferLetterOfficialHtml = (
     </div>
 
     <p class="exec-lead-para">
-      Sukacita dimaklumkan bahawa permohonan pihak tuan/puan untuk menyewa ruang kiosk niaga bagi premis 
+      Sukacita dimaklumkan bahawa permohonan pihak tuan dan puan untuk menyewa ruang kiosk niaga bagi premis 
       <strong>${escapeHtml(booking.slotName)} (${escapeHtml(booking.slotCode)})</strong> telah 
       <strong>DILULUSKAN</strong> di bawah inisiatif Skim Kapsul Niaga Usahawan Belia Negeri Kelantan selepas melalui semakan dan penilaian tapak oleh Jawatankuasa Pentadbir.
     </p>
@@ -175,8 +175,8 @@ export const generateOfferLetterOfficialHtml = (
       <tr>
         <th>Kadar Sewa Bersubsidi</th>
         <td>
-          <strong>RM ${subsidizedRate.toFixed(2)} / sebulan</strong>
-          <span class="exec-inline-note">(Subsidi ${safeSubsidy}% Ditaja Negeri · Kadar Pasaran RM ${marketRate.toFixed(2)})</span>
+          <strong>RM ${subsidizedRate.toFixed(2)} sebulan</strong>
+          <span class="exec-inline-note">(Subsidi Ditaja Negeri · Kadar Pasaran RM ${marketRate.toFixed(2)})</span>
         </td>
       </tr>
       <tr>
@@ -551,7 +551,7 @@ const buildOfficialLetterheadShell = (options: {
       <span>${escapeHtml(options.toolbarLabel)}</span>
     </div>
     <div class="toolbar-actions">
-      <button class="btn-print-screen" onclick="window.print()">Cetak / Simpan PDF</button>
+      <button class="btn-print-screen" onclick="window.print()">Cetak atau Simpan PDF</button>
       <button class="btn-close-screen" onclick="window.close()">Tutup</button>
     </div>
   </div>
@@ -605,7 +605,7 @@ const buildOfficialLetterheadShell = (options: {
           </div>
           <div class="legal-disclaimer">
             <span>${escapeHtml(options.legalNote || 'Dokumen rasmi ini dijana secara elektronik melalui Portal KBelia Kelantan dan sah tanpa tandatangan basah.')}</span>
-            <span style="font-family:monospace;">DIGEST: ${checksum} · Halaman 1/1</span>
+            <span style="font-family:monospace;">DIGEST: ${checksum} · Halaman 1 daripada 1</span>
           </div>
         </div>
       </div>
@@ -644,12 +644,12 @@ export const generateTenancyAgreementOfficialHtml = (
     <div class="section-title">Jadual A: Butiran Penyewa &amp; Premis Kiosk</div>
     <table class="info-table">
       <tr><th>Nama Penuh Penyewa</th><td><strong>${escapeHtml(booking.applicantName)}</strong></td></tr>
-      <tr><th>Nama Perniagaan / Jenama</th><td>${escapeHtml(booking.businessName)} (${escapeHtml(booking.businessCategory === 'Makanan & Minuman (F&B)' ? 'Makanan & Minuman' : booking.businessCategory)})</td></tr>
+      <tr><th>Nama Perniagaan &amp; Jenama</th><td>${escapeHtml(booking.businessName)} (${escapeHtml(booking.businessCategory === 'Makanan & Minuman (F&B)' ? 'Makanan & Minuman' : booking.businessCategory)})</td></tr>
       <tr><th>Nombor Telefon &amp; E-mel</th><td>${escapeHtml(booking.applicantPhone)} · ${escapeHtml(booking.applicantEmail)}</td></tr>
       <tr><th>Kod &amp; Nama Unit Kiosk</th><td><strong>${escapeHtml(booking.slotCode)}</strong> — ${escapeHtml(booking.slotName)}</td></tr>
       <tr><th>Lokasi Hab Penempatan</th><td>${escapeHtml(booking.hubLocation)}, Kelantan</td></tr>
       <tr><th>Tempoh Sewaan Sah</th><td>${escapeHtml(booking.durationMonths)} Bulan (${escapeHtml(startDisp)} hingga ${escapeHtml(endDisp)})</td></tr>
-      <tr><th>Kadar Sewaan Bersubsidi</th><td><strong>RM ${rate.toFixed(2)} / sebulan</strong> (Subsidi ${safeSubsidy}% Kerajaan Negeri · Kadar Asal RM ${marketRate.toFixed(2)})</td></tr>
+      <tr><th>Kadar Sewaan Bersubsidi</th><td><strong>RM ${rate.toFixed(2)} sebulan</strong> (Subsidi Kerajaan Negeri · Kadar Asal RM ${marketRate.toFixed(2)})</td></tr>
     </table>
     <div class="section-title">Jadual B: Terma &amp; Syarat Perjanjian Penyewaan</div>
     <div class="clause-box">
@@ -708,14 +708,14 @@ export const generateGrantApprovalOfficialHtml = (grant: GrantApplication): stri
       <tr><th>Nama Pemohon</th><td><strong>${escapeHtml(grant.applicantName)}</strong></td></tr>
       <tr><th>Nama Perniagaan &amp; Kategori</th><td>${escapeHtml(grant.businessName)} (${escapeHtml(grant.businessCategory === 'Makanan & Minuman (F&B)' ? 'Makanan & Minuman' : grant.businessCategory)})</td></tr>
       <tr><th>Jajahan Operasi</th><td>${escapeHtml(grant.district || 'Kelantan')} ${grant.ssmNumber ? `· SSM: ${escapeHtml(grant.ssmNumber)}` : ''}</td></tr>
-      <tr><th>Skim / Program Geran</th><td><strong>${escapeHtml(grant.programTitle)}</strong></td></tr>
+      <tr><th>Skim atau Program Geran</th><td><strong>${escapeHtml(grant.programTitle)}</strong></td></tr>
       <tr><th>Jumlah Peruntukan Diluluskan</th><td><strong style="font-size:14.5px;color:#1E3A8A;">${escapeHtml(amountText)}</strong></td></tr>
       <tr><th>Akaun Bank Penerima</th><td>${escapeHtml(grant.bankName)} · Nombor Akaun: ${escapeHtml(grant.bankAccountNumber)}</td></tr>
       <tr><th>Tujuan Penggunaan Dana</th><td>${escapeHtml(grant.fundPurpose || 'Pembangunan perniagaan, pembelian peralatan & modal pusingan')}</td></tr>
       <tr><th>Catatan Kelulusan Pegawai</th><td>${escapeHtml(grant.adminNotes || 'Permohonan diluluskan untuk penyaluran peruntukan geran mengikut tatacara kewangan semasa.')}</td></tr>
     </table>
     <div class="highlight-card">
-      <strong>Peringatan Pemantauan &amp; Audit:</strong> Penerima geran dikehendaki menyimpan resit perolehan peralatan/stok dan mengemas kini laporan jualan bulanan di Portal Usahawan Belia KBelia bagi tujuan audit berkala.
+      <strong>Peringatan Pemantauan &amp; Audit:</strong> Penerima geran dikehendaki menyimpan resit perolehan peralatan dan stok serta mengemas kini laporan jualan bulanan di Portal Usahawan Belia KBelia bagi tujuan audit berkala.
     </div>
   `;
 
@@ -749,7 +749,7 @@ export const generateMentorEndorsementOfficialHtml = (endorsement: GrantEndorsem
       Kepada Jawatankuasa Pemilihan Geran Usahawan Belia Kelantan (KBelia), saya selaku Mentor yang menyelia perkembangan perniagaan usahawan berikut memperakukan permohonan geran ini berdasarkan rekod prestasi bimbingan semasa:
     </p>
     <table class="info-table">
-      <tr><th>Nama Belia / Usahawan</th><td><strong>${escapeHtml(endorsement.menteeName)}</strong></td></tr>
+      <tr><th>Nama Usahawan Belia</th><td><strong>${escapeHtml(endorsement.menteeName)}</strong></td></tr>
       <tr><th>Nama Perniagaan &amp; Niche</th><td>${escapeHtml(endorsement.businessName)} (${escapeHtml(endorsement.businessCategory)})</td></tr>
       <tr><th>Jajahan Operasi</th><td>${escapeHtml(endorsement.district)}, Kelantan</td></tr>
       <tr><th>Skim Geran Disyorkan</th><td><strong>${escapeHtml(endorsement.grantProgramTitle)}</strong></td></tr>
@@ -919,7 +919,7 @@ export const generateMentorLogbookOfficialHtml = (params: {
       <div class="doc-banner-status">TARIKH SESI: ${escapeHtml(sessionDateFormatted)} · ${doneCount} TUGASAN SELESAI</div>
     </div>
     <table class="info-table">
-      <tr><th>Usahawan / Belia</th><td><strong>${escapeHtml(log.menteeName)}</strong></td></tr>
+      <tr><th>Usahawan Belia</th><td><strong>${escapeHtml(log.menteeName)}</strong></td></tr>
       <tr><th>Nama Perniagaan</th><td>${escapeHtml(log.businessName)}</td></tr>
       <tr><th>Topik Bimbingan</th><td><strong>${escapeHtml(log.topic)}</strong></td></tr>
       <tr><th>Mentor Pembimbing</th><td>${escapeHtml(params.mentorName)} (${escapeHtml(params.mentorAgency)})</td></tr>
@@ -1232,7 +1232,7 @@ export const generateYouthCertificateOfficialHtml = (params: {
       <span>Sijil Pengiktirafan Usahawan Belia Kelantan</span>
     </div>
     <div class="toolbar-actions">
-      <button class="btn-print-screen" onclick="window.print()">Cetak / Simpan PDF</button>
+      <button class="btn-print-screen" onclick="window.print()">Cetak atau Simpan PDF</button>
       <button class="btn-close-screen" onclick="window.close()">Tutup</button>
     </div>
   </div>
@@ -1329,7 +1329,7 @@ export const generateOfficialReceiptHtml = (
       : booking.paymentMethod === 'duitnow_qr'
       ? 'DuitNow QR'
       : booking.paymentMethod === 'card'
-      ? `Kad Kredit / Debit${booking.paymentChannel ? ` (${booking.paymentChannel})` : ''}`
+      ? `Kad Kredit atau Debit${booking.paymentChannel ? ` (${booking.paymentChannel})` : ''}`
       : 'Belum Dijelaskan';
   const txRef = booking.paymentReference || 'Menunggu Pembayaran';
 
@@ -1472,8 +1472,8 @@ export const generateCashflowStatementOfficialHtml = (params: {
           <th style="width:40px;text-align:center;">Bil</th>
           <th>Tarikh</th>
           <th style="text-align:right;">Tunai (RM)</th>
-          <th style="text-align:right;">QR / Bank (RM)</th>
-          <th style="text-align:right;">Kos / Belanja (RM)</th>
+          <th style="text-align:right;">QR atau Bank (RM)</th>
+          <th style="text-align:right;">Kos &amp; Belanja (RM)</th>
           <th style="text-align:right;">Untung Bersih (RM)</th>
         </tr>
       </thead>

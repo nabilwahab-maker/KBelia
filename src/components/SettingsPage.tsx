@@ -35,9 +35,23 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
-import { BusinessListing, BusinessCategory, KelantanDistrict } from '../types';
+import {
+  BusinessListing,
+  BusinessCategory,
+  KelantanDistrict,
+  MentorProfile,
+  formatBusinessCategory
+} from '../types';
 import { localizeBusinessCategory } from '../utils/i18nHelpers';
-import { saveBusinessListing, seedInitialData, loadLocalPortalSettings, savePortalSettingsRecord } from '../services/dataService';
+import { INITIAL_MENTOR_PROFILES } from '../data/mentorData';
+import {
+  DEFAULT_PORTAL_SETTINGS,
+  saveBusinessListing,
+  saveMentorProfileRecord,
+  seedInitialData,
+  loadLocalPortalSettings,
+  savePortalSettingsRecord
+} from '../services/dataService';
 import confetti from 'canvas-confetti';
 import { ToggleSwitch } from './ToggleSwitch';
 import { showToast } from './ToastNotification';
@@ -191,8 +205,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
       phone: (value, _vals, lang) => {
         if (!value.trim()) {
           return lang === 'en'
-            ? 'Please enter an official phone / WhatsApp number.'
-            : 'Sila masukkan nombor telefon / WhatsApp rasmi.';
+            ? 'Please enter an official phone or WhatsApp number.'
+            : 'Sila masukkan nombor telefon atau WhatsApp rasmi.';
         }
         if (!validateMalaysianPhone(value)) {
           return lang === 'en'
@@ -265,10 +279,10 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
   // Admin Settings State (if admin)
   const initialPortalSettings = useMemo(() => loadLocalPortalSettings(), []);
   const [adminOfficerName, setAdminOfficerName] = useState(
-    initialPortalSettings.adminOfficerName || 'Pentadbir Nabil (Admin KBelia)'
+    initialPortalSettings.adminOfficerName || DEFAULT_PORTAL_SETTINGS.adminOfficerName || 'Pentadbir KBelia'
   );
   const [adminHelpdeskPhone, setAdminHelpdeskPhone] = useState(
-    initialPortalSettings.adminHelpdeskPhone || '+6011-2050 8890'
+    initialPortalSettings.adminHelpdeskPhone || DEFAULT_PORTAL_SETTINGS.adminHelpdeskPhone || '+6011-2050 8890'
   );
   const [portalSubsidyRate, setPortalSubsidyRate] = useState(
     String(initialPortalSettings.portalSubsidyRate ?? 50)
@@ -432,8 +446,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
       setPasswordNotice({
         type: 'error',
         text: language === 'ms'
-          ? 'Sila masukkan kata laluan semasa / lama anda terlebih dahulu.'
-          : 'Please enter your current / old password first.'
+          ? 'Sila masukkan kata laluan semasa anda terlebih dahulu.'
+          : 'Please enter your current password first.'
       });
       return;
     }
@@ -563,6 +577,34 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
             businessHours: settingsBusinessHours.trim(),
             businessAddress: settingsBusinessAddress.trim()
           });
+        } else if (settingsBusinessName.trim() && user) {
+          await saveBusinessListing({
+            id: `biz-${user.uid}`,
+            ownerId: user.uid,
+            ownerName: settingsFullName.trim() || user.displayName || 'Usahawan Belia',
+            ownerEmail: user.email || '',
+            ownerPhone: settingsPhone.trim(),
+            businessName: settingsBusinessName.trim(),
+            tagline: `${formatBusinessCategory(settingsCategory)} · ${settingsDistrict}`,
+            category: settingsCategory,
+            district: settingsDistrict,
+            description: settingsBusinessAddress.trim()
+              ? `${settingsBusinessName.trim()} beroperasi di ${settingsBusinessAddress.trim()}, ${settingsDistrict}.`
+              : `${settingsBusinessName.trim()} merupakan perniagaan usahawan belia di daerah ${settingsDistrict}.`,
+            ssmNumber: settingsSsmNumber.trim(),
+            whatsapp: settingsPhone.trim(),
+            facebook: settingsFacebook.trim(),
+            instagram: settingsInstagram.trim(),
+            tiktok: settingsTiktok.trim(),
+            logoUrl: settingsLogoUrl,
+            bankName: settingsBankName,
+            bankAccountNumber: settingsBankAccountNumber.trim(),
+            businessHours: settingsBusinessHours.trim(),
+            businessAddress: settingsBusinessAddress.trim(),
+            isApproved: true,
+            isFeatured: false,
+            createdAt: new Date().toISOString()
+          });
         }
 
         confetti({ particleCount: 50, spread: 60 });
@@ -593,6 +635,37 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
           notifyEmail: settingsNotifyEmail,
           hidePhonePublic: settingsHidePhonePublic
         });
+
+        if (userProfile?.mentorId) {
+          let storedMentors: MentorProfile[] = INITIAL_MENTOR_PROFILES;
+          try {
+            const raw = localStorage.getItem('kbelia_mentor_profiles');
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              if (Array.isArray(parsed) && parsed.length > 0) storedMentors = parsed;
+            }
+          } catch {
+            // ignore
+          }
+          const matchedMentor =
+            storedMentors.find((m) => m.id === userProfile.mentorId) ||
+            INITIAL_MENTOR_PROFILES.find((m) => m.id === userProfile.mentorId) ||
+            INITIAL_MENTOR_PROFILES[0];
+          const parsedExpertise = mentorExpertise
+            .split(',')
+            .map((item) => item.trim())
+            .filter(Boolean);
+          await saveMentorProfileRecord({
+            ...matchedMentor,
+            id: userProfile.mentorId,
+            name: settingsFullName.trim() || matchedMentor.name,
+            phone: settingsPhone.trim() || matchedMentor.phone,
+            email: user?.email || matchedMentor.email,
+            agency: mentorDepartment.trim() || matchedMentor.agency,
+            expertise: parsedExpertise.length > 0 ? parsedExpertise : matchedMentor.expertise,
+            avatarUrl: settingsAvatarUrl || matchedMentor.avatarUrl
+          });
+        }
 
         confetti({ particleCount: 40, spread: 50 });
         setSettingsMessage({
@@ -855,7 +928,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
                     <span>{isEn ? 'Profile Completeness' : 'Kelengkapan Profil'}</span>
                   </span>
                   <span className={`font-mono font-extrabold tabular-nums ${roleTheme.accentTextClass}`}>
-                    {completeness.percent}%
+                    {completeness.completedCount} {isEn ? 'of' : 'daripada'} {completeness.totalCount}
                   </span>
                 </div>
                 <div
@@ -869,13 +942,13 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
                 {completeness.nextItem ? (
                   <p className="text-xs text-black/65 dark:text-white/70 leading-relaxed">
                     {isEn
-                      ? `Next: Complete “${completeness.nextItem.label}” for 100% grant readiness.`
-                      : `Seterusnya: Lengkapkan “${completeness.nextItem.label}” untuk 100% kelayakan geran.`}
+                      ? `Next: Complete “${completeness.nextItem.label}” to qualify for youth grants.`
+                      : `Seterusnya: Lengkapkan “${completeness.nextItem.label}” supaya layak memohon geran.`}
                   </p>
                 ) : (
                   <p className={`text-xs font-semibold flex items-center gap-1 ${roleTheme.accentTextClass}`}>
                     <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                    <span>{isEn ? '100% Complete & Verified' : '100% Lengkap & Disahkan'}</span>
+                    <span>{isEn ? 'Complete & Verified' : 'Lengkap & Disahkan'}</span>
                   </p>
                 )}
               </div>
@@ -1284,7 +1357,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
                         <label className="block text-sm font-bold text-black dark:text-white mb-1.5">
-                          {isEn ? 'Mentoring Unit' : 'Unit / Bidang Bimbingan'} <span className="text-black dark:text-white">*</span>
+                          {isEn ? 'Mentoring Field' : 'Bidang Bimbingan'} <span className="text-black dark:text-white">*</span>
                         </label>
                         <input
                           type="text"

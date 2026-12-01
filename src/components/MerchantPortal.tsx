@@ -754,8 +754,6 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
       {activeTab === 'overview' && (() => {
         // Real Cashflow Computation
         const totalSalesAll = safeCashflow.reduce((sum, r) => sum + (Number(r.cashSales) || 0) + (Number(r.qrSales) || 0), 0);
-        const totalQrAll = safeCashflow.reduce((sum, r) => sum + (Number(r.qrSales) || 0), 0);
-        const qrPercentAll = totalSalesAll > 0 ? Math.round((totalQrAll / totalSalesAll) * 100) : 0;
         const avgDailySales = safeCashflow.length > 0 ? Math.round(totalSalesAll / safeCashflow.length) : 0;
 
         // Real Kiosk Status
@@ -826,7 +824,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                 const expenses = dayRecs.reduce((s, r) => s + (Number(r.expenses) || 0), 0);
                 const value = cash + qr;
                 return {
-                  label: includeDateLabel ? `${days[d.getDay()]} ${d.getDate()}/${d.getMonth() + 1}` : days[d.getDay()],
+                  label: includeDateLabel ? `${days[d.getDay()]} ${d.getDate()} ${months[d.getMonth()]}` : days[d.getDay()],
                   fullDate: `${days[d.getDay()]}, ${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`,
                   value,
                   cashSales: cash,
@@ -962,12 +960,10 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
             .filter((item) => item.parsedDate.getFullYear() === prevYear)
             .reduce((sum, item) => sum + (Number(item.record.cashSales) || 0) + (Number(item.record.qrSales) || 0), 0);
         })();
-        const periodDeltaPct =
-          previousPeriodTotal > 0
-            ? Math.round(((periodTotal - previousPeriodTotal) / previousPeriodTotal) * 100)
-            : null;
+        const periodDeltaRm =
+          previousPeriodTotal > 0 ? periodTotal - previousPeriodTotal : null;
 
-        // Current / active month sales for monthly target & rent-to-sales ratio
+        // Current / active month sales for monthly target & rent summary
         const targetRefDate = latestRecordDate && datedCashflow.every((d) =>
           d.parsedDate.getMonth() !== now.getMonth() || d.parsedDate.getFullYear() !== now.getFullYear()
         )
@@ -983,15 +979,13 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
         const targetProgressPct =
           salesTargetRm > 0 ? Math.min(100, Math.round((currentMonthSalesTotal / salesTargetRm) * 100)) : 0;
 
-        // Payment Mix (Tunai vs Pembayaran QR) & Profit Margin synced with salesPeriod
+        // Payment Mix (Tunai vs Pembayaran QR) & Net Profit synced with salesPeriod
         const periodCashTotal = chartBars.reduce((s, b) => s + b.cashSales, 0);
         const periodQrTotal = chartBars.reduce((s, b) => s + b.qrSales, 0);
-        const periodQrPct = periodTotal > 0 ? Math.round((periodQrTotal / periodTotal) * 100) : qrPercentAll;
         const periodExpensesTotal = chartBars.reduce((s, b) => s + b.expenses, 0);
         const periodNetProfit = periodTotal - periodExpensesTotal;
-        const periodProfitMargin = periodTotal > 0 ? Math.round((periodNetProfit / periodTotal) * 100) : 0;
 
-        // Kiosk Rent, Lease Balance, Rent-to-Sales Ratio & Document Readiness
+        // Kiosk Rent, Lease Balance & Document Readiness
         const activeKioskBooking = approvedBooking || primaryBooking;
         const activeMonthlyRate = Number(
           activeKioskBooking?.monthlyRate ?? activeSlotInfo?.monthlyRate ?? 150
@@ -1004,10 +998,6 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
           end.setMonth(end.getMonth() + (activeKioskBooking.durationMonths || 6));
           return Math.ceil((end.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
         })();
-        const rentToSalesPct =
-          approvedBooking && currentMonthSalesTotal > 0
-            ? Math.round((activeMonthlyRate / currentMonthSalesTotal) * 100)
-            : null;
         const readyDocsCount =
           safeBookings.filter((b) => b.status === 'approved').length * 2 +
           approvedGrants.length;
@@ -1028,7 +1018,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
         const maxProductPrice = productPrices.length > 0 ? Math.max(...productPrices) : 0;
 
         const paymentMixSegments = [
-          { name: isMs ? 'Bayaran Tanpa Tunai' : 'Cashless Payments', value: periodQrTotal, color: beliaTheme.chartSecondary },
+          { name: isMs ? 'Bayaran QR' : 'QR Payments', value: periodQrTotal, color: beliaTheme.chartSecondary },
           { name: isMs ? 'Jualan Tunai' : 'Cash Sales', value: periodCashTotal, color: beliaTheme.chartPrimary }
         ];
         const periodShortBadge =
@@ -1360,16 +1350,16 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                     <span className="font-mono tabular-nums text-base sm:text-lg font-bold text-slate-900 dark:text-[#F4F1EA]">
                       RM {periodTotal.toLocaleString()}
                     </span>
-                    {periodDeltaPct !== null && (
+                    {periodDeltaRm !== null && (
                       <span
                         className={`block text-[0.75rem] font-mono font-semibold tabular-nums ${
-                          periodDeltaPct >= 0
+                          periodDeltaRm >= 0
                             ? 'text-emerald-700 dark:text-emerald-400'
                             : 'text-rose-600 dark:text-rose-400'
                         }`}
                       >
-                        {periodDeltaPct >= 0 ? `+${periodDeltaPct}%` : `${periodDeltaPct}%`}{' '}
-                        {isMs ? 'tempoh lalu' : 'vs prior'}
+                        {periodDeltaRm >= 0 ? `+RM ${periodDeltaRm.toLocaleString()}` : `-RM ${Math.abs(periodDeltaRm).toLocaleString()}`}{' '}
+                        {isMs ? 'berbanding lalu' : 'vs prior'}
                       </span>
                     )}
                   </div>
@@ -1396,13 +1386,13 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                   </div>
                   <div className="px-2 py-1">
                     <span className="text-xs text-slate-500 dark:text-stone-400 block font-medium">
-                      {isMs ? 'Tanpa Tunai (QR)' : 'Cashless (QR)'}
+                      {isMs ? 'Bayaran QR' : 'QR Payments'}
                     </span>
                     <span className="font-mono tabular-nums text-base sm:text-lg font-bold text-slate-900 dark:text-[#F4F1EA]">
-                      {periodQrPct}%
+                      RM {periodQrTotal.toLocaleString()}
                     </span>
                     <span className="block text-[0.75rem] font-mono text-slate-500 dark:text-stone-400 tabular-nums">
-                      {100 - periodQrPct}% {isMs ? 'Tunai' : 'Cash'}
+                      {isMs ? 'Tunai' : 'Cash'} RM {periodCashTotal.toLocaleString()}
                     </span>
                   </div>
                 </div>
@@ -1416,7 +1406,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                         {isMs ? 'Sasaran Jualan Bulan Ini' : 'Monthly Sales Target'}
                       </span>
                       <span className="font-mono font-bold tabular-nums text-slate-600 dark:text-stone-300">
-                        RM {currentMonthSalesTotal.toLocaleString()} / RM {salesTargetRm.toLocaleString()} ({targetProgressPct}%)
+                        RM {currentMonthSalesTotal.toLocaleString()} {isMs ? 'daripada sasaran' : 'of'} RM {salesTargetRm.toLocaleString()}
                       </span>
                     </div>
 
@@ -1509,13 +1499,13 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                           <Tooltip
                             content={({ active, payload }) => {
                               if (active && payload && payload.length) {
-                                const d = payload[0].payload as { label: string; fullDate?: string; value: number; tx: number; qr: number };
+                                const d = payload[0].payload as { label: string; fullDate?: string; value: number; tx: number; qrSales: number; cashSales: number };
                                 return (
                                   <div className={`px-3.5 py-2.5 rounded-xl text-sm font-mono shadow-xl border ${beliaTheme.tooltipBgClass}`}>
                                     <div className="opacity-75 text-[0.8125rem] mb-0.5">{d.fullDate || d.label}</div>
                                     <div className="font-bold">RM {d.value.toLocaleString()}</div>
                                     <div className="text-[0.8125rem] opacity-80 mt-0.5">
-                                      {isMs ? `${d.tx} catatan · ${d.qr}% tanpa tunai` : `${d.tx} entries · ${d.qr}% cashless`}
+                                      {isMs ? `${d.tx} catatan · QR RM ${d.qrSales.toLocaleString()} · Tunai RM ${d.cashSales.toLocaleString()}` : `${d.tx} entries · QR RM ${d.qrSales.toLocaleString()} · Cash RM ${d.cashSales.toLocaleString()}`}
                                     </div>
                                   </div>
                                 );
@@ -1566,13 +1556,13 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                             cursor={{ fill: 'rgba(16, 185, 129, 0.10)' }}
                             content={({ active, payload }) => {
                               if (active && payload && payload.length) {
-                                const d = payload[0].payload as { label: string; fullDate?: string; value: number; tx: number; qr: number };
+                                const d = payload[0].payload as { label: string; fullDate?: string; value: number; tx: number; qrSales: number; cashSales: number };
                                 return (
                                   <div className={`px-3.5 py-2.5 rounded-xl text-sm font-mono shadow-xl border ${beliaTheme.tooltipBgClass}`}>
                                     <div className="opacity-75 text-[0.8125rem] mb-0.5">{d.fullDate || d.label}</div>
                                     <div className="font-bold">RM {d.value.toLocaleString()}</div>
                                     <div className="text-[0.8125rem] opacity-80 mt-0.5">
-                                      {isMs ? `${d.tx} catatan · ${d.qr}% tanpa tunai` : `${d.tx} entries · ${d.qr}% cashless`}
+                                      {isMs ? `${d.tx} catatan · QR RM ${d.qrSales.toLocaleString()} · Tunai RM ${d.cashSales.toLocaleString()}` : `${d.tx} entries · QR RM ${d.qrSales.toLocaleString()} · Cash RM ${d.cashSales.toLocaleString()}`}
                                     </div>
                                   </div>
                                 );
@@ -1619,7 +1609,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
             <RoleDonutCard
               role="belia"
               className="lg:col-span-1 h-full"
-              title={isMs ? 'Ringkasan Tunai & Belanja' : 'Cash & Expense Summary'}
+              title={isMs ? 'Pecahan Cara Bayaran' : 'Payment Breakdown'}
               icon={Wallet}
               headerRight={
                 <span className="text-[0.8125rem] font-medium text-slate-500 dark:text-stone-400">
@@ -1627,8 +1617,8 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                 </span>
               }
               segments={paymentMixSegments}
-              centerValue={`${periodProfitMargin}%`}
-              centerLabel={isMs ? 'Margin Untung' : 'Profit Margin'}
+              centerValue={`RM ${periodTotal.toLocaleString('ms-MY')}`}
+              centerLabel={isMs ? 'Jumlah Jualan' : 'Total Sales'}
               valueUnit="RM"
               summaryPairs={[
                 {
@@ -1637,7 +1627,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                   dotColor: periodNetProfit >= 0 ? beliaTheme.chartPrimary : '#F43F5E'
                 },
                 {
-                  label: isMs ? 'Perbelanjaan' : 'Expenses',
+                  label: isMs ? 'Belanja' : 'Expenses',
                   value: `RM ${periodExpensesTotal.toLocaleString('ms-MY')}`,
                   dotColor: beliaTheme.chartSecondary
                 }
@@ -1754,10 +1744,10 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
 
                       <div className="px-3 py-3">
                         <span className="text-xs text-slate-500 dark:text-stone-400 block">
-                          {isMs ? 'Nisbah Sewa/Jualan' : 'Rent / Sales'}
+                          {isMs ? 'Jualan Bulan Ini' : 'This Month Sales'}
                         </span>
                         <span className={`font-mono tabular-nums text-sm sm:text-base font-bold ${beliaTheme.accentStrongTextClass}`}>
-                          {rentToSalesPct !== null ? `${rentToSalesPct}%` : '-'}
+                          RM {currentMonthSalesTotal.toLocaleString()}
                         </span>
                         <span className="block text-[0.75rem] text-slate-500 dark:text-stone-400 tabular-nums">
                           {readyDocsCount} {isMs ? 'dokumen siap' : 'docs ready'}
@@ -1953,7 +1943,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                           {isMs ? 'Stok Tersedia' : 'In Stock'}
                         </span>
                         <span className="font-mono font-bold text-sm text-slate-900 dark:text-[#F4F1EA] tabular-nums">
-                          {inStockProducts.length} / {safeProducts.length}
+                          {inStockProducts.length} {isMs ? 'daripada' : 'of'} {safeProducts.length}
                         </span>
                       </div>
                       <div className="py-2.5 px-2">

@@ -159,7 +159,7 @@ export const YouthB2BNetworkModal: React.FC<YouthB2BNetworkModalProps> = ({
       } catch {
         setSubmitError(
           language === 'en'
-            ? 'Failed to publish B2B listing. Please check storage/connection and retry.'
+            ? 'Failed to publish B2B listing. Please check your connection and retry.'
             : 'Gagal menerbitkan siaran B2B. Sila semak sambungan dan cuba semula.'
         );
       }
@@ -277,8 +277,8 @@ export const YouthB2BNetworkModal: React.FC<YouthB2BNetworkModalProps> = ({
                   onChange={(e) => setNewType(e.target.value as any)}
                   className="w-full px-3 py-1.5 rounded-xl bg-white dark:bg-[#1E2530] border border-slate-300 dark:border-slate-600 text-black dark:text-white"
                 >
-                  <option value="demand">{language === 'en' ? 'Seeking Supplies / Materials' : 'Mencari Bahan / Pembekal'}</option>
-                  <option value="supply">{language === 'en' ? 'Supplying Stock / Products' : 'Membekal Stok / Produk'}</option>
+                  <option value="demand">{language === 'en' ? 'Seeking Supplies or Materials' : 'Mencari Bahan atau Pembekal'}</option>
+                  <option value="supply">{language === 'en' ? 'Supplying Stock or Products' : 'Membekal Stok atau Produk'}</option>
                 </select>
               </div>
               <div>

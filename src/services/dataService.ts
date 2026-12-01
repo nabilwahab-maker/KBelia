@@ -30,7 +30,9 @@ import {
   CommunityReply,
   EventBooking,
   UserProfile,
-  YouthEvent
+  YouthEvent,
+  MenteeGrantCheck,
+  ProgramRegistration
 } from '../types';
 import {
   INITIAL_BUSINESSES,
@@ -63,12 +65,29 @@ const CACHE_KEYS = {
 
 export const DEFAULT_PORTAL_SETTINGS: PortalSettings = {
   id: 'global',
+  adminOfficerName: 'Pentadbir KBelia',
+  adminHelpdeskPhone: '+6011-2050 8890',
   portalSubsidyRate: 50,
   maxLeaseDurationMonths: 12,
   systemStatus: 'operational',
   portalAnnouncement: 'Permohonan Kiosk Belia Kelantan kini dibuka dengan subsidi sewaan sehingga 50%.',
   updatedAt: '2026-03-01T08:00:00.000Z'
 };
+
+export function findOwnedBusiness(
+  businesses: BusinessListing[],
+  user?: { uid?: string; email?: string | null } | null
+): BusinessListing | null {
+  if (!user) return null;
+  const emailLower = (user.email || '').trim().toLowerCase();
+  return (
+    businesses.find(
+      (b) =>
+        (user.uid && b.ownerId === user.uid) ||
+        (emailLower && (b.ownerEmail || '').trim().toLowerCase() === emailLower)
+    ) || null
+  );
+}
 
 export function getDeletedIds(): string[] {
   try {
@@ -3149,4 +3168,263 @@ export function subscribePortalUsers(
     unsubDemoSync();
   };
 }
+
+// --- MENTOR GRANT READINESS CHECKLISTS ---
+const GRANT_CHECKS_STORAGE_KEY = 'kbelia_mentor_grant_checks_v1';
+
+export function loadLocalMenteeGrantChecks(mentorId?: string): MenteeGrantCheck[] {
+  try {
+    const raw = localStorage.getItem(GRANT_CHECKS_STORAGE_KEY);
+    const list: MenteeGrantCheck[] = raw ? JSON.parse(raw) : [];
+    const safeList = Array.isArray(list) ? list : [];
+    return mentorId ? safeList.filter((item) => item.mentorId === mentorId) : safeList;
+  } catch {
+    return [];
+  }
+}
+
+export async function saveMenteeGrantCheckRecord(
+  check: MenteeGrantCheck
+): Promise<MenteeGrantCheck> {
+  const safeId = (check.id || `${check.mentorId}__${check.menteeKey}`)
+    .replace(/[^a-zA-Z0-9_-]/g, '-')
+    .slice(0, 128);
+  const now = new Date().toISOString();
+  const sanitized: MenteeGrantCheck = {
+    id: safeId,
+    mentorId: (check.mentorId || '').slice(0, 128),
+    menteeKey: (check.menteeKey || '').slice(0, 128),
+    menteeName: (check.menteeName || 'Usahawan Belia').trim().slice(0, 120),
+    businessName: (check.businessName || 'Perniagaan Belia').trim().slice(0, 150),
+    district: (check.district || 'Kota Bharu').toString().slice(0, 50),
+    hasSsm: Boolean(check.hasSsm),
+    hasSalesRecord: Boolean(check.hasSalesRecord),
+    attendedSession: Boolean(check.attendedSession),
+    productReady: Boolean(check.productReady),
+    ...(check.notes ? { notes: check.notes.trim().slice(0, 1000) } : {}),
+    updatedAt: now
+  };
+
+  unmarkIdAsDeleted(safeId);
+
+  try {
+    const existing = loadLocalMenteeGrantChecks();
+    localStorage.setItem(
+      GRANT_CHECKS_STORAGE_KEY,
+      JSON.stringify([sanitized, ...existing.filter((item) => item.id !== safeId)])
+    );
+  } catch {
+    // ignore
+  }
+
+  if (isProductionAuthenticated() && auth.currentUser) {
+    try {
+      await setDoc(doc(db, 'mentor_grant_checks', safeId), sanitized, { merge: true });
+    } catch (error: any) {
+      if (error?.code !== 'permission-denied') {
+        handleFirestoreError(error, OperationType.WRITE, 'mentor_grant_checks');
+      }
+    }
+  }
+
+  await publishDemoSyncRecord('grant_check', safeId, sanitized);
+  return sanitized;
+}
+
+export function subscribeMenteeGrantChecks(
+  mentorId: string | undefined,
+  isAdmin: boolean,
+  onUpdate: (checks: MenteeGrantCheck[]) => void
+): () => void {
+  let prodChecks: MenteeGrantCheck[] = [];
+  let demoSyncChecks: MenteeGrantCheck[] = [];
+  let demoSyncDeleted: string[] = [];
+
+  const emit = () => {
+    const deleted = [...getDeletedIds(), ...demoSyncDeleted];
+    const local = loadLocalMenteeGrantChecks();
+    const prodAuth = isProductionAuthenticated();
+    const priority = prodAuth
+      ? [prodChecks, demoSyncChecks, local]
+      : [demoSyncChecks, local, prodChecks];
+    const merged = mergeUniqueById<MenteeGrantCheck>(priority, deleted);
+    const scoped = isAdmin
+      ? merged
+      : mentorId
+      ? merged.filter((item) => item.mentorId === mentorId)
+      : [];
+    onUpdate(scoped);
+  };
+
+  emit();
+
+  const unsubCrossTab = subscribeCrossTabSync((entity) => {
+    if (entity === 'all' || entity === 'grant_check' || entity === 'deleted') {
+      emit();
+    }
+  });
+
+  let unsubProd = () => {};
+  if (isProductionAuthenticated() && auth.currentUser && (isAdmin || mentorId)) {
+    const q = isAdmin
+      ? collection(db, 'mentor_grant_checks')
+      : query(collection(db, 'mentor_grant_checks'), where('mentorId', '==', mentorId));
+    unsubProd = onSnapshot(
+      q,
+      (snap) => {
+        prodChecks = snap.docs.map((d) => ({ id: d.id, ...d.data() } as MenteeGrantCheck));
+        emit();
+      },
+      (err) => {
+        console.debug('Grant check listener notice:', err?.message || err);
+      }
+    );
+  }
+
+  let unsubDemoSync = () => {};
+  if (auth.currentUser) {
+    unsubDemoSync = subscribeDemoSyncCollection<MenteeGrantCheck>('grant_check', (items, delIds) => {
+      demoSyncChecks = items;
+      demoSyncDeleted = delIds;
+      emit();
+    });
+  }
+
+  return () => {
+    unsubCrossTab();
+    unsubProd();
+    unsubDemoSync();
+  };
+}
+
+// --- NON-GRANT YOUTH PROGRAM REGISTRATIONS ---
+const PROGRAM_REGISTRATIONS_STORAGE_KEY = 'kbelia_program_registrations_v1';
+
+export function loadLocalProgramRegistrations(userId?: string): ProgramRegistration[] {
+  try {
+    const raw = localStorage.getItem(PROGRAM_REGISTRATIONS_STORAGE_KEY);
+    const list: ProgramRegistration[] = raw ? JSON.parse(raw) : [];
+    const safeList = Array.isArray(list) ? list : [];
+    return userId ? safeList.filter((item) => item.userId === userId) : safeList;
+  } catch {
+    return [];
+  }
+}
+
+export async function saveProgramRegistrationRecord(
+  registration: Omit<ProgramRegistration, 'id' | 'createdAt' | 'updatedAt'> & { id?: string }
+): Promise<ProgramRegistration> {
+  const safeId = (registration.id || `${registration.userId}__${registration.programId}`)
+    .replace(/[^a-zA-Z0-9_-]/g, '-')
+    .slice(0, 128);
+  const now = new Date().toISOString();
+  const sanitized: ProgramRegistration = {
+    id: safeId,
+    programId: registration.programId.slice(0, 128),
+    programTitle: (registration.programTitle || 'Program Belia').trim().slice(0, 200),
+    programCategory: (registration.programCategory || 'Bengkel & Latihan').toString().slice(0, 60),
+    userId: registration.userId.slice(0, 128),
+    userName: (registration.userName || 'Usahawan Belia').trim().slice(0, 120),
+    ...(registration.userEmail ? { userEmail: registration.userEmail.trim().slice(0, 120) } : {}),
+    ...(registration.userPhone ? { userPhone: registration.userPhone.trim().slice(0, 30) } : {}),
+    ...(registration.businessName ? { businessName: registration.businessName.trim().slice(0, 150) } : {}),
+    status: registration.status === 'cancelled' ? 'cancelled' : 'registered',
+    createdAt: now,
+    updatedAt: now
+  };
+
+  unmarkIdAsDeleted(safeId);
+
+  try {
+    const existing = loadLocalProgramRegistrations();
+    const next = [sanitized, ...existing.filter((item) => item.id !== safeId)];
+    localStorage.setItem(PROGRAM_REGISTRATIONS_STORAGE_KEY, JSON.stringify(next));
+    const joinedIds = next
+      .filter((item) => item.userId === sanitized.userId && item.status === 'registered')
+      .map((item) => item.programId);
+    localStorage.setItem('kbelia_joined_programs', JSON.stringify(joinedIds));
+  } catch {
+    // ignore
+  }
+
+  if (isProductionAuthenticated() && auth.currentUser) {
+    try {
+      await setDoc(doc(db, 'program_registrations', safeId), sanitized, { merge: true });
+    } catch (error: any) {
+      if (error?.code !== 'permission-denied') {
+        handleFirestoreError(error, OperationType.WRITE, 'program_registrations');
+      }
+    }
+  }
+
+  await publishDemoSyncRecord('program_registration', safeId, sanitized);
+  return sanitized;
+}
+
+export function subscribeProgramRegistrations(
+  userId: string | undefined,
+  isAdmin: boolean,
+  onUpdate: (registrations: ProgramRegistration[]) => void
+): () => void {
+  let prodItems: ProgramRegistration[] = [];
+  let demoSyncItems: ProgramRegistration[] = [];
+  let demoSyncDeleted: string[] = [];
+
+  const emit = () => {
+    const deleted = [...getDeletedIds(), ...demoSyncDeleted];
+    const local = loadLocalProgramRegistrations();
+    const prodAuth = isProductionAuthenticated();
+    const priority = prodAuth
+      ? [prodItems, demoSyncItems, local]
+      : [demoSyncItems, local, prodItems];
+    const merged = mergeUniqueById<ProgramRegistration>(priority, deleted);
+    const scoped = isAdmin
+      ? merged
+      : userId
+      ? merged.filter((item) => item.userId === userId)
+      : [];
+    onUpdate(scoped);
+  };
+
+  emit();
+
+  const unsubCrossTab = subscribeCrossTabSync((entity) => {
+    if (entity === 'all' || entity === 'program_registration' || entity === 'deleted') {
+      emit();
+    }
+  });
+
+  let unsubProd = () => {};
+  if (isProductionAuthenticated() && auth.currentUser) {
+    const q = isAdmin
+      ? collection(db, 'program_registrations')
+      : query(collection(db, 'program_registrations'), where('userId', '==', auth.currentUser.uid));
+    unsubProd = onSnapshot(
+      q,
+      (snap) => {
+        prodItems = snap.docs.map((d) => ({ id: d.id, ...d.data() } as ProgramRegistration));
+        emit();
+      },
+      (err) => {
+        console.debug('Program registration listener notice:', err?.message || err);
+      }
+    );
+  }
+
+  let unsubDemoSync = () => {};
+  if (auth.currentUser) {
+    unsubDemoSync = subscribeDemoSyncCollection<ProgramRegistration>('program_registration', (items, delIds) => {
+      demoSyncItems = items;
+      demoSyncDeleted = delIds;
+      emit();
+    });
+  }
+
+  return () => {
+    unsubCrossTab();
+    unsubProd();
+    unsubDemoSync();
+  };
+}
+
 

@@ -281,7 +281,7 @@ const HubAdvancedMarker: React.FC<HubMarkerProps> = ({
                 {isEn ? 'available' : 'tersedia'}
               </span>
               <span className="font-bold text-slate-800">
-                RM {stats.minMonthlyRate}/{isEn ? 'mo' : 'bln'}
+                RM {stats.minMonthlyRate} {isEn ? 'per month' : 'sebulan'}
               </span>
             </div>
 
@@ -1157,7 +1157,7 @@ export const KelantanDistrictsMap: React.FC<KelantanDistrictsMapProps> = ({
                                 </span>
                               </div>
                               <div className="text-xs text-black/60 dark:text-white/65 truncate tabular-nums mt-0.5">
-                                {displaySlot.size} · RM {slot.monthlyRate}/{isEn ? 'mo' : 'bln'}
+                                {displaySlot.size} · RM {slot.monthlyRate} {isEn ? 'per month' : 'sebulan'}
                               </div>
                             </div>
 
@@ -1270,7 +1270,7 @@ export const KelantanDistrictsMap: React.FC<KelantanDistrictsMapProps> = ({
 
                   <div className="pt-2.5 border-t border-slate-200 dark:border-zinc-700 flex items-center justify-between text-xs sm:text-sm">
                     <span className="text-black/70 dark:text-white/75 font-medium tabular-nums">
-                      RM {stats.minMonthlyRate}/{isEn ? 'mo' : 'bln'}
+                      RM {stats.minMonthlyRate} {isEn ? 'per month' : 'sebulan'}
                     </span>
                     <span className="font-semibold text-blue-600 dark:text-blue-400 inline-flex items-center gap-0.5">
                       {isEn ? 'View' : 'Lihat'} <ArrowRight className="w-3.5 h-3.5" />

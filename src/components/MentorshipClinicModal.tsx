@@ -453,7 +453,7 @@ export const MentorshipClinicModal: React.FC<MentorshipClinicModalProps> = ({
                 {/* Cabaran Khusus */}
                 <div>
                   <label className="block text-sm sm:text-[0.9375rem] font-medium text-black dark:text-white mb-2">
-                    {isEn ? 'Session Notes / Challenges' : 'Keterangan Permohonan'}
+                    {isEn ? 'Session Notes or Challenges' : 'Keterangan Permohonan'}
                   </label>
                   <textarea
                     rows={2}

@@ -373,9 +373,12 @@ export const GrantCalculatorSection: React.FC<GrantCalculatorProps> = ({
             </span>
 
             <div className="relative inline-flex items-center justify-center">
-              <div className="w-28 h-28 rounded-full border-8 border-amber-200 dark:border-slate-600 flex items-center justify-center bg-amber-50/40 dark:bg-slate-900">
-                <div className="text-3xl font-black text-black dark:text-white/75">
-                  {score}%
+              <div className="w-28 h-28 rounded-full border-8 border-amber-200 dark:border-slate-600 flex flex-col items-center justify-center bg-amber-50/40 dark:bg-slate-900">
+                <div className="text-xl font-black text-black dark:text-white/75 leading-tight">
+                  {score >= 80 ? (isEn ? 'High' : 'Tinggi') : (isEn ? 'Fair' : 'Layak')}
+                </div>
+                <div className="text-[11px] font-bold text-black/60 dark:text-white/60 tabular-nums mt-0.5">
+                  {isEn ? `${score} pts` : `${score} mata`}
                 </div>
               </div>
               <div className="absolute -top-1 -right-1 p-2 bg-emerald-500 text-white rounded-full shadow-md">
@@ -418,7 +421,7 @@ export const GrantCalculatorSection: React.FC<GrantCalculatorProps> = ({
                   </div>
                 </div>
                 <span className="px-2 py-0.5 rounded-lg text-[0.8125rem] font-bold bg-emerald-100 text-black dark:bg-emerald-950/60 dark:text-white">
-                  {starterMatch}% {isEn ? 'Match' : 'Padan'}
+                  {starterMatch >= 80 ? (isEn ? 'Best Fit' : 'Sangat Sesuai') : (isEn ? 'Good Fit' : 'Sesuai')}
                 </span>
               </div>
               <p className="text-[0.875rem] text-black dark:text-white/75">
@@ -449,7 +452,7 @@ export const GrantCalculatorSection: React.FC<GrantCalculatorProps> = ({
                   </div>
                 </div>
                 <span className="px-2 py-0.5 rounded-lg text-[0.8125rem] font-bold bg-amber-100 text-black dark:bg-amber-950/60 dark:text-white">
-                  {tekunMatch}% {isEn ? 'Match' : 'Padan'}
+                  {tekunMatch >= 80 ? (isEn ? 'Best Fit' : 'Sangat Sesuai') : (isEn ? 'Suitable' : 'Sesuai')}
                 </span>
               </div>
               <p className="text-[0.875rem] text-black dark:text-white/75">

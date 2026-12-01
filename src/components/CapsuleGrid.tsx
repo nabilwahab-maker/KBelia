@@ -339,7 +339,7 @@ export const CapsuleGrid: React.FC<CapsuleGridProps> = ({
                     <span>{isEn ? 'Max Monthly Rent' : 'Had Bajet Sewa'}</span>
                   </span>
                   <span className="font-mono font-extrabold text-black dark:text-white tabular-nums">
-                    RM {maxBudget}/{isEn ? 'mo' : 'bulan'}
+                    RM {maxBudget} {isEn ? 'per month' : 'sebulan'}
                   </span>
                 </div>
                 <div className="px-3 py-2 bg-slate-50 dark:bg-zinc-950 rounded-xl border border-slate-200 dark:border-zinc-700">
@@ -480,7 +480,7 @@ export const CapsuleGrid: React.FC<CapsuleGridProps> = ({
                           {statusTag}
                         </div>
                         <p className="text-sm text-black/65 dark:text-white/70 truncate tabular-nums kbelia-prose">
-                          {displaySlot.hubLocation} · {localizeDistrict(slot.district, language)} · {displaySlot.size} · RM {slot.monthlyRate}/{isEn ? 'mo' : 'bln'}
+                          {displaySlot.hubLocation} · {localizeDistrict(slot.district, language)} · {displaySlot.size} · RM {slot.monthlyRate} {isEn ? 'per month' : 'sebulan'}
                           {slot.currentTenantBusinessName ? ` · ${slot.currentTenantBusinessName}` : ''}
                         </p>
                       </div>

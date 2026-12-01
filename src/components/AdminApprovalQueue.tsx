@@ -600,7 +600,7 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
 
       emitAdminOrMentorNotification({
         title: `Kiosk Niaga Baharu: ${slotCode.toUpperCase()}`,
-        message: `${slotName} di jajahan ${slotDistrict} kini dibuka untuk permohonan usahawan belia Kelantan (RM${slotMonthlyRate}/bulan).`,
+        message: `${slotName} di jajahan ${slotDistrict} kini dibuka untuk permohonan usahawan belia Kelantan (RM${slotMonthlyRate} sebulan).`,
         type: 'kiosk',
         senderRole: 'admin',
         sender: 'Pentadbir KBelia'
@@ -623,7 +623,7 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
   const handleCreateProgram = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!progTitle.trim()) {
-      showToast('Sila lengkapkan tajuk program / geran.', 'error');
+      showToast('Sila lengkapkan tajuk program atau geran.', 'error');
       return;
     }
     try {
@@ -640,7 +640,7 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
       });
 
       emitAdminOrMentorNotification({
-        title: `Pengumuman Geran/Program: ${progTitle}`,
+        title: `Pengumuman Geran & Program: ${progTitle}`,
         message: `${progTitle} (${progAmount}) kini dibuka untuk penyertaan usahawan belia Kelantan.`,
         type: 'grant',
         senderRole: 'admin',
@@ -2011,7 +2011,7 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                           </span>
                         </div>
                         <p className="text-xs text-stone-500 dark:text-stone-400 truncate tabular-nums">
-                          {slot.hubLocation} · {slot.district} · RM{slot.monthlyRate}/bln
+                          {slot.hubLocation} · {slot.district} · RM{slot.monthlyRate} sebulan
                         </p>
                       </div>
                     </div>
@@ -2129,7 +2129,7 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                           role="admin"
                           columns={3}
                           items={[
-                            { label: 'Kadar Sewa Bulanan', value: `RM${selectedSlot.monthlyRate}/bulan`, accent: true, mono: true },
+                            { label: 'Kadar Sewa Bulanan', value: `RM${selectedSlot.monthlyRate} sebulan`, accent: true, mono: true },
                             { label: 'Daerah', value: selectedSlot.district },
                             { label: 'Saiz Kapsul', value: selectedSlot.size }
                           ]}
@@ -2474,7 +2474,7 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
 
                         <div className={`p-4 rounded-xl border ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
                           <span className="text-[11px] font-semibold kbelia-small-caps text-stone-500 dark:text-stone-400 block mb-1.5">
-                            Butiran Kerosakan / Aduan
+                            Butiran Kerosakan dan Aduan
                           </span>
                           <p className="text-sm text-stone-900 dark:text-[#F5F2EC] leading-relaxed whitespace-pre-line kbelia-prose">
                             {selectedTicket.description}
@@ -2717,7 +2717,7 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                   <Coins className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-stone-900 dark:text-[#F5F2EC]">Tambah Program / Geran Baharu</h3>
+                  <h3 className="text-base font-bold text-stone-900 dark:text-[#F5F2EC]">Tambah Program dan Geran Baharu</h3>
                   <p className="text-[0.9375rem] text-stone-600 dark:text-stone-300">Buka permohonan dana dan inisiatif latihan belia</p>
                 </div>
               </div>
@@ -2891,7 +2891,7 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                 </div>
                 {rejectModalData.slotOrProgram && (
                   <div className="flex justify-between items-center">
-                    <span className="text-stone-600 dark:text-stone-300">Kiosk / Lokasi:</span>
+                    <span className="text-stone-600 dark:text-stone-300">Kiosk dan Lokasi:</span>
                     <span className="font-mono text-stone-900 dark:text-[#F5F2EC] font-bold">{rejectModalData.slotOrProgram}</span>
                   </div>
                 )}

@@ -224,14 +224,14 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
       .map((s) => Number(s.monthlyRate) || 150)
       .filter((n) => Number.isFinite(n) && n > 0);
     if (rates.length === 0) {
-      return { min: 150, max: 150, label: isEn ? 'RM 150 / month' : 'RM 150 / bulan' };
+      return { min: 150, max: 150, label: isEn ? 'RM 150 per month' : 'RM 150 sebulan' };
     }
     const min = Math.min(...rates);
     const max = Math.max(...rates);
     const label =
       min === max
-        ? `RM ${min.toLocaleString('ms-MY')} / ${isEn ? 'month' : 'bulan'}`
-        : `RM ${min.toLocaleString('ms-MY')} - RM ${max.toLocaleString('ms-MY')} / ${isEn ? 'mo' : 'bln'}`;
+        ? `RM ${min.toLocaleString('ms-MY')} ${isEn ? 'per month' : 'sebulan'}`
+        : `RM ${min.toLocaleString('ms-MY')} - RM ${max.toLocaleString('ms-MY')} ${isEn ? 'per month' : 'sebulan'}`;
     return { min, max, label };
   }, [availableSlots, safeAllSlots, isEn]);
 
@@ -677,7 +677,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
         setError(
           isEn
             ? `Kiosk ${currentSlot.code} (${localizeSlotDisplay(currentSlot, language).name}) is currently occupied. Please choose an available kiosk.`
-            : `Kiosk ${currentSlot.code} (${currentSlot.name}) telah disewa / sedang beroperasi. Sila pilih kiosk yang masih kosong.`
+            : `Kiosk ${currentSlot.code} (${currentSlot.name}) telah disewa atau sedang beroperasi. Sila pilih kiosk yang masih kosong.`
         );
         return;
       }
@@ -1063,7 +1063,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                             {isEn ? 'Rent: ' : 'Sewa: '}
                           </span>
                           <span className="font-bold text-black dark:text-white">
-                            RM {activeRate.toLocaleString('ms-MY')}/{isEn ? 'mo' : 'bln'}
+                            RM {activeRate.toLocaleString('ms-MY')} {isEn ? 'per month' : 'sebulan'}
                           </span>
                         </div>
                         <div>
@@ -1491,7 +1491,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                                 </span>
                                 <span className="font-bold text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5 tabular-nums">
                                   <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-                                  <span>{subsidyRate}%</span>
+                                  <span>{isEn ? `Save RM ${Math.max(0, marketRate - monthlyRate)}` : `Jimat RM ${Math.max(0, marketRate - monthlyRate)}`}</span>
                                 </span>
                               </div>
                             </div>
@@ -1627,7 +1627,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                                       RM {pkgTotal.toLocaleString('ms-MY')}
                                     </div>
                                     <div className="text-xs text-black/60 dark:text-white/65">
-                                      RM {monthlyRate.toLocaleString('ms-MY')} / {isEn ? 'mo' : 'bln'}
+                                      RM {monthlyRate.toLocaleString('ms-MY')} {isEn ? 'per month' : 'sebulan'}
                                     </div>
                                   </div>
                                 </button>
@@ -1742,7 +1742,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
 
                         <div>
                           <label className="text-xs kbelia-small-caps text-black/65 dark:text-white/70 block mb-1.5">
-                            {isEn ? 'IC / MyKad No.' : 'No. Kad Pengenalan'}
+                            {isEn ? 'MyKad Number' : 'No. Kad Pengenalan'}
                           </label>
                           <div className="relative">
                             <input
@@ -1821,7 +1821,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                         {icNumber.trim() && (
                           <div>
                             <span className="text-xs text-black/60 dark:text-white/65 block">
-                              {isEn ? 'IC / MyKad No.' : 'No. Kad Pengenalan'}
+                              {isEn ? 'MyKad Number' : 'No. Kad Pengenalan'}
                             </span>
                             <span className="font-mono font-semibold text-black dark:text-white">{icNumber}</span>
                           </div>
@@ -1985,8 +1985,8 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                       <div className="flex items-center justify-between text-black/75 dark:text-white/75">
                         <span>
                           {isEn
-                            ? `Youth Subsidy (${subsidyRate}%) & Rebate`
-                            : `Subsidi Belia (${subsidyRate}%) & Rebat`}
+                            ? 'Youth Subsidy & Rebate'
+                            : 'Subsidi Belia & Rebat'}
                         </span>
                         <span className="font-semibold text-emerald-700 dark:text-emerald-400">
                           - RM 50.00
@@ -2020,7 +2020,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                       <div className="flex items-center justify-between text-[11px] text-black/55 dark:text-white/60">
                         <span>{isEn ? 'Unsubsidized Market Rate' : 'Kadar Pasaran Tanpa Subsidi'}</span>
                         <span className="line-through">
-                          RM {marketRate.toLocaleString('ms-MY')}/{isEn ? 'mo' : 'bln'}
+                          RM {marketRate.toLocaleString('ms-MY')} {isEn ? 'per month' : 'sebulan'}
                         </span>
                       </div>
                     </div>
@@ -2085,13 +2085,13 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
 
         let progressPercent = 0;
         let progressLeftLabel = isEn ? '0 months' : '0 bulan';
-        let progressRightLabel = '0%';
+        let progressRightLabel = isEn ? 'Not started' : 'Belum mula';
 
         if (activeBooking) {
           if (activeBooking.status === 'pending') {
             progressPercent = 50;
             progressLeftLabel = isEn ? 'Under secretariat review' : 'Dalam semakan urusetia';
-            progressRightLabel = '50%';
+            progressRightLabel = isEn ? 'In progress' : 'Sedang disemak';
           } else {
             const totalMonths = Math.max(1, Number(activeBooking.durationMonths || 6));
             const startMs = new Date(activeBooking.startDate || activeBooking.createdAt || Date.now()).getTime();
@@ -2100,11 +2100,15 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
             const ratio = Math.min(1, Math.max(0, totalDurationMs > 0 ? rawElapsedMs / totalDurationMs : 0));
             const elapsedMonths =
               rawElapsedMs <= 0 ? 0 : Math.min(totalMonths, Math.max(1, Math.round(ratio * totalMonths)));
+            const remainingMonths = Math.max(0, totalMonths - elapsedMonths);
             progressPercent = Math.round(ratio * 100);
             progressLeftLabel = isEn
               ? `${elapsedMonths} of ${totalMonths} months`
-              : `${elapsedMonths} dari ${totalMonths} bulan`;
-            progressRightLabel = isEn ? `${progressPercent}% completed` : `${progressPercent}% selesai`;
+              : `${elapsedMonths} daripada ${totalMonths} bulan`;
+            progressRightLabel =
+              remainingMonths === 0
+                ? (isEn ? 'Term completed' : 'Tempoh tamat')
+                : (isEn ? `${remainingMonths} months left` : `${remainingMonths} bulan berbaki`);
           }
         }
 
@@ -2651,15 +2655,15 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                           {isEn ? 'Subsidized Rate' : 'Kadar Subsidi'}
                         </span>
                         <span className="font-bold text-black dark:text-white tabular-nums">
-                          RM {rateStats.min.toLocaleString('ms-MY')} / {isEn ? 'month' : 'bulan'}
+                          RM {rateStats.min.toLocaleString('ms-MY')} {isEn ? 'per month' : 'sebulan'}
                         </span>
                       </div>
                       <div className="flex items-center justify-between gap-3">
                         <span className="text-black/65 dark:text-white/70">
-                          {isEn ? 'Youth Subsidy' : 'Subsidi Belia'}
+                          {isEn ? 'Rent Savings' : 'Jimat Sewa'}
                         </span>
-                        <span className="font-bold text-black dark:text-white tabular-nums">
-                          {subsidyRate}%
+                        <span className="font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
+                          RM {Math.max(0, heroMarketRate - heroMonthlyRate).toLocaleString('ms-MY')} {isEn ? 'per month' : 'sebulan'}
                         </span>
                       </div>
                       <div className="flex items-center justify-between gap-3">
@@ -2891,10 +2895,10 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                           <option value="all">{isEn ? 'All Statuses' : 'Semua Status'}</option>
                           <option value="active">{isEn ? 'Active' : 'Aktif'}</option>
                           <option value="processing">
-                            {isEn ? 'In Review / Received' : 'Diproses / Diterima'}
+                            {isEn ? 'In Review or Received' : 'Diproses atau Diterima'}
                           </option>
                           <option value="closed">
-                            {isEn ? 'Resolved / Cancelled' : 'Selesai / Batal'}
+                            {isEn ? 'Resolved or Cancelled' : 'Selesai atau Batal'}
                           </option>
                         </select>
                       </div>

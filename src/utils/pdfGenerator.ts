@@ -221,7 +221,7 @@ export const generateSinglePageA4OfferLetterHtml = (
 
             <!-- Formal Opening Paragraph -->
             <p style="font-size:12.5px;color:#1E293B;line-height:1.55;margin:0 0 12px 0;">
-              Sukacita dimaklumkan bahawa permohonan pihak tuan/puan untuk menyewa ruang kiosk niaga bagi premis 
+              Sukacita dimaklumkan bahawa permohonan pihak tuan dan puan untuk menyewa ruang kiosk niaga bagi premis 
               <strong>${escapeHtml(booking.slotName)} (${escapeHtml(booking.slotCode)})</strong> telah 
               <strong>DILULUSKAN</strong> di bawah inisiatif Skim Kapsul Niaga Usahawan Belia Negeri Kelantan selepas melalui semakan dan penilaian tapak oleh Jawatankuasa Pentadbir.
             </p>
@@ -269,9 +269,9 @@ export const generateSinglePageA4OfferLetterHtml = (
                     Kadar Sewa Bersubsidi
                   </th>
                   <td style="border:1px solid #CBD5E1;padding:7px 10px;color:#0F172A;">
-                    <strong style="font-size:13px;">RM ${monthlyRate.toFixed(2)} / sebulan</strong>
+                    <strong style="font-size:13px;">RM ${monthlyRate.toFixed(2)} sebulan</strong>
                     <span style="margin-left:8px;color:#475569;font-size:11px;">
-                      (Subsidi ${safeSubsidy}% Ditaja Negeri · Kadar Pasaran RM ${marketRate.toFixed(2)})
+                      (Subsidi Ditaja Negeri · Kadar Pasaran RM ${marketRate.toFixed(2)})
                     </span>
                   </td>
                 </tr>
@@ -549,7 +549,7 @@ export const downloadOfferLetterPdf = async (
       );
       fallbackPdf.text(`Premis Kiosk: ${booking.slotCode} - ${booking.slotName}`, 24, 76);
       fallbackPdf.text(`Hab Penempatan: ${booking.hubLocation}`, 24, 83);
-      fallbackPdf.text(`Kadar Sewa: RM ${monthlyRate.toFixed(2)} / bulan (Subsidi ${safeSubsidy}%)`, 24, 90);
+      fallbackPdf.text(`Kadar Sewa: RM ${monthlyRate.toFixed(2)} sebulan (Kadar Pasaran RM ${Math.round(monthlyRate * (100 / Math.max(1, 100 - safeSubsidy))).toFixed(2)})`, 24, 90);
       fallbackPdf.text(`Tarikh Mula Beroperasi: ${formatDisplayDate(booking.startDate)}`, 24, 97);
       fallbackPdf.text(`Tarikh Akhir Beroperasi: ${calculateOperationEndDate(booking.startDate, booking.durationMonths)}`, 24, 104);
       fallbackPdf.text(`Tempoh Kontrak: ${booking.durationMonths} Bulan`, 24, 111);
@@ -717,7 +717,7 @@ export const generateOfficialApprovalReportHtml = (params: OfficialApprovalRepor
               </div>
               <div style="padding:10px 12px;background:#F8FAFC;border:1px solid #CBD5E1;border-top:2.5px solid #1E3A8A;">
                 <span style="font-size:10px;font-weight:800;color:#64748B;text-transform:uppercase;display:block;">Nilai Sewaan Kiosk</span>
-                <span style="font-size:17px;font-weight:900;color:#0F172A;">RM${totalKioskSubsidy.toLocaleString()}/bulan</span>
+                <span style="font-size:17px;font-weight:900;color:#0F172A;">RM${totalKioskSubsidy.toLocaleString()} sebulan</span>
               </div>
               <div style="padding:10px 12px;background:#F8FAFC;border:1px solid #CBD5E1;border-top:2.5px solid #B45309;">
                 <span style="font-size:10px;font-weight:800;color:#64748B;text-transform:uppercase;display:block;">Geran Diluluskan</span>

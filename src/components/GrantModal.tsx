@@ -168,7 +168,7 @@ export const GrantModal: React.FC<GrantModalProps> = ({
         businessName: businessName.trim(),
         businessCategory,
         district,
-        ssmNumber: ssmNumber.trim() || (isEn ? 'In Progress / None' : 'Dalam Proses / Tiada'),
+        ssmNumber: ssmNumber.trim() || (isEn ? 'In Progress' : 'Dalam Proses'),
         bankName,
         bankAccountNumber: bankAccountNumber.replace(/[\s-]/g, ''),
         fundPurpose: `${fundPurpose.trim()} (${isEn ? 'District' : 'Jajahan'}: ${district})`
@@ -255,8 +255,8 @@ export const GrantModal: React.FC<GrantModalProps> = ({
       badge: isEn ? 'Marketing & Branding' : 'Pemasaran & Jenama',
       badgeColor: 'bg-slate-100 text-black dark:bg-slate-700 dark:text-white',
       description: isEn
-        ? 'Product packaging design, Halal/SSM certification & expo exhibition materials.'
-        : 'Reka bentuk pembungkusan produk, pensijilan Halal/SSM & bahan pameran ekspo.'
+        ? 'Product packaging design, Halal & SSM certification & expo exhibition materials.'
+        : 'Reka bentuk pembungkusan produk, pensijilan Halal & SSM serta bahan pameran ekspo.'
     }
   ];
 
@@ -585,7 +585,7 @@ export const GrantModal: React.FC<GrantModalProps> = ({
                 </span>
                 <span>
                   {isEn ? 'Account Email:' : 'Emel Akaun:'}{' '}
-                  <strong className="text-black dark:text-white">{user?.email || 'N/A'}</strong>
+                  <strong className="text-black dark:text-white">{user?.email || (isEn ? 'Not specified' : 'Tiada')}</strong>
                 </span>
               </div>
 

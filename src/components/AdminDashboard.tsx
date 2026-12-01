@@ -34,7 +34,9 @@ import {
   Eye,
   EyeOff,
   ChevronDown,
-  ChevronUp
+  ChevronUp,
+  LayoutGrid,
+  List
 } from 'lucide-react';
 import { 
   BusinessListing, 
@@ -53,6 +55,7 @@ import {
   PortalNews,
   CommunityPost,
   ProductItem,
+  ProgramRegistration,
   BookingStatus,
   normalizeMentorshipMode,
   formatBusinessCategory
@@ -70,11 +73,13 @@ import {
   updateMaintenanceTicketStatus,
   savePortalSettingsRecord,
   loadLocalPortalSettings,
+  DEFAULT_PORTAL_SETTINGS,
   deleteCapsuleBooking,
   deleteMentorProfileRecord,
   deleteMentorshipRegistrationRecord,
   saveMentorshipRegistrationRecord
 } from '../services/dataService';
+import { CapsuleGrid } from './CapsuleGrid';
 import { AdminApprovalQueue } from './AdminApprovalQueue';
 import { AdminNewsManager } from './AdminNewsManager';
 import { AdminB2BManager } from './AdminB2BManager';
@@ -142,6 +147,7 @@ interface AdminDashboardProps {
   products?: ProductItem[];
   bookings: CapsuleBooking[];
   programs: YouthProgram[];
+  programRegistrations?: ProgramRegistration[];
   grantApplications?: GrantApplication[];
   grantEndorsements?: GrantEndorsement[];
   mentorshipRegistrations?: MentorshipRegistration[];
@@ -175,6 +181,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   products = [],
   bookings = [],
   programs = [],
+  programRegistrations = [],
   grantApplications = [],
   grantEndorsements = [],
   mentorshipRegistrations = [],
@@ -226,10 +233,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
   // Admin Settings State
   const [adminOfficerName, setAdminOfficerName] = useState(
-    resolvedInitialSettings.adminOfficerName || 'Pentadbir Nabil (Admin KBelia)'
+    resolvedInitialSettings.adminOfficerName || DEFAULT_PORTAL_SETTINGS.adminOfficerName || 'Pentadbir KBelia'
   );
   const [adminHelpdeskPhone, setAdminHelpdeskPhone] = useState(
-    resolvedInitialSettings.adminHelpdeskPhone || '+6011-23456789'
+    resolvedInitialSettings.adminHelpdeskPhone || DEFAULT_PORTAL_SETTINGS.adminHelpdeskPhone || '+6011-2050 8890'
   );
   const [portalSubsidyRate, setPortalSubsidyRate] = useState(
     String(resolvedInitialSettings.portalSubsidyRate ?? 50)
@@ -385,6 +392,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [reviewNoteInput, setReviewNoteInput] = useState<{ [bookingId: string]: string }>({});
 
   // Slot modal / form state
+  const [adminSlotsViewMode, setAdminSlotsViewMode] = useState<'manage' | 'grid'>('manage');
   const [showSlotForm, setShowSlotForm] = useState(false);
   const [slotCode, setSlotCode] = useState('');
   const [slotName, setSlotName] = useState('');
@@ -413,7 +421,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   // Stats calculation
   const pendingBookingsCount = safeBookings.filter(b => b && b.status === 'pending').length;
   const occupiedSlotsCount = safeSlots.filter(s => s && s.status === 'occupied').length;
-  const occupancyRate = safeSlots.length > 0 ? Math.round((occupiedSlotsCount / safeSlots.length) * 100) : 0;
 
   // Handle Booking Approval
   const handleApproveBooking = async (booking: CapsuleBooking) => {
@@ -511,7 +518,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
       emitAdminOrMentorNotification({
         title: `Slot Kiosk Baharu: ${slotCode}`,
-        message: `${slotName} di jajahan ${slotDistrict} kini dibuka untuk permohonan sewaan usahawan (RM${slotMonthlyRate}/bulan).`,
+        message: `${slotName} di jajahan ${slotDistrict} kini dibuka untuk permohonan sewaan usahawan (RM${slotMonthlyRate} sebulan).`,
         type: 'kiosk',
         senderRole: 'admin',
         targetRole: 'youth',
@@ -579,7 +586,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       setProgTitle('');
       setProgDesc('');
       setProgImageUrl('');
-      setMessage({ type: 'success', text: 'Program geran / latihan baharu berjaya diterbitkan!' });
+      setMessage({ type: 'success', text: 'Program geran dan latihan baharu berjaya diterbitkan!' });
       onRefresh();
     } catch (err) {
       console.error(err);
@@ -1038,8 +1045,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         const allApprovedBookings = safeBookings.filter(b => b && b.status === 'approved');
         const globalPaidBookings = allApprovedBookings.filter(b => b.paymentStatus === 'paid');
         const globalPaidMonthlyRm = globalPaidBookings.reduce((sum, b) => sum + (Number(b.monthlyRate) || 150), 0);
-        const globalRentCompliancePct =
-          allApprovedBookings.length > 0 ? Math.round((globalPaidBookings.length / allApprovedBookings.length) * 100) : 100;
 
         const unapprovedBusinessesList = safeBusinesses.filter(b => !b.isApproved);
         const globalPendingGrantsCount = (grantApplications || []).filter(g => g.status === 'pending').length;
@@ -1096,10 +1101,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           (sum, b) => sum + (Number(b.monthlyRate) || 150) * (Number(b.durationMonths) || 1),
           0
         );
-        const rentCompliancePct =
-          scopedApprovedBookings.length > 0
-            ? Math.round((paidScopedBookings.length / scopedApprovedBookings.length) * 100)
-            : 100;
         const vacantPotentialRm = scopedSlots
           .filter(s => s && s.status === 'available')
           .reduce((sum, s) => sum + (Number(s.monthlyRate) || 150), 0);
@@ -1233,7 +1234,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     await updateGrantApplicationStatus(
                       g.id,
                       'approved',
-                      isMs ? 'Diluluskan Pentadbir melalui Barisan 1-Klik.' : 'Approved by Admin via 1-Click Queue.',
+                      isMs ? 'Diluluskan Pentadbir melalui Senarai Kelulusan.' : 'Approved by Admin via Approval Queue.',
                       g
                     );
                     showToast(
@@ -1322,8 +1323,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   label: isMs ? 'Kutipan Sewa Bulanan' : 'Monthly Rent Collection',
                   value: `RM ${globalPaidMonthlyRm.toLocaleString(isMs ? 'ms-MY' : 'en-MY')}`,
                   summary: isMs
-                    ? `${globalRentCompliancePct}% patuh (${globalPaidBookings.length}/${allApprovedBookings.length} lunas)`
-                    : `${globalRentCompliancePct}% compliant (${globalPaidBookings.length}/${allApprovedBookings.length} paid)`,
+                    ? `${globalPaidBookings.length} daripada ${allApprovedBookings.length} sewa telah dibayar`
+                    : `${globalPaidBookings.length} of ${allApprovedBookings.length} rents paid`,
                   highlightTone: 'primary',
                   onClick: () => setAdminTab('bookings')
                 },
@@ -1349,11 +1350,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 },
                 {
                   id: 'admin-spaces',
-                  label: isMs ? 'Pengisian Ruang' : 'Space Occupancy',
-                  value: `${occupancyRate}%`,
+                  label: isMs ? 'Kiosk Beroperasi' : 'Active Kiosks',
+                  value: `${occupiedSlotsCount} ${isMs ? 'Kiosk' : 'Kiosks'}`,
                   summary: isMs
-                    ? `${occupiedSlotsCount}/${safeSlots.length} kiosk aktif beroperasi`
-                    : `${occupiedSlotsCount}/${safeSlots.length} kiosks actively occupied`,
+                    ? `Daripada ${safeSlots.length} kiosk keseluruhan`
+                    : `Out of ${safeSlots.length} total kiosks`,
                   highlightTone: 'neutral',
                   onClick: () => setAdminTab('slots')
                 }
@@ -1444,7 +1445,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                       return (
                                         <div className={`px-3.5 py-2.5 rounded-xl text-sm font-mono shadow-xl border ${adminTheme.tooltipBgClass}`}>
                                           <div className="font-bold mb-1">{d.fullName}</div>
-                                          <div className="opacity-90">{isMs ? 'Aktif / Tempahan' : 'Active / Reserved'}: {d.beroperasi}</div>
+                                          <div className="opacity-90">{isMs ? 'Aktif & Ditempah' : 'Active & Reserved'}: {d.beroperasi}</div>
                                           <div className="opacity-90">{isMs ? 'Ruang Tersedia' : 'Available Slots'}: {d.tersedia}</div>
                                           <div className="text-[11px] opacity-75 mt-1">
                                             {isMs ? 'Klik bar untuk tapis daerah' : 'Click bar to filter district'}
@@ -1573,7 +1574,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           <div className="flex flex-wrap items-center gap-4">
                             <span className="inline-flex items-center gap-1.5 font-semibold text-slate-800 dark:text-[#F5F2EC]">
                               <span className="w-3 h-3 rounded-xs shrink-0" style={{ backgroundColor: adminTheme.chartPrimary }} />
-                              <span>{isMs ? 'Aktif / Tempahan' : 'Active / Reserved'}</span>
+                              <span>{isMs ? 'Aktif & Ditempah' : 'Active & Reserved'}</span>
                             </span>
                             <span className="inline-flex items-center gap-1.5 font-semibold text-slate-800 dark:text-[#F5F2EC]">
                               <span className="w-3 h-3 rounded-xs shrink-0" style={{ backgroundColor: adminTheme.chartSecondary }} />
@@ -1679,7 +1680,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             RM {paidRentRm.toLocaleString(isMs ? 'ms-MY' : 'en-MY')}
                           </span>
                           <span className="text-xs font-mono text-slate-500 dark:text-stone-400 tabular-nums">
-                            {rentCompliancePct}% {isMs ? 'patuh' : 'paid'}
+                            {paidScopedBookings.length} {isMs ? 'daripada' : 'of'} {scopedApprovedBookings.length} {isMs ? 'lunas' : 'paid'}
                           </span>
                         </div>
                       </div>
@@ -1700,14 +1701,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
                       <div className="px-4 py-3.5">
                         <div className="text-xs font-medium text-slate-500 dark:text-stone-400">
-                          {isMs ? 'Potensi Slot Kosong' : 'Vacant Potential'}
+                          {isMs ? 'Sewa Tapak Kosong' : 'Vacant Kiosk Value'}
                         </div>
                         <div className="mt-1.5 flex items-baseline justify-between gap-2">
                           <span className="text-base sm:text-lg font-bold font-mono text-slate-900 dark:text-[#F5F2EC] tabular-nums">
-                            RM {vacantPotentialRm.toLocaleString(isMs ? 'ms-MY' : 'en-MY')}{isMs ? '/bln' : '/mo'}
+                            RM {vacantPotentialRm.toLocaleString(isMs ? 'ms-MY' : 'en-MY')} {isMs ? 'sebulan' : 'monthly'}
                           </span>
                           <span className="text-xs font-mono text-slate-500 dark:text-stone-400 tabular-nums">
-                            {expiringWithin14DaysCount} {isMs ? 'tamat <=14h' : 'exp <=14d'}
+                            {expiringWithin14DaysCount} {isMs ? 'tamat dalam 14 hari' : 'ending in 14d'}
                           </span>
                         </div>
                       </div>
@@ -1769,7 +1770,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       <div className="p-4 flex flex-col justify-start gap-2.5">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="text-sm font-semibold text-slate-900 dark:text-[#F5F2EC]">
-                            {isMs ? 'Kerosakan Tertinggi & Semakan' : 'Top Fault & Review Load'}
+                            {isMs ? 'Aduan Kerosakan & Semakan' : 'Top Fault & Review Load'}
                           </span>
                           <button
                             type="button"
@@ -1783,8 +1784,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
                         <div className="space-y-2">
                           <div className="flex items-center justify-between text-[0.8125rem] text-slate-600 dark:text-stone-300">
-                            <span>{isMs ? 'Kadar Kiosk Diisi' : 'Kiosk Occupancy Rate'}</span>
-                            <span className="font-mono font-bold text-slate-900 dark:text-[#F5F2EC] tabular-nums">{scopedOccupancyRate}%</span>
+                            <span>{isMs ? 'Bilangan Kiosk Diisi' : 'Kiosks Occupied'}</span>
+                            <span className="font-mono font-bold text-slate-900 dark:text-[#F5F2EC] tabular-nums">
+                              {scopedOccupiedCount} {isMs ? 'daripada' : 'of'} {scopedSlots.length}
+                            </span>
                           </div>
                           <div className="w-full h-2 rounded-full bg-[#E5DFD5] dark:bg-[#2E2A26] overflow-hidden">
                             <div
@@ -1820,7 +1823,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         <div className="flex items-center gap-2.5 min-w-0">
                           <Activity className={`w-4.5 h-4.5 shrink-0 ${adminTheme.accentTextClass}`} />
                           <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-[#F5F2EC] tracking-tight truncate">
-                            {isMs ? 'Barisan Kelulusan 1-Klik Bersepadu' : 'Unified 1-Click Approval Queue'}
+                            {isMs ? 'Senarai Menunggu Kelulusan' : 'Pending Approvals'}
                           </h3>
                         </div>
                         <span className="font-mono text-xs font-bold tabular-nums text-slate-600 dark:text-stone-300">
@@ -1841,7 +1844,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                 </span>
                                 {item.isSlaOverdue && (
                                   <span className="text-[11px] font-mono font-bold text-rose-700 dark:text-rose-400">
-                                    &middot; {isMs ? `SLA > 3 Hari (${item.ageDays}h)` : `SLA > 3 Days (${item.ageDays}d)`}
+                                    &middot; {isMs ? `Tertunggak ${item.ageDays} Hari` : `Overdue ${item.ageDays} Days`}
                                   </span>
                                 )}
                               </div>
@@ -1870,7 +1873,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           <div className="py-10 text-center space-y-1.5">
                             <CheckCircle2 className="w-6 h-6 mx-auto text-emerald-600 dark:text-emerald-400" />
                             <p className="text-sm font-semibold text-slate-900 dark:text-[#F5F2EC]">
-                              {isMs ? 'Tiada Barisan Kelulusan Tertunggak' : 'No Pending Approval Backlog'}
+                              {isMs ? 'Tiada Permohonan Tertunggak' : 'No Pending Applications'}
                             </p>
                             <p className="text-xs text-slate-500 dark:text-stone-400">
                               {isMs
@@ -2361,7 +2364,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         items={[
                           { label: 'Pemohon', value: selectedBooking.applicantName },
                           {
-                            label: 'E-mel / Telefon',
+                            label: 'E-mel dan Telefon',
                             value: `${selectedBooking.applicantEmail || '-'} · ${selectedBooking.applicantPhone || '-'}`,
                             mono: true
                           },
@@ -2796,15 +2799,43 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             title={isMs ? 'Pengurusan Slot Kiosk' : 'Kiosk Slot Management'}
             subtitle={isMs ? 'Selaraskan unit kiosk, kadar sewaan bulanan dan status ketersediaan.' : 'Manage kiosk units, monthly rental rates, and availability status.'}
             rightActions={
-              <button
-                type="button"
-                id="btn-admin-add-slot-toggle"
-                onClick={() => setShowSlotForm(!showSlotForm)}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold shadow-xs transition-colors cursor-pointer whitespace-nowrap shrink-0 ${adminTheme.primaryButtonClass}`}
-              >
-                <Building2 className="w-4 h-4" />
-                <span>{showSlotForm ? 'Tutup' : 'Tambah Kiosk'}</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <div className={`inline-flex items-center p-1 rounded-xl border ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
+                  <button
+                    type="button"
+                    onClick={() => setAdminSlotsViewMode('manage')}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                      adminSlotsViewMode === 'manage'
+                        ? adminTheme.activeMiniBtnClass
+                        : 'text-stone-600 dark:text-stone-300'
+                    }`}
+                  >
+                    <List className="w-3.5 h-3.5" />
+                    <span>{isMs ? 'Senarai Pengurusan' : 'List View'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAdminSlotsViewMode('grid')}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                      adminSlotsViewMode === 'grid'
+                        ? adminTheme.activeMiniBtnClass
+                        : 'text-stone-600 dark:text-stone-300'
+                    }`}
+                  >
+                    <LayoutGrid className="w-3.5 h-3.5" />
+                    <span>{isMs ? 'Peta Grid Kiosk' : 'Kiosk Grid'}</span>
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  id="btn-admin-add-slot-toggle"
+                  onClick={() => setShowSlotForm(!showSlotForm)}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold shadow-xs transition-colors cursor-pointer whitespace-nowrap shrink-0 ${adminTheme.primaryButtonClass}`}
+                >
+                  <Building2 className="w-4 h-4" />
+                  <span>{showSlotForm ? 'Tutup' : 'Tambah Kiosk'}</span>
+                </button>
+              </div>
             }
             searchValue={adminSlotSearch}
             onSearchChange={setAdminSlotSearch}
@@ -3024,8 +3055,28 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </div>
           )}
 
-          {/* Slots Google Workspace Split-Pane View */}
-          {filteredAdminSlots.length === 0 ? (
+          {/* Slots View: Peta Grid Kiosk OR Google Workspace Split-Pane */}
+          {adminSlotsViewMode === 'grid' ? (
+            <CapsuleGrid
+              hideHeader
+              slots={slots}
+              bookings={bookings}
+              portalSettings={portalSettings}
+              isReadOnly={true}
+              onSelectSlot={(s) => {
+                setSelectedSlotId(s.id);
+                setAdminSlotsViewMode('manage');
+                setMobileSlotOpen(true);
+              }}
+              onViewTenantDetail={(s) => {
+                setSelectedSlotId(s.id);
+                setAdminSlotsViewMode('manage');
+                setMobileSlotOpen(true);
+              }}
+              onOpenNewBooking={() => setShowSlotForm(true)}
+              onAddSlot={() => setShowSlotForm(true)}
+            />
+          ) : filteredAdminSlots.length === 0 ? (
             <div className={`rounded-2xl border backdrop-blur-xs py-12 px-6 text-center space-y-2 ${adminTheme.surfaceClass}`}>
               <Building2 className="w-10 h-10 text-stone-400 dark:text-stone-500 mx-auto" />
               <p className="text-sm font-bold text-stone-900 dark:text-[#F5F2EC] kbelia-trim">
@@ -3125,7 +3176,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         </span>
                       </div>
                       <p className="text-xs text-stone-600 dark:text-stone-400 truncate tabular-nums">
-                        {s.hubLocation} · {s.district} · RM{s.monthlyRate}/bln
+                        {s.hubLocation} · {s.district} · RM{s.monthlyRate} sebulan
                       </p>
                     </div>
                   </div>
@@ -3253,7 +3304,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         role="admin"
                         columns={3}
                         items={[
-                          { label: 'Kadar Sewa Bulanan', value: `RM${selectedSlot.monthlyRate}/bulan`, accent: true, mono: true },
+                          { label: 'Kadar Sewa Bulanan', value: `RM${selectedSlot.monthlyRate} sebulan`, accent: true, mono: true },
                           { label: 'Saiz Unit', value: selectedSlot.size },
                           { label: 'Penyewa Semasa', value: selectedSlot.currentTenantBusinessName || 'Tiada Penyewa' }
                         ]}
@@ -3642,26 +3693,72 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     />
 
                     <div className="p-4 sm:p-5 space-y-4">
-                      <SidePreviewMetricsStrip
-                        role="admin"
-                        columns={3}
-                        items={[
-                          { label: 'Kategori', value: selectedProgram.category },
-                          { label: 'Nilai Bantuan', value: selectedProgram.grantAmount || '-', accent: true, mono: true },
-                          { label: 'Tarikh Pelaksanaan', value: selectedProgram.date || '-' }
-                        ]}
-                      />
+                      {(() => {
+                        const activeRegs = programRegistrations.filter(
+                          (reg) => reg.programId === selectedProgram.id && reg.status === 'registered'
+                        );
+                        return (
+                          <>
+                            <SidePreviewMetricsStrip
+                              role="admin"
+                              columns={3}
+                              items={[
+                                { label: 'Kategori', value: selectedProgram.category },
+                                selectedProgram.category === 'Geran & Dana'
+                                  ? { label: 'Nilai Bantuan', value: selectedProgram.grantAmount || '-', accent: true, mono: true }
+                                  : { label: 'Peserta Berdaftar', value: `${activeRegs.length} usahawan`, accent: true, mono: true },
+                                { label: 'Tarikh Pelaksanaan', value: selectedProgram.date || '-' }
+                              ]}
+                            />
 
-                      {selectedProgram.description && (
-                        <div className={`p-4 rounded-xl border space-y-1.5 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
-                          <span className="text-[11px] kbelia-small-caps text-stone-500 dark:text-stone-400 block">
-                            Keterangan Program
-                          </span>
-                          <p className="text-sm text-stone-800 dark:text-stone-200 leading-relaxed whitespace-pre-line">
-                            {selectedProgram.description}
-                          </p>
-                        </div>
-                      )}
+                            {selectedProgram.description && (
+                              <div className={`p-4 rounded-xl border space-y-1.5 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
+                                <span className="text-[11px] kbelia-small-caps text-stone-500 dark:text-stone-400 block">
+                                  Keterangan Program
+                                </span>
+                                <p className="text-sm text-stone-800 dark:text-stone-200 leading-relaxed whitespace-pre-line">
+                                  {selectedProgram.description}
+                                </p>
+                              </div>
+                            )}
+
+                            {selectedProgram.category !== 'Geran & Dana' && (
+                              <div className={`p-4 rounded-xl border space-y-2.5 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="text-[11px] kbelia-small-caps text-stone-500 dark:text-stone-400">
+                                    Senarai Peserta Program ({activeRegs.length})
+                                  </span>
+                                </div>
+                                {activeRegs.length === 0 ? (
+                                  <p className="text-xs text-stone-500 dark:text-stone-400">
+                                    Belum ada pendaftaran peserta direkodkan setakat ini.
+                                  </p>
+                                ) : (
+                                  <div className="divide-y divide-stone-200 dark:divide-stone-700/70">
+                                    {activeRegs.slice(0, 8).map((reg) => (
+                                      <div key={reg.id} className="py-2 first:pt-0 last:pb-0 flex items-center justify-between gap-2 text-xs">
+                                        <div className="min-w-0">
+                                          <p className="font-bold text-stone-900 dark:text-[#F5F2EC] truncate">
+                                            {reg.userName}
+                                          </p>
+                                          <p className="text-stone-600 dark:text-stone-400 truncate">
+                                            {reg.businessName || reg.userEmail || 'Usahawan Belia'}
+                                          </p>
+                                        </div>
+                                        {reg.userPhone && (
+                                          <span className="font-mono text-[11px] text-stone-500 dark:text-stone-400 shrink-0">
+                                            {reg.userPhone}
+                                          </span>
+                                        )}
+                                      </div>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                            )}
+                          </>
+                        );
+                      })()}
                     </div>
                   </div>
                 ) : (
@@ -4332,7 +4429,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     <input
                       type="email"
                       disabled
-                      value={user?.email || 'nabilwahab03020302@gmail.com'}
+                      value={user?.email || 'admin@kbelia.kelantan.gov.my'}
                       placeholder="Masukkan alamat emel"
                       className={`w-full pl-9 pr-3 py-2.5 border rounded-xl text-[0.9375rem] font-medium text-stone-500 dark:text-stone-400 cursor-not-allowed ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}
                     />

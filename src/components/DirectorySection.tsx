@@ -265,7 +265,7 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
                     {spotlightBusinesses.length > 1 && (
                       <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between gap-2">
                         <span className="px-2.5 py-1 rounded-lg bg-black/65 text-white text-xs font-semibold tabular-nums backdrop-blur-xs">
-                          {spotlightIndex + 1} / {spotlightBusinesses.length}
+                          {spotlightIndex + 1} {isEn ? 'of' : 'daripada'} {spotlightBusinesses.length}
                         </span>
                         <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
                           <button

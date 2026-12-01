@@ -304,12 +304,12 @@ export const OfferLetterModal: React.FC<OfferLetterModalProps> = ({
                     {isEn ? 'Subsidized Rental Rate:' : 'Kadar Sewa Bersubsidi:'}
                   </span>
                   <span className="font-extrabold text-black dark:text-white/75 text-sm tabular-nums">
-                    RM {monthlyRate.toFixed(2)} / {isEn ? 'month' : 'bulan'}
+                    RM {monthlyRate.toFixed(2)} {isEn ? 'per month' : 'sebulan'}
                   </span>
                   <div className="text-black dark:text-white/75 font-medium">
                     {isEn
-                      ? `${subsidyRate}% State-Sponsored Subsidy (Original Rate RM${marketRate})`
-                      : `Subsidi ${subsidyRate}% Ditaja Negeri (Kadar Asal RM${marketRate})`}
+                      ? `State-Sponsored Subsidy (Original Rate RM${marketRate})`
+                      : `Subsidi Ditaja Negeri (Kadar Asal RM${marketRate})`}
                   </div>
                 </div>
 

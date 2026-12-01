@@ -232,7 +232,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
         setError(
           isEn
             ? `Kiosk ${currentSlot.code} (${displaySlot?.name || currentSlot.name}) is currently occupied. Please select an available unit.`
-            : `Kiosk ${currentSlot.code} (${displaySlot?.name || currentSlot.name}) telah disewa / sedang beroperasi. Sila pilih kiosk yang masih kosong.`
+            : `Kiosk ${currentSlot.code} (${displaySlot?.name || currentSlot.name}) telah disewa atau sedang beroperasi. Sila pilih kiosk yang masih kosong.`
         );
         return;
       }
@@ -627,15 +627,17 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                               {isEn ? 'Regular Market Rate:' : 'Kadar Pasaran Biasa:'}
                             </span>
                             <span className="line-through text-black/70 dark:text-white/75 font-semibold text-sm tabular-nums">
-                              RM {marketRate} / {isEn ? 'mo' : 'bulan'}
+                              RM {marketRate} {isEn ? 'per month' : 'sebulan'}
                             </span>
                           </div>
                           <div className="p-2.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/40">
                             <span className="text-black dark:text-white text-[0.8125rem] font-bold block">
-                              {isEn ? `Youth Subsidized Rate (${subsidyRate}%):` : `Kadar Subsidi Belia (${subsidyRate}%):`}
+                              {isEn
+                                ? `Youth Subsidized Rate (Save RM ${Math.max(0, marketRate - monthlyRate)}):`
+                                : `Kadar Subsidi Belia (Jimat RM ${Math.max(0, marketRate - monthlyRate)}):`}
                             </span>
                             <span className="text-sm sm:text-base font-black text-black dark:text-white/75 tabular-nums">
-                              RM {monthlyRate} / {isEn ? 'mo' : 'bulan'}
+                              RM {monthlyRate} {isEn ? 'per month' : 'sebulan'}
                             </span>
                           </div>
                         </div>
@@ -851,7 +853,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
                     <div>
                       <label className="text-sm sm:text-[0.9375rem] font-medium text-black dark:text-white block mb-2">
-                        {isEn ? 'MyKad / IC Number' : 'Nombor Kad Pengenalan'}
+                        {isEn ? 'MyKad Number' : 'Nombor Kad Pengenalan'}
                       </label>
                       <input
                         type="text"
@@ -973,7 +975,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           {isEn ? 'Subsidized Rental Rate:' : 'Kadar Sewa Bersubsidi:'}
                         </span>
                         <span className="font-bold text-black dark:text-white/75 text-base tabular-nums">
-                          RM {monthlyRate} / {isEn ? 'mo' : 'bulan'}
+                          RM {monthlyRate} {isEn ? 'per month' : 'sebulan'}
                         </span>
                       </div>
                       <div>

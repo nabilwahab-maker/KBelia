@@ -226,7 +226,7 @@ export const EditProgramModal: React.FC<EditProgramModalProps> = ({
 
             <div>
               <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">
-                {isEn ? 'Grant Value / Fee' : 'Nilai Bantuan'}
+                {isEn ? 'Grant Value or Fee' : 'Nilai Bantuan'}
               </label>
               <input
                 type="text"

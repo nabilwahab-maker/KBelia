@@ -63,11 +63,12 @@ import {
   getDeletedIds,
   isProductionAuthenticated,
   saveGrantEndorsementRecord,
+  saveMenteeGrantCheckRecord,
   saveMentoringLogRecord,
-  saveMentorProfileRecord
+  saveMentorProfileRecord,
+  subscribeMenteeGrantChecks
 } from '../services/dataService';
 import {
-  broadcastSyncUpdate,
   mergeUniqueById,
   subscribeCrossTabSync,
   subscribeDemoSyncCollection
@@ -479,15 +480,28 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
 
   // Sub-Tab State synchronized with parent UMKSidebar
   const [currentSubTab, setCurrentSubTab] = useState<MentorSubTab>(activeSubTab);
+  const [sessionScheduleMode, setSessionScheduleMode] = useState<'list' | 'calendar'>(
+    activeSubTab === 'schedule' ? 'calendar' : 'list'
+  );
 
   useEffect(() => {
     if (activeSubTab) {
       setCurrentSubTab(activeSubTab);
+      if (activeSubTab === 'schedule') {
+        setSessionScheduleMode('calendar');
+      } else if (activeSubTab === 'sessions') {
+        setSessionScheduleMode('list');
+      }
     }
   }, [activeSubTab]);
 
   const handleSubTabChange = (tab: MentorSubTab) => {
     setCurrentSubTab(tab);
+    if (tab === 'schedule') {
+      setSessionScheduleMode('calendar');
+    } else if (tab === 'sessions') {
+      setSessionScheduleMode('list');
+    }
     onSelectSubTab?.(tab);
   };
 
@@ -633,12 +647,17 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
       recomputeMentorData();
     });
 
+    const unsubGrantChecks = subscribeMenteeGrantChecks(currentMentor.id, false, (checks) => {
+      setGrantChecks(checks);
+    });
+
     return () => {
       unsubCrossTab();
       unsubEndorsements();
       unsubLogs();
       unsubDemoEnds();
       unsubDemoLogs();
+      unsubGrantChecks();
     };
   }, [user?.uid, isDemoSession, isMentor, currentMentor?.id]);
 
@@ -940,12 +959,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
     };
     const next = [record, ...grantChecks.filter((c) => c.id !== record.id)];
     setGrantChecks(next);
-    try {
-      localStorage.setItem('kbelia_mentor_grant_checks_v1', JSON.stringify(next));
-    } catch {
-      // ignore
-    }
-    broadcastSyncUpdate('all');
+    void saveMenteeGrantCheckRecord(record).catch(console.error);
     if (!silent) {
       triggerToast(
         isEn
@@ -1895,8 +1909,6 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
         // Mentor Operational Metrics for Dashboard Overview
         const completedCount = mentorRegistrations.filter(r => r.status === 'completed').length;
         const activeRegistrationsCount = mentorRegistrations.filter(r => r.status !== 'cancelled').length;
-        const sessionCompletionRate =
-          activeRegistrationsCount > 0 ? Math.round((completedCount / activeRegistrationsCount) * 100) : 0;
 
         const unfinishedActionTasksCount = mentorLogs.reduce(
           (sum, log) => sum + (log.actionItems?.filter(item => !item.completed).length || 0),
@@ -2009,8 +2021,8 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                 label: !isEn ? 'Sesi Dijadualkan' : 'Scheduled Sessions',
                 value: confirmedCount,
                 summary: !isEn
-                  ? `${sessionCompletionRate}% kadar selesai (${completedCount} tamat)`
-                  : `${sessionCompletionRate}% completion (${completedCount} completed)`,
+                  ? `${completedCount} daripada ${activeRegistrationsCount} sesi tamat`
+                  : `${completedCount} of ${activeRegistrationsCount} completed`,
                 highlightTone: 'secondary',
                 onClick: () => handleSubTabChange('sessions')
               },
@@ -2251,11 +2263,11 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                               {grant.businessName}
                             </span>
                             <span className="text-xs font-mono font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">
-                              {readiness.pct}% {isEn ? 'ready' : 'sedia'}
+                              {readiness.passed} {isEn ? 'of' : 'daripada'} {readiness.total} {isEn ? 'ready' : 'siap'}
                             </span>
                           </div>
                           <p className="text-xs text-slate-600 dark:text-slate-300 truncate">
-                            {grant.applicantName} &middot; {grant.grantAmount} ({readiness.passed}/{readiness.total} {isEn ? 'criteria' : 'kriteria'})
+                            {grant.applicantName} &middot; {grant.grantAmount}
                           </p>
                         </div>
                         <button
@@ -2721,7 +2733,6 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                               mentee.status === 'completed' || mentee.status === 'confirmed',
                               mentorLogs.some(l => l.businessName?.trim().toLowerCase() === mentee.businessName?.trim().toLowerCase())
                             ].filter(Boolean).length;
-                        const readinessPct = Math.round((readinessPassed / 4) * 100);
                         const visuals = resolveMenteeVisuals(
                           {
                             applicantId: mentee.applicantId,
@@ -2768,7 +2779,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                                   : 'Belum Disokong'}
                               </div>
                               <div className="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400 mt-0.5">
-                                {isEn ? 'Readiness' : 'Kesediaan'}: {readinessPct}% ({readinessPassed}/4)
+                                {isEn ? 'Ready' : 'Sedia'}: {readinessPassed} {isEn ? 'of' : 'daripada'} 4 {isEn ? 'steps' : 'langkah'}
                               </div>
                             </td>
                             <td className="py-3.5 px-4 whitespace-nowrap">
@@ -2843,9 +2854,9 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
       })()}
 
       {/* ===================================================================== */}
-      {/* TAB 1: SESI BIMBINGAN (GMAIL TABS + SPLIT-PANE SIDE PREVIEW)          */}
+      {/* TAB 1: SESI & JADUAL BIMBINGAN (SENARAI SESI + KALENDAR PENUH)       */}
       {/* ===================================================================== */}
-      {currentSubTab === 'sessions' && (() => {
+      {(currentSubTab === 'sessions' || currentSubTab === 'schedule') && (() => {
         const activeSession =
           filteredRegistrations.find((r) => r.id === selectedSessionId) ||
           filteredRegistrations[0] ||
@@ -2878,22 +2889,43 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
             <WorkspaceHeaderCard
               role="mentor"
               icon={<Calendar className="w-5 h-5" />}
-              title={!isEn ? 'Sesi Bimbingan' : 'Advisory Sessions'}
+              title={!isEn ? 'Sesi dan Jadual Bimbingan' : 'Sessions and Schedule'}
               subtitle={
                 !isEn
-                  ? 'Semak permohonan sesi dan sahkan jadual bimbingan anda.'
-                  : 'Review session applications and confirm your advisory schedule.'
+                  ? 'Semak permohonan sesi dan urus jadual slot bimbingan anda dalam satu ruang kerja.'
+                  : 'Review session requests and manage your advisory schedule in one workspace.'
               }
               rightActions={
-                <>
-                  <button
-                    type="button"
-                    onClick={() => handleSubTabChange('schedule')}
-                    className={`px-3.5 py-2 text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 ${mentorTheme.secondaryButtonClass}`}
-                  >
-                    <Calendar className="w-4 h-4" />
-                    <span>{!isEn ? 'Kalendar Penuh' : 'Full Calendar'}</span>
-                  </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className={`inline-flex items-center p-1 rounded-xl border ${mentorTheme.surfaceMutedClass} ${mentorTheme.dividerClass}`}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSessionScheduleMode('list');
+                        if (currentSubTab === 'schedule') handleSubTabChange('sessions');
+                      }}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                        sessionScheduleMode === 'list'
+                          ? mentorTheme.segmentedActiveClass
+                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                      }`}
+                    >
+                      <List className="w-3.5 h-3.5" />
+                      <span>{!isEn ? 'Senarai Sesi' : 'Session List'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSessionScheduleMode('calendar')}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                        sessionScheduleMode === 'calendar'
+                          ? mentorTheme.segmentedActiveClass
+                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                      }`}
+                    >
+                      <Calendar className="w-3.5 h-3.5" />
+                      <span>{!isEn ? 'Kalendar dan Slot' : 'Calendar and Slots'}</span>
+                    </button>
+                  </div>
                   <button
                     type="button"
                     onClick={() => setIsNewSlotModalOpen(true)}
@@ -2902,7 +2934,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                     <Plus className="w-4 h-4" />
                     <span>{!isEn ? 'Buka Slot' : 'Create Slot'}</span>
                   </button>
-                </>
+                </div>
               }
               searchValue={searchQuery}
               onSearchChange={setSearchQuery}
@@ -2969,7 +3001,18 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
               }
             />
 
-            {/* Split-Pane Layout: Left Session Queue (45%) | Right Live Detail Side Panel (55%) */}
+            {sessionScheduleMode === 'calendar' ? (
+              <MentorScheduleCalendar
+                currentMentor={currentMentor}
+                registrations={mentorRegistrations}
+                businesses={businesses}
+                isEn={isEn}
+                onStatusChange={handleStatusChange}
+                onOpenNotesModal={handleOpenNotesModal}
+                onOpenCreateSlotModal={handleOpenCreateSlotWithPrefill}
+                onDeletePublishedSlot={handleDeletePublishedSlot}
+              />
+            ) : (
             <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,45fr)_minmax(0,55fr)] gap-4 items-stretch">
               {/* Left Pane: Queue List */}
               <div className={`rounded-2xl border backdrop-blur-xs overflow-hidden flex flex-col ${mentorTheme.surfaceClass}`}>
@@ -3339,6 +3382,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                 )}
               </div>
             </div>
+            )}
           </div>
         );
       })()}
@@ -3819,22 +3863,6 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
           </div>
         );
       })()}
-
-      {/* ===================================================================== */}
-      {/* TAB 1B: JADUAL KALENDAR TEMU JANJI & SLOT MENTOR                      */}
-      {/* ===================================================================== */}
-      {currentSubTab === 'schedule' && (
-        <MentorScheduleCalendar
-          currentMentor={currentMentor}
-          registrations={mentorRegistrations}
-          businesses={businesses}
-          isEn={isEn}
-          onStatusChange={handleStatusChange}
-          onOpenNotesModal={handleOpenNotesModal}
-          onOpenCreateSlotModal={handleOpenCreateSlotWithPrefill}
-          onDeletePublishedSlot={handleDeletePublishedSlot}
-        />
-      )}
 
       {/* ===================================================================== */}
       {/* TAB 1C: SEMAK GERAN (DONUT RINGKASAN + GMAIL TABS + SPLIT PANE)       */}
@@ -4337,7 +4365,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                             ? 'text-emerald-700 dark:text-emerald-400'
                             : 'text-amber-700 dark:text-amber-400'
                         }`}>
-                          {readinessPercent}% &middot;{' '}
+                          {readyCount} {isEn ? 'of' : 'daripada'} 4 {isEn ? 'steps' : 'langkah'} &middot;{' '}
                           {isFullyReady
                             ? (isEn ? 'Eligible for Endorsement' : 'Layak Disokong')
                             : (isEn ? 'Incomplete' : 'Belum Lengkap')}
@@ -4456,7 +4484,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                           type="button"
                           onClick={() => {
                             saveMenteeGrantCheck(true);
-                            const summaryText = `Semakan Mentor (${readinessPercent}%): ${
+                            const summaryText = `Semakan Mentor (${readyCount} daripada 4 langkah): ${
                               draftGrantCheck.hasSsm ? 'Ada SSM' : 'SSM belum lengkap'
                             }, ${
                               draftGrantCheck.hasSalesRecord ? 'ada rekod jualan' : 'rekod jualan belum lengkap'
@@ -4917,10 +4945,10 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
               <div className="p-4">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                    {isEn ? '% Completion' : '% Penyelesaian'}
+                    {isEn ? 'Tasks Done' : 'Bilangan Selesai'}
                   </span>
                   <span className={`font-display text-sm font-bold tabular-nums ${mentorTheme.accentStrongTextClass}`}>
-                    {taskCompletionPct}%
+                    {doneLogTasks} {isEn ? 'of' : 'daripada'} {allLogTasks.length}
                   </span>
                 </div>
                 <div className="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-700/70 overflow-hidden mt-2.5">
@@ -5921,7 +5949,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                     {isEn ? 'Profile Completeness' : 'Tahap Kelengkapan Profil'}
                   </span>
                   <span className={`font-display text-sm font-bold tabular-nums ${profilePct === 100 ? 'text-emerald-600 dark:text-emerald-400' : mentorTheme.accentStrongTextClass}`}>
-                    {profilePct}%
+                    {completedChecklistCount} {isEn ? 'of' : 'daripada'} {profileChecklist.length} {isEn ? 'complete' : 'lengkap'}
                   </span>
                 </div>
                 <div className="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-700/70 overflow-hidden">

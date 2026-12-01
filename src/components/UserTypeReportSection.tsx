@@ -150,7 +150,7 @@ export const UserTypeReportSection: React.FC<UserTypeReportSectionProps> = ({
         grantTotal > 0
           ? `RM ${grantTotal.toLocaleString('ms-MY')}`
           : latestBooking?.monthlyRate
-          ? `RM ${latestBooking.monthlyRate}/bulan`
+          ? `RM ${latestBooking.monthlyRate} sebulan`
           : biz.ssmNumber || 'Berdaftar';
 
       const statusLabel = latestGrant?.status === 'approved' || latestBooking?.status === 'approved'
@@ -201,7 +201,7 @@ export const UserTypeReportSection: React.FC<UserTypeReportSectionProps> = ({
         userTypeLabel: 'Usahawan Belia',
         locationOrAgency: b.hubLocation || 'Hab KBelia',
         activitySummary: `Permohonan Kiosk ${b.slotCode} (${b.durationMonths} bulan)`,
-        metricDisplay: `RM ${(b.monthlyRate || 150).toLocaleString('ms-MY')}/bulan`,
+        metricDisplay: `RM ${(b.monthlyRate || 150).toLocaleString('ms-MY')} sebulan`,
         statusLabel: b.status === 'approved' ? 'Diluluskan' : b.status === 'pending' ? 'Dalam Semakan' : 'Tidak Diluluskan',
         statusTone: b.status === 'approved' ? 'emerald' : b.status === 'pending' ? 'amber' : 'bronze',
         detailLine: `Kategori: ${b.businessCategory === 'Makanan & Minuman (F&B)' ? 'Makanan & Minuman' : b.businessCategory} · Tarikh Mula: ${b.startDate || '-'} · Telefon: ${b.applicantPhone || '-'}`,
@@ -254,7 +254,7 @@ export const UserTypeReportSection: React.FC<UserTypeReportSectionProps> = ({
       });
     });
 
-    // 3. Penglibatan Forum Dalaman Mengikut Peranan (Belia / Mentor / Admin)
+    // 3. Penglibatan Forum Dalaman Mengikut Peranan (Belia, Mentor dan Admin)
     communityPosts.forEach((post) => {
       const roleKey: Exclude<ReportUserTypeKey, 'all'> =
         post.authorRole === 'admin'
@@ -336,14 +336,9 @@ export const UserTypeReportSection: React.FC<UserTypeReportSectionProps> = ({
     return counts;
   }, [consolidatedRecords]);
 
-  const totalCount = Math.max(1, consolidatedRecords.length);
-
   const animatedBeliaCount = useAnimatedMetric(countsByType.belia);
   const animatedMentorCount = useAnimatedMetric(countsByType.mentor);
   const animatedAdminCount = useAnimatedMetric(countsByType.admin);
-  const animatedBeliaPct = useAnimatedMetric(`${Math.round((countsByType.belia / totalCount) * 100)}%`);
-  const animatedMentorPct = useAnimatedMetric(`${Math.round((countsByType.mentor / totalCount) * 100)}%`);
-  const animatedAdminPct = useAnimatedMetric(`${Math.round((countsByType.admin / totalCount) * 100)}%`);
 
   const donutChartData = useMemo(
     () =>
@@ -357,17 +352,16 @@ export const UserTypeReportSection: React.FC<UserTypeReportSectionProps> = ({
             ? 'Mentor'
             : 'Admin',
         count: countsByType[key],
-        percentage: Math.round((countsByType[key] / totalCount) * 100),
         color: USER_TYPE_COLORS[key].fill
       })),
-    [countsByType, totalCount]
+    [countsByType]
   );
 
   const reportSortOptions = useMemo(
     () =>
       buildStandardSortOptions([
         { value: 'type_asc', label: 'Jenis Pengguna (A - Z)' },
-        { value: 'location_asc', label: 'Daerah / Agensi (A - Z)' }
+        { value: 'location_asc', label: 'Daerah atau Agensi (A - Z)' }
       ]),
     []
   );
@@ -407,11 +401,10 @@ export const UserTypeReportSection: React.FC<UserTypeReportSectionProps> = ({
 
   const activeDonutFocus =
     selectedType === 'all'
-      ? { label: 'Semua Pengguna', count: consolidatedRecords.length, percentage: 100 }
+      ? { label: 'Semua Pengguna', count: consolidatedRecords.length }
       : {
           label: USER_TYPE_COLORS[selectedType].label,
-          count: countsByType[selectedType],
-          percentage: Math.round((countsByType[selectedType] / totalCount) * 100)
+          count: countsByType[selectedType]
         };
 
   return (
@@ -485,7 +478,7 @@ export const UserTypeReportSection: React.FC<UserTypeReportSectionProps> = ({
                         <div className={`px-3.5 py-2 rounded-xl text-sm shadow-xl border ${adminTheme.tooltipBgClass}`}>
                           <div className="font-bold">{d.name}</div>
                           <div className="font-mono tabular-nums opacity-90">
-                            {d.count} Rekod ({d.percentage}%)
+                            {d.count} Rekod
                           </div>
                         </div>
                       );
@@ -571,7 +564,7 @@ export const UserTypeReportSection: React.FC<UserTypeReportSectionProps> = ({
                         <div className={`px-3.5 py-2 rounded-xl text-sm shadow-xl border ${adminTheme.tooltipBgClass}`}>
                           <div className="font-bold">{d.name}</div>
                           <div className="font-mono tabular-nums opacity-90">
-                            {d.count} Rekod ({d.percentage}%)
+                            {d.count} Rekod
                           </div>
                         </div>
                       );
@@ -589,10 +582,10 @@ export const UserTypeReportSection: React.FC<UserTypeReportSectionProps> = ({
                 {activeDonutFocus.label}
               </span>
               <span className="text-2xl font-extrabold font-mono text-slate-900 dark:text-[#F5F2EC] tabular-nums leading-tight">
-                {activeDonutFocus.percentage}%
+                {activeDonutFocus.count}
               </span>
-              <span className="text-[0.8125rem] font-medium text-slate-600 dark:text-stone-400 tabular-nums">
-                {activeDonutFocus.count} Rekod
+              <span className="text-[0.8125rem] font-medium text-slate-600 dark:text-stone-400">
+                Jumlah Rekod
               </span>
             </div>
           )}
@@ -618,8 +611,8 @@ export const UserTypeReportSection: React.FC<UserTypeReportSectionProps> = ({
             <span className="text-2xl font-bold font-mono text-slate-900 dark:text-[#F5F2EC] tabular-nums leading-none">
               {animatedBeliaCount}
             </span>
-            <span className="text-xs font-mono font-semibold text-[#0B6E52] dark:text-[#34D399] tabular-nums">
-              {animatedBeliaPct}
+            <span className="text-xs font-semibold text-[#0B6E52] dark:text-[#34D399]">
+              Rekod aktif
             </span>
           </div>
           <p className="text-xs text-slate-500 dark:text-stone-400 leading-snug">
@@ -644,8 +637,8 @@ export const UserTypeReportSection: React.FC<UserTypeReportSectionProps> = ({
             <span className="text-2xl font-bold font-mono text-slate-900 dark:text-[#F5F2EC] tabular-nums leading-none">
               {animatedMentorCount}
             </span>
-            <span className="text-xs font-mono font-semibold text-[#1D4ED8] dark:text-[#38BDF8] tabular-nums">
-              {animatedMentorPct}
+            <span className="text-xs font-semibold text-[#1D4ED8] dark:text-[#38BDF8]">
+              Mentor bertauliah
             </span>
           </div>
           <p className="text-xs text-slate-500 dark:text-stone-400 leading-snug">
@@ -670,8 +663,8 @@ export const UserTypeReportSection: React.FC<UserTypeReportSectionProps> = ({
             <span className="text-2xl font-bold font-mono text-slate-900 dark:text-[#F5F2EC] tabular-nums leading-none">
               {animatedAdminCount}
             </span>
-            <span className="text-xs font-mono font-semibold text-[#9A5628] dark:text-[#D98A4E] tabular-nums">
-              {animatedAdminPct}
+            <span className="text-xs font-semibold text-[#9A5628] dark:text-[#D98A4E]">
+              Pasukan pengurusan
             </span>
           </div>
           <p className="text-xs text-slate-500 dark:text-stone-400 leading-snug">
@@ -743,7 +736,7 @@ export const UserTypeReportSection: React.FC<UserTypeReportSectionProps> = ({
                     <th className="py-3 pl-4 pr-2 w-12 text-center">Bil</th>
                     <th className="py-3 px-3">Nama &amp; Entiti</th>
                     <th className="py-3 px-3">Peranan</th>
-                    <th className="py-3 px-3">Lokasi / Agensi</th>
+                    <th className="py-3 px-3">Lokasi atau Agensi</th>
                     <th className="py-3 px-3">Ringkasan Aktiviti</th>
                     <th className="py-3 px-3 text-right">Catatan</th>
                     <th className="py-3 px-3 text-center">Status</th>

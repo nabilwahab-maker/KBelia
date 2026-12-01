@@ -1295,7 +1295,7 @@ export const ModernTimePicker: React.FC<ModernTimePickerProps> = ({
                           : 'text-black/70 dark:text-white/70 hover:text-black dark:hover:text-white'
                       }`}
                     >
-                      {formatStyle === '12h-pg' ? (mer === 'AM' ? 'PG' : 'PTG/MLM') : mer}
+                      {formatStyle === '12h-pg' ? (mer === 'AM' ? 'PG' : 'PTG') : mer}
                     </button>
                   ))}
                 </div>

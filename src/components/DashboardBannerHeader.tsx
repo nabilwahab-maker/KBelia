@@ -1,5 +1,5 @@
 import React from 'react';
-import { Home } from 'lucide-react';
+import { ChevronRight, Home } from 'lucide-react';
 import { UMKTab } from './UMKHeader';
 import { useLanguage } from '../context/LanguageContext';
 import { AdminSubTab, MentorSubTab, MerchantSubTab } from '../types';
@@ -52,7 +52,7 @@ export const DashboardBannerHeader: React.FC<DashboardBannerHeaderProps> = ({
           <Home className="w-3.5 h-3.5 inline" />
           <span>{isMs ? 'Utama' : 'Home'}</span>
         </button>
-        <span className="opacity-40" aria-hidden="true">/</span>
+        <ChevronRight className="w-3.5 h-3.5 opacity-50 shrink-0" aria-hidden="true" />
         <span className={`font-semibold tracking-tight truncate kbelia-trim ${theme.accentTextClass}`}>
           {breadcrumbLabel}
         </span>

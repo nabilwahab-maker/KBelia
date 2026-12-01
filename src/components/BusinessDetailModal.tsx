@@ -58,10 +58,10 @@ export const BusinessDetailModal: React.FC<BusinessDetailModalProps> = ({
     const text = productName 
       ? (isEn
           ? `Hello ${displayBusiness.businessName}, I am a fellow youth entrepreneur from the KBelia Kelantan Portal and would like to inquire about *${productName}*.`
-          : `Assalamualaikum/Hai ${displayBusiness.businessName}, saya rakan usahawan Belia dari Portal KBelia Kelantan dan ingin bertanya atau berhubung mengenai produk *${productName}*.`)
+          : `Assalamualaikum ${displayBusiness.businessName}, saya rakan usahawan Belia dari Portal KBelia Kelantan dan ingin bertanya atau berhubung mengenai produk *${productName}*.`)
       : (isEn
           ? `Hello ${displayBusiness.businessName}, I am a fellow youth entrepreneur from the KBelia Kelantan Portal and would like to connect regarding your business.`
-          : `Assalamualaikum/Hai ${displayBusiness.businessName}, saya rakan usahawan Belia dari Portal KBelia Kelantan dan ingin berhubung mengenai perniagaan anda.`);
+          : `Assalamualaikum ${displayBusiness.businessName}, saya rakan usahawan Belia dari Portal KBelia Kelantan dan ingin berhubung mengenai perniagaan anda.`);
     return `https://wa.me/${cleanWhatsapp}?text=${encodeURIComponent(text)}`;
   };
 
@@ -130,16 +130,6 @@ export const BusinessDetailModal: React.FC<BusinessDetailModalProps> = ({
             </button>
           </Tooltip>
 
-          {/* District & Category pill */}
-          <div className="absolute top-4 left-4 flex flex-wrap gap-2 z-20">
-            <span className="px-3 py-1 rounded text-sm font-bold bg-amber-100 text-black border border-amber-200 shadow-xs">
-              {localizeBusinessCategory(business.category, language)}
-            </span>
-            <span className="px-3 py-1 rounded text-sm font-semibold bg-white text-black border border-slate-300 shadow-xs">
-              {isEn ? `${localizeDistrict(business.district, language)} District` : `Jajahan ${localizeDistrict(business.district, language)}`}
-            </span>
-          </div>
-
           {/* Share button */}
           <button
             type="button"
@@ -192,11 +182,16 @@ export const BusinessDetailModal: React.FC<BusinessDetailModalProps> = ({
             </div>
 
             {/* Title and metadata details */}
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-black/70 dark:text-white/75 pt-1">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-black/70 dark:text-white/75 pt-1">
+              <span className="font-semibold text-black dark:text-white">
+                {localizeBusinessCategory(business.category, language)}
+              </span>
+              <span aria-hidden="true">·</span>
               <div className="flex items-center gap-1 text-black dark:text-white font-medium">
                 <MapPin className="w-3.5 h-3.5 text-black dark:text-white/75" />
-                <span>{localizeDistrict(business.district, language)}, Kelantan</span>
+                <span>{isEn ? `${localizeDistrict(business.district, language)}, Kelantan` : `Jajahan ${localizeDistrict(business.district, language)}, Kelantan`}</span>
               </div>
+              <span aria-hidden="true">·</span>
               <div className="text-black/70 dark:text-white/75">
                 {isEn ? 'Founder:' : 'Pengasas:'}{' '}
                 <span className="text-black dark:text-white font-semibold">{business.ownerName}</span>

@@ -589,6 +589,49 @@ service cloud.firestore {
         (!('updatedAt' in data) || validStr(data.updatedAt, 50));
     }
 
+    function isValidMenteeGrantCheck(data) {
+      return data.keys().hasAll([
+          'id', 'mentorId', 'menteeKey', 'menteeName', 'businessName',
+          'hasSsm', 'hasSalesRecord', 'attendedSession', 'productReady'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'mentorId', 'menteeKey', 'menteeName', 'businessName', 'district',
+          'hasSsm', 'hasSalesRecord', 'attendedSession', 'productReady', 'notes', 'updatedAt'
+        ]) &&
+        validStr(data.id, 128) &&
+        validStr(data.mentorId, 128) &&
+        validStr(data.menteeKey, 128) &&
+        validStr(data.menteeName, 120) &&
+        validStr(data.businessName, 150) &&
+        data.hasSsm is bool &&
+        data.hasSalesRecord is bool &&
+        data.attendedSession is bool &&
+        data.productReady is bool &&
+        (!('district' in data) || validStr(data.district, 50)) &&
+        (!('notes' in data) || validStr(data.notes, 1000)) &&
+        (!('updatedAt' in data) || validStr(data.updatedAt, 50));
+    }
+
+    function isValidProgramRegistration(data) {
+      return data.keys().hasAll(['id', 'programId', 'programTitle', 'userId', 'userName', 'status']) &&
+        data.keys().hasOnly([
+          'id', 'programId', 'programTitle', 'programCategory', 'userId', 'userName',
+          'userEmail', 'userPhone', 'businessName', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        validStr(data.id, 128) &&
+        validStr(data.programId, 128) &&
+        data.programTitle is string && data.programTitle.size() >= 1 && data.programTitle.size() <= 200 &&
+        validStr(data.userId, 128) &&
+        validStr(data.userName, 120) &&
+        data.status in ['registered', 'cancelled'] &&
+        (!('programCategory' in data) || validStr(data.programCategory, 60)) &&
+        (!('userEmail' in data) || validStr(data.userEmail, 120)) &&
+        (!('userPhone' in data) || validStr(data.userPhone, 30)) &&
+        (!('businessName' in data) || validStr(data.businessName, 150)) &&
+        (!('createdAt' in data) || validStr(data.createdAt, 50)) &&
+        (!('updatedAt' in data) || validStr(data.updatedAt, 50));
+    }
+
     function isValidDemoSync(data) {
       return data.keys().hasAll(['id', 'entityType', 'actorId', 'scope', 'payload', 'updatedAt']) &&
         data.keys().hasOnly(['id', 'entityType', 'actorId', 'scope', 'payload', 'deleted', 'updatedAt']) &&
@@ -597,7 +640,7 @@ service cloud.firestore {
           'booking', 'grant', 'ticket', 'session', 'endorsement', 'log', 'cashflow',
           'notification', 'business', 'product', 'slot', 'program', 'b2b', 'news',
           'community_post', 'community_reply', 'mentor', 'settings', 'event_booking',
-          'event', 'user_account', 'deleted'
+          'event', 'user_account', 'grant_check', 'program_registration', 'deleted'
         ] &&
         validStr(data.actorId, 128) &&
         data.scope == 'demo' &&
@@ -640,7 +683,7 @@ service cloud.firestore {
             'businessHours', 'businessAddress', 'businessStatus', 'facebook', 'instagram',
             'tiktok', 'bankName', 'bankAccountNumber', 'bankAccountHolder',
             'notifyWhatsApp', 'notifyEmail', 'hidePhonePublic', 'department', 'expertise',
-            'designation', 'institution'
+            'designation', 'institution', 'updatedAt'
           ])
         )
       );
@@ -1155,7 +1198,52 @@ service cloud.firestore {
       allow delete: if isAdmin() && isValidId(eventId);
     }
 
-    // 24. Test connection doc (read-only ping)
+    // 24. Mentor Grant Readiness Checks Collection (Scoped strictly to issuing Mentor OR Admin)
+    match /mentor_grant_checks/{checkId} {
+      allow get: if isValidId(checkId) && (
+        isAdmin() || (isMentor() && existing().mentorId == getMentorId())
+      );
+      allow list: if isAdmin() || (isMentor() && existing().mentorId == getMentorId());
+      allow create: if isSignedIn() && isValidId(checkId) && isValidMenteeGrantCheck(incoming()) && (
+        isAdmin() || (isMentor() && incoming().mentorId == getMentorId())
+      );
+      allow update: if isSignedIn() && isValidId(checkId) && isValidMenteeGrantCheck(incoming()) && (
+        isAdmin() || (
+          isMentor() &&
+          existing().mentorId == getMentorId() &&
+          incoming().mentorId == existing().mentorId &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'menteeName', 'businessName', 'district', 'hasSsm', 'hasSalesRecord',
+            'attendedSession', 'productReady', 'notes', 'updatedAt'
+          ])
+        )
+      );
+      allow delete: if isAdmin() && isValidId(checkId);
+    }
+
+    // 25. Non-Grant Youth Program Registrations Collection (Owner Youth + Admin Oversight)
+    match /program_registrations/{registrationId} {
+      allow get: if isValidId(registrationId) && (
+        isAdmin() || (isSignedIn() && existing().userId == request.auth.uid)
+      );
+      allow list: if isAdmin() || (isSignedIn() && existing().userId == request.auth.uid);
+      allow create: if isSignedIn() && isValidId(registrationId) && isValidProgramRegistration(incoming()) && (
+        isAdmin() || incoming().userId == request.auth.uid
+      );
+      allow update: if isSignedIn() && isValidId(registrationId) && isValidProgramRegistration(incoming()) && (
+        isAdmin() || (
+          existing().userId == request.auth.uid &&
+          incoming().userId == existing().userId &&
+          incoming().programId == existing().programId &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'userName', 'userEmail', 'userPhone', 'businessName', 'updatedAt'])
+        )
+      );
+      allow delete: if isSignedIn() && isValidId(registrationId) && (
+        isAdmin() || existing().userId == request.auth.uid
+      );
+    }
+
+    // 26. Test connection doc (read-only ping)
     match /test/{docId} {
       allow get: if isValidId(docId);
       allow write: if isAdmin() && isValidId(docId);

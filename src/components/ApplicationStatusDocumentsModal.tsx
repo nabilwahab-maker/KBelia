@@ -292,7 +292,7 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
                         <p className="text-[0.9375rem] text-black dark:text-white/75">
                           {isEn ? 'Location:' : 'Lokasi:'} {hubLocation} &middot; {isEn ? 'Subsidized Rent:' : 'Sewa Subsidi:'}{' '}
                           <span className="font-bold text-black dark:text-white tabular-nums">
-                            RM{monthlyRate}/{isEn ? 'mo' : 'bulan'}
+                            RM{monthlyRate} {isEn ? 'per month' : 'sebulan'}
                           </span>
                         </p>
                       </div>
@@ -724,7 +724,7 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
                     </div>
                     <div className="flex justify-between">
                       <span className="text-black">Kadar Sewaan Bersubsidi:</span>
-                      <span className="font-bold text-black tabular-nums">RM{monthlyRate.toFixed(2)} / Sebulan (Kadar Asal Pasaran: RM{marketRate})</span>
+                      <span className="font-bold text-black tabular-nums">RM{monthlyRate.toFixed(2)} sebulan (Kadar Asal Pasaran: RM{marketRate})</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-black">Tarikh Mula Operasi:</span>
@@ -793,8 +793,8 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
                     </h4>
                     <span className="text-[0.8125rem] text-black/70 dark:text-white/75">
                       {isEn
-                        ? `Between KBelia/PBT and Kiosk Tenant ${applicantName}`
-                        : `Antara KBelia/PBT dan Penyewa Kiosk ${applicantName}`}
+                        ? `Between KBelia or PBT and Kiosk Tenant ${applicantName}`
+                        : `Antara KBelia atau PBT dan Penyewa Kiosk ${applicantName}`}
                     </span>
                   </div>
                   <span className={`text-[0.8125rem] font-bold ${userBooking.tenancySigned ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-300'}`}>
@@ -811,8 +811,8 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
                     </strong>
                     <p className="text-[0.875rem]">
                       {isEn
-                        ? `Tenancy begins on ${formatDisplayDate(userBooking.startDate, language)} for ${userBooking.durationMonths} months. The subsidized monthly fee of RM${monthlyRate}/month must be settled by the 7th of each month through the official KBelia account.`
-                        : `Sewaan bermula pada ${formatDisplayDate(userBooking.startDate, language)} bagi tempoh ${userBooking.durationMonths} bulan. Bayaran subsidi RM${monthlyRate}/bulan hendaklah diselesaikan selewat-lewatnya pada 7hb setiap bulan melalui akaun rasmi KBelia.`}
+                        ? `Tenancy begins on ${formatDisplayDate(userBooking.startDate, language)} for ${userBooking.durationMonths} months. The subsidized monthly fee of RM${monthlyRate} per month must be settled by the 7th of each month through the official KBelia account.`
+                        : `Sewaan bermula pada ${formatDisplayDate(userBooking.startDate, language)} bagi tempoh ${userBooking.durationMonths} bulan. Bayaran subsidi RM${monthlyRate} sebulan hendaklah diselesaikan selewat-lewatnya pada 7hb setiap bulan melalui akaun rasmi KBelia.`}
                     </p>
                   </div>
 

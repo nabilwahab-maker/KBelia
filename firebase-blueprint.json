@@ -476,7 +476,7 @@
         "id": { "type": "string", "maxLength": 128 },
         "entityType": {
           "type": "string",
-          "enum": ["booking", "grant", "ticket", "session", "endorsement", "log", "cashflow", "notification", "business", "product", "slot", "program", "b2b", "news", "community_post", "community_reply", "mentor", "settings", "event_booking", "event", "user_account", "deleted"]
+          "enum": ["booking", "grant", "ticket", "session", "endorsement", "log", "cashflow", "notification", "business", "product", "slot", "program", "b2b", "news", "community_post", "community_reply", "mentor", "settings", "event_booking", "event", "user_account", "grant_check", "program_registration", "deleted"]
         },
         "actorId": { "type": "string", "maxLength": 128 },
         "scope": { "type": "string", "enum": ["demo"] },
@@ -525,6 +525,46 @@
         "updatedAt": { "type": "string", "maxLength": 50 }
       },
       "required": ["id", "title", "category", "date", "district", "location", "organizer"]
+    },
+    "MenteeGrantCheck": {
+      "title": "MenteeGrantCheck",
+      "description": "Rekod semakan kesediaan geran mentee yang disimpan oleh mentor",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "mentorId": { "type": "string", "maxLength": 128 },
+        "menteeKey": { "type": "string", "maxLength": 128 },
+        "menteeName": { "type": "string", "maxLength": 120 },
+        "businessName": { "type": "string", "maxLength": 150 },
+        "district": { "type": "string", "maxLength": 50 },
+        "hasSsm": { "type": "boolean" },
+        "hasSalesRecord": { "type": "boolean" },
+        "attendedSession": { "type": "boolean" },
+        "productReady": { "type": "boolean" },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "updatedAt": { "type": "string", "maxLength": 50 }
+      },
+      "required": ["id", "mentorId", "menteeKey", "menteeName", "businessName", "hasSsm", "hasSalesRecord", "attendedSession", "productReady"]
+    },
+    "ProgramRegistration": {
+      "title": "ProgramRegistration",
+      "description": "Rekod penyertaan usahawan belia untuk bengkel, latihan, pameran dan pitching bukan geran",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "programId": { "type": "string", "maxLength": 128 },
+        "programTitle": { "type": "string", "maxLength": 200 },
+        "programCategory": { "type": "string", "maxLength": 60 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "userName": { "type": "string", "maxLength": 120 },
+        "userEmail": { "type": "string", "maxLength": 120 },
+        "userPhone": { "type": "string", "maxLength": 30 },
+        "businessName": { "type": "string", "maxLength": 150 },
+        "status": { "type": "string", "enum": ["registered", "cancelled"] },
+        "createdAt": { "type": "string", "maxLength": 50 },
+        "updatedAt": { "type": "string", "maxLength": 50 }
+      },
+      "required": ["id", "programId", "programTitle", "userId", "userName", "status"]
     }
   },
   "firestore": {
@@ -619,6 +659,14 @@
     "/youth_events/{eventId}": {
       "schema": { "$ref": "#/entities/YouthEvent" },
       "description": "Senarai acara, karnival, bengkel dan ekspo keusahawanan belia Kelantan"
+    },
+    "/mentor_grant_checks/{checkId}": {
+      "schema": { "$ref": "#/entities/MenteeGrantCheck" },
+      "description": "Rekod semakan kesediaan geran mentee oleh mentor"
+    },
+    "/program_registrations/{registrationId}": {
+      "schema": { "$ref": "#/entities/ProgramRegistration" },
+      "description": "Rekod pendaftaran program latihan, bengkel, pameran dan pitching oleh usahawan belia"
     }
   }
 }
