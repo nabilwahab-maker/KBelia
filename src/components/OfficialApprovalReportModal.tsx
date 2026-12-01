@@ -23,6 +23,7 @@ import {
 import { openAndPrintDocument } from '../utils/printUtils';
 import { showToast } from './ToastNotification';
 import { getRoleTheme } from '../utils/roleTheme';
+import { useModalDismiss } from '../hooks/useModalDismiss';
 
 interface OfficialApprovalReportModalProps {
   isOpen: boolean;
@@ -42,6 +43,7 @@ export const OfficialApprovalReportModal: React.FC<OfficialApprovalReportModalPr
   const [isSaved, setIsSaved] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
   const adminTheme = getRoleTheme('admin');
+  const { handleBackdropClick } = useModalDismiss(isOpen, onClose, isProcessing);
 
   if (!isOpen) return null;
 
@@ -162,8 +164,16 @@ export const OfficialApprovalReportModal: React.FC<OfficialApprovalReportModalPr
   };
 
   return (
-    <div className="fixed inset-0 z-[9999] bg-stone-950/60 backdrop-blur-xs flex items-center justify-center p-2 sm:p-5 overflow-y-auto">
-      <div className={`rounded-2xl max-w-4xl w-full border shadow-2xl overflow-hidden flex flex-col max-h-[94vh] ${adminTheme.surfaceClass}`}>
+    <div
+      onClick={handleBackdropClick}
+      className="fixed inset-0 z-[9999] bg-stone-950/60 backdrop-blur-xs flex items-center justify-center p-2 sm:p-5 overflow-y-auto"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        className={`rounded-2xl max-w-4xl w-full border shadow-2xl overflow-hidden flex flex-col max-h-[94vh] ${adminTheme.surfaceClass}`}
+      >
         {/* Modal Header */}
         <div className={`px-5 py-4 border-b flex flex-wrap items-center justify-between gap-3 shrink-0 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
           <div className="flex items-center gap-3 min-w-0">

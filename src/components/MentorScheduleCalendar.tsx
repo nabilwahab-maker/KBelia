@@ -31,6 +31,7 @@ import { PortalImage } from './PortalImage';
 import { resolveMenteeVisuals } from '../utils/visualAssets';
 import { showToast as triggerToast } from './ToastNotification';
 import { getRoleTheme } from '../utils/roleTheme';
+import { useModalDismiss } from '../hooks/useModalDismiss';
 
 const mentorTheme = getRoleTheme('mentor');
 
@@ -431,6 +432,10 @@ export const MentorScheduleCalendar: React.FC<MentorScheduleCalendarProps> = ({
 
   // Modal state for clicking an appointment or open slot
   const [selectedEvent, setSelectedEvent] = useState<CalendarEventItem | null>(null);
+  const { handleBackdropClick: handleEventBackdropClick } = useModalDismiss(
+    Boolean(selectedEvent),
+    () => setSelectedEvent(null)
+  );
 
   const filteredEvents = useMemo(() => {
     return allEvents.filter((ev) => {
@@ -1385,8 +1390,16 @@ export const MentorScheduleCalendar: React.FC<MentorScheduleCalendarProps> = ({
       {/* MODAL: BUTIRAN TEMU JANJI ATAU SLOT TERBUKA                           */}
       {/* ===================================================================== */}
       {selectedEvent && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className={`w-full max-w-lg rounded-2xl shadow-2xl border backdrop-blur-md overflow-hidden max-h-[90vh] overflow-y-auto ${mentorTheme.surfaceClass}`}>
+        <div
+          onClick={handleEventBackdropClick}
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-150"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className={`w-full max-w-lg rounded-2xl shadow-2xl border backdrop-blur-md overflow-hidden max-h-[90vh] overflow-y-auto ${mentorTheme.surfaceClass}`}
+          >
             {selectedEvent.registration ? (
               (() => {
                 const reg = selectedEvent.registration;

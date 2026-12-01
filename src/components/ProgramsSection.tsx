@@ -35,6 +35,7 @@ import {
   localizeProgramCategory,
   localizeProgramDisplay
 } from '../utils/i18nHelpers';
+import { useModalDismiss } from '../hooks/useModalDismiss';
 
 interface ProgramsSectionProps {
   programs: YouthProgram[];
@@ -64,6 +65,7 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
   const isAdminView = isAdmin || isReadOnly;
   const roleTheme = getRoleTheme(getDashboardRole(isAdmin, isMentor));
 
+  const [activeSection, setActiveSection] = useState<'grants' | 'programs'>('grants');
   const [selectedCategory, setSelectedCategory] = useState<string>('Semua');
   const [featuredFilter, setFeaturedFilter] = useState<'all' | 'featured'>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -93,21 +95,11 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
     }
   }, [storageKey]);
 
-  useEffect(() => {
-    if (!detailProgram) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setDetailProgram(null);
-      }
-    };
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [detailProgram]);
+  const programDetailDismiss = useModalDismiss(Boolean(detailProgram), () => setDetailProgram(null));
 
-  const categoryOptions = useMemo(
+  const programCategoryOptions = useMemo(
     () => [
-      { key: 'Semua', label: isEn ? 'All Categories' : 'Semua Kategori' },
-      { key: 'Geran & Dana', label: isEn ? 'Grants & Funding' : 'Geran & Dana' },
+      { key: 'Semua', label: isEn ? 'All Programs' : 'Semua Program' },
       { key: 'Bengkel & Latihan', label: isEn ? 'Workshops & Training' : 'Bengkel & Latihan' },
       { key: 'Pameran & Ekspo', label: isEn ? 'Expos & Exhibitions' : 'Pameran & Ekspo' },
       { key: 'Pitching & Inkubasi', label: isEn ? 'Pitching & Incubation' : 'Bidaan & Inkubasi' }
@@ -116,42 +108,63 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
   );
 
   const sortOptions = useMemo(
-    () =>
-      buildStandardSortOptions(
-        [
-          {
-            value: 'featured_first',
-            label: isEn ? 'Featured First' : 'Pilihan Utama Dahulu'
-          },
-          {
-            value: 'amount_desc',
-            label: isEn ? 'Grant Amount (Highest)' : 'Nilai Bantuan (Tertinggi)'
-          }
-        ],
-        isEn,
-        {
-          asc: isEn ? 'Title (A - Z)' : 'Tajuk (A - Z)',
-          desc: isEn ? 'Title (Z - A)' : 'Tajuk (Z - A)'
-        }
-      ),
-    [isEn]
+    () => {
+      const extraOptions =
+        activeSection === 'grants'
+          ? [
+              {
+                value: 'featured_first',
+                label: isEn ? 'Featured First' : 'Pilihan Utama Dahulu'
+              },
+              {
+                value: 'amount_desc',
+                label: isEn ? 'Grant Amount (Highest)' : 'Nilai Bantuan (Tertinggi)'
+              }
+            ]
+          : [
+              {
+                value: 'featured_first',
+                label: isEn ? 'Featured First' : 'Pilihan Utama Dahulu'
+              }
+            ];
+
+      return buildStandardSortOptions(extraOptions, isEn, {
+        asc: isEn ? 'Title (A - Z)' : 'Tajuk (A - Z)',
+        desc: isEn ? 'Title (Z - A)' : 'Tajuk (Z - A)'
+      });
+    },
+    [isEn, activeSection]
   );
 
   const safePrograms = programs || [];
 
+  const grantItems = useMemo(
+    () => safePrograms.filter((p) => p && p.category === 'Geran & Dana'),
+    [safePrograms]
+  );
+
+  const programItems = useMemo(
+    () => safePrograms.filter((p) => p && p.category !== 'Geran & Dana'),
+    [safePrograms]
+  );
+
+  const sectionPrograms = activeSection === 'grants' ? grantItems : programItems;
+
   const spotlightProgram = useMemo(() => {
-    if (safePrograms.length === 0) return null;
-    return safePrograms.find((p) => p?.isFeatured) || safePrograms[0];
-  }, [safePrograms]);
+    if (sectionPrograms.length === 0) return null;
+    return sectionPrograms.find((p) => p?.isFeatured) || sectionPrograms[0];
+  }, [sectionPrograms]);
   const displaySpotlight = spotlightProgram
     ? localizeProgramDisplay(spotlightProgram, language)
     : null;
 
   const filteredPrograms = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    const matched = safePrograms.filter((p) => {
+    const matched = sectionPrograms.filter((p) => {
       if (!p) return false;
-      if (selectedCategory !== 'Semua' && p.category !== selectedCategory) return false;
+      if (activeSection === 'programs' && selectedCategory !== 'Semua' && p.category !== selectedCategory) {
+        return false;
+      }
       if (featuredFilter === 'featured' && !p.isFeatured) return false;
       if (!q) return true;
       const loc = localizeProgramDisplay(p, language);
@@ -185,9 +198,10 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
         return null;
       }
     });
-  }, [safePrograms, selectedCategory, featuredFilter, searchQuery, sortBy, language]);
+  }, [sectionPrograms, activeSection, selectedCategory, featuredFilter, searchQuery, sortBy, language]);
 
   const pagination = usePagination(filteredPrograms, ITEMS_PER_PAGE, [
+    activeSection,
     searchQuery,
     selectedCategory,
     featuredFilter,
@@ -196,7 +210,7 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
   ]);
 
   const activeFilterCount =
-    (selectedCategory !== 'Semua' ? 1 : 0) +
+    (activeSection === 'programs' && selectedCategory !== 'Semua' ? 1 : 0) +
     (featuredFilter !== 'all' ? 1 : 0) +
     (sortBy !== DEFAULT_SORT_VALUE ? 1 : 0);
 
@@ -204,6 +218,16 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
     setSelectedCategory('Semua');
     setFeaturedFilter('all');
     setSortBy(DEFAULT_SORT_VALUE);
+  };
+
+  const handleSwitchSection = (nextSection: 'grants' | 'programs') => {
+    if (nextSection === activeSection) return;
+    setActiveSection(nextSection);
+    setSelectedCategory('Semua');
+    setFeaturedFilter('all');
+    if (nextSection === 'programs' && sortBy === 'amount_desc') {
+      setSortBy(DEFAULT_SORT_VALUE);
+    }
   };
 
   const handleToggleFeaturedProgram = async (prog: YouthProgram) => {
@@ -290,7 +314,7 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
 
     const noticeMsg = isEn
       ? `Registration for “${prog.title}” recorded. Secretariat will send confirmation details before the event date.`
-      : `Pendaftaran penyertaan “${prog.title}” berjaya direkodkan. Pihak Admin KBelia akan menghubungi anda sebelum tarikh program.`;
+      : `Pendaftaran penyertaan “${prog.title}” berjaya direkodkan. Pihak Pentadbir KBelia akan menghubungi anda sebelum tarikh program.`;
     setActiveNotice(noticeMsg);
     showToast({
       type: 'success',
@@ -475,10 +499,10 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
   };
 
   return (
-    <div className="w-full space-y-5">
+    <div className="w-full space-y-4">
       {/* Notice Banner */}
       {activeNotice && (
-        <div className="p-4 bg-white dark:bg-slate-800 text-black dark:text-white rounded-xl border border-emerald-200 dark:border-emerald-800 flex items-center justify-between gap-3 shadow-xs">
+        <div className="p-3.5 bg-white dark:bg-slate-800 text-black dark:text-white rounded-xl border border-emerald-200 dark:border-emerald-800 flex items-center justify-between gap-3 shadow-xs">
           <div className="flex items-center gap-2.5 text-sm font-medium">
             <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
             <span>{activeNotice}</span>
@@ -494,26 +518,69 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
         </div>
       )}
 
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-        <div>
-          <h1 className="font-display text-fluid-portal font-extrabold text-black dark:text-white tracking-tight kbelia-trim">
+      {/* Slim Contextual Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="font-display text-xl sm:text-2xl font-extrabold text-black dark:text-white tracking-tight kbelia-trim">
             {isEn ? 'Youth Grants & Programs' : 'Geran & Program Belia'}
           </h1>
-          <p className="text-sm text-black/65 dark:text-white/70 mt-1 max-w-2xl kbelia-prose">
+          <p className="text-xs sm:text-sm text-black/65 dark:text-white/70 mt-0.5 truncate">
             <AcronymText
               text={
-                isEn
-                  ? 'Explore active business funding schemes, hands-on workshops, expos, and startup pitching tracks across Kelantan.'
-                  : 'Terokai skim pembiayaan perniagaan belia, bengkel kemahiran, ekspo jualan, dan program inkubasi usahawan di seluruh Kelantan.'
+                activeSection === 'grants'
+                  ? isEn
+                    ? 'Review eligible youth grant funding schemes and monitor your active grant applications.'
+                    : 'Semak skim geran pembiayaan perniagaan belia Kelantan serta pantau status permohonan anda.'
+                  : isEn
+                  ? 'Participate in entrepreneurship workshops, trade expos, and youth incubation programs across Kelantan.'
+                  : 'Sertai bengkel kemahiran, ekspo jualan, dan program inkubasi usahawan belia di Kelantan.'
               }
             />
           </p>
         </div>
       </div>
 
-      {/* Active Grant Applications Status & Cancel Controls (Youth Only) */}
-      {!isAdminView && visibleGrants.length > 0 && (
+      {/* Two-Tab Segmented Switcher: Geran & Dana vs Program & Latihan */}
+      <div
+        role="tablist"
+        aria-label={isEn ? 'Grants and Programs Sections' : 'Bahagian Geran dan Program'}
+        className={`inline-flex flex-wrap sm:flex-nowrap items-center gap-1 p-1 rounded-xl border w-full sm:w-fit ${roleTheme.surfaceMutedClass} ${roleTheme.dividerClass}`}
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeSection === 'grants'}
+          onClick={() => handleSwitchSection('grants')}
+          className={`flex-1 sm:flex-initial min-h-[38px] px-3.5 py-2 rounded-lg text-xs sm:text-sm inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+            activeSection === 'grants'
+              ? `${roleTheme.segmentedActiveClass} shadow-2xs`
+              : 'text-black/70 dark:text-white/75 hover:text-black dark:hover:text-white font-medium'
+          }`}
+        >
+          <Award className="w-4 h-4 shrink-0" />
+          <span>{isEn ? 'Grants & Funding' : 'Geran & Dana'}</span>
+          <span className="tabular-nums opacity-80">({grantItems.length})</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeSection === 'programs'}
+          onClick={() => handleSwitchSection('programs')}
+          className={`flex-1 sm:flex-initial min-h-[38px] px-3.5 py-2 rounded-lg text-xs sm:text-sm inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+            activeSection === 'programs'
+              ? `${roleTheme.segmentedActiveClass} shadow-2xs`
+              : 'text-black/70 dark:text-white/75 hover:text-black dark:hover:text-white font-medium'
+          }`}
+        >
+          <Calendar className="w-4 h-4 shrink-0" />
+          <span>{isEn ? 'Programs & Training' : 'Program & Latihan'}</span>
+          <span className="tabular-nums opacity-80">({programItems.length})</span>
+        </button>
+      </div>
+
+      {/* Active Grant Applications Status & Cancel Controls (Grants Tab + Youth Only) */}
+      {!isAdminView && activeSection === 'grants' && visibleGrants.length > 0 && (
         <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-300 dark:border-slate-600 overflow-hidden h-fit">
           <div className="px-4 py-3 bg-slate-50 dark:bg-slate-900 border-b border-slate-300 dark:border-slate-600">
             <h2 className="text-base sm:text-lg font-extrabold text-black dark:text-white tracking-tight flex items-center gap-2">
@@ -581,7 +648,7 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
         </div>
       )}
 
-      {/* Featured Spotlight Hero Card */}
+      {/* Compact Horizontal Featured Spotlight Card */}
       {spotlightProgram && displaySpotlight && (
         <section
           aria-label={isEn ? 'Featured Spotlight' : 'Sorotan Pilihan Utama'}
@@ -590,7 +657,7 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
           <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
             <div
               onClick={() => setDetailProgram(spotlightProgram)}
-              className="lg:col-span-5 relative min-h-[190px] sm:min-h-[215px] bg-slate-100 dark:bg-zinc-800 overflow-hidden cursor-pointer group"
+              className="lg:col-span-4 relative h-40 sm:h-44 lg:h-auto lg:min-h-[164px] lg:max-h-[186px] bg-slate-100 dark:bg-zinc-800 overflow-hidden cursor-pointer group"
             >
               <PortalImage
                 src={resolveProgramImage(spotlightProgram)}
@@ -601,28 +668,34 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
               />
             </div>
 
-            <div className="lg:col-span-7 p-4 sm:p-5 lg:p-6 flex flex-col justify-between gap-3.5">
-              <div className="space-y-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <div className={`flex flex-wrap items-center gap-1.5 text-xs font-bold kbelia-small-caps ${roleTheme.accentTextClass}`}>
-                    <Star className="w-3.5 h-3.5 fill-current shrink-0" />
-                    <span>{isEn ? 'Featured Spotlight' : 'Sorotan Pilihan Utama'}</span>
-                    <span className="text-black/30 dark:text-white/30">·</span>
-                    <span className="text-black/65 dark:text-white/70">
-                      {localizeProgramCategory(displaySpotlight.category, language)}
-                    </span>
-                  </div>
+            <div className="lg:col-span-8 p-3.5 sm:p-4 flex flex-col justify-between gap-2.5">
+              <div className="space-y-1.5">
+                <div className={`flex flex-wrap items-center gap-1.5 text-xs font-bold kbelia-small-caps ${roleTheme.accentTextClass}`}>
+                  <Star className="w-3.5 h-3.5 fill-current shrink-0" />
+                  <span>{isEn ? 'Featured' : 'Pilihan Utama'}</span>
+                  <span className="text-black/30 dark:text-white/30">·</span>
+                  <span className="text-black/65 dark:text-white/70">
+                    {localizeProgramCategory(displaySpotlight.category, language)}
+                  </span>
+                  {displaySpotlight.grantAmount && (
+                    <>
+                      <span className="text-black/30 dark:text-white/30">·</span>
+                      <span className="font-extrabold text-emerald-700 dark:text-emerald-400 tabular-nums">
+                        {displaySpotlight.grantAmount}
+                      </span>
+                    </>
+                  )}
                 </div>
 
                 <h2
                   onClick={() => setDetailProgram(spotlightProgram)}
                   title={displaySpotlight.title}
-                  className="font-display text-fluid-title font-extrabold text-black dark:text-white tracking-tight text-balance kbelia-trim cursor-pointer hover:opacity-85 transition-opacity"
+                  className="font-display text-base sm:text-lg font-extrabold text-black dark:text-white leading-snug tracking-tight kbelia-clamp-2 kbelia-trim cursor-pointer hover:opacity-85 transition-opacity"
                 >
                   <AcronymText text={displaySpotlight.title} />
                 </h2>
 
-                <p className="text-sm text-black/70 dark:text-white/75 leading-relaxed line-clamp-2 kbelia-prose">
+                <p className="text-xs sm:text-sm text-black/70 dark:text-white/75 leading-relaxed line-clamp-2 kbelia-prose">
                   <AcronymText
                     text={
                       displaySpotlight.description ||
@@ -633,36 +706,28 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
                   />
                 </p>
 
-                <div className={`pt-2.5 border-t ${roleTheme.dividerClass} flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs sm:text-sm text-black/70 dark:text-white/75 tabular-nums`}>
-                  {displaySpotlight.grantAmount && (
-                    <span className="font-extrabold text-emerald-700 dark:text-emerald-400">
-                      {displaySpotlight.grantAmount}
-                    </span>
-                  )}
-                  {displaySpotlight.grantAmount && (
-                    <span className="text-black/30 dark:text-white/30">·</span>
-                  )}
+                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-black/65 dark:text-white/70 tabular-nums">
                   <span>{displaySpotlight.date}</span>
                   <span className="text-black/30 dark:text-white/30">·</span>
                   <span>{displaySpotlight.location}</span>
                   <span className="text-black/30 dark:text-white/30">·</span>
-                  <span className="text-black/60 dark:text-white/65">{displaySpotlight.organizer}</span>
+                  <span className="truncate">{displaySpotlight.organizer}</span>
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-0.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-zinc-800">
                 <div
-                  className="flex flex-wrap items-center gap-2.5"
+                  className="flex flex-wrap items-center gap-2"
                   onClick={(e) => e.stopPropagation()}
                 >
-                  {renderProgramActionControls(spotlightProgram, 'spotlight')}
+                  {renderProgramActionControls(spotlightProgram, 'card')}
                   <button
                     type="button"
                     onClick={() => setDetailProgram(spotlightProgram)}
-                    className={`py-2 px-3.5 text-sm inline-flex items-center gap-1.5 ${roleTheme.secondaryButtonClass}`}
+                    className={`py-1.5 px-3 text-xs sm:text-sm inline-flex items-center gap-1.5 ${roleTheme.secondaryButtonClass}`}
                   >
                     <span>{isEn ? 'Details' : 'Butiran'}</span>
-                    <ArrowRight className="w-4 h-4" />
+                    <ArrowRight className="w-3.5 h-3.5" />
                   </button>
                 </div>
               </div>
@@ -673,12 +738,18 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
 
       {/* Catalog Container: Integrated Toolbar + Visual Card Grid */}
       <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200 dark:border-zinc-700 shadow-2xs overflow-visible">
-        {/* Preserved Integrated Toolbar (Search, Filter, Sort, Admin Add) */}
+        {/* Preserved Integrated Toolbar (Search, Contextual Filter, Sort, Admin Add) */}
         <ReferenceTableToolbar
           searchValue={searchQuery}
           onSearchChange={setSearchQuery}
           searchPlaceholder={
-            isEn ? 'Search program or location...' : 'Cari program atau lokasi...'
+            activeSection === 'grants'
+              ? isEn
+                ? 'Search grant scheme or organizer...'
+                : 'Cari skim geran atau penganjur...'
+              : isEn
+              ? 'Search workshop, expo or location...'
+              : 'Cari bengkel, ekspo atau lokasi...'
           }
           filterCount={activeFilterCount}
           onResetFilters={handleResetFilters}
@@ -702,27 +773,29 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
           }
           filterContent={
             <>
-              <div>
-                <label className="block text-[0.8125rem] font-bold kbelia-small-caps text-black/65 dark:text-white/70 mb-1.5">
-                  {isEn ? 'Program Category' : 'Kategori Program'}
-                </label>
-                <div className="grid grid-cols-1 gap-1.5">
-                  {categoryOptions.map((cat) => (
-                    <button
-                      key={cat.key}
-                      type="button"
-                      onClick={() => setSelectedCategory(cat.key)}
-                      className={`px-3 py-1.5 rounded-xl text-[0.8125rem] font-semibold border text-left transition-colors cursor-pointer ${
-                        selectedCategory === cat.key
-                          ? `${roleTheme.segmentedActiveClass} border-transparent`
-                          : 'bg-slate-50 dark:bg-zinc-950 text-black dark:text-white border-slate-200 dark:border-zinc-700 hover:bg-slate-100 dark:hover:bg-zinc-800'
-                      }`}
-                    >
-                      {cat.label}
-                    </button>
-                  ))}
+              {activeSection === 'programs' && (
+                <div>
+                  <label className="block text-[0.8125rem] font-bold kbelia-small-caps text-black/65 dark:text-white/70 mb-1.5">
+                    {isEn ? 'Program Category' : 'Kategori Program'}
+                  </label>
+                  <div className="grid grid-cols-1 gap-1.5">
+                    {programCategoryOptions.map((cat) => (
+                      <button
+                        key={cat.key}
+                        type="button"
+                        onClick={() => setSelectedCategory(cat.key)}
+                        className={`px-3 py-1.5 rounded-xl text-[0.8125rem] font-semibold border text-left transition-colors cursor-pointer ${
+                          selectedCategory === cat.key
+                            ? `${roleTheme.segmentedActiveClass} border-transparent`
+                            : 'bg-slate-50 dark:bg-zinc-950 text-black dark:text-white border-slate-200 dark:border-zinc-700 hover:bg-slate-100 dark:hover:bg-zinc-800'
+                        }`}
+                      >
+                        {cat.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
+              )}
 
               <div>
                 <label className="block text-[0.8125rem] font-bold kbelia-small-caps text-black/65 dark:text-white/70 mb-1.5">
@@ -756,9 +829,21 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
           <div className="text-center py-12 px-4 space-y-2">
             <Award className="w-10 h-10 text-black/35 dark:text-white/35 mx-auto" />
             <p className="text-sm font-bold text-black dark:text-white">
-              {isEn
-                ? 'No programs or grants match your current filters.'
-                : 'Tiada program atau geran ditemui sepadan dengan carian atau penapis.'}
+              {searchQuery || activeFilterCount > 0
+                ? activeSection === 'grants'
+                  ? isEn
+                    ? 'No grant schemes match your current search or filters.'
+                    : 'Tiada skim geran ditemui sepadan dengan carian atau penapis.'
+                  : isEn
+                  ? 'No programs match your current search or filters.'
+                  : 'Tiada program latihan ditemui sepadan dengan carian atau penapis.'
+                : activeSection === 'grants'
+                ? isEn
+                  ? 'No active grant schemes available right now.'
+                  : 'Tiada skim geran aktif buat masa ini.'
+                : isEn
+                ? 'No entrepreneur programs available right now.'
+                : 'Tiada program atau latihan usahawan aktif buat masa ini.'}
             </p>
             {(searchQuery || activeFilterCount > 0) && (
               <button
@@ -859,8 +944,8 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
                 })}
               </div>
             ) : (
-              /* Visual 3-Column Program Card Grid */
-              <div className="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5">
+              /* Compact Visual 3-Column Program Card Grid */
+              <div className="p-3.5 sm:p-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
                 {pagination.paginatedItems.map((prog) => {
                   const displayProg = localizeProgramDisplay(prog, language);
                   const displayCat = localizeProgramCategory(displayProg.category, language);
@@ -872,7 +957,7 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
                     className="rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 hover:border-blue-400 dark:hover:border-zinc-500 transition-colors flex flex-col justify-between overflow-hidden cursor-pointer group"
                   >
                     <div>
-                      <div className="aspect-[16/10] w-full bg-slate-100 dark:bg-zinc-800 border-b border-slate-100 dark:border-zinc-800 overflow-hidden">
+                      <div className="h-36 sm:h-40 w-full bg-slate-100 dark:bg-zinc-800 border-b border-slate-100 dark:border-zinc-800 overflow-hidden">
                         <PortalImage
                           src={resolveProgramImage(prog)}
                           alt={displayProg.title}
@@ -882,7 +967,7 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
                         />
                       </div>
 
-                      <div className="p-4 sm:p-5 pb-3">
+                      <div className="p-3.5 pb-2.5">
                         <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
                           <span className={`kbelia-small-caps ${roleTheme.accentTextClass}`}>
                             {displayCat}
@@ -898,28 +983,28 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
                           )}
                         </div>
 
-                        <h3 className="font-bold text-black dark:text-white text-base sm:text-lg leading-snug kbelia-clamp-2 mt-1.5 group-hover:opacity-85 transition-opacity">
+                        <h3 className="font-bold text-black dark:text-white text-[0.9375rem] leading-snug kbelia-clamp-2 kbelia-trim mt-1 group-hover:opacity-85 transition-opacity">
                           {displayProg.title}
                         </h3>
 
-                        <p className="text-sm text-black/65 dark:text-white/70 leading-relaxed line-clamp-2 mt-1.5">
+                        <p className="text-xs sm:text-[0.8125rem] text-black/65 dark:text-white/70 leading-relaxed line-clamp-2 mt-1">
                           {displayProg.description ||
                             (isEn
                               ? 'Open for eligible youth entrepreneurs across Kelantan districts.'
                               : 'Terbuka kepada usahawan belia Kelantan yang memenuhi syarat kelayakan.')}
                         </p>
 
-                        <div className="mt-3 text-xs text-black/60 dark:text-white/65 truncate tabular-nums">
+                        <div className="mt-2 text-xs text-black/60 dark:text-white/65 truncate tabular-nums">
                           {displayProg.date} · {displayProg.location}
                         </div>
                       </div>
                     </div>
 
                     {/* Card Footer: Tabular Grant Value / View Details + Direct Integrated Card Actions */}
-                    <div className="px-4 sm:px-5 py-3.5 border-t border-slate-100 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-2.5">
+                    <div className="px-3.5 py-2.5 border-t border-slate-100 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-2">
                       <div className="min-w-0">
                         {displayProg.grantAmount ? (
-                          <span className="text-sm font-extrabold text-emerald-700 dark:text-emerald-400 tabular-nums block truncate">
+                          <span className="text-xs sm:text-sm font-extrabold text-emerald-700 dark:text-emerald-400 tabular-nums block truncate">
                             {displayProg.grantAmount}
                           </span>
                         ) : (
@@ -957,7 +1042,15 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
               totalItems={pagination.totalItems}
               itemsPerPage={ITEMS_PER_PAGE}
               onPageChange={pagination.setCurrentPage}
-              itemLabel={isEn ? 'programs' : 'program'}
+              itemLabel={
+                activeSection === 'grants'
+                  ? isEn
+                    ? 'grants'
+                    : 'geran'
+                  : isEn
+                  ? 'programs'
+                  : 'program'
+              }
             />
           </>
         )}
@@ -970,7 +1063,7 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
         return (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-[2px]"
-          onClick={() => setDetailProgram(null)}
+          onClick={programDetailDismiss.handleBackdropClick}
           role="dialog"
           aria-modal="true"
           aria-labelledby="program-detail-modal-title"

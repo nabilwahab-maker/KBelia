@@ -38,6 +38,7 @@ import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { AcronymText, MiddleTruncate, TabLabel } from './TypographyPrimitives';
 import { QrCodeGraphic } from './QrCodeGraphic';
 import { buildVerificationQrPayload } from '../utils/qrUtils';
+import { useModalDismiss } from '../hooks/useModalDismiss';
 
 interface ApplicationStatusDocumentsModalProps {
   isOpen: boolean;
@@ -71,6 +72,7 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
   const [activeTab, setActiveTab] = useState<'status' | 'offerLetter' | 'tenancy' | 'verify'>('status');
   const [isCancelConfirmOpen, setIsCancelConfirmOpen] = useState(false);
   const [busyAction, setBusyAction] = useState<'print' | 'pdf' | null>(null);
+  const { handleBackdropClick } = useModalDismiss(isOpen, onClose, Boolean(busyAction));
 
   if (!isOpen) return null;
 
@@ -166,8 +168,12 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-200 overflow-y-auto">
-      <div 
+    <div
+      onClick={handleBackdropClick}
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-200 overflow-y-auto"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
         className="w-full max-w-3xl bg-white dark:bg-slate-800 rounded-3xl shadow-2xl border border-slate-300 dark:border-slate-600 overflow-hidden flex flex-col max-h-[92vh] transition-all"
         role="dialog"
         aria-modal="true"
@@ -436,7 +442,7 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
                       <p className="text-[0.9375rem] text-black/70 dark:text-white/75">
                         {isEn
                           ? 'Apply for startup or digital transformation funding schemes for your business.'
-                          : 'Mohon skim dana permulaan atau transformasi digital untuk bisnes anda.'}
+                          : 'Mohon skim dana permulaan atau transformasi digital bagi perniagaan anda.'}
                       </p>
                     </div>
                   </div>

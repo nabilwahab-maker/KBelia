@@ -25,6 +25,7 @@ import {
 } from '../services/dataService';
 import { useFormValidation, bilingualRules } from '../hooks/useFormValidation';
 import { ErrorRetryPanel } from './ErrorRetryPanel';
+import { useModalDismiss } from '../hooks/useModalDismiss';
 
 interface MentorProfileEditModalProps {
   isOpen: boolean;
@@ -112,6 +113,8 @@ export const MentorProfileEditModal: React.FC<MentorProfileEditModalProps> = ({
       mentorValidation.resetValidation();
     }
   }, [isOpen, mentor]);
+
+  const { handleBackdropClick } = useModalDismiss(isOpen, onClose, isSaving);
 
   if (!isOpen) return null;
 
@@ -235,8 +238,16 @@ export const MentorProfileEditModal: React.FC<MentorProfileEditModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-stone-950/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-200">
-      <div className={`relative w-full max-w-2xl rounded-2xl shadow-xl border overflow-hidden flex flex-col max-h-[92vh] transition-colors my-6 backdrop-blur-md ${modalTheme.surfaceClass}`}>
+    <div
+      onClick={handleBackdropClick}
+      className="fixed inset-0 z-50 overflow-y-auto bg-stone-950/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-200"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        className={`relative w-full max-w-2xl rounded-2xl shadow-xl border overflow-hidden flex flex-col max-h-[92vh] transition-colors my-6 backdrop-blur-md ${modalTheme.surfaceClass}`}
+      >
         
         {/* Header */}
         <div className={`border-b py-4 px-6 sm:px-7 flex items-center justify-between shrink-0 ${modalTheme.surfaceMutedClass} ${modalTheme.dividerClass}`}>

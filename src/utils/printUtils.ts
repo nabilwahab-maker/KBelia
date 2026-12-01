@@ -755,7 +755,7 @@ export const generateMentorEndorsementOfficialHtml = (endorsement: GrantEndorsem
       <tr><th>Skim Geran Disyorkan</th><td><strong>${escapeHtml(endorsement.grantProgramTitle)}</strong></td></tr>
       <tr><th>Cadangan Nilai Peruntukan</th><td><strong style="color:#1E3A8A;">${escapeHtml(endorsement.recommendedAmount)}</strong></td></tr>
       <tr><th>Justifikasi Perakuan Mentor</th><td>${escapeHtml(endorsement.justification)}</td></tr>
-      <tr><th>Status Kesiapsiagaan Bisnes</th><td>${escapeHtml(endorsement.businessReadinessRemark)}</td></tr>
+      <tr><th>Status Kesiapsiagaan Perniagaan</th><td>${escapeHtml(endorsement.businessReadinessRemark)}</td></tr>
     </table>
     <div class="highlight-card">
       <strong>Diperakui Oleh Mentor:</strong>

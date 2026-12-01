@@ -35,6 +35,7 @@ import { QrCodeGraphic } from './QrCodeGraphic';
 import { showToast } from './ToastNotification';
 import { useLanguage, type SupportedLanguage } from '../context/LanguageContext';
 import { localizeBusinessCategory, localizeDistrict } from '../utils/i18nHelpers';
+import { useModalDismiss } from '../hooks/useModalDismiss';
 
 interface PublicVerificationModalProps {
   isOpen: boolean;
@@ -337,6 +338,8 @@ export const PublicVerificationModal: React.FC<PublicVerificationModalProps> = (
     }
   }, [isOpen, defaultRefCode, bookings, businesses, grantApplications, grantEndorsements, language]);
 
+  const { handleBackdropClick } = useModalDismiss(isOpen, onClose, isDownloadingPdf || isPrinting);
+
   if (!isOpen) return null;
 
   const activeQrCode = (verifiedRecord?.refCode || inputRef || `REG-${new Date().getFullYear()}-BELIA`).trim().toUpperCase();
@@ -393,8 +396,12 @@ export const PublicVerificationModal: React.FC<PublicVerificationModalProps> = (
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
+    <div
+      onClick={handleBackdropClick}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200"
+    >
       <div
+        onClick={(e) => e.stopPropagation()}
         className="w-full max-w-2xl bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 shadow-2xl border border-slate-300 dark:border-slate-600 scale-100 transition-all max-h-[92vh] overflow-y-auto"
         role="dialog"
         aria-modal="true"

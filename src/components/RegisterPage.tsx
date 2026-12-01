@@ -31,6 +31,7 @@ import { getRoleTheme } from '../utils/roleTheme';
 import { Tooltip, usePasswordErrorShake } from './MotionPrimitives';
 import { useFormValidation, bilingualRules } from '../hooks/useFormValidation';
 import { ErrorRetryPanel } from './ErrorRetryPanel';
+import { useModalDismiss } from '../hooks/useModalDismiss';
 
 interface RegisterPageProps {
   setActiveTab: (tab: UMKTab) => void;
@@ -102,6 +103,10 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ setActiveTab }) => {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [showTermsModal, setShowTermsModal] = useState(false);
+  const { handleBackdropClick: handleTermsBackdropClick } = useModalDismiss(
+    showTermsModal,
+    () => setShowTermsModal(false)
+  );
 
   const registerValidation = useFormValidation(
     {
@@ -244,12 +249,12 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ setActiveTab }) => {
             {/* HEADING & SUBTITLE */}
             <div className="mb-6 sm:mb-8 text-left">
               <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-black dark:text-white tracking-tight">
-                {isEn ? 'Belia Account Sign Up' : 'Daftar Akaun Belia'}
+                {isEn ? 'Youth Entrepreneur Registration' : 'Daftar Akaun Usahawan Belia'}
               </h1>
               <p className="text-[0.9375rem] lg:text-base text-black/70 dark:text-white/75 mt-2 font-normal leading-relaxed">
                 {isEn
-                  ? 'Register specifically as a Kelantan Youth Entrepreneur (Mentor & Admin accounts are managed internally by administrators).'
-                  : 'Pendaftaran khusus untuk Usahawan Belia Kelantan sahaja (akaun Mentor & Admin diuruskan secara dalaman oleh pentadbir).'}
+                  ? 'Registration is exclusively for Kelantan Youth Entrepreneurs (Mentor and Administrator accounts are provisioned internally).'
+                  : 'Pendaftaran khusus untuk Usahawan Belia Kelantan sahaja (akaun Mentor dan Pentadbir diuruskan secara dalaman).'}
               </p>
             </div>
 
@@ -629,8 +634,8 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ setActiveTab }) => {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-[0.8125rem]">
               <span className="text-black/75 dark:text-white/80 font-medium">
                 {isEn
-                  ? 'Signing in as Mentor or System Admin?'
-                  : 'Pengguna Mentor atau Admin Sistem?'}
+                  ? 'Signing in as Mentor or System Administrator?'
+                  : 'Pengguna Mentor atau Pentadbir Sistem?'}
               </span>
               <button
                 type="button"
@@ -733,8 +738,16 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ setActiveTab }) => {
 
       {/* TERMS & PRIVACY MODAL */}
       {showTermsModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 backdrop-blur-xs p-4 animate-fade-slide-up">
-          <div className="w-full max-w-lg bg-white dark:bg-slate-800 rounded-2xl border border-slate-300 dark:border-slate-600 shadow-2xl max-h-[85vh] overflow-y-auto">
+        <div
+          onClick={handleTermsBackdropClick}
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 backdrop-blur-xs p-4 animate-fade-slide-up"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-lg bg-white dark:bg-slate-800 rounded-2xl border border-slate-300 dark:border-slate-600 shadow-2xl max-h-[85vh] overflow-y-auto"
+          >
             <div className="bg-[#FAF8F3] dark:bg-[#101815] px-6 pt-5 pb-3.5 flex items-center justify-between border-b border-[#E2DCCB] dark:border-[#24342D]">
               <div className="flex items-center gap-2 text-black dark:text-white/75 font-bold text-sm">
                 <ShieldCheck className="w-4 h-4" />

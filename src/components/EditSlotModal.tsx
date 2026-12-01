@@ -261,7 +261,7 @@ export const EditSlotModal: React.FC<EditSlotModalProps> = ({
                 }}
                 onBlur={() => slotValidation.handleFieldBlur('name', name, { code, name, monthlyRate })}
                 aria-invalid={Boolean(slotValidation.errors.name)}
-                placeholder={isEn ? 'Example: Bachok Youth Kiosk 02' : 'Contoh: Kapsul Niaga Belia Bachok 02'}
+                placeholder={isEn ? 'Example: Bachok Youth Kiosk 02' : 'Contoh: Kiosk Belia Bachok 02'}
                 className={`w-full px-3.5 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] focus:outline-none ${adminTheme.inputClass}`}
               />
               {slotValidation.errors.name && (

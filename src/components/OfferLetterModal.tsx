@@ -38,6 +38,7 @@ import { showToast } from './ToastNotification';
 import { FileNameDisplay, MiddleTruncate } from './TypographyPrimitives';
 import { QrCodeGraphic } from './QrCodeGraphic';
 import { buildVerificationQrPayload } from '../utils/qrUtils';
+import { useModalDismiss } from '../hooks/useModalDismiss';
 
 interface OfferLetterModalProps {
   booking: CapsuleBooking | null;
@@ -63,6 +64,11 @@ export const OfferLetterModal: React.FC<OfferLetterModalProps> = ({
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
   const [isDownloaded, setIsDownloaded] = useState(false);
   const letterRef = useRef<HTMLDivElement | null>(null);
+  const { handleBackdropClick } = useModalDismiss(
+    Boolean(isOpen && booking),
+    onClose,
+    isDownloadingPdf || isPrinting
+  );
 
   if (!isOpen || !booking) return null;
 
@@ -138,8 +144,16 @@ export const OfferLetterModal: React.FC<OfferLetterModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 animate-in fade-in duration-200">
-      <div className="relative w-full max-w-2xl bg-white dark:bg-slate-800 rounded-3xl shadow-2xl border border-slate-300 dark:border-slate-600 overflow-hidden transition-all duration-300 flex flex-col max-h-[94vh]">
+    <div
+      onClick={handleBackdropClick}
+      className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 animate-in fade-in duration-200"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        className="relative w-full max-w-2xl bg-white dark:bg-slate-800 rounded-3xl shadow-2xl border border-slate-300 dark:border-slate-600 overflow-hidden transition-all duration-300 flex flex-col max-h-[94vh]"
+      >
         
         {/* Top Header */}
         <div className="bg-[#FAF8F3] dark:bg-[#101815] text-black dark:text-white px-5 sm:px-6 py-4 flex items-center justify-between border-b border-[#E2DCCB] dark:border-[#24342D] shrink-0">

@@ -40,6 +40,7 @@ import {
   WorkspaceHeaderCard,
   getWorkspaceActiveRowClass
 } from './GoogleWorkspaceSplitPane';
+import { useModalDismiss } from '../hooks/useModalDismiss';
 
 const adminTheme = getRoleTheme('admin');
 
@@ -84,6 +85,8 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
   const [description, setDescription] = useState('');
   const [imageUrl, setImageUrl] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+
+  useModalDismiss(showEventModal, () => setShowEventModal(false), isSaving);
 
   // Search, filter & sort states for catalog and bookings
   const [catalogSearch, setCatalogSearch] = useState('');
@@ -354,8 +357,8 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
         <WorkspaceHeaderCard
           role="admin"
           icon={<Calendar className="w-5 h-5" />}
-          title="Acara Usahawan Belia & Tempahan Tapak"
-          subtitle="Urus senarai acara, karnival, bengkel, serta kuota tapak jualan."
+          title="Urus Acara & Karnival"
+          subtitle="Urus senarai acara, karnival, bengkel serta kuota tapak jualan."
           rightActions={
             <div className="flex flex-wrap items-center gap-2">
               <button
@@ -446,7 +449,7 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
         <WorkspaceHeaderCard
           role="admin"
           icon={<Users className="w-5 h-5" />}
-          title="Tempahan Tapak & Peserta Acara"
+          title="Tempahan Tapak Acara & Karnival"
           subtitle="Semak penyertaan peserta serta status tempahan tapak acara belia."
           rightActions={
             <div className="flex flex-wrap items-center gap-2">

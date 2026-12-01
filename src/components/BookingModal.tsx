@@ -44,6 +44,7 @@ import { useFormValidation, bilingualRules } from '../hooks/useFormValidation';
 import { ErrorRetryPanel } from './ErrorRetryPanel';
 import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { DirectionalStepPanel, Tooltip } from './MotionPrimitives';
+import { useModalDismiss } from '../hooks/useModalDismiss';
 
 interface BookingModalProps {
   slot?: CapsuleSlot | null;
@@ -205,6 +206,8 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     }
   }, [activeSlot, safeAllSlots, isOpen]);
 
+  const { handleBackdropClick } = useModalDismiss(isOpen, () => handleResetAndClose(), loading);
+
   if (!isOpen) return null;
 
   const currentSlot = safeAllSlots.find(s => s && s.id === selectedSlotId) || activeSlot || safeAllSlots[0];
@@ -347,8 +350,12 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-900/50 backdrop-blur-xs animate-fade-in overflow-y-auto">
-      <div 
+    <div
+      onClick={handleBackdropClick}
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-900/50 backdrop-blur-xs animate-fade-in overflow-y-auto"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
         className="w-full max-w-2xl bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-slate-300 dark:border-slate-600 animate-in transition-all max-h-[90vh] flex flex-col overflow-hidden my-auto"
         role="dialog"
         aria-modal="true"
@@ -955,7 +962,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       </div>
                       <div>
                         <span className="text-black/70 dark:text-white/75 text-sm block font-medium">
-                          {isEn ? 'Business Category:' : 'Kategori Bisnes:'}
+                          {isEn ? 'Business Category:' : 'Kategori Perniagaan:'}
                         </span>
                         <span className="font-medium text-black dark:text-white">
                           {localizeBusinessCategory(businessCategory, language)}

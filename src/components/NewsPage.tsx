@@ -23,6 +23,7 @@ import { PaginationBar, usePagination } from './PaginationBar';
 import { ToolbarSortOption } from '../utils/sortUtils';
 import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { AcronymText } from './TypographyPrimitives';
+import { useModalDismiss } from '../hooks/useModalDismiss';
 
 interface NewsPageProps {
   newsItems: PortalNews[];
@@ -77,6 +78,12 @@ export const NewsPage: React.FC<NewsPageProps> = ({
   const [adminStatusView, setAdminStatusView] = useState<'all' | 'published' | 'draft'>('all');
   const [selectedArticle, setSelectedArticle] = useState<PortalNews | null>(null);
   const [showAdminManagerModal, setShowAdminManagerModal] = useState(false);
+
+  const articleModalDismiss = useModalDismiss(Boolean(selectedArticle), () => setSelectedArticle(null));
+  const adminManagerModalDismiss = useModalDismiss(
+    showAdminManagerModal,
+    () => setShowAdminManagerModal(false)
+  );
 
   const getArticleTimestamp = (item: PortalNews) =>
     new Date(item.publishedAt || item.updatedAt || item.createdAt || 0).getTime() || 0;
@@ -194,104 +201,105 @@ export const NewsPage: React.FC<NewsPageProps> = ({
   };
 
   return (
-    <div className="w-full space-y-5 animate-dashboard-tab">
-      {/* Page Intro */}
-      <div className="bg-slate-50/80 dark:bg-zinc-950/80 p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-zinc-700">
-        <div className="space-y-1">
-          <h1 className="font-display text-fluid-portal font-extrabold text-black dark:text-white tracking-tight text-balance kbelia-trim">
-            {isEn ? 'KBelia Kelantan News & Announcements' : 'Berita & Pengumuman KBelia Kelantan'}
+    <div className="w-full space-y-4 animate-dashboard-tab">
+      {/* Slim Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="font-display text-xl sm:text-2xl font-extrabold text-black dark:text-white tracking-tight kbelia-trim">
+            {isEn ? 'News & Announcements' : 'Berita & Pengumuman'}
           </h1>
+          <p className="text-xs sm:text-sm text-black/65 dark:text-white/70 mt-0.5 truncate">
+            {isEn
+              ? 'Official portal announcements, youth grant updates, and Kelantan entrepreneurship highlights.'
+              : 'Pengumuman rasmi terkini, makluman geran belia dan sorotan keusahawanan Negeri Kelantan.'}
+          </p>
         </div>
+
+        {isAdmin && (
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              id="btn-news-open-admin-manager"
+              type="button"
+              onClick={() => setShowAdminManagerModal(true)}
+              className={`px-3.5 py-2 text-xs sm:text-sm inline-flex items-center gap-1.5 shadow-xs ${roleTheme.primaryButtonClass}`}
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5" />
+              <span>{isEn ? 'Manage Portal News' : 'Urus Berita Portal'}</span>
+            </button>
+            {onOpenAdminNewsTab && (
+              <button
+                type="button"
+                onClick={onOpenAdminNewsTab}
+                className={`px-3 py-2 text-xs sm:text-sm inline-flex items-center gap-1.5 ${roleTheme.secondaryButtonClass}`}
+              >
+                <span>{isEn ? 'Admin Dashboard' : 'Papan Pemuka Pentadbir'}</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
-      {isAdmin && (
-        <div className="flex flex-wrap items-center justify-end gap-2.5">
-          <button
-            id="btn-news-open-admin-manager"
-            type="button"
-            onClick={() => setShowAdminManagerModal(true)}
-            className={`px-4 py-2 text-sm inline-flex items-center gap-2 shadow-xs ${roleTheme.primaryButtonClass}`}
-          >
-            <SlidersHorizontal className="w-4 h-4" />
-            <span>{isEn ? 'Manage News' : 'Urus Berita'}</span>
-          </button>
-          {onOpenAdminNewsTab && (
-            <button
-              type="button"
-              onClick={onOpenAdminNewsTab}
-              className={`px-3.5 py-2 text-sm inline-flex items-center gap-1.5 ${roleTheme.secondaryButtonClass}`}
-            >
-              <span>{isEn ? 'Admin Panel' : 'Panel Admin'}</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          )}
-        </div>
-      )}
-
-      {/* 1. Berita Utama & 2. 3 Kad Sorotan Berita Terkini */}
+      {/* 1. Sorotan Utama Kompak & 2. 3 Kad Sorotan Berita Terkini */}
       {featuredArticle && (
-        <div className="space-y-4">
-          {/* Berita Utama Besar */}
+        <div className="space-y-3">
+          {/* Compact Horizontal Spotlight */}
           <article
             style={{ '--stagger': 0 } as React.CSSProperties}
             onClick={() => setSelectedArticle(featuredArticle)}
-            className="animate-dashboard-card group relative rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 hover:border-blue-400/80 dark:hover:border-blue-500/70 overflow-hidden shadow-xs transition-colors duration-200 cursor-pointer"
+            className="animate-dashboard-card group relative rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 hover:border-blue-400/80 dark:hover:border-blue-500/70 overflow-hidden shadow-2xs transition-colors duration-200 cursor-pointer"
           >
             <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
-              <div className="lg:col-span-6 relative min-h-[240px] sm:min-h-[280px] lg:min-h-[310px] lg:h-full bg-slate-100 dark:bg-zinc-800 overflow-hidden">
+              <div className="lg:col-span-4 relative h-40 sm:h-44 lg:h-auto lg:min-h-[164px] lg:max-h-[188px] bg-slate-100 dark:bg-zinc-800 overflow-hidden">
                 <NewsImage
                   src={featuredArticle.imageUrl}
                   alt={featuredArticle.title}
                   className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent pointer-events-none" />
-                <div className="absolute bottom-4 left-4 right-4 text-white">
-                  <div className="text-[0.8125rem] kbelia-small-caps text-blue-200">
-                    {featuredArticle.isPinned
-                      ? isEn
-                        ? 'Pinned Headline'
-                        : 'Berita Dipin Utama'
-                      : isEn
-                      ? 'Top Story'
-                      : 'Berita Utama'}{' '}
-                    · {localizeNewsCategory(featuredArticle.category, language)}
-                  </div>
-                  <div className="text-sm font-medium text-white/90 mt-0.5 tabular-nums">
-                    {formatReadableDate(featuredArticle.publishedAt || featuredArticle.updatedAt)}
-                  </div>
-                </div>
               </div>
 
-              <div className="lg:col-span-6 p-5 sm:p-6 flex flex-col justify-between gap-4">
-                <div className="space-y-3">
-                  <div className={`flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.8125rem] font-semibold tabular-nums ${roleTheme.accentTextClass}`}>
+              <div className="lg:col-span-8 p-3.5 sm:p-4 flex flex-col justify-between gap-2.5">
+                <div className="space-y-1.5">
+                  <div className={`flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs font-semibold tabular-nums ${roleTheme.accentTextClass}`}>
+                    <span className="kbelia-small-caps">
+                      {featuredArticle.isPinned
+                        ? isEn
+                          ? 'Pinned'
+                          : 'Utama'
+                        : isEn
+                        ? 'Top Story'
+                        : 'Sorotan'}
+                    </span>
+                    <span className="text-black/30 dark:text-white/30" aria-hidden="true">·</span>
                     <span>{localizeNewsCategory(featuredArticle.category, language)}</span>
-                    <span aria-hidden="true">·</span>
-                    <span>{formatReadableDate(featuredArticle.publishedAt || featuredArticle.updatedAt)}</span>
+                    <span className="text-black/30 dark:text-white/30" aria-hidden="true">·</span>
+                    <span className="text-black/65 dark:text-white/70">
+                      {formatReadableDate(featuredArticle.publishedAt || featuredArticle.updatedAt)}
+                    </span>
                     {isAdmin && featuredArticle.status === 'draft' && (
                       <>
-                        <span aria-hidden="true">·</span>
-                        <span className="text-amber-700 dark:text-amber-400">{isEn ? 'Draft (Admin)' : 'Draf (Admin)'}</span>
+                        <span className="text-black/30 dark:text-white/30" aria-hidden="true">·</span>
+                        <span className="text-amber-700 dark:text-amber-400">{isEn ? 'Draft' : 'Draf'}</span>
                       </>
                     )}
                   </div>
 
                   <h2
                     title={featuredArticle.title}
-                    className="font-display text-fluid-title font-black text-black dark:text-white tracking-tight text-balance kbelia-trim"
+                    className="font-display text-base sm:text-lg font-extrabold text-black dark:text-white leading-snug tracking-tight kbelia-clamp-2 kbelia-trim"
                   >
                     <AcronymText text={featuredArticle.title} />
                   </h2>
 
-                  <p className="text-[0.9375rem] text-black/75 dark:text-white/75 leading-relaxed line-clamp-3 kbelia-prose">
+                  <p className="text-xs sm:text-sm text-black/70 dark:text-white/75 leading-relaxed line-clamp-2 kbelia-prose">
                     <AcronymText text={featuredArticle.summary} />
                   </p>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-200 dark:border-zinc-700">
-                  <span className={`py-2 px-4 text-sm inline-flex items-center gap-2 ${roleTheme.primaryButtonClass}`}>
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-zinc-800">
+                  <span className={`py-1.5 px-3.5 text-xs sm:text-sm inline-flex items-center gap-1.5 ${roleTheme.primaryButtonClass}`}>
                     <span>{isEn ? 'Read Article' : 'Baca Artikel'}</span>
-                    <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+                    <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
                   </span>
 
                   {isAdmin && (
@@ -327,16 +335,16 @@ export const NewsPage: React.FC<NewsPageProps> = ({
             </div>
           </article>
 
-          {/* 3 Kad Sorotan Berita Terkini */}
+          {/* 3 Kad Sorotan Berita Terkini (Kompak) */}
           {highlightArticles.length > 0 && (
-            <div className="space-y-3">
+            <div className="space-y-2.5">
               <div className="flex items-center justify-between gap-2 px-0.5">
-                <h2 className="text-lg sm:text-xl font-extrabold text-black dark:text-white tracking-tight">
+                <h2 className="text-base sm:text-lg font-extrabold text-black dark:text-white tracking-tight">
                   {isEn ? 'Latest News Highlights' : 'Sorotan Berita Terkini'}
                 </h2>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 items-stretch">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-stretch">
                 {highlightArticles.map((article, idx) => (
                   <article
                     key={article.id}
@@ -344,7 +352,7 @@ export const NewsPage: React.FC<NewsPageProps> = ({
                     onClick={() => setSelectedArticle(article)}
                     className="animate-dashboard-card group relative flex flex-col justify-between rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 hover:border-blue-400/80 dark:hover:border-blue-500/70 shadow-2xs overflow-hidden transition-colors duration-200 cursor-pointer"
                   >
-                    <div className="relative aspect-[16/9] overflow-hidden bg-slate-100 dark:bg-zinc-800">
+                    <div className="relative h-32 sm:h-36 overflow-hidden bg-slate-100 dark:bg-zinc-800 border-b border-slate-100 dark:border-zinc-800">
                       <NewsImage
                         src={article.imageUrl}
                         alt={article.title}
@@ -352,9 +360,9 @@ export const NewsPage: React.FC<NewsPageProps> = ({
                       />
                     </div>
 
-                    <div className="p-4 flex-1 flex flex-col justify-between gap-3">
-                      <div className="space-y-2">
-                        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[0.8125rem] font-semibold text-black/65 dark:text-white/70 tabular-nums">
+                    <div className="p-3.5 flex-1 flex flex-col justify-between gap-2.5">
+                      <div className="space-y-1.5">
+                        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs font-semibold text-black/65 dark:text-white/70 tabular-nums">
                           <span className={roleTheme.accentTextClass}>
                             {localizeNewsCategory(article.category, language)}
                           </span>
@@ -370,18 +378,18 @@ export const NewsPage: React.FC<NewsPageProps> = ({
 
                         <h3
                           title={article.title}
-                          className="text-base font-bold text-black dark:text-white leading-snug kbelia-clamp-2 kbelia-trim"
+                          className="text-[0.9375rem] font-bold text-black dark:text-white leading-snug kbelia-clamp-2 kbelia-trim"
                         >
                           <AcronymText text={article.title} />
                         </h3>
 
-                        <p className="text-sm text-black/75 dark:text-white/75 leading-relaxed kbelia-clamp-2 kbelia-prose">
+                        <p className="text-xs sm:text-[0.8125rem] text-black/70 dark:text-white/75 leading-relaxed kbelia-clamp-2 kbelia-prose">
                           <AcronymText text={article.summary} />
                         </p>
                       </div>
 
-                      <div className="pt-3 border-t border-slate-200 dark:border-zinc-800 flex items-center justify-between gap-2">
-                        <span className={`text-sm font-bold inline-flex items-center gap-1.5 whitespace-nowrap ${roleTheme.accentTextClass}`}>
+                      <div className="pt-2.5 border-t border-slate-100 dark:border-zinc-800 flex items-center justify-between gap-2">
+                        <span className={`text-xs sm:text-sm font-bold inline-flex items-center gap-1 whitespace-nowrap ${roleTheme.accentTextClass}`}>
                           <span>{isEn ? 'Read' : 'Baca'}</span>
                           <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
                         </span>
@@ -601,7 +609,9 @@ export const NewsPage: React.FC<NewsPageProps> = ({
       {selectedArticle && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-xs animate-in fade-in duration-150"
-          onClick={() => setSelectedArticle(null)}
+          role="dialog"
+          aria-modal="true"
+          onClick={articleModalDismiss.handleBackdropClick}
         >
           <div
             className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-zinc-900 border border-slate-300 dark:border-zinc-600 shadow-2xl"
@@ -692,7 +702,9 @@ export const NewsPage: React.FC<NewsPageProps> = ({
       {isAdmin && showAdminManagerModal && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-xs animate-in fade-in duration-150"
-          onClick={() => setShowAdminManagerModal(false)}
+          role="dialog"
+          aria-modal="true"
+          onClick={adminManagerModalDismiss.handleBackdropClick}
         >
           <div
             className="w-full max-w-5xl max-h-[90vh] overflow-y-auto rounded-2xl bg-slate-50 dark:bg-zinc-950 border border-slate-300 dark:border-zinc-600 shadow-2xl p-4 sm:p-6"

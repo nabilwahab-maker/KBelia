@@ -64,7 +64,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
           },
           {
             id: 'admin-bookings',
-            label: isMs ? 'Tempahan' : 'Bookings',
+            label: isMs ? 'Permohonan' : 'Applications',
             icon: Clock,
             isActive: activeTab === 'admin' && adminSubTab === 'bookings',
             onClick: () => {
@@ -118,7 +118,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
             },
             {
               id: 'mentor-mentees',
-              label: isMs ? 'Belia' : 'Mentees',
+              label: isMs ? 'Usahawan' : 'Mentees',
               icon: Users,
               isActive: activeTab === 'mentor' && mentorSubTab === 'mentees',
               onClick: () => {
@@ -128,7 +128,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
             },
             {
               id: 'mentor-endorsements',
-              label: isMs ? 'Sokongan' : 'Grants',
+              label: isMs ? 'Sokongan' : 'Endorse',
               icon: Award,
               isActive: activeTab === 'mentor' && mentorSubTab === 'endorsements',
               onClick: () => {
@@ -164,7 +164,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
             },
             {
               id: 'belia-directory',
-              label: isMs ? 'Direktori' : 'Shops',
+              label: isMs ? 'Direktori' : 'Directory',
               icon: Compass,
               isActive: activeTab === 'hepa',
               onClick: () => setActiveTab('hepa')

@@ -234,7 +234,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
       { key: 'avatar', label: isEn ? 'Profile Photo' : 'Foto Profil', done: !!settingsAvatarUrl },
       { key: 'name', label: isEn ? 'Full Name' : 'Nama Penuh', done: !!settingsFullName },
       { key: 'phone', label: isEn ? 'Phone Number' : 'Nombor Telefon', done: !!settingsPhone },
-      { key: 'bizName', label: isEn ? 'Business Name' : 'Nama Bisnes', done: !!settingsBusinessName },
+      { key: 'bizName', label: isEn ? 'Business Name' : 'Nama Perniagaan', done: !!settingsBusinessName },
       { key: 'category', label: isEn ? 'Category' : 'Kategori', done: !!settingsCategory },
       { key: 'ssm', label: isEn ? 'SSM Registration' : 'Pendaftaran SSM', done: !!settingsSsmNumber },
       { key: 'bank', label: isEn ? 'Bank Account' : 'Akaun Bank', done: !!(settingsBankName && settingsBankAccountNumber) },
@@ -569,8 +569,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
         setSettingsMessage({
           type: 'success',
           text: isEn
-            ? 'Profile, business details, and banking information saved successfully!'
-            : 'Semua tetapan maklumat profil, bisnes, perbankan, dan notifikasi berjaya disimpan!'
+            ? 'Profile, business details, and banking information saved successfully.'
+            : 'Semua tetapan maklumat profil, perniagaan, perbankan, dan notifikasi berjaya disimpan.'
         });
         showToast({
           type: 'success',
@@ -1343,7 +1343,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
                     {settingsLogoUrl ? (
                       <img
                         src={settingsLogoUrl}
-                        alt={isEn ? 'Business Logo' : 'Logo Bisnes'}
+                        alt={isEn ? 'Business Logo' : 'Logo Perniagaan'}
                         width={64}
                         height={64}
                         decoding="async"

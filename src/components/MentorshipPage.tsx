@@ -33,6 +33,7 @@ import { useFormValidation, bilingualRules } from '../hooks/useFormValidation';
 import { ErrorRetryPanel } from './ErrorRetryPanel';
 import { validateMalaysianPhone } from '../utils/securityUtils';
 import { localizeMentorDisplay } from '../utils/i18nHelpers';
+import { useModalDismiss } from '../hooks/useModalDismiss';
 
 interface MentorshipPageProps {
   mentors: MentorProfile[];
@@ -140,6 +141,7 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
   const [isSpotlightHovered, setIsSpotlightHovered] = useState(false);
   const [selectedMentor, setSelectedMentor] = useState<MentorProfile | null>(null);
   const [detailMentor, setDetailMentor] = useState<MentorProfile | null>(null);
+  const mentorModalDismiss = useModalDismiss(Boolean(detailMentor), () => setDetailMentor(null));
   const [appointmentTab, setAppointmentTab] = useState<'active' | 'history'>('active');
   const [brokenAvatarIds, setBrokenAvatarIds] = useState<Record<string, boolean>>({});
 
@@ -540,17 +542,19 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
       .join('');
 
   return (
-    <div className="w-full space-y-5">
-      {/* Page Intro Header */}
-      <div>
-        <h1 className="font-display text-fluid-portal font-extrabold text-black dark:text-white tracking-tight text-balance kbelia-trim">
-          {isEn ? 'Mentor Advisory & Appointments' : 'Bimbingan & Temu Janji Mentor'}
-        </h1>
-        <p className="text-sm text-black/65 dark:text-white/70 mt-1 max-w-2xl kbelia-prose">
-          {isEn
-            ? 'Book free business coaching sessions with Kelantan mentors.'
-            : 'Tempah sesi bimbingan perniagaan percuma bersama mentor KBelia.'}
-        </p>
+    <div className="w-full space-y-4">
+      {/* Slim Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="font-display text-xl sm:text-2xl font-extrabold text-black dark:text-white tracking-tight kbelia-trim">
+            {isEn ? 'Mentor Advisory' : 'Bimbingan Mentor'}
+          </h1>
+          <p className="text-xs sm:text-sm text-black/65 dark:text-white/70 mt-0.5 truncate">
+            {isEn
+              ? 'Schedule complimentary business advisory sessions with certified KBelia Kelantan mentors.'
+              : 'Jadualkan sesi bimbingan perniagaan percuma bersama panel mentor bertauliah KBelia Kelantan.'}
+          </p>
+        </div>
       </div>
 
       {/* ================================================================= */}
@@ -859,7 +863,7 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
             <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
               <div
                 onClick={() => setDetailMentor(spotlightMentor)}
-                className="lg:col-span-4 relative min-h-[220px] sm:min-h-[250px] bg-slate-100 dark:bg-zinc-800 overflow-hidden cursor-pointer group"
+                className="lg:col-span-4 relative h-40 sm:h-44 lg:h-auto lg:min-h-[164px] lg:max-h-[184px] bg-slate-100 dark:bg-zinc-800 overflow-hidden cursor-pointer group"
               >
                 {spotlightMentor.avatarUrl && !brokenAvatarIds[spotlightMentor.id] ? (
                   <img
@@ -876,8 +880,8 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
                     className="w-full h-full object-cover object-top group-hover:scale-[1.02] transition-transform duration-200"
                   />
                 ) : (
-                  <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-slate-100 to-slate-200 dark:from-zinc-800 dark:to-zinc-900 text-black dark:text-white p-6">
-                    <span className="text-3xl font-black tracking-tight">
+                  <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-slate-100 to-slate-200 dark:from-zinc-800 dark:to-zinc-900 text-black dark:text-white p-4">
+                    <span className="text-2xl font-black tracking-tight">
                       {getInitials(spotlightMentor.name)}
                     </span>
                     <span className="text-xs font-semibold text-black/60 dark:text-white/65 mt-1 text-center">
@@ -887,8 +891,8 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
                 )}
               </div>
 
-              <div className="lg:col-span-8 p-5 sm:p-6 lg:p-7 flex flex-col justify-between gap-5">
-                <div className="space-y-2.5" aria-live="polite">
+              <div className="lg:col-span-8 p-3.5 sm:p-4 flex flex-col justify-between gap-2.5">
+                <div className="space-y-1.5" aria-live="polite">
                   <div className="flex flex-wrap items-center gap-1.5 text-xs kbelia-small-caps">
                     <span id="mentor-spotlight-heading" className={`inline-flex items-center gap-1.5 ${roleTheme.accentTextClass}`}>
                       <GraduationCap className="w-3.5 h-3.5 shrink-0" />
@@ -903,20 +907,20 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
                   <div>
                     <h2
                       onClick={() => setDetailMentor(spotlightMentor)}
-                      className="text-xl sm:text-2xl font-extrabold text-black dark:text-white tracking-tight leading-snug text-balance cursor-pointer hover:opacity-80 transition-opacity"
+                      className="text-base sm:text-lg font-extrabold text-black dark:text-white tracking-tight leading-snug kbelia-clamp-2 kbelia-trim cursor-pointer hover:opacity-80 transition-opacity"
                     >
                       {spotlightMentor.name}
                     </h2>
-                    <p className={`text-sm font-semibold mt-0.5 ${roleTheme.accentTextClass}`}>
+                    <p className={`text-xs sm:text-sm font-semibold mt-0.5 truncate ${roleTheme.accentTextClass}`}>
                       {spotlightMentor.title}
                     </p>
                   </div>
 
-                  <p className="text-sm sm:text-base text-black/70 dark:text-white/75 leading-relaxed line-clamp-2">
+                  <p className="text-xs sm:text-sm text-black/70 dark:text-white/75 leading-relaxed line-clamp-2">
                     {spotlightMentor.bio}
                   </p>
 
-                  <div className="pt-2.5 border-t border-slate-100 dark:border-zinc-800 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:text-sm text-black/70 dark:text-white/75 tabular-nums">
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-black/65 dark:text-white/70 tabular-nums">
                     <span>{spotlightMentor.expertise.slice(0, 3).join(' · ')}</span>
                     <span className="text-black/30 dark:text-white/30">·</span>
                     <span>
@@ -927,23 +931,23 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                  <div className="flex flex-wrap items-center gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-slate-100 dark:border-zinc-800">
+                  <div className="flex flex-wrap items-center gap-2">
                     {(activeSession?.mentorId === spotlightMentor.id || !hasActiveSession) && (
                       activeSession?.mentorId === spotlightMentor.id ? (
                         <button
                           type="button"
                           disabled
-                          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-700 text-black dark:text-white text-sm font-bold cursor-not-allowed whitespace-nowrap shrink-0"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-700 text-black dark:text-white text-xs sm:text-sm font-bold cursor-not-allowed whitespace-nowrap shrink-0"
                         >
-                          <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                           <span>{isEn ? 'Active' : 'Mentor Aktif'}</span>
                         </button>
                       ) : (
                         <button
                           type="button"
                           onClick={() => handleSelectMentor(spotlightMentor)}
-                          className={`inline-flex items-center gap-1.5 px-4 py-2.5 text-sm ${
+                          className={`inline-flex items-center gap-1 px-3.5 py-1.5 text-xs sm:text-sm ${
                             selectedMentor?.id === spotlightMentor.id
                               ? `${roleTheme.activeMiniBtnClass} rounded-xl border font-semibold cursor-pointer whitespace-nowrap shrink-0`
                               : roleTheme.primaryButtonClass
@@ -954,7 +958,7 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
                               ? (isEn ? 'Selected' : 'Dipilih')
                               : (isEn ? 'Select Mentor' : 'Pilih Mentor')}
                           </span>
-                          <ChevronRight className="w-4 h-4" />
+                          <ChevronRight className="w-3.5 h-3.5" />
                         </button>
                       )
                     )}
@@ -962,10 +966,10 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
                     <button
                       type="button"
                       onClick={() => setDetailMentor(spotlightMentor)}
-                      className={`${roleTheme.secondaryButtonClass} py-2.5 px-4 text-sm inline-flex items-center gap-1.5`}
+                      className={`${roleTheme.secondaryButtonClass} py-1.5 px-3 text-xs sm:text-sm inline-flex items-center gap-1.5`}
                     >
                       <span>{isEn ? 'Profile' : 'Profil'}</span>
-                      <ArrowRight className="w-4 h-4" />
+                      <ArrowRight className="w-3.5 h-3.5" />
                     </button>
                   </div>
 
@@ -1375,7 +1379,7 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
         ) : (
           <>
             {viewMode === 'grid' ? (
-              <div className="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5">
+              <div className="p-3.5 sm:p-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
                 {mentorPagination.paginatedItems.map((mentor) => {
                   const isCurrentBookedMentor = activeSession?.mentorId === mentor.id;
                   const isSelectedForForm = selectedMentor?.id === mentor.id && !hasActiveSession;
@@ -1392,7 +1396,7 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
                       }`}
                     >
                       <div>
-                        <div className="aspect-[16/10] w-full bg-slate-100 dark:bg-zinc-800 border-b border-slate-100 dark:border-zinc-800 overflow-hidden">
+                        <div className="h-36 sm:h-40 w-full bg-slate-100 dark:bg-zinc-800 border-b border-slate-100 dark:border-zinc-800 overflow-hidden">
                           {!showFallbackAvatar ? (
                             <img
                               src={mentor.avatarUrl}
@@ -1418,7 +1422,7 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
                           )}
                         </div>
 
-                        <div className="p-4 sm:p-5 pb-3">
+                        <div className="p-3.5 pb-2.5">
                           <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
                             <span className={`kbelia-small-caps truncate ${roleTheme.accentTextClass}`}>
                               {mentor.agency}
@@ -1439,26 +1443,26 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
                             </span>
                           </div>
 
-                          <h3 className="text-base sm:text-lg font-bold text-black dark:text-white leading-snug kbelia-clamp-2 kbelia-trim mt-1.5 group-hover:opacity-80 transition-opacity">
+                          <h3 className="text-[0.9375rem] font-bold text-black dark:text-white leading-snug kbelia-clamp-2 kbelia-trim mt-1 group-hover:opacity-80 transition-opacity">
                             {mentor.name}
                           </h3>
 
-                          <p className="text-xs sm:text-sm font-medium text-black/75 dark:text-white/80 truncate mt-0.5">
+                          <p className="text-xs font-medium text-black/75 dark:text-white/80 truncate mt-0.5">
                             {mentor.title}
                           </p>
 
-                          <p className="text-sm text-black/65 dark:text-white/70 leading-relaxed line-clamp-2 mt-2">
+                          <p className="text-xs sm:text-[0.8125rem] text-black/65 dark:text-white/70 leading-relaxed line-clamp-2 mt-1">
                             {mentor.bio}
                           </p>
 
-                          <div className="mt-3 text-xs text-black/60 dark:text-white/65 truncate tabular-nums">
+                          <div className="mt-2 text-xs text-black/60 dark:text-white/65 truncate tabular-nums">
                             {mentor.expertise.slice(0, 2).join(' · ')}
                           </div>
                         </div>
                       </div>
 
                       {/* Card Footer: Profile Link + Direct Select Button */}
-                      <div className="px-4 sm:px-5 py-3.5 border-t border-slate-100 dark:border-zinc-800 flex items-center justify-between gap-2.5">
+                      <div className="px-3.5 py-2.5 border-t border-slate-100 dark:border-zinc-800 flex items-center justify-between gap-2">
                         <span className={`text-xs font-semibold inline-flex items-center gap-1 group-hover:underline whitespace-nowrap ${roleTheme.accentTextClass}`}>
                           <span>{isEn ? 'Profile' : 'Profil'}</span>
                           <ArrowRight className="w-3.5 h-3.5" />
@@ -1473,7 +1477,7 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
                               <button
                                 type="button"
                                 disabled
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-700 text-black dark:text-white text-xs font-bold cursor-not-allowed whitespace-nowrap"
+                                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-700 text-black dark:text-white text-xs font-bold cursor-not-allowed whitespace-nowrap"
                               >
                                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                                 <span>{isEn ? 'Active' : 'Aktif'}</span>
@@ -1482,10 +1486,10 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
                               <button
                                 type="button"
                                 onClick={() => handleSelectMentor(mentor)}
-                                className={`inline-flex items-center gap-1 px-3 py-1.5 text-xs ${
+                                className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs ${
                                   isSelectedForForm
                                     ? `${roleTheme.activeMiniBtnClass} rounded-xl border font-semibold cursor-pointer whitespace-nowrap`
-                                    : `${roleTheme.compactPrimaryButtonClass} px-3 py-1.5 text-xs`
+                                    : `${roleTheme.compactPrimaryButtonClass} px-2.5 py-1.5 text-xs`
                                 }`}
                               >
                                 <span>
@@ -1641,7 +1645,7 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
       {detailMentor && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-[2px]"
-          onClick={() => setDetailMentor(null)}
+          onClick={mentorModalDismiss.handleBackdropClick}
           role="dialog"
           aria-modal="true"
           aria-labelledby="mentor-profile-modal-title"

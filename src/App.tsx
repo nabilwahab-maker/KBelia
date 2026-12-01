@@ -1988,6 +1988,9 @@ function MainApp() {
             activeTab={activeTab}
             role={isAdmin ? 'admin' : isMentor ? 'mentor' : 'belia'}
             userName={userProfile?.fullName || user?.displayName || (language === 'en' ? 'KBelia User' : 'Pengguna KBelia')}
+            merchantSubTab={merchantSubTab}
+            adminSubTab={adminSubTab}
+            mentorSubTab={mentorSubTab}
             onNavigateHome={() => navigateWithSkeleton('home')}
             onNavigateTab={navigateWithSkeleton}
           />
@@ -2100,12 +2103,12 @@ function MainApp() {
                 </div>
                 <div>
                   <h3 className="text-lg font-semibold text-slate-900 dark:text-[#F5F3EE]">
-                    {language === 'en' ? 'Reserved for Entrepreneurs' : 'Halaman Ini Khusus untuk Usahawan'}
+                    {language === 'en' ? 'Youth Entrepreneur Access Only' : 'Akses Khusus untuk Usahawan Belia'}
                   </h3>
                   <p className="text-sm text-slate-600 dark:text-stone-400 max-w-md mx-auto mt-1.5 leading-relaxed">
                     {language === 'en'
-                      ? 'Mentor accounts focus on coaching sessions, meeting schedules, and entrepreneur endorsement letters in the Mentor Portal.'
-                      : 'Akaun Mentor tertumpu kepada sesi bimbingan, jadual pertemuan, dan surat sokongan usahawan di Portal Mentor.'}
+                      ? 'Mentor accounts focus on advisory sessions, meeting schedules, and entrepreneur endorsement letters in the Mentor Dashboard.'
+                      : 'Akaun Mentor tertumpu kepada sesi bimbingan, jadual pertemuan, dan surat sokongan geran di Papan Pemuka Mentor.'}
                   </p>
                 </div>
                 <button
@@ -2114,7 +2117,7 @@ function MainApp() {
                   className={`px-5 py-2.5 font-semibold rounded-xl text-sm transition-colors cursor-pointer inline-flex items-center gap-2 ${roleTheme.primaryButtonClass}`}
                 >
                   <GraduationCap className="w-4 h-4" />
-                  <span>{language === 'en' ? 'Back to Mentor Portal' : 'Kembali ke Portal Mentor'}</span>
+                  <span>{language === 'en' ? 'Go to Mentor Dashboard' : 'Ke Papan Pemuka Mentor'}</span>
                 </button>
               </div>
             ) : isAdmin ? (
@@ -2176,12 +2179,12 @@ function MainApp() {
                 </div>
                 <div>
                   <h3 className="text-lg font-semibold text-slate-900 dark:text-[#F5F3EE]">
-                    {language === 'en' ? 'Your Entrepreneur List Is in Mentor Portal' : 'Senarai Usahawan Anda di Portal Mentor'}
+                    {language === 'en' ? 'Assigned Entrepreneurs Are in Mentor Dashboard' : 'Senarai Usahawan Bimbingan di Papan Pemuka Mentor'}
                   </h3>
                   <p className="text-sm text-slate-600 dark:text-stone-400 max-w-md mx-auto mt-1.5 leading-relaxed">
                     {language === 'en'
-                      ? 'For privacy, Mentors only view entrepreneurs assigned to their coaching directly inside the Mentor Portal.'
-                      : 'Untuk menjaga privasi, Mentor hanya melihat senarai usahawan di bawah bimbingan sendiri terus dari Portal Mentor.'}
+                      ? 'For data privacy, Mentors only view entrepreneurs assigned to their advisory roster inside the Mentor Dashboard.'
+                      : 'Bagi menjaga privasi data, Mentor hanya melihat senarai usahawan di bawah seliaan masing-masing melalui Papan Pemuka Mentor.'}
                   </p>
                 </div>
                 <button
@@ -2190,7 +2193,7 @@ function MainApp() {
                   className={`px-5 py-2.5 font-semibold rounded-xl text-sm transition-colors cursor-pointer inline-flex items-center gap-2 ${roleTheme.primaryButtonClass}`}
                 >
                   <GraduationCap className="w-4 h-4" />
-                  <span>{language === 'en' ? 'Back to Mentor Portal' : 'Kembali ke Portal Mentor'}</span>
+                  <span>{language === 'en' ? 'Go to Mentor Dashboard' : 'Ke Papan Pemuka Mentor'}</span>
                 </button>
               </div>
             ) : (
@@ -2215,12 +2218,12 @@ function MainApp() {
                 </div>
                 <div>
                   <h3 className="text-lg font-semibold text-slate-900 dark:text-[#F5F3EE]">
-                    {language === 'en' ? 'Grant Endorsements Are in Mentor Portal' : 'Urusan Sokongan Geran di Portal Mentor'}
+                    {language === 'en' ? 'Grant Endorsements Are in Mentor Dashboard' : 'Urusan Surat Sokongan Geran di Papan Pemuka Mentor'}
                   </h3>
                   <p className="text-sm text-slate-600 dark:text-stone-400 max-w-md mx-auto mt-1.5 leading-relaxed">
                     {language === 'en'
-                      ? 'Mentors manage entrepreneur grant endorsement letters through the Grant Endorsements tab in the Mentor Portal.'
-                      : 'Mentor mengurus surat sokongan geran usahawan melalui tab Surat Sokongan Geran di Portal Mentor.'}
+                      ? 'Mentors manage entrepreneur grant endorsement letters through the Grant Endorsements section in the Mentor Dashboard.'
+                      : 'Mentor menguruskan surat sokongan geran usahawan melalui bahagian Surat Sokongan Geran di Papan Pemuka Mentor.'}
                   </p>
                 </div>
                 <button
@@ -2229,7 +2232,7 @@ function MainApp() {
                   className={`px-5 py-2.5 font-semibold rounded-xl text-sm transition-colors cursor-pointer inline-flex items-center gap-2 ${roleTheme.primaryButtonClass}`}
                 >
                   <GraduationCap className="w-4 h-4" />
-                  <span>{language === 'en' ? 'Back to Mentor Portal' : 'Kembali ke Portal Mentor'}</span>
+                  <span>{language === 'en' ? 'Go to Mentor Dashboard' : 'Ke Papan Pemuka Mentor'}</span>
                 </button>
               </div>
             ) : (
@@ -2257,12 +2260,12 @@ function MainApp() {
                 </div>
                 <div>
                   <h3 className="text-lg font-semibold text-slate-900 dark:text-[#F5F3EE]">
-                    {language === 'en' ? 'Event Participation for Youth Entrepreneurs' : 'Penyertaan Acara Khusus untuk Usahawan'}
+                    {language === 'en' ? 'Event Participation for Youth Entrepreneurs' : 'Akses Khusus untuk Usahawan Belia'}
                   </h3>
                   <p className="text-sm text-slate-600 dark:text-stone-400 max-w-md mx-auto mt-1.5 leading-relaxed">
                     {language === 'en'
-                      ? 'This events and community expo page is reserved for Youth Entrepreneur accounts.'
-                      : 'Halaman penyertaan acara dan ekspo komuniti ini disediakan khusus untuk akaun Usahawan Belia.'}
+                      ? 'This events and carnivals page is reserved for Youth Entrepreneur accounts.'
+                      : 'Halaman penyertaan acara dan karnival ini disediakan khusus untuk akaun Usahawan Belia.'}
                   </p>
                 </div>
                 <button
@@ -2270,7 +2273,7 @@ function MainApp() {
                   onClick={() => navigateWithSkeleton(isAdmin ? 'admin' : 'mentor')}
                   className={`px-5 py-2.5 font-semibold rounded-xl text-sm transition-colors cursor-pointer inline-flex items-center gap-2 ${roleTheme.primaryButtonClass}`}
                 >
-                  <span>{isAdmin ? (language === 'en' ? 'Go to Admin Panel' : 'Ke Panel Admin') : (language === 'en' ? 'Go to Mentor Portal' : 'Ke Portal Mentor')}</span>
+                  <span>{isAdmin ? (language === 'en' ? 'Go to Admin Dashboard' : 'Ke Papan Pemuka Pentadbir') : (language === 'en' ? 'Go to Mentor Dashboard' : 'Ke Papan Pemuka Mentor')}</span>
                 </button>
               </div>
             ) : (
@@ -2290,12 +2293,12 @@ function MainApp() {
                 </div>
                 <div>
                   <h3 className="text-lg font-semibold text-slate-900 dark:text-[#F5F3EE]">
-                    {language === 'en' ? 'B2B Supplier Network for Youth' : 'Rangkaian Pembekal B2B Khusus untuk Usahawan'}
+                    {language === 'en' ? 'B2B Supplier Network for Youth' : 'Akses Khusus untuk Usahawan Belia'}
                   </h3>
                   <p className="text-sm text-slate-600 dark:text-stone-400 max-w-md mx-auto mt-1.5 leading-relaxed">
                     {language === 'en'
-                      ? 'This supplier directory and B2B partnership hub is reserved for Kelantan youth entrepreneurs.'
-                      : 'Senarai pembekal dan kerjasama B2B ini dikhaskan untuk usahawan belia Kelantan.'}
+                      ? 'This B2B supplier network is reserved for Kelantan youth entrepreneurs.'
+                      : 'Rangkaian pembekal B2B ini dikhaskan untuk usahawan belia Negeri Kelantan.'}
                   </p>
                 </div>
                 <button
@@ -2303,7 +2306,7 @@ function MainApp() {
                   onClick={() => navigateWithSkeleton(isAdmin ? 'admin' : 'mentor')}
                   className={`px-5 py-2.5 font-semibold rounded-xl text-sm transition-colors cursor-pointer inline-flex items-center gap-2 ${roleTheme.primaryButtonClass}`}
                 >
-                  <span>{isAdmin ? (language === 'en' ? 'Go to Admin Panel' : 'Ke Panel Admin') : (language === 'en' ? 'Go to Mentor Portal' : 'Ke Portal Mentor')}</span>
+                  <span>{isAdmin ? (language === 'en' ? 'Go to Admin Dashboard' : 'Ke Papan Pemuka Pentadbir') : (language === 'en' ? 'Go to Mentor Dashboard' : 'Ke Papan Pemuka Mentor')}</span>
                 </button>
               </div>
             ) : (
@@ -2323,12 +2326,12 @@ function MainApp() {
                 </div>
                 <div>
                   <h3 className="text-lg font-semibold text-slate-900 dark:text-[#F5F3EE]">
-                    {language === 'en' ? 'Grant Calculator for Youth Entrepreneurs' : 'Kalkulator Geran Khusus untuk Usahawan'}
+                    {language === 'en' ? 'Grant Eligibility Calculator for Youth' : 'Akses Khusus untuk Usahawan Belia'}
                   </h3>
                   <p className="text-sm text-slate-600 dark:text-stone-400 max-w-md mx-auto mt-1.5 leading-relaxed">
                     {language === 'en'
-                      ? 'This grant eligibility tool is reserved for Youth Entrepreneur applicants.'
-                      : 'Alat semakan kelayakan geran ini dikhaskan untuk pemohon Usahawan Belia.'}
+                      ? 'This grant eligibility calculator is reserved for Youth Entrepreneur applicants.'
+                      : 'Kalkulator kelayakan geran ini dikhaskan untuk pemohon Usahawan Belia.'}
                   </p>
                 </div>
                 <button
@@ -2336,7 +2339,7 @@ function MainApp() {
                   onClick={() => navigateWithSkeleton(isAdmin ? 'admin' : 'mentor')}
                   className={`px-5 py-2.5 font-semibold rounded-xl text-sm transition-colors cursor-pointer inline-flex items-center gap-2 ${roleTheme.primaryButtonClass}`}
                 >
-                  <span>{isAdmin ? (language === 'en' ? 'Go to Admin Panel' : 'Ke Panel Admin') : (language === 'en' ? 'Go to Mentor Portal' : 'Ke Portal Mentor')}</span>
+                  <span>{isAdmin ? (language === 'en' ? 'Go to Admin Dashboard' : 'Ke Papan Pemuka Pentadbir') : (language === 'en' ? 'Go to Mentor Dashboard' : 'Ke Papan Pemuka Mentor')}</span>
                 </button>
               </div>
             ) : (
@@ -2359,16 +2362,16 @@ function MainApp() {
                 </div>
                 <div>
                   <h3 className="text-lg font-semibold text-slate-900 dark:text-[#F5F3EE]">
-                    {language === 'en' ? 'Admin Access Only' : 'Khusus untuk Pentadbir KBelia'}
+                    {language === 'en' ? 'Administrator Access Only' : 'Akses Khusus untuk Pentadbir'}
                   </h3>
                   <p className="text-sm text-slate-600 dark:text-stone-400 max-w-md mx-auto mt-1.5 leading-relaxed">
                     {isMentor 
                       ? language === 'en'
-                        ? 'Your account is a Mentor account. This administration panel is reserved for admins.'
-                        : 'Akaun anda ialah akaun Mentor. Panel pentadbiran ini dikhaskan untuk pihak admin.'
+                        ? 'Your account is registered as a Mentor. This administration dashboard is reserved for Portal Administrators.'
+                        : 'Akaun anda didaftarkan sebagai Mentor. Papan pemuka pentadbiran ini dikhaskan untuk Pentadbir Portal.'
                       : language === 'en'
                         ? 'This page is reserved exclusively for KBelia Portal Administrators.'
-                        : 'Halaman ini dikhaskan kepada Pentadbir Portal KBelia.'}
+                        : 'Halaman ini dikhaskan untuk Pentadbir Portal KBelia sahaja.'}
                   </p>
                 </div>
                 <button
@@ -2377,7 +2380,7 @@ function MainApp() {
                   className={`px-5 py-2.5 font-semibold rounded-xl text-sm transition-colors cursor-pointer inline-flex items-center gap-2 ${roleTheme.primaryButtonClass}`}
                 >
                   <ShieldCheck className="w-4 h-4" />
-                  <span>{isMentor ? (language === 'en' ? 'Back to Mentor Portal' : 'Kembali ke Portal Mentor') : (language === 'en' ? 'Home' : 'Laman Utama')}</span>
+                  <span>{isMentor ? (language === 'en' ? 'Go to Mentor Dashboard' : 'Ke Papan Pemuka Mentor') : (language === 'en' ? 'Home' : 'Laman Utama')}</span>
                 </button>
               </div>
             ) : (
@@ -2418,16 +2421,16 @@ function MainApp() {
                 </div>
                 <div>
                   <h3 className="text-lg font-semibold text-slate-900 dark:text-[#F5F3EE]">
-                    {language === 'en' ? 'Mentor Access Only' : 'Khusus untuk Panel Mentor'}
+                    {language === 'en' ? 'Mentor Access Only' : 'Akses Khusus untuk Panel Mentor'}
                   </h3>
                   <p className="text-sm text-slate-600 dark:text-stone-400 max-w-md mx-auto mt-1.5 leading-relaxed">
                     {isAdmin
                       ? language === 'en'
-                        ? 'Administrators manage the mentor roster via the Mentors tab in the Admin Panel, while this Mentor Portal is reserved for Mentors.'
-                        : 'Pentadbir mengurus senarai mentor melalui tab Mentor di Panel Admin, manakala Portal Mentor ini dikhaskan untuk Mentor.'
+                        ? 'Administrators manage the mentor panel via the Admin Dashboard, while this Mentor Dashboard is reserved for Mentors.'
+                        : 'Pentadbir menguruskan senarai panel mentor melalui Papan Pemuka Pentadbir, manakala Papan Pemuka Mentor ini dikhaskan untuk Mentor.'
                       : language === 'en'
-                        ? 'The Mentor Portal is reserved for KBelia entrepreneurship mentors and coaches.'
-                        : 'Portal Mentor ini dikhaskan untuk panel mentor dan pembimbing keusahawanan KBelia.'}
+                        ? 'The Mentor Dashboard is reserved for KBelia entrepreneurship mentors and advisors.'
+                        : 'Papan Pemuka Mentor ini dikhaskan untuk panel mentor dan pembimbing keusahawanan KBelia.'}
                   </p>
                 </div>
                 <button
@@ -2436,7 +2439,7 @@ function MainApp() {
                   className={`px-5 py-2.5 font-semibold rounded-xl text-sm transition-colors cursor-pointer inline-flex items-center gap-2 ${roleTheme.primaryButtonClass}`}
                 >
                   <GraduationCap className="w-4 h-4" />
-                  <span>{isAdmin ? (language === 'en' ? 'Go to Admin Panel' : 'Ke Panel Admin') : (language === 'en' ? 'Home' : 'Laman Utama')}</span>
+                  <span>{isAdmin ? (language === 'en' ? 'Go to Admin Dashboard' : 'Ke Papan Pemuka Pentadbir') : (language === 'en' ? 'Home' : 'Laman Utama')}</span>
                 </button>
               </div>
             ) : (
@@ -2469,12 +2472,12 @@ function MainApp() {
                 </div>
                 <div>
                   <h3 className="text-lg font-semibold text-slate-900 dark:text-[#F5F3EE]">
-                    {language === 'en' ? 'Youth Entrepreneur Access Only' : 'Khusus untuk Usahawan Belia'}
+                    {language === 'en' ? 'Youth Entrepreneur Access Only' : 'Akses Khusus untuk Usahawan Belia'}
                   </h3>
                   <p className="text-sm text-slate-600 dark:text-stone-400 max-w-md mx-auto mt-1.5 leading-relaxed">
                     {language === 'en'
-                      ? 'You are logged in as Admin. Business and product workspaces are reserved for youth entrepreneurs.'
-                      : 'Akaun anda ialah Pentadbir KBelia. Halaman pengurusan bisnes ini dikhaskan untuk usahawan belia Kelantan.'}
+                      ? 'You are logged in as Administrator. Business and product workspaces are reserved for youth entrepreneurs.'
+                      : 'Akaun anda ialah Pentadbir KBelia. Halaman pengurusan perniagaan ini dikhaskan untuk usahawan belia Kelantan.'}
                   </p>
                 </div>
                 <button
@@ -2483,7 +2486,7 @@ function MainApp() {
                   className={`px-5 py-2.5 font-semibold rounded-xl text-sm transition-colors cursor-pointer inline-flex items-center gap-2 ${roleTheme.primaryButtonClass}`}
                 >
                   <ShieldCheck className="w-4 h-4" />
-                  <span>{language === 'en' ? 'Admin Panel' : 'Ke Panel Admin'}</span>
+                  <span>{language === 'en' ? 'Go to Admin Dashboard' : 'Ke Papan Pemuka Pentadbir'}</span>
                 </button>
               </div>
             ) : isMentor ? (
@@ -2493,12 +2496,12 @@ function MainApp() {
                 </div>
                 <div>
                   <h3 className="text-lg font-semibold text-slate-900 dark:text-[#F5F3EE]">
-                    {language === 'en' ? 'Youth Entrepreneur Access Only' : 'Khusus untuk Usahawan Belia'}
+                    {language === 'en' ? 'Youth Entrepreneur Access Only' : 'Akses Khusus untuk Usahawan Belia'}
                   </h3>
                   <p className="text-sm text-slate-600 dark:text-stone-400 max-w-md mx-auto mt-1.5 leading-relaxed">
                     {language === 'en'
-                      ? 'You are logged in with a Mentor account. Please use your Mentor Portal to review sessions and support requests.'
-                      : 'Akaun anda ialah Mentor KBelia. Sila gunakan Portal Mentor untuk menyemak sesi dan memberi panduan kepada usahawan.'}
+                      ? 'You are logged in with a Mentor account. Please use the Mentor Dashboard to review sessions and support requests.'
+                      : 'Akaun anda ialah Mentor KBelia. Sila gunakan Papan Pemuka Mentor untuk menyemak sesi dan memberikan bimbingan kepada usahawan.'}
                   </p>
                 </div>
                 <button
@@ -2507,7 +2510,7 @@ function MainApp() {
                   className={`px-5 py-2.5 font-semibold rounded-xl text-sm transition-colors cursor-pointer inline-flex items-center gap-2 ${roleTheme.primaryButtonClass}`}
                 >
                   <GraduationCap className="w-4 h-4" />
-                  <span>{language === 'en' ? 'Mentor Portal' : 'Ke Portal Mentor'}</span>
+                  <span>{language === 'en' ? 'Go to Mentor Dashboard' : 'Ke Papan Pemuka Mentor'}</span>
                 </button>
               </div>
             ) : (
@@ -2561,11 +2564,11 @@ function MainApp() {
                 </div>
                 <div>
                   <h3 className="text-lg font-semibold text-slate-900 dark:text-[#F5F3EE]">
-                    {language === 'en' ? 'Youth Entrepreneur Access Only' : 'Khusus untuk Usahawan Belia'}
+                    {language === 'en' ? 'Youth Entrepreneur Access Only' : 'Akses Khusus untuk Usahawan Belia'}
                   </h3>
                   <p className="text-sm text-slate-600 dark:text-stone-400 max-w-md mx-auto mt-1.5 leading-relaxed">
                     {language === 'en'
-                      ? 'Mentor session booking is reserved for Youth Entrepreneur accounts.'
+                      ? 'Mentor advisory booking is reserved for Youth Entrepreneur accounts.'
                       : 'Halaman tempahan sesi bimbingan dikhaskan kepada akaun Usahawan Belia.'}
                   </p>
                 </div>
@@ -2575,7 +2578,7 @@ function MainApp() {
                   className={`px-5 py-2.5 font-semibold rounded-xl text-sm transition-colors cursor-pointer inline-flex items-center gap-2 ${roleTheme.primaryButtonClass}`}
                 >
                   <GraduationCap className="w-4 h-4" />
-                  <span>{isAdmin ? (language === 'en' ? 'Go to Admin Panel' : 'Ke Panel Admin') : (language === 'en' ? 'Go to Mentor Portal' : 'Ke Portal Mentor')}</span>
+                  <span>{isAdmin ? (language === 'en' ? 'Go to Admin Dashboard' : 'Ke Papan Pemuka Pentadbir') : (language === 'en' ? 'Go to Mentor Dashboard' : 'Ke Papan Pemuka Mentor')}</span>
                 </button>
               </div>
             ) : (

@@ -34,6 +34,7 @@ import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { resolveSlotImage } from '../utils/visualAssets';
 import { AcronymText, MiddleTruncate } from './TypographyPrimitives';
 import { Tooltip } from './MotionPrimitives';
+import { useModalDismiss } from '../hooks/useModalDismiss';
 
 interface CapsuleTenantDetailModalProps {
   slot: CapsuleSlot | null;
@@ -69,6 +70,8 @@ export const CapsuleTenantDetailModal: React.FC<CapsuleTenantDetailModalProps> =
       setInterestSaved(false);
     }
   }, [isOpen, slot?.id, slot?.code, alertStorageKey]);
+
+  const { handleBackdropClick } = useModalDismiss(Boolean(isOpen && slot), onClose);
 
   if (!isOpen || !slot) return null;
 
@@ -134,8 +137,16 @@ export const CapsuleTenantDetailModal: React.FC<CapsuleTenantDetailModalProps> =
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 animate-in fade-in duration-200">
-      <div className="relative w-full max-w-2xl bg-white dark:bg-slate-800 rounded-3xl shadow-2xl border border-slate-300 dark:border-slate-600 overflow-hidden my-6 max-h-[92vh] flex flex-col">
+    <div
+      onClick={handleBackdropClick}
+      className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 animate-in fade-in duration-200"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        className="relative w-full max-w-2xl bg-white dark:bg-slate-800 rounded-3xl shadow-2xl border border-slate-300 dark:border-slate-600 overflow-hidden my-6 max-h-[92vh] flex flex-col"
+      >
         
         {/* Top Header Bar */}
         <div className={`px-6 py-4 border-b ${roleTheme.dividerClass} ${roleTheme.surfaceMutedClass} flex items-center justify-between shrink-0`}>

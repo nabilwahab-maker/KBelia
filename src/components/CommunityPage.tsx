@@ -42,6 +42,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { localizeCommunityCategory } from '../utils/i18nHelpers';
 import { useFormValidation, bilingualRules } from '../hooks/useFormValidation';
 import { ErrorRetryPanel } from './ErrorRetryPanel';
+import { useModalDismiss } from '../hooks/useModalDismiss';
 
 interface CommunityPageProps {
   posts: CommunityPost[];
@@ -128,6 +129,17 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
     () => posts.find(p => p.id === selectedPostId) || null,
     [posts, selectedPostId]
   );
+
+  const postFormDismiss = useModalDismiss(
+    showPostModal,
+    () => setShowPostModal(false),
+    isSavingPost
+  );
+  const threadModalDismiss = useModalDismiss(Boolean(selectedPost), () => {
+    setSelectedPostId(null);
+    setConfirmDeletePostId(null);
+    setConfirmDeleteReplyId(null);
+  });
 
   // Actual reply count per post combining persisted count and loaded replies
   const replyMap = useMemo(() => {
@@ -522,36 +534,50 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
   const selectedPostReplies = selectedPost ? replyMap.get(selectedPost.id) || [] : [];
 
   return (
-    <div className="w-full space-y-5 animate-dashboard-tab">
-      {/* Page Header */}
-      <div className="bg-slate-50/80 dark:bg-zinc-950/80 p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-zinc-700">
-        <div className="space-y-1 max-w-2xl">
-          <h1 className="font-display text-fluid-portal font-extrabold text-slate-900 dark:text-white tracking-tight text-balance kbelia-trim">
-            {isEn ? 'Kelantan Youth Entrepreneurs Community' : 'Komuniti Usahawan Belia Kelantan'}
+    <div className="w-full space-y-4 animate-dashboard-tab">
+      {/* Slim Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="font-display text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight kbelia-trim">
+            {isEn ? 'Entrepreneur Community' : 'Komuniti Usahawan'}
           </h1>
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-zinc-300 mt-0.5 truncate">
+            {isEn
+              ? 'Submit questions, exchange business insights, and communicate with entrepreneurs, mentors, and administrators.'
+              : 'Kemukakan pertanyaan, kongsi pengalaman perniagaan, dan berhubung bersama usahawan, mentor serta pentadbir.'}
+          </p>
         </div>
+
+        <button
+          type="button"
+          onClick={openCreateModal}
+          className={`${roleTheme.compactPrimaryButtonClass} px-3.5 py-2 text-xs sm:text-sm shadow-xs shrink-0`}
+        >
+          <Plus className="w-3.5 h-3.5" />
+          <span>{isEn ? 'New Topic' : 'Topik Baharu'}</span>
+        </button>
       </div>
 
-      {/* 1. Topik Utama Besar & 2. 3 Kad Sorotan Topik */}
+      {/* 1. Topik Utama Kompak & 2. 3 Kad Sorotan Topik */}
       {featuredPost && (
-        <div className="space-y-4">
-          {/* Topik Utama Besar */}
+        <div className="space-y-3">
+          {/* Compact Featured Topic Card */}
           <article
             style={{ '--stagger': 0 } as React.CSSProperties}
             onClick={() => setSelectedPostId(featuredPost.id)}
-            className="animate-dashboard-card group relative rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 hover:border-slate-300 dark:hover:border-zinc-500 overflow-hidden shadow-xs transition-colors duration-200 cursor-pointer"
+            className="animate-dashboard-card group relative rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 hover:border-slate-300 dark:hover:border-zinc-500 overflow-hidden shadow-2xs transition-colors duration-200 cursor-pointer"
           >
-            <div className="p-5 sm:p-6 space-y-4">
+            <div className="p-3.5 sm:p-4 space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.8125rem] font-semibold tabular-nums">
+                <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs font-semibold tabular-nums">
                   <span className={`kbelia-small-caps ${featuredPost.isPinned ? 'text-amber-700 dark:text-amber-400' : roleTheme.accentTextClass}`}>
                     {featuredPost.isPinned
                       ? isEn
                         ? 'Pinned Topic'
-                        : 'Topik Dipin Utama'
+                        : 'Topik Dipin'
                       : isEn
-                      ? 'Featured Community Topic'
-                      : 'Topik Utama Komuniti'}
+                      ? 'Featured Topic'
+                      : 'Topik Utama'}
                   </span>
                   <span className="text-slate-400 dark:text-zinc-500" aria-hidden="true">·</span>
                   <span className="text-slate-700 dark:text-zinc-200">
@@ -575,7 +601,7 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
                   <button
                     type="button"
                     onClick={(e) => handleAdminPinToggle(e, featuredPost)}
-                    className={`${roleTheme.compactSecondaryButtonClass} px-3 py-1.5 text-[0.8125rem]`}
+                    className={`${roleTheme.compactSecondaryButtonClass} px-2.5 py-1 text-xs`}
                     title={
                       featuredPost.isPinned
                         ? isEn
@@ -586,26 +612,26 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
                         : 'Pin Topik di Atas'
                     }
                   >
-                    <Pin className="w-3.5 h-3.5" />
+                    <Pin className="w-3 h-3" />
                     <span>{featuredPost.isPinned ? (isEn ? 'Unpin' : 'Nyahpin') : 'Pin'}</span>
                   </button>
                 )}
               </div>
 
-              <div className="space-y-2 max-w-4xl">
+              <div className="space-y-1 max-w-4xl">
                 <h2
                   title={featuredPost.title}
-                  className="font-display text-fluid-title font-black text-slate-900 dark:text-white tracking-tight text-balance kbelia-trim"
+                  className="font-display text-base sm:text-lg font-extrabold text-slate-900 dark:text-white leading-snug tracking-tight kbelia-clamp-2 kbelia-trim"
                 >
                   <AcronymText text={featuredPost.title} />
                 </h2>
-                <p className="text-[0.9375rem] text-slate-600 dark:text-zinc-300 leading-relaxed line-clamp-3 kbelia-prose">
+                <p className="text-xs sm:text-sm text-slate-600 dark:text-zinc-300 leading-relaxed line-clamp-2 kbelia-prose">
                   <AcronymText text={featuredPost.content} />
                 </p>
               </div>
 
-              <div className="pt-3.5 border-t border-slate-200 dark:border-zinc-700 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.8125rem] sm:text-sm text-slate-600 dark:text-zinc-300 tabular-nums">
+              <div className="pt-2 border-t border-slate-100 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-2.5">
+                <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-slate-600 dark:text-zinc-300 tabular-nums">
                   <span className="font-bold text-slate-900 dark:text-white">{featuredPost.authorName}</span>
                   <span aria-hidden="true">·</span>
                   <span>{roleLabel(featuredPost.authorRole)}</span>
@@ -617,44 +643,44 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
                   <button
                     type="button"
                     onClick={(e) => handleToggleHelpful(e, featuredPost)}
-                    className={`px-3 py-2 rounded-xl border text-[0.8125rem] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer tabular-nums whitespace-nowrap ${
+                    className={`px-2.5 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer tabular-nums whitespace-nowrap ${
                       featuredPost.helpfulUserIds.includes(currentUserId)
                         ? roleTheme.activeMiniBtnClass
                         : 'bg-slate-50 dark:bg-zinc-950 border-slate-200 dark:border-zinc-700 text-black dark:text-white hover:bg-slate-100 dark:hover:bg-zinc-800'
                     }`}
                   >
-                    <ThumbsUp className="w-3.5 h-3.5" />
+                    <ThumbsUp className="w-3 h-3" />
                     <span>
                       {featuredPost.helpfulCount || 0} {isEn ? 'Helpful' : 'Bermanfaat'}
                     </span>
                   </button>
 
-                  <span className="px-2.5 py-2 text-[0.8125rem] font-semibold text-slate-600 dark:text-zinc-300 inline-flex items-center gap-1.5 tabular-nums whitespace-nowrap">
+                  <span className="px-2 py-1 text-xs font-semibold text-slate-600 dark:text-zinc-300 inline-flex items-center gap-1 tabular-nums whitespace-nowrap">
                     <MessageCircle className="w-3.5 h-3.5" />
                     <span>
                       {getReplyCount(featuredPost)} {isEn ? 'replies' : 'balasan'}
                     </span>
                   </span>
 
-                  <span className={`${roleTheme.primaryButtonClass} py-2 px-4 text-sm inline-flex items-center gap-2`}>
+                  <span className={`${roleTheme.primaryButtonClass} py-1.5 px-3 text-xs sm:text-sm inline-flex items-center gap-1.5`}>
                     <span>{isEn ? 'Open' : 'Buka'}</span>
-                    <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+                    <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
                   </span>
                 </div>
               </div>
             </div>
           </article>
 
-          {/* 3 Kad Sorotan Topik */}
+          {/* 3 Kad Sorotan Topik (Kompak) */}
           {highlightPosts.length > 0 && (
-            <div className="space-y-3">
+            <div className="space-y-2.5">
               <div className="flex items-center justify-between gap-2 px-0.5">
-                <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+                <h2 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white tracking-tight">
                   {isEn ? 'Latest Topic Highlights' : 'Sorotan Topik Terkini'}
                 </h2>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 items-stretch">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-stretch">
                 {highlightPosts.map((post, idx) => {
                   const hasVoted = post.helpfulUserIds.includes(currentUserId);
                   const totalReplies = getReplyCount(post);
@@ -665,9 +691,9 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
                       onClick={() => setSelectedPostId(post.id)}
                       className="animate-dashboard-card group relative flex flex-col justify-between rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 hover:border-slate-300 dark:hover:border-zinc-500 shadow-2xs overflow-hidden transition-colors duration-200 cursor-pointer"
                     >
-                      <div className="p-4 flex-1 flex flex-col justify-between gap-3">
-                        <div className="space-y-2">
-                          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[0.8125rem] font-semibold text-slate-600 dark:text-zinc-300 tabular-nums">
+                      <div className="p-3.5 flex-1 flex flex-col justify-between gap-2.5">
+                        <div className="space-y-1.5">
+                          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs font-semibold text-slate-600 dark:text-zinc-300 tabular-nums">
                             <span className={roleTheme.accentTextClass}>
                               {localizeCommunityCategory(post.category, language)}
                             </span>
@@ -687,18 +713,18 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
 
                           <h3
                             title={post.title}
-                            className="text-base font-bold text-slate-900 dark:text-white leading-snug kbelia-clamp-2 kbelia-trim"
+                            className="text-[0.9375rem] font-bold text-slate-900 dark:text-white leading-snug kbelia-clamp-2 kbelia-trim"
                           >
                             <AcronymText text={post.title} />
                           </h3>
 
-                          <p className="text-sm text-slate-600 dark:text-zinc-300 leading-relaxed kbelia-clamp-2 kbelia-prose">
+                          <p className="text-xs sm:text-[0.8125rem] text-slate-600 dark:text-zinc-300 leading-relaxed kbelia-clamp-2 kbelia-prose">
                             <AcronymText text={post.content} />
                           </p>
                         </div>
 
-                        <div className="pt-3 border-t border-slate-200 dark:border-zinc-800 flex items-center justify-between gap-2">
-                          <span className={`text-sm font-bold inline-flex items-center gap-1.5 whitespace-nowrap ${roleTheme.accentTextClass}`}>
+                        <div className="pt-2.5 border-t border-slate-100 dark:border-zinc-800 flex items-center justify-between gap-2">
+                          <span className={`text-xs sm:text-sm font-bold inline-flex items-center gap-1 whitespace-nowrap ${roleTheme.accentTextClass}`}>
                             <span>{isEn ? 'View' : 'Lihat'}</span>
                             <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
                           </span>
@@ -707,7 +733,7 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
                             <button
                               type="button"
                               onClick={(e) => handleToggleHelpful(e, post)}
-                              className={`px-2.5 py-1.5 rounded-xl border text-[0.8125rem] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer tabular-nums ${
+                              className={`px-2 py-1 rounded-lg border text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer tabular-nums ${
                                 hasVoted
                                   ? roleTheme.activeMiniBtnClass
                                   : 'bg-slate-50 dark:bg-zinc-950 border-slate-200 dark:border-zinc-700 text-black dark:text-white hover:bg-slate-100 dark:hover:bg-zinc-800'
@@ -717,7 +743,7 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
                               <span>{post.helpfulCount || 0}</span>
                             </button>
 
-                            <span className="text-[0.8125rem] font-semibold text-slate-600 dark:text-zinc-300 inline-flex items-center gap-1 tabular-nums">
+                            <span className="text-xs font-semibold text-slate-600 dark:text-zinc-300 inline-flex items-center gap-1 tabular-nums">
                               <MessageCircle className="w-3.5 h-3.5" />
                               <span>{totalReplies}</span>
                             </span>
@@ -993,7 +1019,9 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
       {showPostModal && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-xs"
-          onClick={() => setShowPostModal(false)}
+          onClick={postFormDismiss.handleBackdropClick}
+          role="dialog"
+          aria-modal="true"
         >
           <div
             className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 shadow-2xl"
@@ -1175,11 +1203,9 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
       {selectedPost && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-xs"
-          onClick={() => {
-            setSelectedPostId(null);
-            setConfirmDeletePostId(null);
-            setConfirmDeleteReplyId(null);
-          }}
+          onClick={threadModalDismiss.handleBackdropClick}
+          role="dialog"
+          aria-modal="true"
         >
           <div
             className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 shadow-2xl"

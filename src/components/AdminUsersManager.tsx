@@ -36,6 +36,7 @@ import {
   WorkspaceHeaderCard,
   getWorkspaceActiveRowClass
 } from './GoogleWorkspaceSplitPane';
+import { useModalDismiss } from '../hooks/useModalDismiss';
 
 const adminTheme = getRoleTheme('admin');
 
@@ -89,6 +90,8 @@ export const AdminUsersManager: React.FC<AdminUsersManagerProps> = ({ onRefresh 
   const [userPassword, setUserPassword] = useState('');
   const [showUserPassword, setShowUserPassword] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+
+  useModalDismiss(showUserModal, () => setShowUserModal(false), isSaving);
   const [formError, setFormError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -339,8 +342,8 @@ export const AdminUsersManager: React.FC<AdminUsersManagerProps> = ({ onRefresh 
       <WorkspaceHeaderCard
         role="admin"
         icon={<Users className="w-5 h-5" />}
-        title="Pengurusan Akaun & Profil Pengguna Portal"
-        subtitle="Semak profil usahawan belia, maklumat SSM, serta mentor bertauliah."
+        title="Pengurusan Pengguna"
+        subtitle="Semak akaun usahawan belia, maklumat SSM serta senarai mentor bertauliah."
         rightActions={
           <button
             type="button"
@@ -762,7 +765,7 @@ export const AdminUsersManager: React.FC<AdminUsersManagerProps> = ({ onRefresh 
                         type="text"
                         value={businessName}
                         onChange={(e) => setBusinessName(e.target.value)}
-                        placeholder="Nama syarikat / kedai"
+                        placeholder="Nama syarikat / perniagaan"
                         className={`w-full px-3.5 py-2.5 rounded-xl text-sm focus:outline-none ${adminTheme.inputClass}`}
                       />
                     </div>

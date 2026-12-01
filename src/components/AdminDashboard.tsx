@@ -92,6 +92,7 @@ import { INITIAL_COMMUNITY_POSTS } from '../data/communityData';
 import { UserTypeReportSection } from './UserTypeReportSection';
 import { EditorialMetricStrip } from './EditorialMetricStrip';
 import { getRoleTheme } from '../utils/roleTheme';
+import { getAdminHeaderParts } from '../utils/portalLabels';
 import { RoleDonutCard } from './RoleDonutCard';
 import { AnimatedShimmerBar, AnimatedShimmerBarProps } from './AnimatedShimmerBar';
 import {
@@ -979,57 +980,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           const pendingGrantsCount = (grantApplications || []).filter(g => g.status === 'pending').length;
           const openTicketsCount = (maintenanceTickets || []).filter(t => t.status !== 'resolved').length;
 
-          const adminHeaderMap: Record<AdminSubTab, { prefix: string; accent: string }> = {
-            queue: {
-              prefix: isMs ? 'Ringkasan ' : 'Operations ',
-              accent: isMs ? 'Operasi' : 'Summary'
-            },
-            bookings: {
-              prefix: isMs ? 'Pengurusan ' : 'Manage ',
-              accent: isMs ? 'Permohonan Kiosk' : 'Kiosk Bookings'
-            },
-            businesses: {
-              prefix: isMs ? 'Direktori & Profil ' : 'Entrepreneur ',
-              accent: isMs ? 'Usahawan' : 'Directory'
-            },
-            slots: {
-              prefix: isMs ? 'Urus ' : 'Manage ',
-              accent: isMs ? 'Slot Kiosk' : 'Kiosk Slots'
-            },
-            programs: {
-              prefix: isMs ? 'Program & ' : 'Grants & ',
-              accent: isMs ? 'Geran Belia' : 'Programs'
-            },
-            mentors: {
-              prefix: isMs ? 'Senarai ' : 'Mentor ',
-              accent: isMs ? 'Panel Mentor' : 'Directory'
-            },
-            news: {
-              prefix: isMs ? 'Pengurusan ' : 'Manage ',
-              accent: isMs ? 'Berita Portal' : 'News & Updates'
-            },
-            b2b: {
-              prefix: isMs ? 'Iklan ' : 'B2B ',
-              accent: isMs ? 'Pembekal B2B' : 'Supplier Ads'
-            },
-            events: {
-              prefix: isMs ? 'Acara & ' : 'Youth ',
-              accent: isMs ? 'Karnival Belia' : 'Events'
-            },
-            users: {
-              prefix: isMs ? 'Pengurusan ' : 'User ',
-              accent: isMs ? 'Akaun Pengguna' : 'Accounts'
-            },
-            sync: {
-              prefix: isMs ? 'Semak & ' : 'Data ',
-              accent: isMs ? 'Sync Data' : 'Sync'
-            },
-            settings: {
-              prefix: isMs ? 'Tetapan ' : 'Portal ',
-              accent: isMs ? 'Portal' : 'Settings'
-            }
-          };
-          const currentAdminHeader = adminHeaderMap[adminTab] || adminHeaderMap.queue;
+          const currentAdminHeader = getAdminHeaderParts(adminTab, isMs);
 
           return (
             <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -1764,8 +1715,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           <WorkspaceHeaderCard
             role="admin"
             icon={<Clock className="w-5 h-5" />}
-            title="Senarai Permohonan Sewaan Kapsul"
-            subtitle="Semak cadangan perniagaan, status permohonan, dan kelulusan ruang niaga kapsul."
+            title={isMs ? 'Permohonan Kiosk' : 'Kiosk Applications'}
+            subtitle={isMs ? 'Semak cadangan perniagaan, status permohonan dan kelulusan ruang sewaan kiosk.' : 'Review business proposals, application status, and kiosk rental approvals.'}
             rightActions={
               <button
                 type="button"
@@ -2154,8 +2105,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           <WorkspaceHeaderCard
             role="admin"
             icon={<Store className="w-5 h-5" />}
-            title="Senarai Kedai & Usahawan"
-            subtitle="Pantau direktori perniagaan belia, katalog produk, dan status paparan awam."
+            title={isMs ? 'Senarai Usahawan' : 'Registered Entrepreneurs'}
+            subtitle={isMs ? 'Pantau direktori perniagaan belia, katalog produk dan status paparan awam.' : 'Monitor registered youth businesses, product catalogs, and public listing status.'}
             rightActions={
               <button
                 type="button"
@@ -2495,8 +2446,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           <WorkspaceHeaderCard
             role="admin"
             icon={<Building2 className="w-5 h-5" />}
-            title="Inventori & Pengurusan Kapsul Rangkaian Negeri"
-            subtitle="Selaraskan unit kapsul niaga, kadar sewaan bulanan, dan status ketersediaan."
+            title={isMs ? 'Pengurusan Slot Kiosk' : 'Kiosk Slot Management'}
+            subtitle={isMs ? 'Selaraskan unit kiosk, kadar sewaan bulanan dan status ketersediaan.' : 'Manage kiosk units, monthly rental rates, and availability status.'}
             rightActions={
               <button
                 type="button"
@@ -2619,7 +2570,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     <input
                       type="text"
                       required
-                      placeholder="Contoh: Kapsul Niaga Belia Bachok 02"
+                      placeholder="Contoh: Kiosk Belia Bachok 02"
                       value={slotName}
                       onChange={(e) => setSlotName(e.target.value)}
                       className={`w-full px-4.5 py-3 rounded-lg text-sm sm:text-[0.9375rem] border focus:outline-none transition-all font-medium ${adminTheme.inputClass}`}
@@ -2999,8 +2950,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           <WorkspaceHeaderCard
             role="admin"
             icon={<Award className="w-5 h-5" />}
-            title="Pengurusan Inisiatif Geran & Program Belia"
-            subtitle="Terbitkan program geran, bengkel latihan, ekspo, dan sesi pitching usahawan."
+            title={isMs ? 'Urus Geran & Program' : 'Manage Grants & Programs'}
+            subtitle={isMs ? 'Terbitkan program geran, bengkel latihan, ekspo dan sesi pembentangan usahawan.' : 'Publish grant programs, training workshops, expos, and entrepreneur pitching sessions.'}
             rightActions={
               <button
                 type="button"
@@ -3389,7 +3340,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <span>Hab Bimbingan Mentor KBelia</span>
               </div>
               <h3 className="text-xl sm:text-2xl font-extrabold text-stone-900 dark:text-[#F5F2EC] tracking-tight kbelia-trim">
-                Pemantauan Mentor &amp; Usahawan Negeri Kelantan
+                Pemantauan Panel Mentor &amp; Usahawan Negeri Kelantan
               </h3>
             </div>
           </div>
@@ -3399,8 +3350,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             <WorkspaceHeaderCard
               role="admin"
               icon={<GraduationCap className="w-5 h-5" />}
-              title="Senarai Mentor"
-              subtitle="Urus profil mentor bertauliah dan bilangan usahawan di bawah seliaan."
+              title={isMs ? 'Senarai Panel Mentor' : 'Mentor Panel'}
+              subtitle={isMs ? 'Urus profil mentor bertauliah dan bilangan usahawan di bawah seliaan.' : 'Manage certified mentor profiles and assigned youth entrepreneurs.'}
               rightActions={
                 <button
                   type="button"
@@ -3607,8 +3558,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             <WorkspaceHeaderCard
               role="admin"
               icon={<UserCheck className="w-5 h-5" />}
-              title="Senarai Usahawan Berdaftar Mengikut Mentor"
-              subtitle="Pantau pendaftaran sesi bimbingan, mod pertemuan, dan status pengesahan."
+              title={isMs ? 'Rekod Sesi Bimbingan Mentor' : 'Mentor Advisory Session Records'}
+              subtitle={isMs ? 'Pantau pendaftaran sesi bimbingan, mod pertemuan dan status pengesahan.' : 'Monitor advisory session registrations, meeting modes, and confirmation status.'}
               rightActions={
                 <button
                   type="button"
@@ -3965,13 +3916,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <span>Pengurusan Sistem Pentadbir</span>
               </div>
               <h3 className="text-xl sm:text-2xl font-extrabold text-stone-900 dark:text-[#F5F2EC] tracking-tight">
-                Tetapan Sistem &amp; Profil Pentadbir
+                {isMs ? 'Tetapan Operasi' : 'Portal Operations'}
               </h3>
             </div>
             <div className="shrink-0 flex items-center gap-2">
               <span className="text-emerald-700 dark:text-emerald-400 text-sm font-semibold flex items-center gap-1.5">
                 <UserCheck className="w-4 h-4" />
-                Super Admin Berkuasa Penuh
+                {isMs ? 'Pentadbir Sistem Disahkan' : 'Verified System Administrator'}
               </span>
             </div>
           </div>

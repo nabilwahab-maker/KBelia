@@ -17,6 +17,7 @@ import {
 import { downloadHtmlAsPdf } from '../utils/pdfGenerator';
 import { showToast } from './ToastNotification';
 import { useLanguage } from '../context/LanguageContext';
+import { useModalDismiss } from '../hooks/useModalDismiss';
 
 const preparePreviewHtml = (rawHtml: string, title: string, orientation: 'portrait' | 'landscape' = 'portrait'): string => {
   const withoutScripts = rawHtml
@@ -67,6 +68,12 @@ export const PrintFallbackModal: React.FC = () => {
     if (!payload) return '';
     return preparePreviewHtml(payload.htmlContent, payload.documentTitle, payload.orientation);
   }, [payload]);
+
+  const { handleBackdropClick } = useModalDismiss(
+    Boolean(payload),
+    () => setPayload(null),
+    isDownloadingPdf
+  );
 
   if (!payload) return null;
 
@@ -140,12 +147,16 @@ export const PrintFallbackModal: React.FC = () => {
 
   return (
     <div
+      onClick={handleBackdropClick}
       className="fixed inset-0 z-[10000] bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-2 sm:p-5"
       role="dialog"
       aria-modal="true"
       aria-label={`${isEn ? 'Print Preview' : 'Pratonton Cetakan'}: ${payload.documentTitle}`}
     >
-      <div className="w-full max-w-4xl h-[92vh] bg-white dark:bg-slate-900 rounded-2xl border border-slate-300 dark:border-slate-700 shadow-2xl overflow-hidden flex flex-col">
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-4xl h-[92vh] bg-white dark:bg-slate-900 rounded-2xl border border-slate-300 dark:border-slate-700 shadow-2xl overflow-hidden flex flex-col"
+      >
         {/* Top Action Bar */}
         <div className="px-4 sm:px-6 py-3.5 bg-[#0F172A] text-white flex flex-wrap items-center justify-between gap-3 shrink-0 border-b border-slate-700">
           <div className="flex items-center gap-3 min-w-0">

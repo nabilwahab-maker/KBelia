@@ -1192,7 +1192,7 @@ export const KelantanDistrictsMap: React.FC<KelantanDistrictsMapProps> = ({
                   onClick={onGoToManageBooking}
                   className={`w-full py-2.5 px-4 text-sm shadow-2xs flex items-center justify-center gap-2 whitespace-nowrap ${roleTheme.primaryButtonClass}`}
                 >
-                  <span>{isEn ? 'Manage My Kiosk' : 'Urus Kiosk Saya'}</span>
+                  <span>{isEn ? 'Kiosk Management' : 'Pengurusan Kiosk'}</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
               ) : (

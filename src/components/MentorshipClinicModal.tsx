@@ -25,6 +25,7 @@ import { useFormValidation, bilingualRules } from '../hooks/useFormValidation';
 import { ErrorRetryPanel } from './ErrorRetryPanel';
 import { validateMalaysianPhone } from '../utils/securityUtils';
 import { localizeMentorDisplay, localizeMentorshipMode } from '../utils/i18nHelpers';
+import { useModalDismiss } from '../hooks/useModalDismiss';
 
 interface MentorshipClinicModalProps {
   isOpen: boolean;
@@ -92,6 +93,8 @@ export const MentorshipClinicModal: React.FC<MentorshipClinicModalProps> = ({
     },
     language
   );
+
+  const { handleBackdropClick } = useModalDismiss(isOpen, onClose, isSubmitting);
 
   if (!isOpen) return null;
 
@@ -164,8 +167,12 @@ export const MentorshipClinicModal: React.FC<MentorshipClinicModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-200 overflow-y-auto">
-      <div 
+    <div
+      onClick={handleBackdropClick}
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-200 overflow-y-auto"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
         className="w-full max-w-2xl bg-white dark:bg-slate-800 rounded-2xl shadow-xl border border-slate-300 dark:border-slate-600 scale-100 transition-all max-h-[92vh] flex flex-col overflow-hidden my-6"
         role="dialog"
         aria-modal="true"

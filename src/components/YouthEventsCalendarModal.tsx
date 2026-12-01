@@ -18,6 +18,7 @@ import { YouthEvent } from '../types';
 import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { useLanguage } from '../context/LanguageContext';
 import { localizeDistrict, localizeEventDisplay } from '../utils/i18nHelpers';
+import { useModalDismiss } from '../hooks/useModalDismiss';
 
 interface YouthEventsCalendarModalProps {
   isOpen: boolean;
@@ -59,6 +60,8 @@ export const YouthEventsCalendarModal: React.FC<YouthEventsCalendarModalProps> =
     });
     return () => unsub();
   }, [isOpen, user?.uid, isAdmin]);
+
+  const { handleBackdropClick } = useModalDismiss(isOpen, onClose);
 
   if (!isOpen) return null;
 
@@ -105,8 +108,12 @@ export const YouthEventsCalendarModal: React.FC<YouthEventsCalendarModalProps> =
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm animate-in fade-in duration-200">
-      <div 
+    <div
+      onClick={handleBackdropClick}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm animate-in fade-in duration-200"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
         className="w-full max-w-xl bg-white dark:bg-slate-800 rounded-3xl shadow-2xl border border-slate-300 dark:border-slate-600 scale-100 transition-all max-h-[92vh] overflow-hidden flex flex-col"
         role="dialog"
         aria-modal="true"

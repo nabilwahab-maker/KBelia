@@ -19,6 +19,7 @@ import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { showToast } from './ToastNotification';
 import { useFormValidation, bilingualRules } from '../hooks/useFormValidation';
 import { ErrorRetryPanel } from './ErrorRetryPanel';
+import { useModalDismiss } from '../hooks/useModalDismiss';
 
 interface YouthB2BNetworkModalProps {
   isOpen: boolean;
@@ -109,6 +110,8 @@ export const YouthB2BNetworkModal: React.FC<YouthB2BNetworkModalProps> = ({
     };
   }, [isOpen]);
 
+  const { handleBackdropClick } = useModalDismiss(isOpen, onClose, saving);
+
   if (!isOpen) return null;
 
   const executeAddListing = async () => {
@@ -173,8 +176,12 @@ export const YouthB2BNetworkModal: React.FC<YouthB2BNetworkModalProps> = ({
   const filtered = listings.filter(l => filterType === 'all' || l.type === filterType);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
-      <div 
+    <div
+      onClick={handleBackdropClick}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
         className="w-full max-w-2xl bg-white dark:bg-[#1E2530] rounded-3xl p-6 sm:p-8 shadow-2xl border border-amber-300/60 dark:border-amber-500/30 scale-100 transition-all max-h-[92vh] overflow-y-auto"
         role="dialog"
         aria-modal="true"

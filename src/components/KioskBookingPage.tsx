@@ -100,6 +100,7 @@ import {
 import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { AcronymText, FileNameDisplay } from './TypographyPrimitives';
 import { DirectionalStepPanel, ElasticCarousel, Tooltip } from './MotionPrimitives';
+import { useModalDismiss } from '../hooks/useModalDismiss';
 
 export type KioskPageView = 'browse' | 'book' | 'manage';
 
@@ -278,6 +279,25 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
   const [openAccordion, setOpenAccordion] = useState<'about' | 'faq' | null>(null);
   const [isHeaderMenuOpen, setIsHeaderMenuOpen] = useState(false);
   const [isQuickActionsOpen, setIsQuickActionsOpen] = useState(false);
+
+  const { handleBackdropClick: handleReceiptBackdropClick } = useModalDismiss(
+    Boolean(selectedReceiptBooking),
+    () => setSelectedReceiptBooking(null)
+  );
+  const { handleBackdropClick: handleMaintenanceBackdropClick } = useModalDismiss(
+    Boolean(maintenanceComplaintBooking && user),
+    () => setMaintenanceComplaintBooking(null),
+    submittingComplaint
+  );
+  const { handleBackdropClick: handleQuickActionsBackdropClick } = useModalDismiss(
+    Boolean(isQuickActionsOpen && activeBooking),
+    () => setIsQuickActionsOpen(false)
+  );
+  const { handleBackdropClick: handlePaymentBackdropClick } = useModalDismiss(
+    Boolean(paymentModalBooking),
+    () => setPaymentModalBooking(null),
+    payingBooking
+  );
   const [recordSearch, setRecordSearch] = useState('');
   const [recordTypeFilter, setRecordTypeFilter] = useState<'all' | 'aduan' | 'permohonan'>('all');
   const [recordStatusFilter, setRecordStatusFilter] = useState<'all' | 'active' | 'processing' | 'closed'>('all');
@@ -923,16 +943,16 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h1 className="font-display text-fluid-portal font-extrabold text-black dark:text-white tracking-tight kbelia-trim">
-                {isEn ? 'My Kiosk' : 'Kiosk Saya'}
+                {isEn ? 'Youth Kiosks' : 'Kiosk Belia'}
               </h1>
               <p className="text-sm text-black/65 dark:text-white/70 mt-0.5">
                 {activeBooking
                   ? isEn
-                    ? 'Review active booking status and explore Kelantan kiosk hubs.'
-                    : 'Semak status tempahan aktif dan teroka hab kiosk Kelantan.'
+                    ? 'Review your active kiosk booking status and explore Kelantan district hubs.'
+                    : 'Semak status permohonan aktif anda dan teroka hab kiosk Kelantan.'
                   : isEn
-                  ? 'Explore hub locations and select a kiosk unit to start your application.'
-                  : 'Teroka lokasi hab dan pilih unit kiosk untuk memulakan permohonan.'}
+                  ? 'Review available kiosk hubs and select a unit to submit your application.'
+                  : 'Semak lokasi hab dan pilih unit kiosk bagi mengemukakan permohonan.'}
               </p>
             </div>
             {!activeBooking && (
@@ -3188,8 +3208,16 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
       {/* MODAL 1: OFFICIAL RECEIPT (RESIT RASMI BAYARAN KBELIA)            */}
       {/* ================================================================= */}
       {selectedReceiptBooking && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 animate-in fade-in">
-          <div className="w-full max-w-lg bg-white dark:bg-zinc-900 rounded-3xl shadow-2xl border border-slate-300 dark:border-zinc-600 overflow-hidden text-black dark:text-white">
+        <div
+          onClick={handleReceiptBackdropClick}
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 animate-in fade-in"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-lg bg-white dark:bg-zinc-900 rounded-3xl shadow-2xl border border-slate-300 dark:border-zinc-600 overflow-hidden text-black dark:text-white"
+          >
             {/* Receipt Header */}
             <div className="p-5 bg-[#FAF8F3] dark:bg-[#101815] border-b border-[#E2DCCB] dark:border-[#24342D] flex items-center justify-between">
               <div className="flex items-center gap-3">
@@ -3467,8 +3495,16 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
       {/* MODAL 2: ADUAN & PENYELENGGARAAN FASILITI KIOSK                  */}
       {/* ================================================================= */}
       {maintenanceComplaintBooking && user && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 animate-in fade-in">
-          <div className="w-full max-w-md bg-white dark:bg-zinc-900 rounded-3xl shadow-2xl border border-slate-300 dark:border-zinc-600 overflow-hidden text-black dark:text-white">
+        <div
+          onClick={handleMaintenanceBackdropClick}
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 animate-in fade-in"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md bg-white dark:bg-zinc-900 rounded-3xl shadow-2xl border border-slate-300 dark:border-zinc-600 overflow-hidden text-black dark:text-white"
+          >
             <div className="p-5 bg-[#FAF8F3] dark:bg-[#101815] flex items-center justify-between border-b border-[#E2DCCB] dark:border-[#24342D]">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 text-black dark:text-white flex items-center justify-center font-bold">
@@ -3654,8 +3690,16 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
       {/* MODAL 3: TINDAKAN PANTAS KIOSK (KEMASKINI INFO)                   */}
       {/* ================================================================= */}
       {isQuickActionsOpen && activeBooking && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 animate-in fade-in">
-          <div className="w-full max-w-md bg-white dark:bg-zinc-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-zinc-700 overflow-hidden text-black dark:text-white">
+        <div
+          onClick={handleQuickActionsBackdropClick}
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 animate-in fade-in"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md bg-white dark:bg-zinc-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-zinc-700 overflow-hidden text-black dark:text-white"
+          >
             <div className="px-5 py-4 border-b border-slate-200 dark:border-zinc-700 flex items-center justify-between">
               <div>
                 <h4 className="font-extrabold text-base text-black dark:text-white">
@@ -3817,8 +3861,16 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
       {/* MODAL 4: PEMBAYARAN ATAS TALIAN TERTUNGGAK (BAYAR SEKARANG)       */}
       {/* ================================================================= */}
       {paymentModalBooking && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 animate-in fade-in">
-          <div className="w-full max-w-lg max-h-[92vh] overflow-y-auto bg-white dark:bg-zinc-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-zinc-700 text-black dark:text-white">
+        <div
+          onClick={handlePaymentBackdropClick}
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 animate-in fade-in"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-lg max-h-[92vh] overflow-y-auto bg-white dark:bg-zinc-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-zinc-700 text-black dark:text-white"
+          >
             <div className="px-5 py-4 border-b border-slate-200 dark:border-zinc-700 flex items-center justify-between sticky top-0 bg-white dark:bg-zinc-900 z-10">
               <div>
                 <h4 className="font-extrabold text-base text-black dark:text-white">

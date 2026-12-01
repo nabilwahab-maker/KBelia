@@ -32,6 +32,7 @@ import { TabLabel } from './TypographyPrimitives';
 import { DirectionalStepPanel, Tooltip, usePasswordErrorShake } from './MotionPrimitives';
 import { useFormValidation, bilingualRules } from '../hooks/useFormValidation';
 import { ErrorRetryPanel } from './ErrorRetryPanel';
+import { useModalDismiss } from '../hooks/useModalDismiss';
 
 interface LoginPageProps {
   setActiveTab: (tab: UMKTab) => void;
@@ -120,6 +121,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
   const [lastFailedAction, setLastFailedAction] = useState<'login' | 'register' | 'google' | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [showForgotModal, setShowForgotModal] = useState(false);
+  const { handleBackdropClick: handleForgotBackdropClick } = useModalDismiss(
+    showForgotModal,
+    () => setShowForgotModal(false)
+  );
 
   const loginValidation = useFormValidation(
     {
@@ -352,7 +357,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
                 <div className="text-[0.8125rem] text-black dark:text-white/75 mt-0.5">
                   {isEn ? 'Role:' : 'Peranan:'}{' '}
                   {isAdmin
-                    ? (isEn ? 'KBelia Admin' : 'Admin KBelia')
+                    ? (isEn ? 'KBelia Administrator' : 'Pentadbir KBelia')
                     : isMentor
                       ? (isEn ? 'KBelia Mentor' : 'Mentor KBelia')
                       : (isEn ? 'Youth Entrepreneur' : 'Usahawan Belia')}
@@ -448,7 +453,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
                     }`}
                   >
                     <Store className="w-3.5 h-3.5 shrink-0" />
-                    <TabLabel text={isEn ? 'Merchant' : 'Usahawan'} />
+                    <TabLabel text={isEn ? 'Entrepreneur' : 'Usahawan'} />
                   </button>
 
                   <button
@@ -1032,10 +1037,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
               >
                 <div className="flex items-center gap-1.5 font-bold text-sm text-black dark:text-white">
                   <ShieldCheck className="w-3.5 h-3.5 text-[#9A5628] dark:text-[#D98A4E] shrink-0" />
-                  <span>{isEn ? 'Admin Demo' : 'Demo Admin'}</span>
+                  <span>{isEn ? 'Admin Demo' : 'Demo Pentadbir'}</span>
                 </div>
                 <div className="text-[0.8125rem] text-black/70 dark:text-white/75 truncate mt-0.5">
-                  {isEn ? 'KBelia Admin' : 'Admin KBelia'}
+                  {isEn ? 'KBelia Administrator' : 'Pentadbir KBelia'}
                 </div>
               </button>
             </div>
@@ -1173,8 +1178,16 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
 
       {/* FORGOT PASSWORD MODAL */}
       {showForgotModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 backdrop-blur-xs p-4 animate-fade-slide-up">
-          <div className="w-full max-w-md bg-white dark:bg-slate-800 rounded-2xl border border-slate-300 dark:border-slate-600 shadow-2xl overflow-hidden">
+        <div
+          onClick={handleForgotBackdropClick}
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 backdrop-blur-xs p-4 animate-fade-slide-up"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md bg-white dark:bg-slate-800 rounded-2xl border border-slate-300 dark:border-slate-600 shadow-2xl overflow-hidden"
+          >
             <div className="bg-[#FAF8F3] dark:bg-[#101815] px-6 pt-5 pb-3.5 flex items-center justify-between border-b border-[#E2DCCB] dark:border-[#24342D]">
               <div className="flex items-center gap-2 text-black dark:text-white/75 font-bold text-sm">
                 <HelpCircle className="w-4 h-4" />
@@ -1193,13 +1206,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
             <div className="p-6 space-y-4">
               <p className="text-[0.9375rem] text-black dark:text-white leading-relaxed">
                 {isEn
-                  ? 'For registered entrepreneur account security, please contact the Kelantan KBelia Admin or email our official administrator desk:'
-                  : 'Untuk keselamatan akaun usahawan berdaftar, sila hubungi pihak Admin KBelia Kelantan atau hantar permohonan ke emel rasmi pentadbir kami:'}
+                  ? 'For registered entrepreneur account security, please contact the Kelantan KBelia Administrator or email our official administrator desk:'
+                  : 'Untuk keselamatan akaun usahawan berdaftar, sila hubungi pihak Pentadbir KBelia Kelantan atau hantar permohonan ke emel rasmi pentadbir:'}
               </p>
 
               <div className="p-3 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-300 dark:border-slate-600 text-sm">
                 <div className="font-bold text-black dark:text-white">
-                  {isEn ? 'Kelantan KBelia Admin' : 'Admin KBelia Kelantan'}
+                  {isEn ? 'Kelantan KBelia Administrator' : 'Pentadbir KBelia Kelantan'}
                 </div>
                 <div className="text-black dark:text-white/75 mt-0.5">
                   {isEn ? 'Email:' : 'Emel:'} urusetia@kbelia.kelantan.gov.my

@@ -21,6 +21,7 @@ import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { showToast } from './ToastNotification';
 import { AcronymText } from './TypographyPrimitives';
 import { Tooltip } from './MotionPrimitives';
+import { useModalDismiss } from '../hooks/useModalDismiss';
 
 interface BusinessDetailModalProps {
   business: BusinessListing | null;
@@ -39,6 +40,7 @@ export const BusinessDetailModal: React.FC<BusinessDetailModalProps> = ({
   const { language } = useLanguage();
   const isEn = language === 'en';
   const roleTheme = getRoleTheme(getDashboardRole(isAdmin, isMentor));
+  const { handleBackdropClick } = useModalDismiss(Boolean(isOpen && business), onClose);
 
   if (!isOpen || !business) return null;
 
@@ -94,8 +96,16 @@ export const BusinessDetailModal: React.FC<BusinessDetailModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 animate-fade-in">
-      <div className="relative w-full max-w-3xl bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-slate-300 dark:border-slate-600 overflow-hidden animate-in max-h-[90vh] flex flex-col transition-colors">
+    <div
+      onClick={handleBackdropClick}
+      className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 animate-fade-in"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        className="relative w-full max-w-3xl bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-slate-300 dark:border-slate-600 overflow-hidden animate-in max-h-[90vh] flex flex-col transition-colors"
+      >
         
         {/* Banner with close button */}
         <div className="relative h-40 sm:h-48 bg-slate-100 dark:bg-slate-800 shrink-0 overflow-hidden">

@@ -583,11 +583,11 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
       <WorkspaceHeaderCard
         role="belia"
         icon={<Coins className="w-5 h-5" />}
-        title={isEn ? 'Daily Cashflow Records' : 'Rekod Aliran Tunai Harian'}
+        title={isEn ? 'Daily Sales Log' : 'Rekod Jualan Harian'}
         subtitle={
           isEn
-            ? 'Record and monitor your business daily cashflow.'
-            : 'Rekod dan pantau aliran tunai harian perniagaan anda.'
+            ? 'Record and monitor your daily business sales and cashflow.'
+            : 'Rekod dan pantau jualan harian serta aliran tunai perniagaan anda.'
         }
         searchValue={salesSearch}
         onSearchChange={setSalesSearch}

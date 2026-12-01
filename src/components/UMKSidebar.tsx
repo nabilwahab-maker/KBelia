@@ -233,12 +233,12 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
   const roleCategories: SidebarCategoryGroup[] = isAdmin
     ? [
         {
-          title: isMs ? 'Pengurusan Utama' : 'Main Management',
+          title: isMs ? 'Pengurusan Kiosk' : 'Kiosk Management',
           items: [
             {
               key: 'admin:queue',
-              label: isMs ? 'Papan Pemuka' : 'Dashboard',
-              keywords: 'dashboard ringkasan utama kelulusan giliran semakan permohonan overview queue papan pemuka',
+              label: isMs ? 'Papan Pemuka Pentadbir' : 'Admin Dashboard',
+              keywords: 'dashboard ringkasan utama kelulusan giliran semakan permohonan overview queue papan pemuka pentadbir',
               icon: LayoutDashboard,
               isActive:
                 (activeTab === 'home' && isAdmin) ||
@@ -247,23 +247,23 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
             },
             {
               key: 'admin:bookings',
-              label: isMs ? 'Tempahan Kiosk' : 'Kiosk Bookings',
-              keywords: 'tempahan kiosk kapsul sewa bookings',
+              label: isMs ? 'Permohonan Kiosk' : 'Kiosk Applications',
+              keywords: 'permohonan tempahan kiosk kapsul sewa bookings applications',
               icon: Clock,
               isActive: activeTab === 'admin' && adminSubTab === 'bookings',
               onClick: () => goAdmin('bookings', 'admin:bookings')
             },
             {
               key: 'admin:slots',
-              label: isMs ? 'Slot Kiosk' : 'Kiosk Slots',
-              keywords: 'slot kiosk tapak lokasi kapsul slots',
+              label: isMs ? 'Pengurusan Slot Kiosk' : 'Kiosk Slot Management',
+              keywords: 'pengurusan slot kiosk tapak lokasi kapsul slots management',
               icon: Building2,
               isActive: activeTab === 'admin' && adminSubTab === 'slots',
               onClick: () => goAdmin('slots', 'admin:slots')
             },
             {
               key: 'admin:academic',
-              label: isMs ? 'Senarai Kiosk' : 'Kiosk List',
+              label: isMs ? 'Pemantauan Kiosk' : 'Kiosk Monitoring',
               keywords: 'senarai kiosk pemantauan jajahan semakan status kekosongan monitoring',
               icon: MapPin,
               isActive: activeTab === 'academic',
@@ -272,36 +272,36 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
           ]
         },
         {
-          title: isMs ? 'Geran & Acara' : 'Grants & Events',
+          title: isMs ? 'Geran, Mentor & Acara' : 'Grants, Mentors & Events',
           items: [
             {
               key: 'admin:ceed',
-              label: isMs ? 'Geran Belia' : 'Youth Grants',
-              keywords: 'geran belia pemantauan status peruntukan dana bantuan grant',
+              label: isMs ? 'Geran & Program Belia' : 'Youth Grants & Programs',
+              keywords: 'geran program belia pemantauan status peruntukan dana bantuan grant',
               icon: Award,
               isActive: activeTab === 'ceed',
               onClick: () => goTab('ceed', 'admin:ceed')
             },
             {
               key: 'admin:programs',
-              label: isMs ? 'Program Geran' : 'Grant Programs',
-              keywords: 'program geran inisiatif dana kelantan programs',
+              label: isMs ? 'Urus Geran & Program' : 'Manage Grants & Programs',
+              keywords: 'urus program geran inisiatif dana kelantan programs',
               icon: Network,
               isActive: activeTab === 'admin' && adminSubTab === 'programs',
               onClick: () => goAdmin('programs', 'admin:programs')
             },
             {
               key: 'admin:mentors',
-              label: isMs ? 'Panel Mentor' : 'Mentor Panel',
-              keywords: 'panel mentor bimbingan dalaman rakan industri kbelia mentors',
+              label: isMs ? 'Senarai Panel Mentor' : 'Mentor Panel',
+              keywords: 'senarai panel mentor bimbingan dalaman rakan industri kbelia mentors',
               icon: GraduationCap,
               isActive: activeTab === 'admin' && adminSubTab === 'mentors',
               onClick: () => goAdmin('mentors', 'admin:mentors')
             },
             {
               key: 'admin:events',
-              label: isMs ? 'Acara & Karnival' : 'Events & Expo',
-              keywords: 'acara karnival ekspo bengkel tempahan peserta events',
+              label: isMs ? 'Urus Acara & Karnival' : 'Manage Events',
+              keywords: 'urus acara karnival ekspo bengkel tempahan peserta events',
               icon: Calendar,
               isActive: activeTab === 'admin' && adminSubTab === 'events',
               onClick: () => goAdmin('events', 'admin:events')
@@ -313,47 +313,47 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
           items: [
             {
               key: 'admin:businesses',
-              label: isMs ? 'Senarai Usahawan' : 'Entrepreneurs',
-              keywords: 'senarai usahawan direktori perniagaan ssm businesses',
+              label: isMs ? 'Senarai Usahawan' : 'Registered Entrepreneurs',
+              keywords: 'senarai usahawan berdaftar direktori perniagaan ssm businesses entrepreneurs',
               icon: Store,
               isActive: activeTab === 'admin' && adminSubTab === 'businesses',
               onClick: () => goAdmin('businesses', 'admin:businesses')
             },
             {
               key: 'admin:hepa',
-              label: isMs ? 'Semak Usahawan' : 'SSM Audit',
-              keywords: 'semak usahawan audit direktori semakan ssm audit',
+              label: isMs ? 'Direktori Usahawan' : 'Entrepreneur Directory',
+              keywords: 'direktori usahawan semakan ssm audit directory',
               icon: ClipboardCheck,
               isActive: activeTab === 'hepa',
               onClick: () => goTab('hepa', 'admin:hepa')
             },
             {
               key: 'admin:b2b',
-              label: isMs ? 'Pembekal & B2B' : 'B2B & Suppliers',
-              keywords: 'pembekal b2b iklan gambar ruang niaga ads admin',
+              label: isMs ? 'Urus Pembekal B2B' : 'Manage B2B Suppliers',
+              keywords: 'urus pembekal b2b iklan gambar ruang niaga suppliers admin',
               icon: Megaphone,
               isActive: activeTab === 'admin' && adminSubTab === 'b2b',
               onClick: () => goAdmin('b2b', 'admin:b2b')
             },
             {
               key: 'admin:news',
-              label: isMs ? 'Berita Portal' : 'Portal News',
-              keywords: 'berita portal pengumuman warta news manager admin',
+              label: isMs ? 'Urus Berita Portal' : 'Manage Portal News',
+              keywords: 'urus berita portal pengumuman warta news manager admin',
               icon: Newspaper,
               isActive: activeTab === 'admin' && adminSubTab === 'news',
               onClick: () => goAdmin('news', 'admin:news')
             },
             {
               key: 'admin:users',
-              label: isMs ? 'Urus Pengguna' : 'Users',
-              keywords: 'urus pengguna akaun profil ahli peranan user management users',
+              label: isMs ? 'Pengurusan Pengguna' : 'User Management',
+              keywords: 'pengurusan urus pengguna akaun profil ahli peranan user management users',
               icon: Users,
               isActive: activeTab === 'admin' && adminSubTab === 'users',
               onClick: () => goAdmin('users', 'admin:users')
             },
             {
               key: 'admin:settings',
-              label: isMs ? 'Tetapan' : 'Settings',
+              label: isMs ? 'Tetapan Operasi' : 'Portal Operations',
               keywords: 'tetapan operasi kawalan parameter system settings operations',
               icon: Sliders,
               isActive: activeTab === 'admin' && adminSubTab === 'settings',
@@ -365,11 +365,11 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
     : isMentor
     ? [
         {
-          title: isMs ? 'Bimbingan' : 'Coaching',
+          title: isMs ? 'Pengurusan Bimbingan' : 'Advisory Management',
           items: [
             {
               key: 'mentor:overview',
-              label: isMs ? 'Papan Pemuka' : 'Dashboard',
+              label: isMs ? 'Papan Pemuka Mentor' : 'Mentor Dashboard',
               keywords: 'dashboard ringkasan papan pemuka mentor overview',
               icon: LayoutDashboard,
               isActive:
@@ -379,32 +379,32 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
             },
             {
               key: 'mentor:sessions',
-              label: isMs ? 'Sesi Bimbingan' : 'Sessions',
-              keywords: 'sesi bimbingan kalendar temujanji belia google meet sessions',
+              label: isMs ? 'Sesi Bimbingan' : 'Advisory Sessions',
+              keywords: 'sesi bimbingan kalendar temujanji belia google meet advisory sessions',
               icon: Calendar,
               isActive: activeTab === 'mentor' && mentorSubTab === 'sessions',
               onClick: () => goMentor('sessions', 'mentor:sessions')
             },
             {
               key: 'mentor:mentees',
-              label: isMs ? 'Senarai Belia' : 'Youth List',
-              keywords: 'senarai belia usahawan bimbingan kedai ssm youth',
+              label: isMs ? 'Usahawan Bimbingan' : 'Assigned Entrepreneurs',
+              keywords: 'usahawan bimbingan senarai belia perniagaan ssm mentees',
               icon: Users,
               isActive: activeTab === 'mentor' && mentorSubTab === 'mentees',
               onClick: () => goMentor('mentees', 'mentor:mentees')
             },
             {
               key: 'mentor:logbook',
-              label: isMs ? 'Rekod Sesi' : 'Session Log',
-              keywords: 'rekod sesi log jurnal nota bimbingan kpi kemajuan tugasan logbook',
+              label: isMs ? 'Rekod Sesi Bimbingan' : 'Session Logbook',
+              keywords: 'rekod sesi bimbingan log jurnal nota kpi kemajuan tugasan logbook',
               icon: FileText,
               isActive: activeTab === 'mentor' && mentorSubTab === 'logbook',
               onClick: () => goMentor('logbook', 'mentor:logbook')
             },
             {
               key: 'mentor:schedule',
-              label: isMs ? 'Jadual' : 'Schedule',
-              keywords: 'jadual kalendar temu janji slot bimbingan schedule calendar',
+              label: isMs ? 'Jadual Bimbingan' : 'Advisory Schedule',
+              keywords: 'jadual bimbingan kalendar temu janji slot schedule calendar',
               icon: CalendarDays,
               isActive: activeTab === 'mentor' && mentorSubTab === 'schedule',
               onClick: () => goMentor('schedule', 'mentor:schedule')
@@ -412,20 +412,20 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
           ]
         },
         {
-          title: isMs ? 'Semakan Geran' : 'Grant Reviews',
+          title: isMs ? 'Penilaian & Sokongan' : 'Evaluation & Endorsement',
           items: [
             {
               key: 'mentor:readiness',
-              label: isMs ? 'Semak Geran' : 'Grant Check',
-              keywords: 'semak geran kelayakan ssm jualan readiness',
+              label: isMs ? 'Semakan Kelayakan Geran' : 'Grant Eligibility Check',
+              keywords: 'semakan kelayakan geran ssm jualan readiness eligibility',
               icon: ClipboardCheck,
               isActive: activeTab === 'mentor' && mentorSubTab === 'readiness',
               onClick: () => goMentor('readiness', 'mentor:readiness')
             },
             {
               key: 'mentor:endorsements',
-              label: isMs ? 'Sokongan Geran' : 'Endorsements',
-              keywords: 'sokongan geran perakuan dana surat kelulusan benih pemangkin endorsements',
+              label: isMs ? 'Surat Sokongan Geran' : 'Grant Endorsements',
+              keywords: 'surat sokongan geran perakuan dana kelulusan benih pemangkin endorsements',
               icon: Award,
               isActive: activeTab === 'mentor' && mentorSubTab === 'endorsements',
               onClick: () => goMentor('endorsements', 'mentor:endorsements')
@@ -437,8 +437,8 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
           items: [
             {
               key: 'mentor:impact',
-              label: isMs ? 'Laporan Ringkas' : 'Summary Report',
-              keywords: 'laporan ringkas statistik daerah sektor cetak impact report',
+              label: isMs ? 'Laporan Bimbingan' : 'Advisory Report',
+              keywords: 'laporan bimbingan statistik daerah sektor cetak impact report',
               icon: BarChart3,
               isActive: activeTab === 'mentor' && mentorSubTab === 'impact',
               onClick: () => goMentor('impact', 'mentor:impact')
@@ -456,11 +456,11 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
       ]
     : [
         {
-          title: isMs ? 'Bisnes Saya' : 'My Business',
+          title: isMs ? 'Pengurusan Perniagaan' : 'Business Management',
           items: [
             {
               key: 'youth:overview',
-              label: isMs ? 'Papan Pemuka' : 'Dashboard',
+              label: isMs ? 'Papan Pemuka Usahawan' : 'Entrepreneur Dashboard',
               keywords: 'dashboard ringkasan papan pemuka usahawan belia overview',
               icon: LayoutDashboard,
               isActive:
@@ -470,48 +470,48 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
             },
             {
               key: 'youth:academic',
-              label: isMs ? 'Kiosk Saya' : 'My Kiosk',
-              keywords: 'kiosk saya tempahan kapsul modular sewa tapak premis booking my kiosk',
+              label: isMs ? 'Kiosk Belia' : 'Youth Kiosks',
+              keywords: 'kiosk belia tempahan kapsul modular sewa tapak premis booking',
               icon: Building2,
               isActive: activeTab === 'academic',
               onClick: () => goTab('academic', 'youth:academic')
             },
             {
               key: 'youth:cashflow',
-              label: isMs ? 'Rekod Jualan' : 'Sales Log',
-              keywords: 'rekod jualan aliran tunai pos harian untung sales cashflow',
+              label: isMs ? 'Rekod Jualan Harian' : 'Daily Sales Log',
+              keywords: 'rekod jualan harian aliran tunai pos untung sales cashflow',
               icon: Coins,
               isActive: activeTab === 'merchant' && merchantSubTab === 'cashflow',
               onClick: () => goMerchant('cashflow', 'youth:cashflow')
             },
             {
               key: 'youth:profile',
-              label: isMs ? 'Profil Kedai' : 'Shop Profile',
-              keywords: 'profil kedai perniagaan bisnes ssm business profile',
+              label: isMs ? 'Profil Perniagaan' : 'Business Profile',
+              keywords: 'profil perniagaan syarikat ssm business profile',
               icon: Store,
               isActive: activeTab === 'merchant' && merchantSubTab === 'profile',
               onClick: () => goMerchant('profile', 'youth:profile')
             },
             {
               key: 'youth:products',
-              label: isMs ? 'Produk Saya' : 'My Products',
-              keywords: 'produk saya katalog barangan servis my products catalog',
+              label: isMs ? 'Katalog Produk' : 'Product Catalog',
+              keywords: 'katalog produk barangan perkhidmatan products catalog',
               icon: ShoppingBag,
               isActive: activeTab === 'merchant' && merchantSubTab === 'products',
               onClick: () => goMerchant('products', 'youth:products')
             },
             {
               key: 'youth:vault',
-              label: isMs ? 'Dokumen Saya' : 'My Documents',
-              keywords: 'dokumen saya surat tawaran perjanjian vault documents',
+              label: isMs ? 'Dokumen Rasmi' : 'Official Documents',
+              keywords: 'dokumen rasmi surat tawaran perjanjian vault documents',
               icon: FileCheck,
               isActive: activeTab === 'merchant' && merchantSubTab === 'vault',
               onClick: () => goMerchant('vault', 'youth:vault')
             },
             {
               key: 'youth:card',
-              label: isMs ? 'Kad Digital' : 'Digital Card',
-              keywords: 'kad digital whatsapp pautan qr card',
+              label: isMs ? 'Kad Digital Perniagaan' : 'Digital Business Card',
+              keywords: 'kad digital perniagaan whatsapp pautan qr card',
               icon: MessageCircle,
               isActive: activeTab === 'merchant' && merchantSubTab === 'card',
               onClick: () => goMerchant('card', 'youth:card')
@@ -519,36 +519,36 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
           ]
         },
         {
-          title: isMs ? 'Geran & Latihan' : 'Grants & Growth',
+          title: isMs ? 'Geran & Pembangunan' : 'Grants & Development',
           items: [
             {
               key: 'youth:ceed',
-              label: isMs ? 'Geran Belia' : 'Youth Grants',
-              keywords: 'geran belia permohonan benih pembiayaan modal grant',
+              label: isMs ? 'Geran & Program Belia' : 'Youth Grants & Programs',
+              keywords: 'geran program belia permohonan latihan pembiayaan modal grant',
               icon: Award,
               isActive: activeTab === 'ceed',
               onClick: () => goTab('ceed', 'youth:ceed')
             },
             {
               key: 'youth:mentorship',
-              label: isMs ? 'Bimbingan' : 'Mentoring',
-              keywords: 'bimbingan sesi mentor konsultasi mentoring clinic',
+              label: isMs ? 'Bimbingan Mentor' : 'Mentor Advisory',
+              keywords: 'bimbingan sesi mentor konsultasi advisory mentoring',
               icon: GraduationCap,
               isActive: activeTab === 'mentorship',
               onClick: () => goTab('mentorship', 'youth:mentorship')
             },
             {
               key: 'youth:b2b',
-              label: isMs ? 'Pembekal & B2B' : 'B2B & Suppliers',
-              keywords: 'pembekal b2b iklan peluang borong ruang niaga market trade',
+              label: isMs ? 'Rangkaian Pembekal B2B' : 'B2B Supplier Network',
+              keywords: 'rangkaian pembekal b2b peluang borong ruang niaga market supplier',
               icon: Network,
               isActive: activeTab === 'b2b',
               onClick: () => goTab('b2b', 'youth:b2b')
             },
             {
               key: 'youth:events',
-              label: isMs ? 'Acara & Karnival' : 'Events & Expo',
-              keywords: 'acara karnival ekspo bengkel jadual events',
+              label: isMs ? 'Acara & Karnival' : 'Events & Carnivals',
+              keywords: 'acara karnival ekspo bengkel jadual events carnivals',
               icon: Calendar,
               isActive: activeTab === 'events',
               onClick: () => goTab('events', 'youth:events')
@@ -560,8 +560,8 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
           items: [
             {
               key: 'youth:hepa',
-              label: isMs ? 'Direktori Kedai' : 'Shop Directory',
-              keywords: 'direktori kedai usahawan kelantan bisnes produk servis ssm directory',
+              label: isMs ? 'Direktori Usahawan' : 'Entrepreneur Directory',
+              keywords: 'direktori usahawan kelantan perniagaan produk perkhidmatan ssm directory',
               icon: Compass,
               isActive: activeTab === 'hepa',
               onClick: () => goTab('hepa', 'youth:hepa')

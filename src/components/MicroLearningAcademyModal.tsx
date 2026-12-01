@@ -10,6 +10,7 @@ import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { showToast } from './ToastNotification';
+import { useModalDismiss } from '../hooks/useModalDismiss';
 
 interface MicroLearningAcademyModalProps {
   isOpen: boolean;
@@ -139,6 +140,8 @@ export const MicroLearningAcademyModal: React.FC<MicroLearningAcademyModalProps>
   }));
   const activeCourse = courses.find(c => c.id === activeCourseId) || courses[0];
 
+  const { handleBackdropClick } = useModalDismiss(isOpen, onClose);
+
   if (!isOpen) return null;
 
   const handleCompleteCourse = (courseId: string) => {
@@ -162,8 +165,12 @@ export const MicroLearningAcademyModal: React.FC<MicroLearningAcademyModalProps>
   const completedCount = courses.filter(c => c.isCompleted).length;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
-      <div 
+    <div
+      onClick={handleBackdropClick}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
         className="w-full max-w-2xl bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 shadow-2xl border border-amber-300/60 dark:border-amber-500/30 scale-100 transition-all max-h-[92vh] overflow-y-auto"
         role="dialog"
         aria-modal="true"

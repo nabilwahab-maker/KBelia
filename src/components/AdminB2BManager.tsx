@@ -332,8 +332,8 @@ export const AdminB2BManager: React.FC = () => {
       <WorkspaceHeaderCard
         role="admin"
         icon={<Megaphone className="w-5 h-5" />}
-        title="Pengurusan Ruang Niaga & Iklan Bekalan"
-        subtitle="Pantau tawaran bekalan bahan mentah serta permintaan niaga usahawan belia."
+        title="Urus Pembekal B2B"
+        subtitle="Pantau tawaran pembekal bahan mentah serta keperluan perniagaan usahawan belia."
         rightActions={
           <button
             id="btn-admin-add-b2b"

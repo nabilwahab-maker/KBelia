@@ -3,6 +3,7 @@ import { X, LogOut } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
+import { useModalDismiss } from '../hooks/useModalDismiss';
 
 export const SessionTimeoutModal: React.FC = () => {
   const {
@@ -18,6 +19,10 @@ export const SessionTimeoutModal: React.FC = () => {
   const { language } = useLanguage();
   const roleTheme = getRoleTheme(getDashboardRole(isAdmin, isMentor));
   const isEn = language === 'en';
+  const { handleBackdropClick } = useModalDismiss(
+    Boolean(user && isSessionWarningOpen),
+    keepSessionActive
+  );
 
   if (!user || !isSessionWarningOpen) return null;
 
@@ -39,13 +44,17 @@ export const SessionTimeoutModal: React.FC = () => {
 
   return (
     <div
+      onClick={handleBackdropClick}
       className="fixed inset-0 z-[10001] flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-xs animate-in fade-in duration-150"
       role="alertdialog"
       aria-modal="true"
       aria-labelledby="session-timeout-title"
       aria-describedby="session-timeout-desc"
     >
-      <div className="relative w-full max-w-md bg-white dark:bg-zinc-900 rounded-2xl border border-amber-400/50 dark:border-amber-500/40 shadow-2xl p-6 sm:p-8 text-center transition-colors">
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="relative w-full max-w-md bg-white dark:bg-zinc-900 rounded-2xl border border-amber-400/50 dark:border-amber-500/40 shadow-2xl p-6 sm:p-8 text-center transition-colors"
+      >
         {/* Top-Right Close Button (keeps session active) */}
         <button
           type="button"

@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   CheckCircle2,
+  X,
   XCircle,
   AlertCircle,
   FileText,
@@ -65,6 +66,7 @@ import {
   WorkspaceHeaderCard,
   getWorkspaceActiveRowClass
 } from './GoogleWorkspaceSplitPane';
+import { useModalDismiss } from '../hooks/useModalDismiss';
 
 const adminTheme = getRoleTheme('admin');
 
@@ -557,11 +559,27 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
   const [progOrganizer, setProgOrganizer] = useState('Unit Keusahawanan Belia Kelantan');
   const [savingProgram, setSavingProgram] = useState(false);
 
+  const { handleBackdropClick: handleAddSlotBackdropClick } = useModalDismiss(
+    showAddSlotModal,
+    () => setShowAddSlotModal(false),
+    savingSlot
+  );
+  const { handleBackdropClick: handleAddProgramBackdropClick } = useModalDismiss(
+    showAddProgramModal,
+    () => setShowAddProgramModal(false),
+    savingProgram
+  );
+  const { handleBackdropClick: handleRejectBackdropClick } = useModalDismiss(
+    Boolean(rejectModalData),
+    handleCancelReject,
+    Boolean(actionLoading)
+  );
+
   // Handle Save New Slot Directly by Admin
   const handleCreateSlot = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!slotCode.trim() || !slotName.trim()) {
-      showToast('Sila lengkapkan kod dan nama kapsul niaga.', 'error');
+      showToast('Sila lengkapkan kod dan nama unit kiosk.', 'error');
       return;
     }
     try {
@@ -1036,7 +1054,7 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
           <WorkspaceHeaderCard
             role="admin"
             icon={<Store className="w-5 h-5" />}
-            title="Senarai Permohonan Sewaan Kiosk"
+            title="Permohonan Kiosk"
             subtitle="Semak cadangan perniagaan, tempoh sewaan, dan catatan kelulusan kiosk."
             rightActions={
               <button
@@ -1410,7 +1428,7 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
           <WorkspaceHeaderCard
             role="admin"
             icon={<Coins className="w-5 h-5" />}
-            title="Senarai Permohonan Geran & Pembiayaan Belia"
+            title="Permohonan Geran Belia"
             subtitle="Semak kelayakan pemohon, maklumat akaun bank, dan cadangan penggunaan dana geran."
             rightActions={
               <button
@@ -1840,7 +1858,7 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
               role="admin"
               icon={<Building2 className="w-5 h-5" />}
               title={`Kawalan Fasiliti & Status Unit Kiosk (${slots.length})`}
-              subtitle="Kemas kini status ketersediaan, penyelenggaraan, dan butiran unit kapsul niaga."
+              subtitle="Kemas kini status ketersediaan, penyelenggaraan dan butiran unit kiosk."
               rightActions={
                 <button
                   type="button"
@@ -2535,8 +2553,16 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
 
       {/* MODAL 2: TAMBAH KAPSUL NIAGA OLEH PENTADBIR */}
       {showAddSlotModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/60 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className={`w-full max-w-lg rounded-3xl shadow-2xl border max-h-[90vh] overflow-y-auto overflow-hidden ${adminTheme.surfaceClass}`}>
+        <div
+          onClick={handleAddSlotBackdropClick}
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/60 backdrop-blur-xs animate-in fade-in duration-200"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className={`w-full max-w-lg rounded-3xl shadow-2xl border max-h-[90vh] overflow-y-auto overflow-hidden ${adminTheme.surfaceClass}`}
+          >
             <div className={`px-6 py-5 sm:px-7 flex items-center justify-between border-b ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
               <div className="flex items-center gap-2.5">
                 <div className={`w-9 h-9 rounded-xl border flex items-center justify-center font-bold ${adminTheme.activeMiniBtnClass}`}>
@@ -2547,12 +2573,13 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                   <p className="text-[0.9375rem] text-stone-600 dark:text-stone-300">Daftarkan kiosk untuk permohonan belia Kelantan</p>
                 </div>
               </div>
-              <button 
-                type="button" 
-                onClick={() => setShowAddSlotModal(false)}
-                className="text-stone-500 dark:text-stone-400 hover:text-stone-900 dark:hover:text-[#F5F2EC] p-1 cursor-pointer"
+              <button
+                type="button"
+                aria-label="Tutup"
+                onClick={() => !savingSlot && setShowAddSlotModal(false)}
+                className={adminTheme.iconButtonClass}
               >
-                <XCircle className="w-5 h-5" />
+                <X className="w-5 h-5" />
               </button>
             </div>
 
@@ -2588,7 +2615,7 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                 <input
                   type="text"
                   required
-                  placeholder="Contoh: Kapsul Niaga Belia Bachok 02"
+                  placeholder="Contoh: Kiosk Belia Bachok 02"
                   value={slotName}
                   onChange={(e) => setSlotName(e.target.value)}
                   className={`w-full p-2.5 rounded-xl border focus:outline-none ${adminTheme.inputClass}`}
@@ -2674,8 +2701,16 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
 
       {/* MODAL 3: TAMBAH PROGRAM & GERAN OLEH PENTADBIR */}
       {showAddProgramModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/60 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className={`w-full max-w-lg rounded-3xl shadow-2xl border max-h-[90vh] overflow-y-auto overflow-hidden ${adminTheme.surfaceClass}`}>
+        <div
+          onClick={handleAddProgramBackdropClick}
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/60 backdrop-blur-xs animate-in fade-in duration-200"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className={`w-full max-w-lg rounded-3xl shadow-2xl border max-h-[90vh] overflow-y-auto overflow-hidden ${adminTheme.surfaceClass}`}
+          >
             <div className={`px-6 py-5 sm:px-7 flex items-center justify-between border-b ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
               <div className="flex items-center gap-2.5">
                 <div className={`w-9 h-9 rounded-xl border flex items-center justify-center font-bold ${adminTheme.activeMiniBtnClass}`}>
@@ -2686,12 +2721,13 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                   <p className="text-[0.9375rem] text-stone-600 dark:text-stone-300">Buka permohonan dana dan inisiatif latihan belia</p>
                 </div>
               </div>
-              <button 
-                type="button" 
-                onClick={() => setShowAddProgramModal(false)}
-                className="text-stone-500 dark:text-stone-400 hover:text-stone-900 dark:hover:text-[#F5F2EC] p-1 cursor-pointer"
+              <button
+                type="button"
+                aria-label="Tutup"
+                onClick={() => !savingProgram && setShowAddProgramModal(false)}
+                className={adminTheme.iconButtonClass}
               >
-                <XCircle className="w-5 h-5" />
+                <X className="w-5 h-5" />
               </button>
             </div>
 
@@ -2806,12 +2842,16 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
       {/* POPUP MODAL PENGESAHAN: "Adakah anda ingin tolak? Ya / Tidak"              */}
       {/* ========================================================================= */}
       {rejectModalData && (
-        <div 
+        <div
+          onClick={handleRejectBackdropClick}
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/60 backdrop-blur-xs animate-in fade-in duration-200"
           role="dialog"
           aria-modal="true"
         >
-          <div className={`w-full max-w-md rounded-3xl shadow-2xl border transition-all scale-100 overflow-hidden ${adminTheme.surfaceClass}`}>
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className={`w-full max-w-md rounded-3xl shadow-2xl border transition-all scale-100 overflow-hidden ${adminTheme.surfaceClass}`}
+          >
             {/* Header with warning icon */}
             <div className={`px-6 pt-6 sm:px-7 sm:pt-7 pb-4 border-b flex items-start justify-between gap-3 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
               <div className="flex items-center gap-3">
@@ -2829,11 +2869,12 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
               </div>
               <button
                 type="button"
+                aria-label="Tutup"
                 onClick={handleCancelReject}
-                className="p-1 rounded-xl text-stone-500 dark:text-stone-400 hover:text-stone-900 dark:hover:text-[#F5F2EC] hover:bg-stone-200/70 dark:hover:bg-stone-800 transition-colors cursor-pointer"
+                className={adminTheme.iconButtonClass}
                 title="Tutup & Kembali"
               >
-                <XCircle className="w-5 h-5" />
+                <X className="w-5 h-5" />
               </button>
             </div>
 

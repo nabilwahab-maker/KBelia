@@ -165,7 +165,7 @@ export const EditBookingModal: React.FC<EditBookingModalProps> = ({
         id: booking?.id,
         slotId,
         slotCode: selectedSlot?.code || booking?.slotCode || 'KBN-01',
-        slotName: selectedSlot?.name || booking?.slotName || 'Kapsul Niaga',
+        slotName: selectedSlot?.name || booking?.slotName || 'Unit Kiosk',
         hubLocation: selectedSlot?.hubLocation || booking?.hubLocation || 'Hab Usahawan Bachok',
         monthlyRate: selectedSlot?.monthlyRate ?? booking?.monthlyRate ?? 150,
         applicantId: booking?.applicantId,
@@ -812,7 +812,7 @@ export const EditMaintenanceTicketModal: React.FC<EditMaintenanceTicketModalProp
     } else {
       const firstSlot = slots[0];
       setSlotCode(firstSlot?.code || 'CAP-KB-01');
-      setKioskName(firstSlot?.name || 'Kapsul Niaga');
+      setKioskName(firstSlot?.name || 'Unit Kiosk');
       setReporterName('');
       setReporterPhone('');
       setIssueCategory('Elektrik & Suis');
@@ -1417,6 +1417,15 @@ export const ManageBusinessProductsModal: React.FC<ManageBusinessProductsModalPr
     }
   }, [isOpen]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !isSaving) onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isOpen, isSaving, onClose]);
+
   if (!isOpen || !business) return null;
 
   const businessProducts = products.filter(p => p.businessId === business.id);
@@ -1474,7 +1483,7 @@ export const ManageBusinessProductsModal: React.FC<ManageBusinessProductsModalPr
   const handleDeleteProd = async (prodId: string) => {
     try {
       await deleteProduct(prodId);
-      showToast('Produk telah dipadam daripada katalog kedai.', 'info');
+      showToast('Produk telah dipadam daripada katalog perniagaan.', 'info');
       onRefresh();
     } catch {
       showToast('Gagal memadam produk.', 'error');
@@ -1486,7 +1495,9 @@ export const ManageBusinessProductsModal: React.FC<ManageBusinessProductsModalPr
       className="fixed inset-0 z-[9990] flex items-center justify-center p-4 bg-stone-950/60 backdrop-blur-xs animate-in fade-in duration-150"
       role="dialog"
       aria-modal="true"
-      onClick={onClose}
+      onClick={() => {
+        if (!isSaving) onClose();
+      }}
     >
       <div
         className={`relative w-full max-w-3xl max-h-[92vh] overflow-y-auto rounded-2xl border shadow-2xl ${adminTheme.surfaceClass}`}
@@ -1519,8 +1530,10 @@ export const ManageBusinessProductsModal: React.FC<ManageBusinessProductsModalPr
             )}
             <button
               type="button"
+              disabled={isSaving}
               onClick={onClose}
-              className="kbelia-hit-target p-2 rounded-xl text-stone-600 dark:text-stone-300 hover:bg-stone-200/70 dark:hover:bg-stone-800 cursor-pointer"
+              aria-label="Tutup tetingkap katalog produk"
+              className="kbelia-hit-target p-2 rounded-xl text-stone-600 dark:text-stone-300 hover:bg-stone-200/70 dark:hover:bg-stone-800 cursor-pointer disabled:opacity-40"
             >
               <X className="w-4 h-4" />
             </button>

@@ -206,12 +206,14 @@ export const CapsuleGrid: React.FC<CapsuleGridProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="font-display text-fluid-portal font-extrabold text-black dark:text-white tracking-tight kbelia-trim">
-              {isEn ? 'Kelantan Kiosk Directory' : 'Direktori Kiosk Kelantan'}
+              {isReadOnly
+                ? (isEn ? 'Kiosk Monitoring' : 'Pemantauan Kiosk')
+                : (isEn ? 'Youth Kiosks' : 'Kiosk Belia')}
             </h1>
             <p className="text-sm text-black/65 dark:text-white/70 mt-0.5">
               {isEn
-                ? 'Check unit availability and monthly rental rates by district hub.'
-                : 'Semak kekosongan unit dan kadar sewa mengikut hab jajahan.'}
+                ? 'Review unit availability, tenant occupancy, and monthly rental rates across Kelantan hubs.'
+                : 'Semak kekosongan unit, status penyewa, dan kadar sewa bulanan mengikut hab jajahan.'}
             </p>
           </div>
           {!isReadOnly && onGoToManageBooking && (
@@ -224,7 +226,7 @@ export const CapsuleGrid: React.FC<CapsuleGridProps> = ({
               <span>
                 {hasActiveBooking
                   ? (isEn ? 'Manage Kiosk' : 'Urus Kiosk')
-                  : (isEn ? 'My Kiosk' : 'Kiosk Saya')}
+                  : (isEn ? 'Kiosk Application' : 'Permohonan Kiosk')}
               </span>
             </button>
           )}

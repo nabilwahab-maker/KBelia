@@ -337,8 +337,8 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
       <WorkspaceHeaderCard
         role="admin"
         icon={<Newspaper className="w-5 h-5" />}
-        title={<span className={compactHeader ? 'text-base sm:text-lg' : ''}>Urus Berita &amp; Pengumuman</span>}
-        subtitle="Terbitkan berita, hebahan rasmi, dan sorotan utama portal belia."
+        title={<span className={compactHeader ? 'text-base sm:text-lg' : ''}>Urus Berita Portal</span>}
+        subtitle="Terbitkan berita, pengumuman rasmi dan hebahan utama portal."
         rightActions={
           <button
             id="btn-admin-add-news"

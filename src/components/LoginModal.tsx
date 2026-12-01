@@ -22,6 +22,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { DirectionalStepPanel, usePasswordErrorShake } from './MotionPrimitives';
 import { useFormValidation, bilingualRules } from '../hooks/useFormValidation';
 import { ErrorRetryPanel } from './ErrorRetryPanel';
+import { useModalDismiss } from '../hooks/useModalDismiss';
 
 const DISTRICT_LIST: KelantanDistrict[] = [
   'Kota Bharu', 'Bachok', 'Pasir Mas', 'Tumpat', 'Pasir Puteh',
@@ -106,6 +107,8 @@ export const LoginModal: React.FC = () => {
       regPassShake.clearError();
     }
   }, [isLoginModalOpen, loginInitialTab]);
+
+  const { handleBackdropClick } = useModalDismiss(isLoginModalOpen, closeLoginModal, isSubmitting);
 
   if (!isLoginModalOpen) return null;
 
@@ -232,12 +235,16 @@ export const LoginModal: React.FC = () => {
   };
 
   return (
-    <div 
+    <div
       id="kbelia-login-modal-overlay"
+      onClick={handleBackdropClick}
       className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 animate-fade-in"
     >
-      <div 
+      <div
         id="kbelia-login-card"
+        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
         className="relative w-full max-w-md bg-white dark:bg-slate-800 rounded-3xl shadow-2xl border border-slate-300 dark:border-slate-600 overflow-hidden flex flex-col transition-colors animate-in"
       >
         {/* Header */}

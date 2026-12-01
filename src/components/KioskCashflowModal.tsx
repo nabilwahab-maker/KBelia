@@ -35,6 +35,7 @@ import { buildBusinessQrPayload } from '../utils/qrUtils';
 import { TabLabel } from './TypographyPrimitives';
 import { useLanguage } from '../context/LanguageContext';
 import { ErrorRetryPanel } from './ErrorRetryPanel';
+import { useModalDismiss } from '../hooks/useModalDismiss';
 
 interface KioskCashflowModalProps {
   isOpen: boolean;
@@ -130,6 +131,12 @@ export const KioskCashflowModal: React.FC<KioskCashflowModalProps> = ({
       unsubDemoSync();
     };
   }, [isOpen, ownerId, isDemoSession, storageKey]);
+
+  const { handleBackdropClick } = useModalDismiss(
+    isOpen,
+    onClose,
+    saving || isDownloadingPdf || Boolean(editingRecord)
+  );
 
   if (!isOpen) return null;
 
@@ -263,8 +270,12 @@ export const KioskCashflowModal: React.FC<KioskCashflowModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-200 overflow-y-auto">
+    <div
+      onClick={handleBackdropClick}
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-200 overflow-y-auto"
+    >
       <div
+        onClick={(e) => e.stopPropagation()}
         className="w-full max-w-3xl bg-white dark:bg-slate-800 rounded-3xl shadow-2xl border border-slate-300 dark:border-slate-600 overflow-hidden flex flex-col max-h-[92vh] transition-all"
         role="dialog"
         aria-modal="true"

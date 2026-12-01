@@ -187,8 +187,8 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
     const rawPhone = biz.whatsapp || biz.ownerPhone || '';
     const cleanPhone = typeof rawPhone === 'string' ? rawPhone.replace(/[^0-9]/g, '') : '';
     const waGreeting = isEn
-      ? `Hello ${biz.businessName}, I found your shop on KBelia Kelantan Portal and would like to inquire.`
-      : `Assalamualaikum ${biz.businessName}, saya melihat kedai anda di Portal KBelia Kelantan dan ingin bertanya lanjut.`;
+      ? `Hello ${biz.businessName}, I found your business on the KBelia Kelantan Portal and would like to inquire.`
+      : `Assalamualaikum ${biz.businessName}, saya melihat perniagaan anda di Portal KBelia Kelantan dan ingin bertanya lanjut.`;
     return {
       cleanPhone,
       waLink: cleanPhone ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent(waGreeting)}` : '#'
@@ -207,8 +207,8 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
           </h1>
           <p className="text-sm text-black/65 dark:text-white/70 mt-1 max-w-2xl kbelia-prose">
             {isEn
-              ? 'Discover authentic Kelantan youth shops, popular local menus, batik crafts, and verified KBelia merchants.'
-              : 'Terokai kedai usahawan muda Kelantan, juadah popular, kraf batik, dan produk tempatan yang disahkan.'}
+              ? 'Explore verified Kelantan youth businesses, local products, and registered entrepreneur profiles.'
+              : 'Terokai profil perniagaan usahawan belia Kelantan, produk tempatan, dan pembekal yang disahkan.'}
           </p>
         </div>
       </div>
@@ -228,7 +228,7 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
 
         return (
           <section
-            aria-label={isEn ? 'Featured Shop Spotlight' : 'Sorotan Kedai & Produk Pilihan'}
+            aria-label={isEn ? 'Featured Business Spotlight' : 'Sorotan Perniagaan Pilihan'}
             onMouseEnter={() => setIsSpotlightPaused(true)}
             onMouseLeave={() => setIsSpotlightPaused(false)}
             className={`rounded-2xl border overflow-hidden shadow-2xs transition-colors ${roleTheme.surfaceClass}`}
@@ -259,7 +259,7 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
 
                     <div className="absolute top-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/70 text-white text-xs font-semibold backdrop-blur-xs">
                       <Star className="w-3.5 h-3.5 text-amber-400 fill-current shrink-0" />
-                      <span>{isEn ? 'Featured Shop' : 'Sorotan Pilihan'}</span>
+                      <span>{isEn ? 'Featured Business' : 'Sorotan Pilihan'}</span>
                     </div>
 
                     {spotlightBusinesses.length > 1 && (
@@ -275,7 +275,7 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
                                 (prev) => (prev - 1 + spotlightBusinesses.length) % spotlightBusinesses.length
                               )
                             }
-                            aria-label={isEn ? 'Previous spotlight shop' : 'Kedai sorotan sebelum'}
+                            aria-label={isEn ? 'Previous spotlight business' : 'Perniagaan sorotan sebelum'}
                             className="kbelia-hit-target w-8 h-8 rounded-full bg-black/65 hover:bg-black/85 text-white inline-flex items-center justify-center transition-colors cursor-pointer"
                           >
                             <ChevronLeft className="w-4 h-4" />
@@ -285,7 +285,7 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
                             onClick={() =>
                               setSpotlightIndex((prev) => (prev + 1) % spotlightBusinesses.length)
                             }
-                            aria-label={isEn ? 'Next spotlight shop' : 'Kedai sorotan seterusnya'}
+                            aria-label={isEn ? 'Next spotlight business' : 'Perniagaan sorotan seterusnya'}
                             className="kbelia-hit-target w-8 h-8 rounded-full bg-black/65 hover:bg-black/85 text-white inline-flex items-center justify-center transition-colors cursor-pointer"
                           >
                             <ChevronRight className="w-4 h-4" />

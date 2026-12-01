@@ -98,6 +98,7 @@ import { QrCodeGraphic } from './QrCodeGraphic';
 import { buildVerificationQrPayload } from '../utils/qrUtils';
 import { EditorialMetricStrip } from './EditorialMetricStrip';
 import { getRoleTheme } from '../utils/roleTheme';
+import { getMentorHeaderParts } from '../utils/portalLabels';
 import { RoleDonutCard } from './RoleDonutCard';
 import { AnimatedShimmerBar, AnimatedShimmerBarProps } from './AnimatedShimmerBar';
 import { PortalImage } from './PortalImage';
@@ -127,6 +128,7 @@ import {
   LabelList
 } from 'recharts';
 import { AcronymText, MiddleTruncate } from './TypographyPrimitives';
+import { useModalDismiss } from '../hooks/useModalDismiss';
 
 const mentorTheme = getRoleTheme('mentor');
 
@@ -433,7 +435,7 @@ const INITIAL_LOGS: MentoringLogEntry[] = [
     minutes: 'Meneliti buku tunai syarikat. Didapati usahawan masih menggabungkan wang tunai peribadi dengan hasil langganan perisian. Prosedur perakaunan asas telah dirangka bersama mentor.',
     actionItems: [
       { id: 'act-4', task: 'Buka akaun semasa perniagaan berasingan atas nama Kelantan Tech Solution', completed: true, dueDate: '2026-04-04' },
-      { id: 'act-5', task: 'Aktifkan integrasi QR pembayaran digital khusus bisnes untuk terimaan yuran langganan', completed: false, dueDate: '2026-04-10' }
+      { id: 'act-5', task: 'Aktifkan integrasi QR pembayaran digital khusus perniagaan untuk terimaan yuran langganan', completed: false, dueDate: '2026-04-10' }
     ],
     createdAt: '2026-04-01T11:00:00Z',
     updatedAt: '2026-03-01T08:00:00.000Z'
@@ -746,6 +748,33 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
   const [inlineNewTaskDrafts, setInlineNewTaskDrafts] = useState<
     Record<string, { isOpen: boolean; task: string; dueDate: string }>
   >({});
+
+  const { handleBackdropClick: handleEndorsementFormBackdropClick } = useModalDismiss(
+    isNewEndorsementModalOpen,
+    () => {
+      setIsNewEndorsementModalOpen(false);
+      setActiveEndorsementGrantId(null);
+    }
+  );
+  const { handleBackdropClick: handleEndorsementViewBackdropClick } = useModalDismiss(
+    Boolean(selectedEndorsementForView),
+    () => setSelectedEndorsementForView(null)
+  );
+  const { handleBackdropClick: handleLogModalBackdropClick } = useModalDismiss(
+    isNewLogModalOpen,
+    () => {
+      setIsNewLogModalOpen(false);
+      setEditingLogId(null);
+    }
+  );
+  const { handleBackdropClick: handleNotesBackdropClick } = useModalDismiss(
+    Boolean(selectedMenteeForNotes),
+    () => setSelectedMenteeForNotes(null)
+  );
+  const { handleBackdropClick: handleNewSlotBackdropClick } = useModalDismiss(
+    isNewSlotModalOpen,
+    () => setIsNewSlotModalOpen(false)
+  );
 
   // Split-Pane & Workspace View States across Mentor Portal tabs
   const [selectedSessionId, setSelectedSessionId] = useState<string>('');
@@ -1592,7 +1621,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
       triggerToast(
         isEn
           ? 'Please enter youth name, business name, topic, and session minutes.'
-          : 'Sila isi nama belia, bisnes, topik dan minit bimbingan.',
+          : 'Sila lengkapkan nama usahawan, nama perniagaan, topik dan minit bimbingan.',
         'error'
       );
       return;
@@ -1747,45 +1776,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
         {(() => {
           const mentorDisplayName = currentMentor?.name || userProfile?.fullName || 'Prof. Madya Dr. Wan Azhar';
 
-          const mentorHeaderMap: Record<MentorSubTab, { prefix: string; accent: string }> = {
-            overview: {
-              prefix: !isEn ? 'Ringkasan ' : 'Mentorship ',
-              accent: !isEn ? 'Bimbingan' : 'Overview'
-            },
-            sessions: {
-              prefix: !isEn ? 'Urus ' : 'Manage ',
-              accent: !isEn ? 'Sesi Bimbingan' : 'Coaching Sessions'
-            },
-            mentees: {
-              prefix: !isEn ? 'Senarai ' : 'Youth ',
-              accent: !isEn ? 'Belia' : 'Directory'
-            },
-            schedule: {
-              prefix: !isEn ? 'Urus ' : 'Manage ',
-              accent: !isEn ? 'Jadual & Kalendar' : 'Schedule & Calendar'
-            },
-            readiness: {
-              prefix: !isEn ? 'Semak Kelayakan ' : 'Grant ',
-              accent: !isEn ? 'Geran' : 'Check'
-            },
-            endorsements: {
-              prefix: !isEn ? 'Surat ' : 'Grant Support ',
-              accent: !isEn ? 'Sokongan Geran' : 'Letters'
-            },
-            logbook: {
-              prefix: !isEn ? 'Nota & ' : 'Session ',
-              accent: !isEn ? 'Rekod Sesi' : 'Notes'
-            },
-            impact: {
-              prefix: !isEn ? 'Laporan ' : 'Summary ',
-              accent: !isEn ? 'Ringkas' : 'Report'
-            },
-            profile: {
-              prefix: !isEn ? 'Urus ' : 'Manage ',
-              accent: !isEn ? 'Profil Mentor' : 'Mentor Profile'
-            }
-          };
-          const currentMentorHeader = mentorHeaderMap[currentSubTab] || mentorHeaderMap.overview;
+          const currentMentorHeader = getMentorHeaderParts(currentSubTab, !isEn);
 
           return (
             <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -2597,11 +2588,11 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
             <WorkspaceHeaderCard
               role="mentor"
               icon={<Calendar className="w-5 h-5" />}
-              title={!isEn ? 'Pengurusan Sesi Bimbingan' : 'Coaching Sessions'}
+              title={!isEn ? 'Sesi Bimbingan' : 'Advisory Sessions'}
               subtitle={
                 !isEn
                   ? 'Semak permohonan sesi dan sahkan jadual bimbingan anda.'
-                  : 'Review session requests and confirm your coaching schedule.'
+                  : 'Review session applications and confirm your advisory schedule.'
               }
               rightActions={
                 <>
@@ -3116,11 +3107,11 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
             <WorkspaceHeaderCard
               role="mentor"
               icon={<Users className="w-5 h-5" />}
-              title={`${!isEn ? 'Senarai Belia Bimbingan' : 'Assigned Youth'} (${filteredMentees.length})`}
+              title={`${!isEn ? 'Usahawan Bimbingan' : 'Assigned Entrepreneurs'} (${filteredMentees.length})`}
               subtitle={
                 !isEn
-                  ? 'Pilih usahawan untuk memaparkan profil perniagaan, skor geran dan sejarah catatan sesi.'
-                  : 'Select an entrepreneur to view business profile, grant readiness, and session logs.'
+                  ? 'Pilih usahawan untuk memaparkan profil perniagaan, skor kelayakan geran dan sejarah catatan sesi.'
+                  : 'Select an entrepreneur to view business profile, grant eligibility, and session records.'
               }
               rightActions={
                 <div className={`inline-flex items-center p-1 rounded-xl border ${mentorTheme.surfaceMutedClass} ${mentorTheme.dividerClass}`}>
@@ -3154,7 +3145,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
               }
               searchValue={menteeSearch}
               onSearchChange={setMenteeSearch}
-              searchPlaceholder={!isEn ? 'Cari nama atau bisnes...' : 'Search name or business...'}
+              searchPlaceholder={!isEn ? 'Cari nama atau perniagaan...' : 'Search name or business...'}
               filterCount={menteeDistrictFilter !== 'all' ? 1 : 0}
               onResetFilters={() => setMenteeDistrictFilter('all')}
               filterContent={
@@ -3947,7 +3938,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                     accent="blue"
                     searchValue={readinessSearch}
                     onSearchChange={setReadinessSearch}
-                    searchPlaceholder={isEn ? 'Search name or business...' : 'Cari nama atau bisnes...'}
+                    searchPlaceholder={isEn ? 'Search name or business...' : 'Cari nama atau perniagaan...'}
                     filterCount={readinessFilterTab !== 'all' ? 1 : 0}
                     onResetFilters={() => setReadinessFilterTab('all')}
                     filterContent={
@@ -4270,7 +4261,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
               icon={<Award className="w-5 h-5" />}
               title={
                 <>
-                  {isEn ? 'Entrepreneur Grant Endorsements & Letters' : 'Sokongan & Perakuan Geran Usahawan'}
+                  {isEn ? 'Grant Endorsements' : 'Surat Sokongan Geran'}
                 </>
               }
               subtitle={
@@ -5302,12 +5293,12 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                 <BarChart3 className={`w-5 h-5 shrink-0 ${mentorTheme.accentTextClass}`} />
                 <div>
                   <h3 className="font-display text-base sm:text-lg font-bold text-slate-900 dark:text-[#F1F5F9] tracking-tight">
-                    {isEn ? 'Coaching Summary Report' : 'Laporan Ringkas Bimbingan'}
+                    {isEn ? 'Advisory Report' : 'Laporan Bimbingan'}
                   </h3>
                   <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-0.5">
                     {isEn
-                      ? 'Summary of youth mentored, completed sessions, district & sector breakdown, and report exports.'
-                      : 'Ringkasan jumlah belia, sesi selesai, pecahan daerah, sektor dan eksport laporan.'}
+                      ? 'Summary of advised entrepreneurs, completed sessions, district & sector breakdown, and report exports.'
+                      : 'Ringkasan bilangan usahawan bimbingan, sesi selesai, pecahan jajahan, sektor dan eksport laporan.'}
                   </p>
                 </div>
               </div>
@@ -5806,8 +5797,16 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
       {/* MODAL 1: BORANG KELUARKAN PERAKUAN GERAN BAHARU (MENTOR-ONLY)         */}
       {/* ===================================================================== */}
       {isNewEndorsementModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className={`w-full max-w-xl rounded-3xl shadow-2xl border backdrop-blur-md max-h-[92vh] overflow-y-auto overflow-hidden ${mentorTheme.surfaceClass}`}>
+        <div
+          onClick={handleEndorsementFormBackdropClick}
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-200"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className={`w-full max-w-xl rounded-3xl shadow-2xl border backdrop-blur-md max-h-[92vh] overflow-y-auto overflow-hidden ${mentorTheme.surfaceClass}`}
+          >
             
             <div className={`px-6 sm:px-7 pt-6 pb-4 flex items-start justify-between gap-4 border-b ${mentorTheme.surfaceMutedClass} ${mentorTheme.dividerClass}`}>
               <div className="flex items-center gap-2.5">
@@ -5825,6 +5824,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
               </div>
               <button
                 type="button"
+                aria-label={isEn ? 'Close' : 'Tutup'}
                 onClick={() => {
                   setIsNewEndorsementModalOpen(false);
                   setActiveEndorsementGrantId(null);
@@ -6090,8 +6090,16 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
       {/* MODAL 2: PAPARAN SURAT PERAKUAN RASMI MENTOR (OFFICIAL LETTER VIEW)   */}
       {/* ===================================================================== */}
       {selectedEndorsementForView && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="w-full max-w-2xl bg-white text-black rounded-3xl p-6 sm:p-8 shadow-2xl border border-slate-300 max-h-[94vh] overflow-y-auto space-y-6">
+        <div
+          onClick={handleEndorsementViewBackdropClick}
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-2xl bg-white text-black rounded-3xl p-6 sm:p-8 shadow-2xl border border-slate-300 max-h-[94vh] overflow-y-auto space-y-6"
+          >
             
             {/* Action Bar */}
             <div className="flex items-center justify-between pb-3 border-b border-slate-300">
@@ -6139,6 +6147,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                 </button>
                 <button
                   type="button"
+                  aria-label={isEn ? 'Close' : 'Tutup'}
                   onClick={() => setSelectedEndorsementForView(null)}
                   className="p-1.5 rounded-xl text-black/70 hover:text-black hover:bg-slate-100 cursor-pointer"
                 >
@@ -6293,8 +6302,16 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
       {/* MODAL 3: TAMBAH / SUNTING MINIT LOG JURNAL & TUGASAN MENTEE           */}
       {/* ===================================================================== */}
       {isNewLogModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className={`w-full max-w-2xl rounded-3xl shadow-2xl border backdrop-blur-md max-h-[92vh] overflow-y-auto overflow-hidden ${mentorTheme.surfaceClass}`}>
+        <div
+          onClick={handleLogModalBackdropClick}
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-200"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className={`w-full max-w-2xl rounded-3xl shadow-2xl border backdrop-blur-md max-h-[92vh] overflow-y-auto overflow-hidden ${mentorTheme.surfaceClass}`}
+          >
             
             <div className={`px-6 sm:px-7 pt-6 pb-4 flex items-start justify-between gap-4 border-b ${mentorTheme.surfaceMutedClass} ${mentorTheme.dividerClass}`}>
               <div className="flex items-center gap-2.5">
@@ -6324,6 +6341,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
               </div>
               <button
                 type="button"
+                aria-label={isEn ? 'Close' : 'Tutup'}
                 onClick={() => {
                   setIsNewLogModalOpen(false);
                   setEditingLogId(null);
@@ -6596,8 +6614,16 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
       {/* MODAL 4: NOTA BIMBINGAN & PELAN TINDAKAN MENTEE DARI KOLUM 1          */}
       {/* ===================================================================== */}
       {selectedMenteeForNotes && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className={`w-full max-w-lg rounded-3xl shadow-2xl border backdrop-blur-md max-h-[92vh] overflow-y-auto overflow-hidden ${mentorTheme.surfaceClass}`}>
+        <div
+          onClick={handleNotesBackdropClick}
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-200"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className={`w-full max-w-lg rounded-3xl shadow-2xl border backdrop-blur-md max-h-[92vh] overflow-y-auto overflow-hidden ${mentorTheme.surfaceClass}`}
+          >
             
             <div className={`px-6 sm:px-7 pt-6 pb-4 flex items-start justify-between gap-4 border-b ${mentorTheme.surfaceMutedClass} ${mentorTheme.dividerClass}`}>
               <div className="flex items-center gap-2.5">
@@ -6615,6 +6641,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
               </div>
               <button
                 type="button"
+                aria-label={isEn ? 'Close' : 'Tutup'}
                 onClick={() => setSelectedMenteeForNotes(null)}
                 className={`p-1.5 rounded-xl text-slate-500 dark:text-slate-400 transition-colors cursor-pointer ${mentorTheme.rowHoverClass}`}
               >
@@ -6688,13 +6715,26 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
       {/* MODAL 5: BUKA SLOT KONSULTASI BAHARU                                  */}
       {/* ===================================================================== */}
       {isNewSlotModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className={`w-full max-w-md rounded-3xl shadow-2xl border backdrop-blur-md overflow-hidden ${mentorTheme.surfaceClass}`}>
+        <div
+          onClick={handleNewSlotBackdropClick}
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-200"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className={`w-full max-w-md rounded-3xl shadow-2xl border backdrop-blur-md overflow-hidden ${mentorTheme.surfaceClass}`}
+          >
             <div className={`px-6 pt-5 pb-4 flex items-center justify-between border-b ${mentorTheme.surfaceMutedClass} ${mentorTheme.dividerClass}`}>
               <h3 className="font-display font-bold text-sm text-slate-900 dark:text-[#F1F6FA]">
                 {isEn ? 'Open New Coaching Schedule Slot' : 'Buka Slot Jadual Bimbingan Baharu'}
               </h3>
-              <button onClick={() => setIsNewSlotModalOpen(false)} className={`p-1.5 rounded-xl text-slate-500 dark:text-slate-400 cursor-pointer ${mentorTheme.rowHoverClass}`}>
+              <button
+                type="button"
+                aria-label={isEn ? 'Close' : 'Tutup'}
+                onClick={() => setIsNewSlotModalOpen(false)}
+                className={`p-1.5 rounded-xl text-slate-500 dark:text-slate-400 cursor-pointer ${mentorTheme.rowHoverClass}`}
+              >
                 <X className="w-4 h-4" />
               </button>
             </div>

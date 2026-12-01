@@ -36,6 +36,7 @@ import {
   WorkspaceHeaderCard,
   getWorkspaceActiveRowClass
 } from './GoogleWorkspaceSplitPane';
+import { useModalDismiss } from '../hooks/useModalDismiss';
 
 interface UserDocumentsVaultProps {
   bookings: CapsuleBooking[];
@@ -273,6 +274,10 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
 
   const [busyId, setBusyId] = useState<string | null>(null);
   const [qrPreviewCode, setQrPreviewCode] = useState<string | null>(null);
+  const { handleBackdropClick: handleQrBackdropClick } = useModalDismiss(
+    Boolean(qrPreviewCode),
+    () => setQrPreviewCode(null)
+  );
   const [statusTab, setStatusTab] = useState<'all' | 'unlocked' | 'locked'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedDocId, setSelectedDocId] = useState<string | null>(null);
@@ -695,11 +700,11 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
       <WorkspaceHeaderCard
         role="belia"
         icon={<FolderCheck className="w-5 h-5" />}
-        title={isEn ? 'Document Vault' : 'Simpanan Dokumen'}
+        title={isEn ? 'Official Documents' : 'Dokumen Rasmi'}
         subtitle={
           isEn
-            ? 'Store and verify your official documents and endorsement letters.'
-            : 'Simpan dan semak dokumen rasmi serta surat perakuan anda.'
+            ? 'Download, store, and verify your official documents and endorsement letters.'
+            : 'Muat turun, simpan dan semak dokumen rasmi serta surat perakuan anda.'
         }
         searchValue={searchQuery}
         onSearchChange={setSearchQuery}
@@ -1013,8 +1018,16 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
       />
 
       {qrPreviewCode && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="w-full max-w-sm bg-white dark:bg-slate-900 rounded-2xl border border-slate-300 dark:border-slate-700 p-6 shadow-2xl text-center space-y-4">
+        <div
+          onClick={handleQrBackdropClick}
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm bg-white dark:bg-slate-900 rounded-2xl border border-slate-300 dark:border-slate-700 p-6 shadow-2xl text-center space-y-4"
+          >
             <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-slate-700">
               <span className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-900 dark:text-white">
                 <ShieldCheck className="w-4 h-4 text-[#0B6E52]" />

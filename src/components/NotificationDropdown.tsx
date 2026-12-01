@@ -19,6 +19,7 @@ import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { Tooltip } from './MotionPrimitives';
+import { useModalDismiss } from '../hooks/useModalDismiss';
 
 interface NotificationDropdownProps {
   onNavigateTab?: (tab: string) => void;
@@ -34,6 +35,7 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({
   const roleTheme = getRoleTheme(getDashboardRole(isAdmin, isMentor));
 
   const [isOpen, setIsOpen] = useState(false);
+  useModalDismiss(isOpen, () => setIsOpen(false));
   const [notifications, setNotifications] = useState<YouthNotification[]>(getStoredNotifications);
 
   useEffect(() => {

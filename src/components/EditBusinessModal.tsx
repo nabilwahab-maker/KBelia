@@ -204,8 +204,8 @@ export const EditBusinessModal: React.FC<EditBusinessModalProps> = ({
               </h3>
               <p className="text-[0.875rem] text-stone-600 dark:text-stone-300 truncate">
                 {isEn
-                  ? 'Update shop name, category, location, phone number, and display status.'
-                  : 'Ubah suai nama kedai, kategori, lokasi, nombor telefon dan status paparan.'}
+                  ? 'Update business name, category, location, phone number, and display status.'
+                  : 'Ubah suai nama perniagaan, kategori, lokasi, nombor telefon dan status paparan.'}
               </p>
             </div>
           </div>
@@ -420,7 +420,7 @@ export const EditBusinessModal: React.FC<EditBusinessModalProps> = ({
               <span>
                 {isFeatured
                   ? (isEn ? 'Featured Pick (Yes)' : 'Pilihan Utama (Ya)')
-                  : (isEn ? 'Featured Shop' : 'Kedai Pilihan')}
+                  : (isEn ? 'Featured Business' : 'Perniagaan Pilihan')}
               </span>
             </button>
           </div>

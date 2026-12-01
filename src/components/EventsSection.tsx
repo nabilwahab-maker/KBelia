@@ -5,6 +5,7 @@ import {
   Store, 
   Check, 
   MessageCircle, 
+  X,
   XCircle, 
   AlertTriangle,
   MapPin
@@ -29,6 +30,7 @@ import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { AcronymText } from './TypographyPrimitives';
 import { Tooltip } from './MotionPrimitives';
 import { localizeEventDisplay, localizeEventCategory, localizeDistrict } from '../utils/i18nHelpers';
+import { useModalDismiss } from '../hooks/useModalDismiss';
 
 const MONTH_MAP: Record<string, number> = {
   januari: 0, january: 0, jan: 0,
@@ -109,6 +111,7 @@ export const EventsSection: React.FC = () => {
       .map(b => b.eventId);
   });
   const [eventToCancel, setEventToCancel] = useState<YouthEvent | null>(null);
+  const cancelModalDismiss = useModalDismiss(Boolean(eventToCancel), () => setEventToCancel(null));
 
   useEffect(() => {
     const unsubEvents = subscribeYouthEvents(setEvents);
@@ -297,17 +300,22 @@ export const EventsSection: React.FC = () => {
   ].slice(0, 3);
 
   return (
-    <div className="w-full space-y-5 animate-dashboard-tab">
-      {/* Section Header */}
-      <div className="rounded-2xl bg-slate-50/80 dark:bg-zinc-950/80 p-4 sm:p-5 border border-slate-200 dark:border-zinc-700">
-        <div className="max-w-2xl">
-          <h1 className="font-display text-fluid-portal font-extrabold tracking-tight text-black dark:text-white kbelia-trim">
-            {isEn ? 'Youth Events & Carnivals' : 'Acara & Karnival Belia Kelantan'}
+    <div className="w-full space-y-4 animate-dashboard-tab">
+      {/* Slim Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="font-display text-xl sm:text-2xl font-extrabold tracking-tight text-black dark:text-white kbelia-trim">
+            {isEn ? 'Events & Carnivals' : 'Acara & Karnival'}
           </h1>
+          <p className="text-xs sm:text-sm text-black/65 dark:text-white/70 mt-0.5 truncate">
+            {isEn
+              ? 'Reserve sales booths, entrepreneur workshops, and trade expos across Kelantan.'
+              : 'Daftar tapak jualan karnival, bengkel keusahawanan dan ekspo perniagaan belia di seluruh Kelantan.'}
+          </p>
         </div>
       </div>
 
-      {/* Sorotan Utama & 3 Acara Terdekat Akan Datang */}
+      {/* Sorotan Utama Kompak & 3 Acara Terdekat Akan Datang */}
       {featuredEvent && (() => {
         const isFeaturedBooked = bookedEvents.includes(featuredEvent.id);
         const featuredRemaining = Math.max(0, featuredEvent.boothsAvailable - (isFeaturedBooked ? 1 : 0));
@@ -319,15 +327,15 @@ export const EventsSection: React.FC = () => {
           : 0;
 
         return (
-          <div className="space-y-4">
-            {/* 1. Sorotan Acara Utama Besar */}
+          <div className="space-y-3">
+            {/* 1. Compact Horizontal Featured Event */}
             <div
               style={{ '--stagger': 0 } as React.CSSProperties}
-              className="animate-dashboard-card group relative rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 hover:border-blue-400/80 dark:hover:border-blue-500/70 shadow-xs overflow-hidden transition-colors duration-200"
+              className="animate-dashboard-card group relative rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 hover:border-blue-400/80 dark:hover:border-blue-500/70 shadow-2xs overflow-hidden transition-colors duration-200"
             >
               <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
-                {/* Poster Besar Acara Utama */}
-                <div className="lg:col-span-6 relative min-h-[240px] sm:min-h-[290px] lg:min-h-[320px] lg:h-full overflow-hidden bg-slate-100 dark:bg-zinc-800">
+                {/* Medium Thumbnail Left */}
+                <div className="lg:col-span-4 relative h-40 sm:h-44 lg:h-auto lg:min-h-[172px] lg:max-h-[196px] overflow-hidden bg-slate-100 dark:bg-zinc-800">
                   <PortalImage
                     src={resolveEventImage(featuredEvent.category, featuredEvent.imageUrl)}
                     alt={featuredEvent.title}
@@ -335,25 +343,18 @@ export const EventsSection: React.FC = () => {
                     fallbackLabel={featuredEvent.category}
                     className={`w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02] ${featuredEnded ? 'grayscale opacity-75' : ''}`}
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent pointer-events-none" />
-                  <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5 text-white">
-                    <div className="text-[0.8125rem] kbelia-small-caps text-blue-200">
-                      {isEn ? 'Featured Upcoming Event' : 'Sorotan Acara Utama'} · {featuredEvent.district}
-                    </div>
-                    <div className="text-sm font-medium text-white/90 mt-0.5 truncate">
-                      {featuredEvent.organizer}
-                    </div>
-                  </div>
                 </div>
 
-                {/* Butiran Lengkap & Tindakan Pantas Acara Utama */}
-                <div className="lg:col-span-6 p-5 sm:p-6 flex flex-col justify-between gap-4">
-                  <div className="space-y-3">
-                    <div className={`flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.8125rem] font-semibold ${roleTheme.accentTextClass}`}>
+                {/* Compact Event Details & Actions Right */}
+                <div className="lg:col-span-8 p-3.5 sm:p-4 flex flex-col justify-between gap-2.5">
+                  <div className="space-y-1.5">
+                    <div className={`flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs font-semibold ${roleTheme.accentTextClass}`}>
+                      <span className="kbelia-small-caps">{isEn ? 'Featured Event' : 'Acara Pilihan'}</span>
+                      <span className="text-black/30 dark:text-white/30" aria-hidden="true">·</span>
                       <span>{getEventCategoryLabel(featuredEvent.category, isEn)}</span>
-                      <span aria-hidden="true">·</span>
-                      <span className="tabular-nums">{featuredEvent.date}</span>
-                      <span aria-hidden="true">·</span>
+                      <span className="text-black/30 dark:text-white/30" aria-hidden="true">·</span>
+                      <span className="tabular-nums text-black/70 dark:text-white/75">{featuredEvent.date}</span>
+                      <span className="text-black/30 dark:text-white/30" aria-hidden="true">·</span>
                       <span className={
                         isFeaturedBooked
                           ? 'text-emerald-700 dark:text-emerald-400'
@@ -364,83 +365,51 @@ export const EventsSection: React.FC = () => {
                           : 'text-emerald-700 dark:text-emerald-400'
                       }>
                         {isFeaturedBooked
-                          ? (isEn ? 'Your Stall Booked' : 'Slot Anda Berdaftar')
+                          ? (isEn ? 'Booked' : 'Ditempah')
                           : featuredEnded
-                          ? (isEn ? 'Ended' : 'Telah Selesai')
+                          ? (isEn ? 'Ended' : 'Selesai')
                           : featuredFull
-                          ? (isEn ? 'Slots Full' : 'Slot Penuh')
-                          : (isEn ? 'Open for Registration' : 'Tempahan Dibuka')}
+                          ? (isEn ? 'Full' : 'Penuh')
+                          : (isEn ? 'Open' : 'Dibuka')}
                       </span>
                     </div>
 
                     <h2
                       title={featuredEvent.title}
-                      className="font-display text-fluid-title font-black tracking-tight text-black dark:text-white kbelia-trim"
+                      className="font-display text-base sm:text-lg font-extrabold tracking-tight leading-snug text-black dark:text-white kbelia-clamp-2 kbelia-trim"
                     >
                       <AcronymText text={featuredEvent.title} />
                     </h2>
 
-                    <p className="text-[0.9375rem] text-black/75 dark:text-white/75 leading-relaxed kbelia-clamp-2 kbelia-prose">
+                    <p className="text-xs sm:text-sm text-black/70 dark:text-white/75 leading-relaxed kbelia-clamp-2 kbelia-prose">
                       <AcronymText text={featuredEvent.description} />
                     </p>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-2.5 pt-3 border-t border-slate-200 dark:border-zinc-700 text-sm">
-                      <div className="flex items-start gap-2 min-w-0">
-                        <Calendar className={`w-4 h-4 shrink-0 mt-0.5 ${roleTheme.accentTextClass}`} />
-                        <div className="min-w-0">
-                          <span className="block text-[0.8125rem] font-medium text-black/60 dark:text-white/65">
-                            {isEn ? 'Date & Time' : 'Tarikh & Masa'}
-                          </span>
-                          <span className="font-semibold text-black dark:text-white tabular-nums block truncate">
-                            {featuredEvent.date} · {featuredEvent.time}
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="flex items-start gap-2 min-w-0">
-                        <MapPin className={`w-4 h-4 shrink-0 mt-0.5 ${roleTheme.accentTextClass}`} />
-                        <div className="min-w-0">
-                          <span className="block text-[0.8125rem] font-medium text-black/60 dark:text-white/65">
-                            {isEn ? 'Venue' : 'Lokasi Acara'}
-                          </span>
-                          <span className="font-semibold text-black dark:text-white block truncate" title={featuredEvent.location}>
-                            {featuredEvent.location}
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="sm:col-span-2 pt-1 space-y-1.5">
-                        <div className="flex items-center justify-between text-[0.8125rem] sm:text-sm tabular-nums">
-                          <span className="font-semibold text-black dark:text-white inline-flex items-center gap-1.5">
-                            <Store className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                            <span>
-                              {isEn
-                                ? `${featuredRemaining} stalls remaining`
-                                : `Baki ${featuredRemaining} tapak gerai`}
-                            </span>
-                          </span>
-                          <span className="font-semibold text-black/70 dark:text-white/75">
-                            {featuredEvent.fee}
-                          </span>
-                        </div>
-                        <div className="w-full h-1.5 rounded-full bg-slate-200 dark:bg-zinc-800 overflow-hidden">
-                          <div
-                            className={`h-full rounded-full transition-[width] duration-500 ${
-                              featuredFull ? 'bg-rose-500' : roleTheme.progressFillClass
-                            }`}
-                            style={{ width: `${occupancyPercent}%` }}
-                          />
-                        </div>
-                      </div>
+                    <div className="pt-1.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs text-black/70 dark:text-white/75 tabular-nums">
+                      <span className="inline-flex items-center gap-1 truncate max-w-full">
+                        <MapPin className={`w-3.5 h-3.5 shrink-0 ${roleTheme.accentTextClass}`} />
+                        <span className="truncate">{featuredEvent.location} ({featuredEvent.district})</span>
+                      </span>
+                      <span className="font-semibold text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
+                        {isEn ? `${featuredRemaining} stalls left` : `Baki ${featuredRemaining} tapak`} · {featuredEvent.fee}
+                      </span>
+                    </div>
+                    <div className="w-full h-1 rounded-full bg-slate-200 dark:bg-zinc-800 overflow-hidden">
+                      <div
+                        className={`h-full rounded-full transition-[width] duration-500 ${
+                          featuredFull ? 'bg-rose-500' : roleTheme.progressFillClass
+                        }`}
+                        style={{ width: `${occupancyPercent}%` }}
+                      />
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2.5 pt-2 border-t border-slate-200 dark:border-zinc-700">
+                  <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100 dark:border-zinc-800">
                     <button
                       type="button"
                       onClick={() => !featuredBlocked && handleBookBooth(featuredEvent)}
                       disabled={featuredBlocked}
-                      className={`py-2.5 px-5 text-sm font-bold rounded-xl transition-colors inline-flex items-center gap-2 whitespace-nowrap shrink-0 ${
+                      className={`py-1.5 px-3.5 text-xs sm:text-sm font-bold rounded-xl transition-colors inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
                         isFeaturedBooked
                           ? 'bg-emerald-50 text-black border border-emerald-300 dark:bg-emerald-950/40 dark:text-white dark:border-emerald-800 cursor-default'
                           : featuredEnded
@@ -452,22 +421,22 @@ export const EventsSection: React.FC = () => {
                     >
                       {isFeaturedBooked ? (
                         <>
-                          <Check className="w-4 h-4" />
+                          <Check className="w-3.5 h-3.5" />
                           <span>{isEn ? 'Booked' : 'Ditempah'}</span>
                         </>
                       ) : featuredEnded ? (
                         <>
-                          <Clock className="w-4 h-4" />
+                          <Clock className="w-3.5 h-3.5" />
                           <span>{isEn ? 'Ended' : 'Selesai'}</span>
                         </>
                       ) : featuredFull ? (
                         <>
-                          <XCircle className="w-4 h-4" />
+                          <XCircle className="w-3.5 h-3.5" />
                           <span>{isEn ? 'Full' : 'Penuh'}</span>
                         </>
                       ) : (
                         <>
-                          <Store className="w-4 h-4" />
+                          <Store className="w-3.5 h-3.5" />
                           <span>{isEn ? 'Book Stall' : 'Tempah Slot'}</span>
                         </>
                       )}
@@ -477,9 +446,9 @@ export const EventsSection: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setEventToCancel(featuredEvent)}
-                        className={`py-2.5 px-4 text-sm ${roleTheme.dangerOutlineButtonClass}`}
+                        className={`py-1.5 px-3 text-xs sm:text-sm ${roleTheme.dangerOutlineButtonClass}`}
                       >
-                        <XCircle className="w-4 h-4" />
+                        <XCircle className="w-3.5 h-3.5" />
                         <span>{isEn ? 'Cancel' : 'Batal'}</span>
                       </button>
                     )}
@@ -488,9 +457,9 @@ export const EventsSection: React.FC = () => {
                       href={`https://wa.me/${featuredEvent.whatsappContact}?text=Salam%20Penganjur,%20saya%20berminat%20dengan%20${encodeURIComponent(featuredEvent.title)}`}
                       target="_blank"
                       rel="noreferrer"
-                      className={`py-2.5 px-4 text-sm inline-flex items-center gap-1.5 ${roleTheme.secondaryButtonClass}`}
+                      className={`py-1.5 px-3 text-xs sm:text-sm inline-flex items-center gap-1.5 ${roleTheme.secondaryButtonClass}`}
                     >
-                      <MessageCircle className="w-4 h-4" />
+                      <MessageCircle className="w-3.5 h-3.5" />
                       <span>{isEn ? 'Contact' : 'Hubungi'}</span>
                     </a>
                   </div>
@@ -498,16 +467,16 @@ export const EventsSection: React.FC = () => {
               </div>
             </div>
 
-            {/* 2. Sorotan 3 Acara Akan Datang */}
+            {/* 2. Sorotan 3 Acara Akan Datang (Kompak) */}
             {upcomingHighlightEvents.length > 0 && (
-              <div className="space-y-3">
+              <div className="space-y-2.5">
                 <div className="flex items-center justify-between gap-2 px-0.5">
-                  <h2 className="text-lg sm:text-xl font-extrabold text-black dark:text-white tracking-tight">
+                  <h2 className="text-base sm:text-lg font-extrabold text-black dark:text-white tracking-tight">
                     {isEn ? 'Upcoming Event Highlights' : 'Sorotan Acara Akan Datang'}
                   </h2>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 items-stretch">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-stretch">
                   {upcomingHighlightEvents.map((evt, idx) => {
                     const isBooked = bookedEvents.includes(evt.id);
                     const remainingBooths = Math.max(0, evt.boothsAvailable - (isBooked ? 1 : 0));
@@ -521,7 +490,7 @@ export const EventsSection: React.FC = () => {
                         style={{ '--stagger': idx + 1 } as React.CSSProperties}
                         className="animate-dashboard-card group relative flex flex-col justify-between rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 hover:border-blue-400/80 dark:hover:border-blue-500/70 shadow-2xs overflow-hidden transition-colors duration-200"
                       >
-                        <div className="relative aspect-[16/9] overflow-hidden bg-slate-100 dark:bg-zinc-800">
+                        <div className="relative h-32 sm:h-36 overflow-hidden bg-slate-100 dark:bg-zinc-800 border-b border-slate-100 dark:border-zinc-800">
                           <PortalImage
                             src={resolveEventImage(evt.category, evt.imageUrl)}
                             alt={evt.title}
@@ -531,9 +500,9 @@ export const EventsSection: React.FC = () => {
                           />
                         </div>
 
-                        <div className="p-4 flex-1 flex flex-col justify-between gap-3.5">
-                          <div className="space-y-2">
-                            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[0.8125rem] font-semibold text-black/65 dark:text-white/70 tabular-nums">
+                        <div className="p-3.5 flex-1 flex flex-col justify-between gap-2.5">
+                          <div className="space-y-1.5">
+                            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs font-semibold text-black/65 dark:text-white/70 tabular-nums">
                               <span className={roleTheme.accentTextClass}>
                                 {getEventCategoryLabel(evt.category, isEn)}
                               </span>
@@ -543,46 +512,46 @@ export const EventsSection: React.FC = () => {
 
                             <h3
                               title={evt.title}
-                              className="text-base font-bold text-black dark:text-white leading-snug kbelia-clamp-2 kbelia-trim"
+                              className="text-[0.9375rem] font-bold text-black dark:text-white leading-snug kbelia-clamp-2 kbelia-trim"
                             >
                               <AcronymText text={evt.title} />
                             </h3>
 
-                            <div className="space-y-1.5 text-sm text-black/75 dark:text-white/75 tabular-nums pt-0.5">
-                              <div className="flex items-start gap-1.5 min-w-0">
-                                <MapPin className="w-4 h-4 text-black/50 dark:text-white/55 shrink-0 mt-0.5" />
+                            <div className="space-y-1 text-xs text-black/70 dark:text-white/75 tabular-nums">
+                              <div className="flex items-center gap-1 min-w-0">
+                                <MapPin className="w-3.5 h-3.5 text-black/50 dark:text-white/55 shrink-0" />
                                 <span className="truncate" title={`${evt.location} (${evt.district})`}>
                                   {evt.location} ({evt.district})
                                 </span>
                               </div>
-                              <div className="flex items-center justify-between gap-2 text-[0.8125rem] sm:text-sm">
-                                <span className={`inline-flex items-center gap-1.5 font-semibold ${
+                              <div className="flex items-center justify-between gap-2">
+                                <span className={`inline-flex items-center gap-1 font-semibold ${
                                   ended
                                     ? 'text-black/60 dark:text-white/60'
                                     : full
                                     ? 'text-rose-700 dark:text-rose-400'
                                     : 'text-emerald-700 dark:text-emerald-400'
                                 }`}>
-                                  <Store className="w-4 h-4 shrink-0" />
+                                  <Store className="w-3.5 h-3.5 shrink-0" />
                                   <span>
                                     {isEn
                                       ? `${remainingBooths} stalls left`
                                       : `Baki ${remainingBooths} tapak`}
                                   </span>
                                 </span>
-                                <span className="text-black/65 dark:text-white/70 truncate max-w-[130px]" title={evt.fee}>
+                                <span className="text-black/65 dark:text-white/70 truncate max-w-[115px]" title={evt.fee}>
                                   {evt.fee}
                                 </span>
                               </div>
                             </div>
                           </div>
 
-                          <div className="flex items-center gap-2 pt-3 border-t border-slate-200 dark:border-zinc-800">
+                          <div className="flex items-center gap-2 pt-2.5 border-t border-slate-100 dark:border-zinc-800">
                             <button
                               type="button"
                               onClick={() => !bookingBlocked && handleBookBooth(evt)}
                               disabled={bookingBlocked}
-                              className={`flex-1 py-2 px-3 text-sm font-bold rounded-xl transition-colors inline-flex items-center justify-center gap-1.5 whitespace-nowrap ${
+                              className={`flex-1 py-1.5 px-3 text-xs sm:text-sm font-bold rounded-xl transition-colors inline-flex items-center justify-center gap-1.5 whitespace-nowrap ${
                                 isBooked
                                   ? 'bg-emerald-50 text-black border border-emerald-300 dark:bg-emerald-950/40 dark:text-white dark:border-emerald-800 cursor-default'
                                   : ended
@@ -619,7 +588,7 @@ export const EventsSection: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => setEventToCancel(evt)}
-                                className={`py-2 px-3 text-sm ${roleTheme.dangerOutlineButtonClass}`}
+                                className={`py-1.5 px-2.5 text-xs ${roleTheme.dangerOutlineButtonClass}`}
                                 title={isEn ? 'Cancel registration' : 'Batal pendaftaran'}
                               >
                                 <XCircle className="w-3.5 h-3.5" />
@@ -879,26 +848,40 @@ export const EventsSection: React.FC = () => {
 
       {/* Confirmation Modal for Cancelling Event Registration */}
       {eventToCancel && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-fade-in">
-          <div 
-            className="w-full max-w-md bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-2xl border border-slate-300 dark:border-slate-600 space-y-4 animate-in"
-            role="dialog"
-            aria-modal="true"
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-fade-in"
+          onClick={cancelModalDismiss.handleBackdropClick}
+          role="dialog"
+          aria-modal="true"
+        >
+          <div
+            className="relative w-full max-w-md bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-2xl border border-slate-300 dark:border-slate-600 space-y-4 animate-in"
+            onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-xl bg-rose-100 dark:bg-rose-950/60 text-black dark:text-white/75 flex items-center justify-center shrink-0">
-                <AlertTriangle className="w-5 h-5" />
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-start gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-rose-100 dark:bg-rose-950/60 text-black dark:text-white/75 flex items-center justify-center shrink-0">
+                  <AlertTriangle className="w-5 h-5" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <h3 className="text-base font-bold text-black dark:text-white">
+                    {isEn ? 'Cancel Registration Confirmation' : 'Pengesahan Batal Pendaftaran'}
+                  </h3>
+                  <p className="text-[0.9375rem] text-black dark:text-white mt-1 leading-relaxed">
+                    {isEn
+                      ? `Are you sure you want to cancel your registration for “${eventToCancel.title}”? Your booth reservation will be released to other youth entrepreneurs.`
+                      : `Adakah anda pasti mahu membatalkan pendaftaran acara bagi “${eventToCancel.title}”? Slot ini akan dilepaskan semula untuk usahawan belia lain.`}
+                  </p>
+                </div>
               </div>
-              <div className="flex-1">
-                <h3 className="text-base font-bold text-black dark:text-white">
-                  {isEn ? 'Cancel Registration Confirmation' : 'Pengesahan Batal Pendaftaran'}
-                </h3>
-                <p className="text-[0.9375rem] text-black dark:text-white mt-1 leading-relaxed">
-                  {isEn
-                    ? `Are you sure you want to cancel your registration for “${eventToCancel.title}”? Your booth reservation will be released to other youth entrepreneurs.`
-                    : `Adakah anda pasti mahu membatalkan pendaftaran acara bagi “${eventToCancel.title}”? Slot ini akan dilepaskan semula untuk usahawan belia lain.`}
-                </p>
-              </div>
+              <button
+                type="button"
+                onClick={() => setEventToCancel(null)}
+                aria-label={isEn ? 'Close' : 'Tutup'}
+                className={roleTheme.iconButtonClass}
+              >
+                <X className="w-4 h-4" />
+              </button>
             </div>
 
             <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 text-sm space-y-1.5">

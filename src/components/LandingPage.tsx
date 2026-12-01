@@ -30,8 +30,9 @@ import {
 import { useScrollReveal } from '../hooks/useMotion';
 import { showToast } from './ToastNotification';
 import { KBeliaLogo } from './KBeliaLogo';
-import { AcronymText, CurlyQuoteText, Sup } from './TypographyPrimitives';
+import { AcronymText, CurlyQuoteText } from './TypographyPrimitives';
 import { ElasticCarousel, Tooltip } from './MotionPrimitives';
+import { useModalDismiss } from '../hooks/useModalDismiss';
 import heroArtisanImg from '../assets/images/kbelia_hero_kiosk_artisan_1795363091257.jpg';
 import communityHubImg from '../assets/images/kbelia_community_hub_1795363091755.jpg';
 
@@ -116,6 +117,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   const [currentSlide, setCurrentSlide] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
   const [legalModalType, setLegalModalType] = useState<'privacy' | 'terms' | null>(null);
+  useModalDismiss(Boolean(legalModalType), () => setLegalModalType(null));
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
 
   const markImageFailed = (key: string) => {
@@ -144,9 +146,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         {
           id: 'slide-1',
           location: 'Kota Bharu · Kiosk Kraf & Runcit',
-          title: 'Kiosk Moden Untuk Usahawan Muda',
+          title: 'Kiosk Moden Untuk Usahawan Belia',
           description:
-            'Tapak jualan sedia guna untuk produk tempatan dan jenama belia di seluruh Kelantan.',
+            'Tapak perniagaan sedia guna bagi produk tempatan dan jenama usahawan belia di seluruh Kelantan.',
           imageUrl: heroArtisanImg,
           ctaText: 'Lihat Lokasi Kiosk',
           onAction: () => {
@@ -157,11 +159,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         {
           id: 'slide-2',
           location: 'Kota Bharu · Batik & Fesyen Tempatan',
-          title: 'Produk & Kraf Anak Muda',
+          title: 'Produk & Kraf Usahawan Belia',
           description:
-            'Sertai usahawan muda Kelantan memasarkan produk tempatan terus kepada pelanggan.',
+            'Sertai rangkaian usahawan belia Kelantan memasarkan produk tempatan terus kepada pengguna.',
           imageUrl: '/assets/generated/batik_canting_kelantan.jpg',
-          ctaText: 'Lihat Kedai Belia',
+          ctaText: 'Lihat Direktori Usahawan',
           onAction: () => {
             const el = document.getElementById('direktori');
             el?.scrollIntoView({ behavior: 'smooth' });
@@ -170,11 +172,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         {
           id: 'slide-3',
           location: 'Bachok · Kopi & Makanan Belia',
-          title: 'Kafe Kopi & Makanan Belia',
+          title: 'Kafe Kopi & Sajian Tempatan',
           description:
-            'Mulakan kedai pertama anda dengan kemudahan asas lengkap serta bimbingan mentor.',
+            'Mulakan operasi perniagaan pertama anda dengan kemudahan asas lengkap serta bimbingan mentor.',
           imageUrl: '/assets/generated/kopi_nissem_melaka.jpg',
-          ctaText: 'Daftar Akaun Belia',
+          ctaText: 'Daftar Akaun Usahawan',
           onAction: () => navigateToPage('register'),
         },
       ]
@@ -182,11 +184,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         {
           id: 'slide-1',
           location: 'Kota Bharu · Craft & Retail Kiosks',
-          title: 'Modern Kiosks for Young Founders',
+          title: 'Modern Kiosks for Youth Entrepreneurs',
           description:
-            'Move-in retail kiosks for local products and youth brands across Kelantan.',
+            'Move-in retail kiosks for local products and registered youth brands across Kelantan.',
           imageUrl: heroArtisanImg,
-          ctaText: 'See Kiosk Locations',
+          ctaText: 'View Kiosk Locations',
           onAction: () => {
             const el = document.getElementById('kiosk');
             el?.scrollIntoView({ behavior: 'smooth' });
@@ -197,9 +199,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           location: 'Kota Bharu · Local Batik & Fashion',
           title: 'Youth-Made Crafts & Products',
           description:
-            'Join young Kelantan entrepreneurs selling original local products directly to customers.',
+            'Join registered Kelantan youth entrepreneurs offering authentic local products directly to customers.',
           imageUrl: '/assets/generated/batik_canting_kelantan.jpg',
-          ctaText: 'Browse Youth Shops',
+          ctaText: 'View Entrepreneur Directory',
           onAction: () => {
             const el = document.getElementById('direktori');
             el?.scrollIntoView({ behavior: 'smooth' });
@@ -207,12 +209,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         },
         {
           id: 'slide-3',
-          location: 'Bachok · Coffee & Food Startups',
-          title: 'Youth Coffee & Food Startups',
+          location: 'Bachok · Coffee & Food Enterprises',
+          title: 'Youth Coffee & Culinary Ventures',
           description:
-            'Start your first shop with essential facilities and practical mentor support.',
+            'Launch your first business operations with complete basic facilities and official mentor advisory.',
           imageUrl: '/assets/generated/kopi_nissem_melaka.jpg',
-          ctaText: 'Create Youth Account',
+          ctaText: 'Register Entrepreneur Account',
           onAction: () => navigateToPage('register'),
         },
       ];
@@ -232,7 +234,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
     {
       id: 'rib-1',
       img: heroArtisanImg,
-      title: isBM ? 'Kedai Kraf & Anyaman' : 'Craft & Weaving Kiosk',
+      title: isBM ? 'Kiosk Kraf & Anyaman' : 'Craft & Weaving Kiosk',
       meta: isBM ? 'Kota Bharu · Kraf' : 'Kota Bharu · Crafts',
       target: 'academic' as UMKTab,
     },
@@ -278,45 +280,45 @@ export const LandingPage: React.FC<LandingPageProps> = ({
     ? [
         {
           num: '01',
-          title: 'Sewa Kiosk Mampu Milik',
-          body: 'Dapatkan tapak niaga moden di lokasi tumpuan seluruh negeri Kelantan dengan kadar sewa berpatutan.',
+          title: 'Kiosk Belia Bersubsidi',
+          body: 'Akses tapak perniagaan moden di lokasi strategik seluruh Negeri Kelantan dengan kadar sewa berpatutan.',
         },
         {
           num: '02',
-          title: 'Khidmat Nasihat Mentor',
-          body: 'Tempah sesi bimbingan percuma bersama mentor untuk membantu perancangan, harga dan pemasaran kedai anda.',
+          title: 'Bimbingan Mentor Rasmi',
+          body: 'Tempah sesi bimbingan percuma bersama panel mentor bertauliah bagi perancangan operasi, harga dan pemasaran.',
         },
         {
           num: '03',
-          title: 'Daftar Perniagaan & Profil Digital',
-          body: 'Ikut langkah mudah untuk mendaftar perniagaan dan berkongsi profil kedai anda bersama pelanggan.',
+          title: 'Profil & Kad Digital Perniagaan',
+          body: 'Daftar profil perniagaan secara rasmi dan paparkan produk anda di Direktori Usahawan Negeri.',
         },
         {
           num: '04',
-          title: 'Bantuan Modal & Rekod Jualan',
-          body: 'Semak kelayakan bantuan modal belia, hantar permohonan dan pantau jualan harian di satu tempat.',
+          title: 'Geran Belia & Rekod Jualan',
+          body: 'Semak kelayakan geran, kemukakan permohonan pembiayaan dan pantau jualan harian dalam satu portal.',
         },
       ]
     : [
         {
           num: '01',
-          title: 'Affordable Youth Kiosks',
-          body: 'Access modern retail spaces at busy locations across Kelantan with affordable rent.',
+          title: 'Subsidized Youth Kiosks',
+          body: 'Access modern retail spaces at strategic locations across Kelantan with subsidized rental rates.',
         },
         {
           num: '02',
-          title: 'Free Mentor Guidance',
-          body: 'Book free coaching sessions with mentors to plan your pricing, operations, and marketing.',
+          title: 'Official Mentor Advisory',
+          body: 'Schedule complimentary advisory sessions with certified mentors for operations, pricing, and marketing.',
         },
         {
           num: '03',
-          title: 'Business Setup & Digital Profile',
-          body: 'Follow simple steps to register your business and share your digital shop card with customers.',
+          title: 'Business Profile & Digital Card',
+          body: 'Register your business profile officially and feature your products in the Entrepreneur Directory.',
         },
         {
           num: '04',
-          title: 'Startup Grants & Sales Tracking',
-          body: 'Check grant eligibility, submit funding applications, and keep track of daily sales in one place.',
+          title: 'Youth Grants & Sales Records',
+          body: 'Check grant eligibility, submit funding applications, and monitor daily sales in one portal.',
         },
       ];
 
@@ -390,7 +392,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 isEditorialDark ? 'hover:text-[#F4F1EA]' : 'hover:text-[#16221D]'
               }`}
             >
-              {isBM ? 'Kelebihan' : 'Benefits'}
+              {isBM ? 'Kemudahan' : 'Facilities'}
             </a>
             <a
               href="#kiosk"
@@ -398,7 +400,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 isEditorialDark ? 'hover:text-[#F4F1EA]' : 'hover:text-[#16221D]'
               }`}
             >
-              {isBM ? 'Lokasi Kiosk' : 'Kiosks'}
+              {isBM ? 'Kiosk Belia' : 'Youth Kiosks'}
             </a>
             <a
               href="#direktori"
@@ -406,7 +408,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 isEditorialDark ? 'hover:text-[#F4F1EA]' : 'hover:text-[#16221D]'
               }`}
             >
-              {isBM ? 'Kedai Belia' : 'Youth Shops'}
+              {isBM ? 'Direktori Usahawan' : 'Entrepreneur Directory'}
             </a>
           </nav>
 
@@ -497,8 +499,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <div className="max-w-3xl w-full mx-auto text-center space-y-5 flex flex-col items-center">
               <p className={`text-xs sm:text-sm font-semibold tracking-wide ${isEditorialDark ? 'text-[#E5B85C]' : 'text-[#9A6B19]'}`}>
                 {isBM
-                  ? 'Kelantan · Portal Usahawan Belia'
-                  : 'Kelantan · Youth Business Portal'}
+                  ? 'Kerajaan Negeri Kelantan · Portal Rasmi Usahawan Belia'
+                  : 'Kelantan State Initiative · Official Youth Entrepreneurship Portal'}
               </p>
 
               <h1
@@ -506,15 +508,15 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               >
                 {isBM
                   ? 'Portal Rasmi Usahawan Belia Kelantan'
-                  : 'Official Kelantan Youth Business Portal'}
+                  : 'Official Kelantan Youth Entrepreneurship Portal'}
               </h1>
 
               <p className={`text-fluid-lead max-w-2xl mx-auto kbelia-prose ${surfaceTextMuted}`}>
                 <AcronymText
                   text={
                     isBM
-                      ? 'Mohon tapak kiosk belia, dapatkan bantuan modal dan terima bimbingan terus daripada mentor — “Mula kecil, berkembang mampan.”'
-                      : 'Apply for youth kiosks, get startup grants, and receive practical advice from mentors — “Start lean, grow sustainably.”'
+                      ? 'Permohonan kiosk perniagaan bersubsidi, skim pembiayaan geran belia, dan khidmat bimbingan mentor rasmi dalam satu portal bersepadu.'
+                      : 'Apply for subsidized youth kiosks, youth grant schemes, and official mentor advisory services in one integrated portal.'
                   }
                 />
               </p>
@@ -530,7 +532,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                       : 'bg-[#0B6E52] hover:bg-[#085640] text-white'
                   }`}
                 >
-                  <span>{isBM ? 'Daftar Sekarang' : 'Get Started'}</span>
+                  <span>{isBM ? 'Daftar Akaun Usahawan' : 'Register Entrepreneur Account'}</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </div>
@@ -540,11 +542,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <span>{isBM ? 'Seluruh Negeri Kelantan' : 'Across Kelantan'}</span>
                 <span aria-hidden="true">·</span>
                 <span>
-                  {isBM ? 'Sewa Kiosk Bersubsidi' : 'Subsidized Kiosks'}
-                  <Sup>1</Sup>
+                  {isBM ? 'Kadar Sewa Kiosk Bersubsidi' : 'Subsidized Kiosk Rentals'}
                 </span>
                 <span aria-hidden="true">·</span>
-                <span>{isBM ? 'Bantuan Modal & Mentor' : 'Grants & Mentoring'}</span>
+                <span>{isBM ? 'Geran Belia & Bimbingan Mentor' : 'Youth Grants & Mentor Advisory'}</span>
               </div>
             </div>
 
@@ -677,7 +678,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           <div className="flex items-center gap-2 text-xs sm:text-sm font-semibold">
             <Camera className={`w-4 h-4 ${isEditorialDark ? 'text-[#E5B85C]' : 'text-[#0B6E52]'}`} />
             <span className={surfaceTextPrimary}>
-              {isBM ? 'Aktiviti & Kedai Usahawan Belia' : 'Youth Shops & Community Highlights'}
+              {isBM ? 'Aktiviti & Perniagaan Usahawan Belia' : 'Youth Entrepreneurs & Business Highlights'}
             </span>
           </div>
         </div>
@@ -741,21 +742,21 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             {/* Left Lead Story Column (5 columns) */}
             <RevealBlock className="lg:col-span-5 space-y-6 lg:sticky lg:top-24">
               <p className={`text-xs sm:text-sm font-semibold ${isEditorialDark ? 'text-[#E5B85C]' : 'text-[#9A6B19]'}`}>
-                {isBM ? 'Apa Yang Anda Dapat' : 'What You Get'}
+                {isBM ? 'Kemudahan & Sokongan Portal' : 'Portal Facilities & Support'}
               </p>
 
               <h2 className={`font-display text-fluid-title font-bold text-balance kbelia-trim ${surfaceTextPrimary}`}>
                 {isBM
-                  ? 'Semua Keperluan Asas Untuk Mula Berniaga'
-                  : 'Everything You Need to Start Business'}
+                  ? 'Ekosistem Lengkap Keusahawanan Belia'
+                  : 'Complete Youth Entrepreneurship Ecosystem'}
               </h2>
 
               <p className={`text-fluid-lead kbelia-prose ${surfaceTextMuted}`}>
                 <AcronymText
                   text={
                     isBM
-                      ? 'Mulakan perniagaan tanpa modal besar. KBelia menyediakan tapak kiosk, bantuan dana dan bimbingan mentor di satu portal.'
-                      : 'Start your business without heavy upfront costs. KBelia brings together kiosks, funding, and mentoring in one portal.'
+                      ? 'Mulakan perniagaan secara tersusun. Portal KBelia menghimpunkan permohonan kiosk, pembiayaan geran, dan bimbingan mentor di satu tempat.'
+                      : 'Build your business systematically. KBelia brings together kiosk applications, grant funding, and official mentor advisory in one portal.'
                   }
                 />
               </p>
@@ -825,10 +826,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           <RevealBlock className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div className="space-y-2 max-w-2xl">
               <p className={`text-xs sm:text-sm font-semibold ${isEditorialDark ? 'text-[#E5B85C]' : 'text-[#9A6B19]'}`}>
-                {isBM ? 'Pilihan Tapak Niaga' : 'Available Hubs'}
+                {isBM ? 'Rangkaian Hab Jajahan' : 'District Hub Network'}
               </p>
               <h2 className={`font-display text-fluid-title font-bold text-balance kbelia-trim ${surfaceTextPrimary}`}>
-                {isBM ? 'Pilih Lokasi Kiosk Anda' : 'Pick Your Kiosk Location'}
+                {isBM ? 'Lokasi Kiosk Belia Kelantan' : 'Kelantan Youth Kiosk Locations'}
               </h2>
             </div>
 
@@ -841,7 +842,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   : 'text-[#0B6E52] hover:text-[#085640]'
               }`}
             >
-              <span>{isBM ? 'Log masuk untuk mohon kiosk' : 'Sign in to book a kiosk'}</span>
+              <span>{isBM ? 'Log masuk untuk permohonan kiosk' : 'Sign in for kiosk application'}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </RevealBlock>
@@ -902,7 +903,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     <div>
                       <span className={`text-xs block ${surfaceTextMuted}`}>
                         {isBM ? 'Kadar sewa bermula' : 'Rent starts at'}
-                        <Sup>1</Sup>
                       </span>
                       <span className={`font-display text-lg font-bold tabular-nums ${surfaceTextPrimary}`}>
                         RM{leadSlot.dailyRate}{' '}
@@ -998,10 +998,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </RevealBlock>
 
           <p className={`text-xs leading-relaxed kbelia-prose ${surfaceTextMuted}`}>
-            <Sup>1</Sup>{' '}
             {isBM
-              ? 'Kadar tertakluk kepada subsidi belia negeri serta kelulusan pendaftaran perniagaan '
-              : 'Rates reflect state youth subsidy subject to valid '}
+              ? 'Nota: Kadar tertakluk kepada subsidi belia negeri serta kelulusan pendaftaran perniagaan '
+              : 'Note: Rates reflect state youth subsidy subject to valid '}
             <span className="kbelia-acro">SSM</span>
             {isBM ? ' yang sah.' : ' business registration.'}
           </p>
@@ -1016,15 +1015,15 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           <RevealBlock className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div className="space-y-2 max-w-2xl">
               <p className={`text-xs sm:text-sm font-semibold ${isEditorialDark ? 'text-[#E5B85C]' : 'text-[#9A6B19]'}`}>
-                {isBM ? 'Kedai & Produk Tempatan' : 'Local Youth Brands'}
+                {isBM ? 'Direktori Berdaftar' : 'Registered Directory'}
               </p>
               <h2 className={`font-display text-fluid-title font-bold text-balance kbelia-trim ${surfaceTextPrimary}`}>
-                {isBM ? 'Sokong Bisnes Anak Muda Kelantan' : 'Explore Kelantan Youth Businesses'}
+                {isBM ? 'Direktori Usahawan Belia Kelantan' : 'Kelantan Youth Entrepreneur Directory'}
               </h2>
               <p className={`text-fluid-lead kbelia-prose ${surfaceTextMuted}`}>
                 {isBM
-                  ? 'Kenali usahawan muda tempatan, lihat produk mereka dan hubungi terus melalui WhatsApp.'
-                  : 'Discover local youth-run businesses, browse their products, and message them on WhatsApp.'}
+                  ? 'Terokai perniagaan berdaftar usahawan belia tempatan, katalog produk, dan saluran perhubungan rasmi.'
+                  : 'Explore registered local youth businesses, product catalogs, and official contact channels.'}
               </p>
             </div>
           </RevealBlock>
@@ -1093,7 +1092,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                         isEditorialDark ? 'text-[#E5B85C]' : 'text-[#0B6E52]'
                       }`}
                     >
-                      <span>{isBM ? 'Lihat Kedai' : 'View Shop'}</span>
+                      <span>{isBM ? 'Lihat Profil' : 'View Profile'}</span>
                       <ChevronRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
                     </span>
                   </div>
@@ -1113,19 +1112,19 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
               <div className="lg:col-span-7 space-y-3">
                 <p className={`text-xs sm:text-sm font-semibold ${isEditorialDark ? 'text-[#E5B85C]' : 'text-[#9A6B19]'}`}>
-                  {isBM ? 'Mula Hari Ini' : 'Start Today'}
+                  {isBM ? 'Pendaftaran Akaun Portal' : 'Portal Account Registration'}
                 </p>
                 <h2 className={`font-display text-fluid-title font-bold text-balance kbelia-trim ${surfaceTextPrimary}`}>
                   {isBM
-                    ? 'Daftar Akaun & Mula Berniaga Sekarang'
-                    : 'Sign Up & Start Selling Today'}
+                    ? 'Daftar Akaun Usahawan Belia'
+                    : 'Register Youth Entrepreneur Account'}
                 </h2>
                 <p className={`text-fluid-lead max-w-xl kbelia-prose ${surfaceTextMuted}`}>
                   <AcronymText
                     text={
                       isBM
-                        ? 'Buka akaun percuma untuk mohon sewa kiosk, semak kelayakan geran dan senaraikan produk anda di direktori.'
-                        : 'Create a free account to apply for a kiosk, check grant eligibility, and list your products in the directory.'
+                        ? 'Buka akaun rasmi untuk memohon sewaan kiosk, menyemak kelayakan geran, dan menyenaraikan produk di direktori.'
+                        : 'Open an official account to apply for a kiosk, check grant eligibility, and list your products in the directory.'
                     }
                   />
                 </p>
@@ -1142,7 +1141,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                       : 'bg-[#0B6E52] hover:bg-[#085640] text-white'
                   }`}
                 >
-                  <span>{isBM ? 'Daftar Akaun' : 'Sign Up'}</span>
+                  <span>{isBM ? 'Daftar Akaun' : 'Register Account'}</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
                 <button
@@ -1164,32 +1163,32 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <div className={`pt-8 border-t ${hairlineBorder} grid grid-cols-1 md:grid-cols-3 gap-6`}>
               <div className="space-y-1.5 kbelia-narrow-col">
                 <div className={`text-xs font-semibold ${isEditorialDark ? 'text-emerald-400' : 'text-[#0B6E52]'}`}>
-                  01 · {isBM ? 'Daftar Akaun Percuma' : 'Create Free Account'}
+                  01 · {isBM ? 'Pendaftaran Akaun' : 'Account Registration'}
                 </div>
                 <p className={`text-sm leading-relaxed kbelia-prose ${surfaceTextMuted}`}>
                   {isBM
-                    ? 'Isi maklumat asas anda dalam 1 minit untuk membuka akaun portal.'
-                    : 'Enter your basic details in one minute to open your portal account.'}
+                    ? 'Lengkapkan maklumat asas pemohon bagi mengaktifkan akses ke portal rasmi.'
+                    : 'Complete basic applicant details to activate your official portal access.'}
                 </p>
               </div>
               <div className="space-y-1.5 kbelia-narrow-col">
                 <div className={`text-xs font-semibold ${isEditorialDark ? 'text-emerald-400' : 'text-[#0B6E52]'}`}>
-                  02 · {isBM ? 'Mohon Kiosk & Isi Profil Kedai' : 'Apply for Kiosk & Set Up Shop'}
+                  02 · {isBM ? 'Permohonan Kiosk & Profil Perniagaan' : 'Kiosk Application & Business Profile'}
                 </div>
                 <p className={`text-sm leading-relaxed kbelia-prose ${surfaceTextMuted}`}>
                   {isBM
-                    ? 'Pilih lokasi kiosk yang sesuai dan senaraikan produk anda.'
-                    : 'Choose a suitable kiosk location and list your business products.'}
+                    ? 'Pilih unit kiosk yang tersedia dan lengkapkan profil perniagaan anda.'
+                    : 'Select an available kiosk unit and complete your official business profile.'}
                 </p>
               </div>
               <div className="space-y-1.5 kbelia-narrow-col">
                 <div className={`text-xs font-semibold ${isEditorialDark ? 'text-emerald-400' : 'text-[#0B6E52]'}`}>
-                  03 · {isBM ? 'Rekod Jualan & Jumpa Mentor' : 'Track Sales & Meet Your Mentor'}
+                  03 · {isBM ? 'Rekod Jualan & Bimbingan Mentor' : 'Sales Records & Mentor Advisory'}
                 </div>
                 <p className={`text-sm leading-relaxed kbelia-prose ${surfaceTextMuted}`}>
                   {isBM
-                    ? 'Pantau jualan harian, mohon bantuan modal dan tempah sesi mentor.'
-                    : 'Track daily sales, apply for grants, and book mentor sessions.'}
+                    ? 'Rekod jualan harian, kemukakan permohonan geran, dan tempah sesi bimbingan mentor.'
+                    : 'Record daily sales, submit grant applications, and schedule mentor advisory sessions.'}
                 </p>
               </div>
             </div>
@@ -1236,7 +1235,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     isEditorialDark ? 'hover:text-[#F4F1EA]' : 'hover:text-[#16221D]'
                   }`}
                 >
-                  {isBM ? 'Kelebihan KBelia' : 'Benefits'}
+                  {isBM ? 'Kemudahan Portal' : 'Portal Facilities'}
                 </a>
               </li>
               <li>
@@ -1246,7 +1245,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     isEditorialDark ? 'hover:text-[#F4F1EA]' : 'hover:text-[#16221D]'
                   }`}
                 >
-                  {isBM ? 'Lokasi Kiosk' : 'Kiosks'}
+                  {isBM ? 'Kiosk Belia' : 'Youth Kiosks'}
                 </a>
               </li>
               <li>
@@ -1256,7 +1255,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     isEditorialDark ? 'hover:text-[#F4F1EA]' : 'hover:text-[#16221D]'
                   }`}
                 >
-                  {isBM ? 'Kedai Belia' : 'Youth Shops'}
+                  {isBM ? 'Direktori Usahawan' : 'Entrepreneur Directory'}
                 </a>
               </li>
               <li>
@@ -1391,6 +1390,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       {legalModalType && (
         <div
           className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
+          role="dialog"
+          aria-modal="true"
           onClick={() => setLegalModalType(null)}
         >
           <div

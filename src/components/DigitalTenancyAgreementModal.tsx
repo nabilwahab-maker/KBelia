@@ -24,6 +24,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { useConfirmDelete } from '../context/ConfirmDeleteContext';
 import { FileNameDisplay, MiddleTruncate } from './TypographyPrimitives';
+import { useModalDismiss } from '../hooks/useModalDismiss';
 
 interface DigitalTenancyAgreementModalProps {
   isOpen: boolean;
@@ -62,6 +63,8 @@ export const DigitalTenancyAgreementModal: React.FC<DigitalTenancyAgreementModal
       setHasSignature(false);
     }
   }, [isOpen, booking?.id, booking?.tenancySigned]);
+
+  const { handleBackdropClick } = useModalDismiss(isOpen, onClose, isSaving || isDownloadingPdf);
 
   if (!isOpen) return null;
 
@@ -161,8 +164,12 @@ export const DigitalTenancyAgreementModal: React.FC<DigitalTenancyAgreementModal
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-200">
-      <div 
+    <div
+      onClick={handleBackdropClick}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-200"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
         className="w-full max-w-2xl bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-300 dark:border-slate-600 scale-100 transition-all max-h-[92vh] overflow-hidden flex flex-col"
         role="dialog"
         aria-modal="true"

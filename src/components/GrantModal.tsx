@@ -23,6 +23,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { localizeBusinessCategory } from '../utils/i18nHelpers';
 import { useFormValidation, bilingualRules } from '../hooks/useFormValidation';
 import { ErrorRetryPanel } from './ErrorRetryPanel';
+import { useModalDismiss } from '../hooks/useModalDismiss';
 
 interface GrantModalProps {
   isOpen: boolean;
@@ -118,6 +119,8 @@ export const GrantModal: React.FC<GrantModalProps> = ({
     if (userProfile?.bankAccountNumber && !bankAccountNumber) setBankAccountNumber(userProfile.bankAccountNumber);
     if (userProfile?.district && userProfile.district !== 'Semua Jajahan') setDistrict(userProfile.district);
   }, [initialProgramTitle, initialGrantAmount, userProfile, defaultProgramTitle]);
+
+  const { handleBackdropClick } = useModalDismiss(isOpen, () => handleResetAndClose(), loading);
 
   if (!isOpen) return null;
 
@@ -258,8 +261,12 @@ export const GrantModal: React.FC<GrantModalProps> = ({
   ];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-200 overflow-y-auto">
-      <div 
+    <div
+      onClick={handleBackdropClick}
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-200 overflow-y-auto"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
         className="w-full max-w-2xl bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-slate-300 dark:border-slate-600 scale-100 transition-all max-h-[90vh] flex flex-col overflow-hidden my-auto"
         role="dialog"
         aria-modal="true"

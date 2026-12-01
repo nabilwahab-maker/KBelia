@@ -80,6 +80,7 @@ import { ReferenceTableToolbar, RowActionMenu, getSearchInputWidth } from './Ref
 import { EditorialMetricStrip } from './EditorialMetricStrip';
 import { RoleDonutCard } from './RoleDonutCard';
 import { getRoleTheme } from '../utils/roleTheme';
+import { getMerchantHeaderParts } from '../utils/portalLabels';
 import { AnimatedShimmerBar, AnimatedShimmerBarProps } from './AnimatedShimmerBar';
 import {
   AreaChart,
@@ -696,33 +697,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
           const bizLabel = myBusiness?.businessName || userProfile?.businessName || (isMs ? 'Usaha Niaga Belia' : 'Youth Business');
           const districtLabel = myBusiness?.district || userProfile?.district || 'Kelantan';
 
-          const headerMap: Record<MerchantSubTab, { prefix: string; accent: string }> = {
-            overview: {
-              prefix: isMs ? 'Ringkasan ' : 'Your Business ',
-              accent: isMs ? 'Bisnes Anda' : 'Summary'
-            },
-            profile: {
-              prefix: isMs ? 'Profil ' : 'Shop ',
-              accent: isMs ? 'Kedai & Bisnes' : 'Profile & Info'
-            },
-            products: {
-              prefix: isMs ? 'Senarai ' : 'Product ',
-              accent: isMs ? 'Produk Kedai' : 'Catalog'
-            },
-            cashflow: {
-              prefix: isMs ? 'Jualan & ' : 'Sales & ',
-              accent: isMs ? 'Tunai Harian' : 'Cashflow'
-            },
-            vault: {
-              prefix: isMs ? 'Dokumen & ' : 'Letters & ',
-              accent: isMs ? 'Surat Rasmi' : 'Documents'
-            },
-            card: {
-              prefix: isMs ? 'Kad Digital & ' : 'Shop Card & ',
-              accent: isMs ? 'QR Kedai' : 'QR Code'
-            }
-          };
-          const currentHeader = headerMap[activeTab] || headerMap.overview;
+          const currentHeader = getMerchantHeaderParts(activeTab, isMs);
 
           return (
             <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -978,17 +953,17 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
         const stepperItems = [
           {
             step: 1,
-            title: isMs ? 'Daftar Profil Kedai' : 'Register Shop Profile',
+            title: isMs ? 'Daftar Profil Perniagaan' : 'Register Business Profile',
             date: myBusiness?.createdAt ? formatDisplayDate(myBusiness.createdAt.split('T')[0], language) : (isMs ? 'Langkah 1' : 'Step 1'),
             officer: isMs ? 'Profil' : 'Profile',
             status: hasBusiness ? 'completed' : 'current',
             desc: hasBusiness
               ? isMs
-                ? `Kedai “${myBusiness?.businessName || userProfile?.businessName}” sudah tersenarai di direktori.`
-                : `Shop “${myBusiness?.businessName || userProfile?.businessName}” is listed in the directory.`
+                ? `Perniagaan “${myBusiness?.businessName || userProfile?.businessName}” telah tersenarai dalam direktori.`
+                : `Business “${myBusiness?.businessName || userProfile?.businessName}” is listed in the directory.`
               : isMs
-                ? 'Isi nama kedai dan maklumat asas perniagaan anda.'
-                : 'Fill in your shop name and basic business details.'
+                ? 'Lengkapkan nama perniagaan dan maklumat asas syarikat anda.'
+                : 'Complete your business name and basic company details.'
           },
           {
             step: 2,
@@ -1051,8 +1026,8 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                 ? `${safeCashflow.length} rekod jualan harian telah disimpan.`
                 : `${safeCashflow.length} daily sales entries recorded.`
               : isMs
-                ? 'Catat jualan tunai dan QR setiap hari untuk pantau untung kedai.'
-                : 'Log daily cash and QR sales to monitor shop profitability.'
+                ? 'Rekodkan jualan tunai dan QR setiap hari bagi memantau prestasi perniagaan.'
+                : 'Record daily cash and QR sales to monitor business performance.'
           }
         ];
 
@@ -1199,15 +1174,15 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
               },
               {
                 id: 'space',
-                label: isMs ? 'Kiosk Saya' : 'My Kiosk',
+                label: isMs ? 'Kiosk Belia' : 'Youth Kiosks',
                 value: primaryBooking ? primaryBooking.slotCode : (isMs ? 'Belum Mohon' : 'Not Applied'),
                 summary: primaryBooking
                   ? isMs
                     ? `${primaryBooking.hubLocation} · ${primaryBooking.durationMonths} bulan`
                     : `${primaryBooking.hubLocation} · ${primaryBooking.durationMonths} mo`
                   : isMs
-                    ? 'Pilih & mohon sewa kiosk'
-                    : 'Choose & apply for a kiosk',
+                    ? 'Pilih unit & kemukakan permohonan'
+                    : 'Select unit & submit application',
                 highlightTone: 'secondary',
                 onClick: () =>
                   onOpenBookingTab?.(primaryBooking || safeTickets.length > 0 ? 'manage' : 'browse')
@@ -1523,8 +1498,8 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
               emptyState={{
                 title: isMs ? 'Belum Ada Rekod Jualan' : 'No Sales Entries Yet',
                 description: isMs
-                  ? 'Catat jualan harian dan belanja kedai anda untuk lihat jumlah untung bersih.'
-                  : 'Log daily sales and shop expenses to view your net profit.',
+                  ? 'Rekodkan jualan harian serta perbelanjaan perniagaan anda untuk memantau keuntungan bersih.'
+                  : 'Record daily sales and business expenses to monitor net profit.',
                 actionLabel: isMs ? 'Catat Jualan' : 'Log Sales',
                 onAction: () => setActiveTab('cashflow')
               }}
@@ -1744,7 +1719,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                       onClick={onOpenMentorshipClinic}
                       className={`px-4 py-2 rounded-xl text-[0.8125rem] font-semibold ${beliaTheme.primaryButtonClass}`}
                     >
-                      {isMs ? 'Tempah Sesi Mentor' : 'Book Mentor Session'}
+                      {isMs ? 'Tempah Sesi Bimbingan' : 'Book Advisory Session'}
                     </button>
                   )}
                   {onOpenMaintenanceModal && (
@@ -1807,12 +1782,12 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
               </div>
               <div>
                 <h3 className="text-base sm:text-lg font-semibold text-slate-900 dark:text-[#F4F1EA] tracking-tight">
-                  {isMs ? 'Maklumat Perniagaan Anda' : 'Your Business Information'}
+                  {isMs ? 'Profil Perniagaan' : 'Business Profile'}
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-stone-400">
                   {isMs
-                    ? 'Butiran asas dan saluran hebahan untuk paparan komuniti.'
-                    : 'Core details and publicity channels displayed to the community.'}
+                    ? 'Maklumat asas dan saluran rasmi perniagaan untuk paparan direktori.'
+                    : 'Core business information and official channels displayed in the directory.'}
                 </p>
               </div>
             </div>
@@ -2173,11 +2148,11 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                 <WorkspaceHeaderCard
                   role="belia"
                   icon={<ShoppingBag className="w-5 h-5" />}
-                  title={isMs ? 'Katalog Produk & Perkhidmatan' : 'Product & Service Catalog'}
+                  title={isMs ? 'Katalog Produk' : 'Product Catalog'}
                   subtitle={
                     isMs
-                      ? 'Urus senarai produk, harga dan stok kedai anda.'
-                      : 'Manage your shop product listings, pricing, and stock.'
+                      ? 'Urus senarai produk, harga dan stok perniagaan anda.'
+                      : 'Manage your business product listings, pricing, and inventory.'
                   }
                   searchValue={prodSearch}
                   onSearchChange={setProdSearch}
@@ -2696,7 +2671,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
               <div className="lg:col-span-5 p-6 sm:p-8 flex flex-col justify-between items-center text-center space-y-5">
                 <div className={`inline-flex items-center justify-center gap-1.5 text-xs font-semibold mx-auto ${beliaTheme.accentTextClass}`}>
                   <QrCode className="w-3.5 h-3.5" />
-                  <span>{isMs ? 'Kad Profil & Kod QR Perniagaan' : 'Business Profile Card & QR Code'}</span>
+                  <span>{isMs ? 'Kad Digital Perniagaan' : 'Digital Business Card'}</span>
                 </div>
 
                 <div className="space-y-4 w-full">
