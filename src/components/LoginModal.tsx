@@ -706,10 +706,10 @@ export const LoginModal: React.FC = () => {
           )}
           </DirectionalStepPanel>
 
-          {/* Isolated Development Demo Mode Buttons */}
+          {/* Live Firebase Demo Mode Buttons */}
           <div className="pt-3 border-t border-slate-300 dark:border-slate-600 space-y-2">
             <div className="text-[0.8125rem] text-black/70 dark:text-white/75 kbelia-small-caps text-center">
-              {isEn ? 'Development Demo Mode (Isolated)' : 'Mod Demo Pembangunan (Terasing)'}
+              {isEn ? 'Live Firebase Demo Mode' : 'Mod Demo Data Langsung Firebase'}
             </div>
             <div className="grid grid-cols-3 gap-2">
               <button

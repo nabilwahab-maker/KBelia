@@ -52,6 +52,7 @@ import {
   loadLocalPortalSettings,
   savePortalSettingsRecord
 } from '../services/dataService';
+import { seedAllFirebaseDemoData } from '../services/firebaseMediaAndSeedService';
 import confetti from 'canvas-confetti';
 import { ToggleSwitch } from './ToggleSwitch';
 import { showToast } from './ToastNotification';
@@ -2087,22 +2088,28 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
                   </div>
                 </div>
 
-                <div className={`pt-3 border-t ${roleTheme.dividerClass} flex items-center justify-between`}>
+                <div className={`pt-3 border-t ${roleTheme.dividerClass} flex items-center justify-between gap-3`}>
                   <span className="text-[0.8125rem] text-black/70 dark:text-white/75">
-                    {language === 'ms' ? 'Penyegerakan Pangkalan Data Awalan' : 'Initial Database Synchronization'}
+                    {language === 'ms'
+                      ? 'Penyegerakan Pangkalan Data & Media Terkompres Firebase (50 Belia · 10 Mentor · 1 Admin)'
+                      : 'Firebase Database & Compressed Media Sync (50 Belia · 10 Mentors · 1 Admin)'}
                   </span>
                   <button
                     type="button"
                     onClick={async () => {
                       try {
-                        await seedInitialData();
-                        setSettingsMessage({
-                          type: 'success',
-                          text: language === 'ms'
-                            ? 'Pangkalan data berjaya disegerakkan semula!'
-                            : 'Initial data re-synchronized successfully!'
-                        });
-                        onRefresh();
+                        const res = await seedAllFirebaseDemoData({ forceRefresh: true });
+                        if (res.ok) {
+                          setSettingsMessage({
+                            type: 'success',
+                            text: language === 'ms'
+                              ? `Berjaya disegerakkan ke Firebase (${res.mediaCount} gambar & ${res.recordCount} rekod).`
+                              : `Synchronized to Firebase (${res.mediaCount} images & ${res.recordCount} records).`
+                          });
+                          onRefresh();
+                        } else {
+                          throw new Error(res.error);
+                        }
                       } catch {
                         setSettingsMessage({
                           type: 'error',
@@ -2113,7 +2120,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
                     className={roleTheme.compactSecondaryButtonClass}
                   >
                     <Database className="w-3.5 h-3.5" />
-                    <span>{language === 'ms' ? 'Segerak Data' : 'Sync Data'}</span>
+                    <span>{language === 'ms' ? 'Segerak Firebase' : 'Sync Firebase'}</span>
                   </button>
                 </div>
               </section>

@@ -31,7 +31,7 @@ export const YouthB2BNetworkModal: React.FC<YouthB2BNetworkModalProps> = ({
   onClose
 }) => {
   const { language } = useLanguage();
-  const { user, userProfile, isAdmin, isMentor } = useAuth();
+  const { user, userProfile, isAdmin, isMentor, firebaseAuthUid } = useAuth();
   const roleTheme = getRoleTheme(getDashboardRole(isAdmin, isMentor));
   const [listings, setListings] = useState<B2BListing[]>(INITIAL_B2B_LISTINGS);
   const [filterType, setFilterType] = useState<'all' | 'supply' | 'demand'>('all');
@@ -108,7 +108,7 @@ export const YouthB2BNetworkModal: React.FC<YouthB2BNetworkModalProps> = ({
       unsubProd();
       unsubDemo();
     };
-  }, [isOpen]);
+  }, [isOpen, firebaseAuthUid]);
 
   const { handleBackdropClick } = useModalDismiss(isOpen, onClose, saving);
 

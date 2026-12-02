@@ -74,6 +74,10 @@ import {
   subscribeDemoSyncCollection
 } from '../services/realtimeSync';
 import {
+  LIFELIKE_GRANT_ENDORSEMENTS,
+  LIFELIKE_MENTORING_LOGS
+} from '../data/lifelikeSeedDataset';
+import {
   openAndPrintDocument,
   generateMentorEndorsementOfficialHtml,
   generateMentorSummaryReportHtml,
@@ -343,120 +347,9 @@ interface MentorPortalProps {
   onSelectSubTab?: (subTab: MentorSubTab) => void;
 }
 
-const INITIAL_ENDORSEMENTS: GrantEndorsementLetter[] = [
-  {
-    id: 'end-1',
-    endorsementCode: 'PERAKUAN-KBELIA-2026-8812',
-    mentorId: 'mentor-1',
-    mentorName: 'Prof. Madya Dr. Wan Azhar',
-    mentorAgency: 'Hab Usahawan KBelia (Mentor Dalaman)',
-    mentorDesignation: 'Ketua Penyelaras Bimbingan Usahawan Belia KBelia',
-    menteeId: 'mentee-1',
-    menteeName: 'Siti Aminah binti Yusof',
-    menteePhone: '60112345678',
-    businessName: 'Sambal Tok Abah Original',
-    businessCategory: 'Makanan & Minuman (F&B)',
-    district: 'Kota Bharu',
-    recommendedAmount: 'RM3,000',
-    grantProgramTitle: 'Geran Permulaan Usahawan Belia Kelantan (RM3,000)',
-    justification: 'Usahawan menunjukkan komitmen tinggi dengan rekod jualan tunai konsisten melebihi RM4,200 sebulan. Penggunaan mesin retort pembungkusan akan memanjangkan jangka hayat sambal dan sedia dipasarkan di Kiosk Belia Kota Bharu Sentral.',
-    businessReadinessRemark: 'Telah menghadiri 3 sesi bimbingan penuh dan mematuhi piawaian pembungkusan label produk Hab Usahawan.',
-    issuedAt: '2026-03-28',
-    status: 'active',
-    updatedAt: '2026-03-01T08:00:00.000Z'
-  },
-  {
-    id: 'end-2',
-    endorsementCode: 'PERAKUAN-KBELIA-2026-9043',
-    mentorId: 'mentor-1',
-    mentorName: 'Prof. Madya Dr. Wan Azhar',
-    mentorAgency: 'Hab Usahawan KBelia (Mentor Dalaman)',
-    mentorDesignation: 'Ketua Penyelaras Bimbingan Usahawan Belia KBelia',
-    menteeId: 'mentee-2',
-    menteeName: 'Muhammad Farhan bin Zulkifli',
-    menteePhone: '60198765432',
-    businessName: 'Kelantan Tech Solution',
-    businessCategory: 'Teknologi & Servis Digital',
-    district: 'Bachok',
-    recommendedAmount: 'RM5,000',
-    grantProgramTitle: 'Geran Pemangkin Usahawan Belia Kelantan (RM5,000)',
-    justification: 'Inovasi sistem POS dan inventori awan yang dibangunkan telah diuji oleh 5 peniaga kapsul niaga Hab Usahawan dengan maklum balas positif. Geran disyorkan bagi menaik taraf server awan dan perlesenan keselamatan.',
-    businessReadinessRemark: 'Model Ruang Niaga yang mampan dengan unjuran pulangan modal dalam tempoh 4 bulan.',
-    issuedAt: '2026-04-02',
-    status: 'active',
-    updatedAt: '2026-03-01T08:00:00.000Z'
-  },
-  {
-    id: 'end-3',
-    endorsementCode: 'PERAKUAN-KBELIA-2026-7734',
-    mentorId: 'mentor-1',
-    mentorName: 'Prof. Madya Dr. Wan Azhar',
-    mentorAgency: 'Hab Usahawan KBelia (Mentor Dalaman)',
-    mentorDesignation: 'Ketua Penyelaras Bimbingan Usahawan Belia KBelia',
-    menteeId: 'mentee-3',
-    menteeName: 'Nurul Izzah binti Razak',
-    menteePhone: '60133445566',
-    businessName: 'Songket Warisan Cik Siti',
-    businessCategory: 'Fesyen, Batik & Kraf Kelantan',
-    district: 'Pasir Mas',
-    recommendedAmount: 'RM5,000',
-    grantProgramTitle: 'Geran Pemangkin Usahawan Belia Kelantan (RM5,000)',
-    justification: 'Mempunyai keunikan rekaan moden kontemporari yang menarik minat pasaran belia dan pelancong. Dana diperlukan bagi pembelian benang emas berkualiti tinggi dan pemasaran video digital berpusat.',
-    businessReadinessRemark: 'Dokumen pendaftaran perniagaan dan penyata akaun bank syarikat lengkap dan teratur.',
-    issuedAt: '2026-04-06',
-    status: 'active',
-    updatedAt: '2026-03-01T08:00:00.000Z'
-  }
-];
+const INITIAL_ENDORSEMENTS: GrantEndorsementLetter[] = LIFELIKE_GRANT_ENDORSEMENTS;
 
-const INITIAL_LOGS: MentoringLogEntry[] = [
-  {
-    id: 'log-1',
-    mentorId: 'mentor-1',
-    menteeName: 'Siti Aminah binti Yusof',
-    businessName: 'Sambal Tok Abah Original',
-    sessionDate: '2026-03-25',
-    topic: 'Peningkatan Kualiti Pembungkusan Retort & Pematuhan Label',
-    minutes: 'Membincangkan peralihan daripada balang kaca biasa kepada pouch retort tahan suhu tinggi. Usahawan dinasihatkan menambah maklumat tarikh luput, kod bar dan penandaan piawaian keselamatan makanan pada label baharu.',
-    actionItems: [
-      { id: 'act-1', task: 'Dapatkan sebut harga mesin pouch retort dari rakan pembekal industri', completed: true, dueDate: '2026-03-30' },
-      { id: 'act-2', task: 'Ubah suai grafik label mengikut garis panduan keselamatan makanan', completed: true, dueDate: '2026-04-05' },
-      { id: 'act-3', task: 'Hantar 5 sampel untuk ujian ketahanan haba di makmal ujian keselamatan makanan', completed: false, dueDate: '2026-04-15' }
-    ],
-    createdAt: '2026-03-25T14:30:00Z',
-    updatedAt: '2026-03-01T08:00:00.000Z'
-  },
-  {
-    id: 'log-2',
-    mentorId: 'mentor-1',
-    menteeName: 'Muhammad Farhan bin Zulkifli',
-    businessName: 'Kelantan Tech Solution',
-    sessionDate: '2026-04-01',
-    topic: 'Pengurusan Aliran Tunai & Pemisahan Akaun Bank Perniagaan',
-    minutes: 'Meneliti buku tunai syarikat. Didapati usahawan masih menggabungkan wang tunai peribadi dengan hasil langganan perisian. Prosedur perakaunan asas telah dirangka bersama mentor.',
-    actionItems: [
-      { id: 'act-4', task: 'Buka akaun semasa perniagaan berasingan atas nama Kelantan Tech Solution', completed: true, dueDate: '2026-04-04' },
-      { id: 'act-5', task: 'Aktifkan integrasi QR pembayaran digital khusus perniagaan untuk terimaan yuran langganan', completed: false, dueDate: '2026-04-10' }
-    ],
-    createdAt: '2026-04-01T11:00:00Z',
-    updatedAt: '2026-03-01T08:00:00.000Z'
-  },
-  {
-    id: 'log-3',
-    mentorId: 'mentor-1',
-    menteeName: 'Wan Mohd Hafiz bin Wan Ramli',
-    businessName: 'Kopi Tok Bali Craft',
-    sessionDate: '2026-04-05',
-    topic: 'Strategi Penentuan Harga Menu & Ujian Rasa Biji Kopi Tempatan',
-    minutes: 'Menyemak kos setiap cawan (COGS) kopi bancuhan sejuk (cold brew). Margin keuntungan dicadangkan pada tahap minimum 65% untuk menampung kos sewaan tapak kapsul.',
-    actionItems: [
-      { id: 'act-6', task: 'Sediakan formula penetapan harga (Cost Sheet) terperinci', completed: true, dueDate: '2026-04-08' },
-      { id: 'act-7', task: 'Jalankan sesi ujian rasa (blind taste test) bersama 20 pelanggan komuniti setempat', completed: false, dueDate: '2026-04-14' }
-    ],
-    createdAt: '2026-04-05T16:00:00Z',
-    updatedAt: '2026-03-01T08:00:00.000Z'
-  }
-];
+const INITIAL_LOGS: MentoringLogEntry[] = LIFELIKE_MENTORING_LOGS;
 
 export const MentorPortal: React.FC<MentorPortalProps> = ({
   mentors,
@@ -469,7 +362,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
   activeSubTab = 'overview',
   onSelectSubTab
 }) => {
-  const { user, userProfile, isMentor, isDemoSession, openLoginModal } = useAuth();
+  const { user, userProfile, firebaseAuthUid, isMentor, isDemoSession, openLoginModal } = useAuth();
   const { confirmDelete } = useConfirmDelete();
   const { language } = useLanguage();
   const isEn = language === 'en';
@@ -659,7 +552,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
       unsubDemoLogs();
       unsubGrantChecks();
     };
-  }, [user?.uid, isDemoSession, isMentor, currentMentor?.id]);
+  }, [user?.uid, firebaseAuthUid, isDemoSession, isMentor, currentMentor?.id]);
 
   // Filters & sorting for MentorPortal tables
   const [overviewSearch, setOverviewSearch] = useState('');

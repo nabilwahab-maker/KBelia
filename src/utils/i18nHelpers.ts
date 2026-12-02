@@ -497,7 +497,7 @@ const NEWS_EN_MAP: Record<string, Partial<Pick<PortalNews, 'title' | 'summary' |
     summary:
       'Youth entrepreneurs who have completed at least one mentor coaching session are eligible to apply for Round 1 equipment and raw-material grants.',
     content:
-      'The Kelantan Youth Startup Grant (RM3,000) and Business Scale-Up Catalyst Fund (RM10,000) are now open to active youth entrepreneurs across Kelantan.\n\nPriority is given to Food & Beverage, contemporary Batik & Crafts, Agrotech, and Digital Service businesses with consistent sales logs and a Mentor endorsement letter.\n\nApplicants can check preliminary eligibility using the Grant Eligibility Calculator and submit applications directly through the Youth Grants tab.',
+      'The Kelantan Youth Startup Grant (RM3,000) and Business Scale-Up Catalyst Fund (RM10,000) are now open to active youth entrepreneurs across Kelantan.\n\nPriority is given to Food & Beverage, contemporary Batik & Crafts, Agrotech, and Digital Service businesses with consistent sales logs and a Mentor endorsement letter.\n\nApplicants can review grant schemes and submit applications directly through the Youth Grants & Programs tab.',
     authorName: 'Admin Nabil (KBelia Admin)'
   },
   'news-demo-03': {

@@ -34,7 +34,8 @@ service cloud.firestore {
           request.auth.token.email_verified == true && (
             request.auth.token.email == 'wahabnabil35@gmail.com' ||
             request.auth.token.email == 'nabilwahab03020302@gmail.com' ||
-            request.auth.token.email == 's24b0382@siswa.umk.edu.my'
+            request.auth.token.email == 's24b0382@siswa.umk.edu.my' ||
+            request.auth.token.email == 'zarifnizam6@gmail.com'
           )
         ) ||
         exists(/databases/$(database)/documents/admins/$(request.auth.uid))
@@ -640,7 +641,7 @@ service cloud.firestore {
           'booking', 'grant', 'ticket', 'session', 'endorsement', 'log', 'cashflow',
           'notification', 'business', 'product', 'slot', 'program', 'b2b', 'news',
           'community_post', 'community_reply', 'mentor', 'settings', 'event_booking',
-          'event', 'user_account', 'grant_check', 'program_registration', 'deleted'
+          'event', 'user_account', 'grant_check', 'program_registration', 'media', 'deleted'
         ] &&
         validStr(data.actorId, 128) &&
         data.scope == 'demo' &&
@@ -648,6 +649,21 @@ service cloud.firestore {
         data.payload.keys().size() <= 40 &&
         validStr(data.updatedAt, 50) &&
         (!('deleted' in data) || data.deleted is bool);
+    }
+
+    function isValidPortalMedia(data) {
+      return data.keys().hasAll(['id', 'title', 'category', 'mimeType', 'dataUrl', 'byteSize', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'title', 'detailCaption', 'category', 'mimeType', 'dataUrl', 'byteSize', 'width', 'height', 'updatedAt']) &&
+        validStr(data.id, 128) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+        (!('detailCaption' in data) || validStr(data.detailCaption, 500)) &&
+        data.category in ['product', 'kiosk', 'business', 'program', 'event', 'b2b', 'avatar', 'mentor'] &&
+        validStr(data.mimeType, 60) &&
+        validStr(data.dataUrl, 500000) &&
+        data.byteSize is number && data.byteSize >= 0 && data.byteSize <= 500000 &&
+        (!('width' in data) || (data.width is number && data.width >= 0 && data.width <= 4096)) &&
+        (!('height' in data) || (data.height is number && data.height >= 0 && data.height <= 4096)) &&
+        validStr(data.updatedAt, 50);
     }
 
     // 1. Users Collection (PII & RBAC Protected)
@@ -1243,7 +1259,15 @@ service cloud.firestore {
       );
     }
 
-    // 26. Test connection doc (read-only ping)
+    // 26. Portal Media Collection (Compressed Image Assets - Public Read, Admin Write)
+    match /portal_media/{mediaId} {
+      allow get: if isValidId(mediaId);
+      allow list: if true;
+      allow create, update: if isAdmin() && isValidId(mediaId) && isValidPortalMedia(incoming());
+      allow delete: if isAdmin() && isValidId(mediaId);
+    }
+
+    // 27. Test connection doc (read-only ping)
     match /test/{docId} {
       allow get: if isValidId(docId);
       allow write: if isAdmin() && isValidId(docId);

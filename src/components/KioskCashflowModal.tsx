@@ -669,8 +669,8 @@ export const KioskCashflowModal: React.FC<KioskCashflowModalProps> = ({
           <div className="text-[0.8125rem] text-black/70 dark:text-white/75">
             {isDemoSession
               ? isEn
-                ? 'Demo Mode: Records are isolated from the production database.'
-                : 'Mod Demo: Rekod diasingkan daripada pangkalan data pengeluaran.'
+                ? 'Demo Mode: Cashflow records sync directly with Firebase.'
+                : 'Mod Demo: Rekod buku tunai disegerakkan terus ke Firebase.'
               : isEn
               ? 'Records synced with your entrepreneur account.'
               : 'Rekod disegerakkan dengan akaun usahawan anda.'}

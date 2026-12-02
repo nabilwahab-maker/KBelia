@@ -10,9 +10,10 @@
 7. **Grant Endorsements & Mentor Logs (`/mentor_endorsements/{id}`, `/mentor_logs/{id}`)**: No blanket signed-in reads! Endorsements are readable ONLY by Admin, the issuing Mentor (`resource.data.mentorId == getMentorId()`), or the target Mentee (`resource.data.menteeId == request.auth.uid`). Mentor logs are strictly private to Admin and the issuing Mentor (`resource.data.mentorId == getMentorId()`).
 8. **Cashflow & Maintenance (`/cashflow_records`, `/maintenance_tickets`)**: Cashflow records belong strictly to Youth `ownerId == request.auth.uid` (and Admin). Mentors have zero access.
 9. **Notifications (`/notifications/{notifId}`)**: Readers may only `get`/`list` notifications addressed to `targetRole == 'all'`, their role (`'mentor'` / `'youth'`), or their specific `targetUserId == request.auth.uid` (plus Admin). Recipients can only update `isRead` on their own targeted notifications.
-10. **Admins**: Verified via `request.auth.token.email_verified == true` for authorized admin emails (`nabilwahab03020302@gmail.com`, `s24b0382@siswa.umk.edu.my`) or `exists(/databases/$(database)/documents/admins/$(request.auth.uid))`.
+10. **Admins**: Verified via `request.auth.token.email_verified == true` for authorized admin emails (`wahabnabil35@gmail.com`, `nabilwahab03020302@gmail.com`, `s24b0382@siswa.umk.edu.my`, `zarifnizam6@gmail.com`) or `exists(/databases/$(database)/documents/admins/$(request.auth.uid))`.
 11. **Portal News (`/portal_news/{newsId}`)**: Only Admins may create, update, pin, publish/unpublish, or delete news items. Authenticated non-admin users (Belia & Mentor) may only `get`/`list` items where `status == 'published'` (drafts are strictly Admin-only at the database level).
 12. **Community Forum (`/community_posts/{postId}`, `/community_replies/{replyId}`)**: All signed-in users (Belia, Mentor, Admin) may read posts/replies and create posts/replies using their own `request.auth.uid` and true role (`'user'` / `'mentor'` / `'admin'`). Only the author or Admin may edit post content, mark accepted answers, or delete; only Admin may pin/unpin (`isPinned`). Other signed-in users may only toggle helpful votes or update `replyCount`.
+13. **Portal Media Catalog (`/portal_media/{mediaId}` & `/demo_sync/{syncId}` `entityType: 'media'`)**: Publicly readable compressed images (`< 500 KB` per document) so showcase/catalog/avatar assets load uniformly across all users; write/delete on `/portal_media` is strictly Admin-only, while signed-in demo sessions can sync non-PII compressed `'media'` entries via `/demo_sync` bound to `actorId == request.auth.uid`.
 
 ## Dirty Dozen Payloads Handled
 1. Youth user attempting to set `role: 'mentor'` or `mentorId: 'mentor-1'` via `users/{uid}` create or update.
@@ -32,3 +33,4 @@
 15. Creating a `/community_replies/{replyId}` referencing a non-existent `postId` or pre-marking `isAccepted: true` as a non-author.
 16. Creating or updating `/event_bookings/{bookingId}` with another user's `userId` or reading another user's private event booking record without Admin privilege.
 17. Writing unmasked PII or invalid entity types into `/demo_sync/{syncId}` or spoofing `actorId` on update.
+18. Non-admin attempting to write `/portal_media/{mediaId}` or injecting oversized (`> 500 KB`) media payloads.

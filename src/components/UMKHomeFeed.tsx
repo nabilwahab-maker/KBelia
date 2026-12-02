@@ -19,7 +19,6 @@ import {
   ShieldCheck, 
   Eye,
   MessageCircle,
-  Calculator,
   Percent,
   Coins,
   Send,
@@ -38,7 +37,6 @@ import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { KelantanDistrictsMap } from './KelantanDistrictsMap';
 import { CommunityAnalyticsWidget } from './CommunityAnalyticsWidget';
-import { BusinessSubsidyCalculator } from './BusinessSubsidyCalculator';
 import { PortalImage } from './PortalImage';
 import { resolveSlotImage } from '../utils/visualAssets';
 import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
@@ -111,7 +109,6 @@ export const UMKHomeFeed: React.FC<UMKHomeFeedProps> = ({
   const { t, language } = useLanguage();
   const roleTheme = getRoleTheme(getDashboardRole(isAdmin, isMentor));
   const [selectedDistrict, setSelectedDistrict] = useState<KelantanDistrict>('Semua Jajahan');
-  const [dailySalesEstimate, setDailySalesEstimate] = useState<number>(150);
 
   const safeSlots = slots || [];
   const safeBusinesses = businesses || [];
@@ -150,12 +147,6 @@ export const UMKHomeFeed: React.FC<UMKHomeFeedProps> = ({
   }) || (activeGrants.length > 0 && user ? activeGrants[0] : null);
 
   const displayName = userProfile?.fullName || user?.displayName || (language === 'en' ? 'Kelantan Youth Entrepreneur' : 'Usahawan Belia Kelantan');
-
-  // ROI Calculator Math
-  const estimatedMonthlyRevenue = dailySalesEstimate * 30;
-  const standardKioskRent = 150;
-  const rentRatio = ((standardKioskRent / estimatedMonthlyRevenue) * 100).toFixed(1);
-  const estimatedGrossMargin = estimatedMonthlyRevenue - standardKioskRent;
 
   return (
     <div className="space-y-6 w-full min-w-0">
@@ -607,12 +598,6 @@ export const UMKHomeFeed: React.FC<UMKHomeFeedProps> = ({
         businesses={safeBusinesses}
         programs={safePrograms}
         grantApplications={grantApplications}
-      />
-
-      {/* 6. KALKULATOR SUBSIDI SEWAAN & PULANGAN MODAL (ROI) */}
-      <BusinessSubsidyCalculator
-        onOpenBooking={onOpenBooking}
-        onOpenGrantModal={onOpenGrantModal}
       />
 
       {/* 6. JADUAL KAPSUL NIAGA TERSEDIA */}

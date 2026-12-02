@@ -22,8 +22,7 @@ import {
   Megaphone,
   ClipboardCheck,
   Compass,
-  Settings,
-  Calculator
+  Settings
 } from 'lucide-react';
 import { UMKTab } from './UMKHeader';
 import { useAuth } from '../context/AuthContext';
@@ -495,14 +494,6 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
               icon: Award,
               isActive: activeTab === 'ceed',
               onClick: () => goTab('ceed', 'youth:ceed')
-            },
-            {
-              key: 'youth:calculator',
-              label: isMs ? 'Kalkulator Geran' : 'Grant Calculator',
-              keywords: 'kalkulator kelayakan geran dana bantuan anggaran calculator eligibility',
-              icon: Calculator,
-              isActive: activeTab === 'calculator',
-              onClick: () => goTab('calculator', 'youth:calculator')
             },
             {
               key: 'youth:mentorship',

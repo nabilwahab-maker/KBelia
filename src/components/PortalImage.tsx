@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Building2, Calendar, Award, Store, Megaphone, User } from 'lucide-react';
+import { resolveMediaUrl, subscribePortalMediaCache } from '../utils/visualAssets';
 
 interface PortalImageProps {
   src?: string;
@@ -32,10 +33,20 @@ export const PortalImage: React.FC<PortalImageProps> = ({
   height,
 }) => {
   const [hasError, setHasError] = useState(false);
+  const [mediaRevision, setMediaRevision] = useState(0);
 
   useEffect(() => {
     setHasError(false);
   }, [src]);
+
+  useEffect(() => {
+    return subscribePortalMediaCache(() => {
+      setMediaRevision((prev) => prev + 1);
+    });
+  }, []);
+
+  void mediaRevision;
+  const resolvedSrc = src ? resolveMediaUrl(src) : '';
 
   const resolvedAspectRatio =
     aspectRatio ?? (width && height ? undefined : DEFAULT_ASPECT_RATIOS[fallbackType]);
@@ -44,7 +55,7 @@ export const PortalImage: React.FC<PortalImageProps> = ({
     ? { aspectRatio: resolvedAspectRatio }
     : undefined;
 
-  if (!src || hasError) {
+  if (!resolvedSrc || hasError) {
     const Icon =
       fallbackType === 'program'
         ? Award
@@ -77,7 +88,7 @@ export const PortalImage: React.FC<PortalImageProps> = ({
 
   return (
     <img
-      src={src}
+      src={resolvedSrc}
       alt={alt}
       width={width}
       height={height}

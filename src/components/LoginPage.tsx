@@ -1,33 +1,23 @@
 import React, { useState, useEffect } from 'react';
 import { 
-  Building2, 
   Store, 
   ChevronLeft, 
   CheckCircle2, 
-  AlertCircle, 
-  Mail, 
-  Lock, 
   Eye, 
   EyeOff, 
-  User, 
   ShieldCheck, 
   LogIn, 
-  UserPlus, 
   GraduationCap,
-  Phone,
-  MapPin,
-  Sun,
-  Moon,
   HelpCircle,
   X
 } from 'lucide-react';
-import { useAuth, ADMIN_EMAIL } from '../context/AuthContext';
+import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
 import { UMKTab } from './UMKHeader';
 import { KBeliaLogo } from './KBeliaLogo';
-import { KelantanDistrict } from '../types';
-import { getRoleTheme } from '../utils/roleTheme';
+import { DashboardRole, getRoleTheme } from '../utils/roleTheme';
+import { AuthShowcasePanel, AUTH_FORM_THEMES } from './AuthShowcasePanel';
 import { TabLabel } from './TypographyPrimitives';
 import { DirectionalStepPanel, Tooltip, usePasswordErrorShake } from './MotionPrimitives';
 import { useFormValidation, bilingualRules } from '../hooks/useFormValidation';
@@ -38,11 +28,6 @@ interface LoginPageProps {
   setActiveTab: (tab: UMKTab) => void;
   onOpenBooking?: () => void;
 }
-
-const DISTRICT_LIST: KelantanDistrict[] = [
-  'Kota Bharu', 'Bachok', 'Pasir Mas', 'Tumpat', 'Pasir Puteh',
-  'Machang', 'Tanah Merah', 'Jeli', 'Kuala Krai', 'Gua Musang'
-];
 
 // Clean Google Multi-color G Icon
 const GoogleIcon: React.FC<{ className?: string }> = ({ className = 'w-4 h-4' }) => (
@@ -88,9 +73,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
 
   // Role: 'user' | 'mentor' | 'admin'
   const [activeRole, setActiveRole] = useState<'user' | 'admin' | 'mentor'>('user');
-  const activeRoleTheme = getRoleTheme(
-    activeRole === 'admin' ? 'admin' : activeRole === 'mentor' ? 'mentor' : 'belia'
-  );
+  const activeDashboardRole: DashboardRole =
+    activeRole === 'admin' ? 'admin' : activeRole === 'mentor' ? 'mentor' : 'belia';
+  const activeRoleTheme = getRoleTheme(activeDashboardRole);
+  const activeFormTheme = AUTH_FORM_THEMES[activeDashboardRole];
+  const activeRoleOrder = activeRole === 'user' ? 0 : activeRole === 'mentor' ? 1 : 2;
 
   // Login Form
   const [email, setEmail] = useState('');
@@ -237,14 +224,14 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
   return (
     <div 
       id="kbelia-login-page" 
-      className="min-h-screen w-full bg-slate-50 dark:bg-slate-900 text-black dark:text-white transition-colors duration-200"
+      className={`min-h-screen w-full text-black dark:text-white transition-colors duration-300 ${activeFormTheme.pageBgClass}`}
     >
       <main className="min-h-screen w-full grid grid-cols-1 lg:grid-cols-12 relative">
         
         {/* ======================================================== */}
         {/* RIGHT COLUMN (DESKTOP): EXPANDED AUTHENTICATION FORM     */}
         {/* ======================================================== */}
-        <div className="flex flex-col justify-between p-6 sm:p-10 lg:p-14 xl:p-16 w-full min-h-screen z-10 lg:col-span-7 xl:col-span-8 order-1 lg:order-2 bg-white dark:bg-slate-900">
+        <div className={`flex flex-col justify-between p-6 sm:p-10 lg:p-14 xl:p-16 w-full min-h-screen z-10 lg:col-span-7 xl:col-span-8 order-1 lg:order-2 transition-colors duration-300 ${activeFormTheme.panelBgClass}`}>
           
           {/* TOP BAR: BACK TO DASHBOARD */}
           <div className="w-full flex items-center justify-between pt-2 pb-6">
@@ -337,12 +324,12 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
               </div>
             )}
 
-            <DirectionalStepPanel stepKey={activeRole} orderIndex={0}>
+            <DirectionalStepPanel stepKey={activeRole} orderIndex={activeRoleOrder}>
             {/* FORM 1: LOGIN MODE */}
               <form noValidate onSubmit={handleLoginSubmit} className="space-y-4">
                 
                 {/* ROLE PILLS (Usahawan / Mentor / Pentadbir) */}
-                <div className="p-1 bg-slate-50 dark:bg-slate-800 rounded-xl flex items-center gap-1 border border-slate-300 dark:border-slate-600" role="tablist" aria-label={isEn ? 'Portal role' : 'Peranan portal'}>
+                <div className={`p-1 rounded-xl flex items-center gap-1 transition-colors duration-300 ${activeFormTheme.tabTrackClass}`} role="tablist" aria-label={isEn ? 'Portal role' : 'Peranan portal'}>
                   <button
                     type="button"
                     role="tab"
@@ -355,7 +342,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
                     className={`flex-1 py-2 px-2 rounded-xl text-[0.8125rem] transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
                       activeRole === 'user'
                         ? `${getRoleTheme('belia').segmentedActiveClass} font-bold shadow-xs`
-                        : 'font-semibold text-black dark:text-white hover:text-black dark:hover:text-white'
+                        : activeFormTheme.tabIdleClass
                     }`}
                   >
                     <Store className="w-3.5 h-3.5 shrink-0" />
@@ -374,7 +361,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
                     className={`flex-1 py-2 px-2 rounded-xl text-[0.8125rem] transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
                       activeRole === 'mentor'
                         ? `${getRoleTheme('mentor').segmentedActiveClass} font-bold shadow-xs`
-                        : 'font-semibold text-black dark:text-white hover:text-black dark:hover:text-white'
+                        : activeFormTheme.tabIdleClass
                     }`}
                   >
                     <GraduationCap className="w-3.5 h-3.5 shrink-0" />
@@ -393,7 +380,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
                     className={`flex-1 py-2 px-2 rounded-xl text-[0.8125rem] transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
                       activeRole === 'admin'
                         ? `${getRoleTheme('admin').segmentedActiveClass} font-bold shadow-xs`
-                        : 'font-semibold text-black dark:text-white hover:text-black dark:hover:text-white'
+                        : activeFormTheme.tabIdleClass
                     }`}
                   >
                     <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
@@ -422,7 +409,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
                       className={`w-full px-4 py-3 text-sm rounded-xl text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:outline-none focus:ring-2 transition-all font-medium border ${
                         loginValidation.errors.email
                           ? 'bg-rose-50/75 dark:bg-rose-950/35 border-rose-500 dark:border-rose-500 ring-2 ring-rose-500/20 focus:border-rose-600'
-                          : 'bg-slate-50 dark:bg-slate-800 border-slate-300 dark:border-slate-600 focus:bg-white dark:focus:bg-slate-800 focus:ring-blue-500/30 focus:border-blue-600 dark:focus:border-blue-500'
+                          : activeFormTheme.inputBaseClass
                       }`}
                     />
                   </div>
@@ -458,7 +445,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
                       className={`w-full pl-4 pr-11 py-3 text-sm rounded-xl text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:outline-none focus:ring-2 transition-all font-medium border ${
                         loginPassShake.hasError || loginValidation.errors.password
                           ? 'bg-rose-50/75 dark:bg-rose-950/35 border-rose-500 dark:border-rose-500 ring-2 ring-rose-500/25 focus:border-rose-600 focus:ring-rose-500/35'
-                          : 'bg-slate-50 dark:bg-slate-800 border-slate-300 dark:border-slate-600 focus:bg-white dark:focus:bg-slate-800 focus:ring-blue-500/30 focus:border-blue-600 dark:focus:border-blue-500'
+                          : activeFormTheme.inputBaseClass
                       }`}
                     />
                     <Tooltip
@@ -490,7 +477,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
                       type="checkbox"
                       checked={keepLoggedIn}
                       onChange={(e) => setKeepLoggedIn(e.target.checked)}
-                      className="w-4 h-4 rounded border-slate-300 text-black dark:text-white focus:ring-blue-500/30 cursor-pointer accent-blue-600"
+                      className={`w-4 h-4 rounded cursor-pointer transition-colors ${activeFormTheme.checkboxClass}`}
                     />
                     <span>{isEn ? 'Keep me logged in' : 'Kekal log masuk'}</span>
                   </label>
@@ -528,9 +515,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
                     {/* DIVIDER: ATAU / OR */}
                     <div className="relative my-4 text-center">
                       <div className="absolute inset-0 flex items-center">
-                        <div className="w-full border-t border-slate-300 dark:border-slate-600"></div>
+                        <div className={`w-full border-t transition-colors duration-300 ${activeFormTheme.dividerLineClass}`}></div>
                       </div>
-                      <span className="relative bg-white dark:bg-slate-900 px-3.5 text-sm text-black/70 dark:text-white/75 font-medium">
+                      <span className={`relative px-3.5 text-sm text-black/70 dark:text-white/75 font-medium transition-colors duration-300 ${activeFormTheme.dividerLabelClass}`}>
                         {isEn ? 'Or sign in with' : 'Atau log masuk dengan'}
                       </span>
                     </div>
@@ -539,7 +526,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
                       type="button"
                       onClick={handleGoogleLogin}
                       disabled={isSubmitting}
-                      className="w-full py-3 px-4 rounded-xl bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-600 text-black dark:text-white text-sm sm:text-[0.9375rem] font-semibold transition-all flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                      className={`w-full py-3 px-4 rounded-xl text-black dark:text-white text-sm sm:text-[0.9375rem] font-semibold transition-all flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${activeFormTheme.secondaryActionClass}`}
                     >
                       <GoogleIcon className="w-4 h-4 shrink-0" />
                       <span>
@@ -556,7 +543,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
                 )}
 
                 {/* BOTTOM TOGGLE TO SIGN UP */}
-                {activeRole === 'user' ? (
+                {activeRole === 'user' && (
                   <div className="pt-2 text-center text-sm text-black/70 dark:text-white/75">
                     <span>{isEn ? 'Don’t have an account? ' : 'Belum ada akaun? '}</span>
                     <button
@@ -566,21 +553,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
                         clearAuthError();
                         setActiveTab('register');
                       }}
-                      className="font-bold text-black dark:text-white/75 hover:underline cursor-pointer"
+                      className={`font-bold hover:underline cursor-pointer ${activeFormTheme.accentLinkClass}`}
                     >
                       {isEn ? 'Sign Up' : 'Daftar Sekarang'}
                     </button>
                   </div>
-                ) : (
-                  <p className="pt-2 text-center text-xs text-black/65 dark:text-white/65 leading-relaxed">
-                    {activeRole === 'mentor'
-                      ? (isEn
-                          ? 'Mentor accounts are registered by the KBelia Administrator using an assigned email and password.'
-                          : 'Akaun Mentor didaftarkan oleh Pentadbir KBelia. Sila log masuk menggunakan emel dan kata laluan yang ditetapkan.')
-                      : (isEn
-                          ? 'Administrator accounts are provisioned internally without public self-registration.'
-                          : 'Akaun Pentadbir diurus secara dalaman tanpa pendaftaran awam.')}
-                  </p>
                 )}
 
               </form>
@@ -588,12 +565,12 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
 
           </div>
 
-          {/* BOTTOM ISOLATED DEMO TESTING FOOTER */}
-          <div className="w-full pt-4 border-t border-slate-300 dark:border-slate-600 space-y-2.5">
+          {/* BOTTOM LIVE FIREBASE DEMO PRESENTATION FOOTER */}
+          <div className={`w-full pt-4 border-t space-y-2.5 transition-colors duration-300 ${activeFormTheme.footerBorderClass}`}>
             <div className="flex items-center justify-between text-[0.8125rem] font-semibold text-black/70 dark:text-white/75">
-              <span>{isEn ? 'Isolated Development Demo Mode:' : 'Mod Demo Pembangunan (Sesi Terasing):'}</span>
-              <span className="text-[0.8125rem] text-black/70 dark:text-white/75">
-                {isEn ? 'Offline Testing' : 'Ujian Luar Talian'}
+              <span>{isEn ? 'Live Firebase Demo Presentation Mode:' : 'Mod Demo Data Langsung Firebase:'}</span>
+              <span className="text-[0.8125rem] font-semibold text-emerald-700 dark:text-emerald-300">
+                {isEn ? 'Live Firebase Data' : 'Data Langsung Firebase'}
               </span>
             </div>
             
@@ -601,7 +578,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
               <button
                 type="button"
                 onClick={handleDemoBelia}
-                className="p-2.5 bg-slate-50 hover:bg-[#0B6E52]/10 dark:bg-slate-800 dark:hover:bg-[#10B981]/15 border border-slate-300 dark:border-slate-600 rounded-xl text-left transition-colors cursor-pointer group"
+                className={`p-2.5 rounded-xl text-left transition-colors cursor-pointer group hover:bg-[#0B6E52]/10 dark:hover:bg-[#10B981]/15 ${activeFormTheme.footerNoticeCardClass}`}
               >
                 <div className="flex items-center gap-1.5 font-bold text-sm text-black dark:text-white">
                   <Store className="w-3.5 h-3.5 text-[#0B6E52] dark:text-[#34D399] shrink-0" />
@@ -615,10 +592,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
               <button
                 type="button"
                 onClick={handleDemoMentor}
-                className="p-2.5 bg-slate-50 hover:bg-[#1D4ED8]/10 dark:bg-slate-800 dark:hover:bg-[#0EA5E9]/15 border border-slate-300 dark:border-slate-600 rounded-xl text-left transition-colors cursor-pointer group"
+                className={`p-2.5 rounded-xl text-left transition-colors cursor-pointer group hover:bg-[#1D4ED8]/10 dark:hover:bg-[#3B82F6]/15 ${activeFormTheme.footerNoticeCardClass}`}
               >
                 <div className="flex items-center gap-1.5 font-bold text-sm text-black dark:text-white">
-                  <GraduationCap className="w-3.5 h-3.5 text-[#1D4ED8] dark:text-[#38BDF8] shrink-0" />
+                  <GraduationCap className="w-3.5 h-3.5 text-[#1D4ED8] dark:text-[#60A5FA] shrink-0" />
                   <span>{isEn ? 'Mentor Demo' : 'Demo Mentor'}</span>
                 </div>
                 <div className="text-[0.8125rem] text-black/70 dark:text-white/75 truncate mt-0.5">
@@ -629,7 +606,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
               <button
                 type="button"
                 onClick={handleDemoAdmin}
-                className="p-2.5 bg-slate-50 hover:bg-[#9A5628]/10 dark:bg-slate-800 dark:hover:bg-[#D98A4E]/15 border border-slate-300 dark:border-slate-600 rounded-xl text-left transition-colors cursor-pointer group"
+                className={`p-2.5 rounded-xl text-left transition-colors cursor-pointer group hover:bg-[#9A5628]/10 dark:hover:bg-[#D98A4E]/15 ${activeFormTheme.footerNoticeCardClass}`}
               >
                 <div className="flex items-center gap-1.5 font-bold text-sm text-black dark:text-white">
                   <ShieldCheck className="w-3.5 h-3.5 text-[#9A5628] dark:text-[#D98A4E] shrink-0" />
@@ -649,126 +626,14 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
         </div>
 
         {/* ======================================================== */}
-        {/* LEFT COLUMN (DESKTOP): MODERN DARK SLATE + BESPOKE MOTION */}
+        {/* LEFT COLUMN (DESKTOP): ROLE-SYNCED ANIMATED SHOWCASE     */}
         {/* ======================================================== */}
-        <div
-          className="hidden lg:flex flex-col items-center justify-center p-8 xl:p-12 relative overflow-hidden bg-slate-950 text-white select-none lg:col-span-5 xl:col-span-4 order-2 lg:order-1 border-r border-slate-800/90"
-          style={{
-            backgroundImage:
-              'radial-gradient(circle at 18% 16%, rgba(56, 189, 248, 0.18) 0%, transparent 48%), radial-gradient(circle at 84% 84%, rgba(37, 99, 235, 0.18) 0%, transparent 52%), linear-gradient(160deg, #070D1A 0%, #0F172A 55%, #091122 100%)'
-          }}
-        >
-          {/* ANIMATED ARCHITECTURAL GRID, SWEEP BEAM & FLOATING GEOMETRY */}
-          <div className="absolute inset-0 pointer-events-none overflow-hidden">
-            {/* Drifting Architectural Blueprint Grid */}
-            <div className="absolute -inset-[60px] animate-login-grid-drift opacity-75">
-              <svg
-                className="w-full h-full"
-                xmlns="http://www.w3.org/2000/svg"
-                width="100%"
-                height="100%"
-              >
-                <defs>
-                  <pattern id="login-dark-grid-pattern" width="60" height="60" patternUnits="userSpaceOnUse">
-                    <path
-                      d="M 60 0 L 0 0 0 60"
-                      fill="none"
-                      stroke="rgba(56, 189, 248, 0.11)"
-                      strokeWidth="1"
-                    />
-                    <circle cx="60" cy="60" r="1.4" fill="rgba(125, 211, 252, 0.28)" />
-                  </pattern>
-                </defs>
-                <rect width="100%" height="100%" fill="url(#login-dark-grid-pattern)" />
-              </svg>
-            </div>
-
-            {/* Sweeping Luminous Light Beam */}
-            <div
-              className="absolute -top-1/2 -left-1/2 w-[140%] h-32 animate-login-beam-sweep"
-              style={{
-                background:
-                  'linear-gradient(90deg, transparent 0%, rgba(56, 189, 248, 0.08) 35%, rgba(125, 211, 252, 0.2) 50%, rgba(56, 189, 248, 0.08) 65%, transparent 100%)',
-                filter: 'blur(18px)'
-              }}
-            />
-
-            {/* Floating Translucent Dark-Glass Geometric Shapes & Wireframes */}
-            <div className="absolute top-[14%] left-[12%] w-16 h-16 rounded-2xl bg-slate-900/55 backdrop-blur-md border border-blue-400/30 shadow-[0_0_28px_rgba(59,130,246,0.12)] animate-login-float-a flex items-center justify-center">
-              <div className="w-6 h-6 rounded-md border border-blue-300/35 rotate-12" />
-            </div>
-
-            <div className="absolute top-[22%] right-[11%] w-12 h-20 rounded-2xl bg-blue-500/10 backdrop-blur-sm border border-blue-400/25 shadow-[0_0_24px_rgba(37,99,235,0.14)] animate-login-float-b" />
-
-            <div className="absolute bottom-[22%] left-[14%] w-20 h-12 rounded-2xl bg-slate-900/60 backdrop-blur-md border border-blue-400/25 shadow-[0_0_24px_rgba(59,130,246,0.1)] animate-login-float-c flex items-center justify-around px-2.5">
-              <span className="w-2 h-2 rounded-xs bg-blue-400/70 animate-login-node-glow" />
-              <span className="w-7 h-1 rounded-full bg-blue-400/35" />
-            </div>
-
-            <div className="absolute bottom-[15%] right-[14%] w-14 h-14 rounded-xl bg-slate-900/45 backdrop-blur-md border border-blue-300/25 animate-login-float-a" style={{ animationDelay: '-2.2s' }}>
-              <div className="w-full h-full rounded-xl border border-dashed border-blue-400/25 scale-75" />
-            </div>
-
-            {/* Glowing Architectural Intersection Crosshairs */}
-            <div
-              className="absolute top-[36%] left-[26%] w-2.5 h-2.5 rotate-45 border border-blue-400/70 bg-blue-400/25 animate-login-node-glow"
-              style={{ animationDelay: '-0.8s' }}
-            />
-            <div
-              className="absolute bottom-[35%] right-[24%] w-2.5 h-2.5 rotate-45 border border-blue-400/70 bg-blue-400/25 animate-login-node-glow"
-              style={{ animationDelay: '-2.1s' }}
-            />
-          </div>
-
-          {/* CENTER BRAND EMBLEM, ORBIT RINGS, MOTTO & MODERN BADGE */}
-          <div className="relative z-10 flex flex-col items-center text-center max-w-xs xl:max-w-sm mx-auto">
-            {/* Orbital Rings + Breathing Halo + KB Emblem */}
-            <div className="relative flex items-center justify-center mb-6">
-              {/* Soft Breathing Radial Glow */}
-              <div className="absolute w-36 h-36 rounded-full bg-blue-500/20 blur-2xl animate-login-halo-breathe pointer-events-none" />
-
-              {/* Outer Dashed Rotating Orbit Ring */}
-              <div className="absolute w-28 h-28 rounded-full border border-dashed border-blue-400/35 animate-login-orbit-spin pointer-events-none">
-                <span className="absolute -top-1 left-1/2 -translate-x-1/2 w-2 h-2 rounded-full bg-blue-400 shadow-[0_0_10px_rgba(59,130,246,0.9)]" />
-              </div>
-
-              {/* Inner Counter-Rotating Arc Ring */}
-              <div className="absolute w-22 h-22 rounded-full border border-blue-300/20 border-t-blue-400/75 animate-login-orbit-reverse pointer-events-none" />
-
-              {/* Brand Mark Lockup */}
-              <div className="relative flex items-center px-5 py-3.5 rounded-2xl bg-[#111916]/80 backdrop-blur-md border border-emerald-500/25 shadow-xl shadow-slate-950/60">
-                <KBeliaLogo size="lg" tone="onDark" />
-              </div>
-            </div>
-
-            {/* SUBTITLE MOTTO */}
-            <p className="text-[0.9375rem] xl:text-sm text-slate-300 font-normal leading-relaxed max-w-xs">
-              {isEn
-                ? 'Official Kelantan Youth Kiosk & Entrepreneurship Portal'
-                : 'Portal Rasmi Kiosk & Keusahawanan Belia Kelantan'}
-            </p>
-          </div>
-
-          {/* FLOATING DARK / LIGHT THEME TOGGLE (BOTTOM LEFT CORNER) */}
-          <Tooltip
-            side="right"
-            content={theme === 'dark' ? (isEn ? 'Switch to Light Mode' : 'Tukar ke Mod Cerah') : (isEn ? 'Switch to Dark Mode' : 'Tukar ke Mod Gelap')}
-            className="!absolute bottom-6 left-6 z-30"
-          >
-            <button
-              type="button"
-              onClick={toggleTheme}
-              aria-label={isEn ? 'Toggle Light or Dark Mode' : 'Tukar Mod Cerah atau Gelap'}
-              className="w-11 h-11 rounded-full bg-slate-900/85 hover:bg-slate-800 text-slate-200 border border-slate-700/80 hover:border-blue-400/50 flex items-center justify-center shadow-lg shadow-slate-950/50 backdrop-blur-md transition-colors cursor-pointer"
-            >
-              {theme === 'dark' ? (
-                <Sun className="w-5 h-5 text-amber-300" />
-              ) : (
-                <Moon className="w-5 h-5 text-blue-300" />
-              )}
-            </button>
-          </Tooltip>
-        </div>
+        <AuthShowcasePanel
+          role={activeDashboardRole}
+          theme={theme}
+          toggleTheme={toggleTheme}
+          isEn={isEn}
+        />
 
       </main>
 
@@ -782,11 +647,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md bg-white dark:bg-slate-800 rounded-2xl border border-slate-300 dark:border-slate-600 shadow-2xl overflow-hidden"
+            className={`w-full max-w-md rounded-2xl border shadow-2xl overflow-hidden ${activeFormTheme.panelBgClass} ${activeRoleTheme.dividerClass}`}
           >
-            <div className="bg-[#FAF8F3] dark:bg-[#101815] px-6 pt-5 pb-3.5 flex items-center justify-between border-b border-[#E2DCCB] dark:border-[#24342D]">
-              <div className="flex items-center gap-2 text-black dark:text-white/75 font-bold text-sm">
-                <HelpCircle className="w-4 h-4" />
+            <div className={`px-6 pt-5 pb-3.5 flex items-center justify-between border-b ${activeRoleTheme.surfaceMutedClass} ${activeRoleTheme.dividerClass}`}>
+              <div className="flex items-center gap-2 text-black dark:text-white/85 font-bold text-sm">
+                <HelpCircle className={`w-4 h-4 ${activeRoleTheme.accentTextClass}`} />
                 <span>{isEn ? 'Password Reset Assistance' : 'Tetapan Semula Kata Laluan'}</span>
               </div>
               <button
@@ -806,7 +671,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
                   : 'Untuk keselamatan akaun usahawan berdaftar, sila hubungi pihak Pentadbir KBelia Kelantan atau hantar permohonan ke emel rasmi pentadbir:'}
               </p>
 
-              <div className="p-3 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-300 dark:border-slate-600 text-sm">
+              <div className={`p-3 rounded-xl text-sm ${activeFormTheme.footerNoticeCardClass}`}>
                 <div className="font-bold text-black dark:text-white">
                   {isEn ? 'Kelantan KBelia Administrator' : 'Pentadbir KBelia Kelantan'}
                 </div>

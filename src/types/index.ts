@@ -567,4 +567,18 @@ export interface ProgramRegistration {
   updatedAt: string;
 }
 
+export interface PortalMediaItem {
+  id: string;
+  title: string;
+  detailCaption: string;
+  category: 'product' | 'kiosk' | 'business' | 'program' | 'event' | 'b2b' | 'avatar' | 'mentor';
+  mimeType: string;
+  dataUrl: string;
+  byteSize: number;
+  width: number;
+  height: number;
+  updatedAt: string;
+}
+
+
 

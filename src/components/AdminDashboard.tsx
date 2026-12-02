@@ -79,6 +79,7 @@ import {
   deleteMentorshipRegistrationRecord,
   saveMentorshipRegistrationRecord
 } from '../services/dataService';
+import { seedAllFirebaseDemoData, SeedProgressInfo } from '../services/firebaseMediaAndSeedService';
 import { CapsuleGrid } from './CapsuleGrid';
 import { AdminApprovalQueue } from './AdminApprovalQueue';
 import { AdminNewsManager } from './AdminNewsManager';
@@ -723,19 +724,27 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   };
 
   // Seed Data
+  const [seedProgress, setSeedProgress] = useState<SeedProgressInfo | null>(null);
   const handleSeedDatabase = async () => {
     try {
       setLoading(true);
-      const ok = await seedInitialData();
-      if (ok) {
+      const result = await seedAllFirebaseDemoData({
+        forceRefresh: true,
+        onProgress: (p) => setSeedProgress(p)
+      });
+      if (result.ok) {
         confetti({ particleCount: 60 });
-        setMessage({ type: 'success', text: 'Data awal berjaya dimuatkan ke pangkalan data Firestore!' });
+        setMessage({
+          type: 'success',
+          text: `Berjaya segerak ke Firebase (${result.mediaCount} gambar terkompres & ${result.recordCount} rekod modul: 50 Belia, 10 Mentor, 1 Admin).`
+        });
         onRefresh();
       } else {
-        setMessage({ type: 'error', text: 'Ralat memuat data awal.' });
+        setMessage({ type: 'error', text: result.error || 'Ralat memuat data awal ke Firebase.' });
       }
     } finally {
       setLoading(false);
+      setSeedProgress(null);
     }
   };
 
@@ -4809,7 +4818,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   className={`px-4 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 transition-colors disabled:opacity-50 cursor-pointer shadow-xs ${adminTheme.primaryButtonClass}`}
                 >
                   <Database className="w-4 h-4" />
-                  <span>{loading ? 'Sedang Memproses...' : 'Muat Semula'}</span>
+                  <span>
+                    {loading
+                      ? seedProgress
+                        ? `${seedProgress.stage} (${seedProgress.completed}/${seedProgress.total})`
+                        : 'Menyimpan ke Firebase...'
+                      : 'Muat & Segerak Data Penuh ke Firebase'}
+                  </span>
                 </button>
 
                 <button

@@ -64,7 +64,7 @@ interface AdminUsersManagerProps {
 }
 
 export const AdminUsersManager: React.FC<AdminUsersManagerProps> = ({ onRefresh }) => {
-  const { user, isAdmin } = useAuth();
+  const { user, isAdmin, firebaseAuthUid } = useAuth();
   const { confirmDelete } = useConfirmDelete();
 
   const [portalUsers, setPortalUsers] = useState<UserProfile[]>([]);
@@ -99,7 +99,7 @@ export const AdminUsersManager: React.FC<AdminUsersManagerProps> = ({ onRefresh 
       setPortalUsers(loaded);
     });
     return () => unsub();
-  }, [isAdmin]);
+  }, [isAdmin, firebaseAuthUid]);
 
   const nonAdminUsers = useMemo(
     () => portalUsers.filter((u) => u.role !== 'admin'),

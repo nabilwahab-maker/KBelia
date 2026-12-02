@@ -470,13 +470,13 @@
     },
     "DemoSyncRecord": {
       "title": "DemoSyncRecord",
-      "description": "Rekod penyelarasan masa nyata sandbox mod demo tanpa PII sensitif",
+      "description": "Rekod penyelarasan masa nyata data langsung mod demo tanpa PII sensitif",
       "type": "object",
       "properties": {
         "id": { "type": "string", "maxLength": 128 },
         "entityType": {
           "type": "string",
-          "enum": ["booking", "grant", "ticket", "session", "endorsement", "log", "cashflow", "notification", "business", "product", "slot", "program", "b2b", "news", "community_post", "community_reply", "mentor", "settings", "event_booking", "event", "user_account", "grant_check", "program_registration", "deleted"]
+          "enum": ["booking", "grant", "ticket", "session", "endorsement", "log", "cashflow", "notification", "business", "product", "slot", "program", "b2b", "news", "community_post", "community_reply", "mentor", "settings", "event_booking", "event", "user_account", "grant_check", "program_registration", "media", "deleted"]
         },
         "actorId": { "type": "string", "maxLength": 128 },
         "scope": { "type": "string", "enum": ["demo"] },
@@ -565,6 +565,24 @@
         "updatedAt": { "type": "string", "maxLength": 50 }
       },
       "required": ["id", "programId", "programTitle", "userId", "userName", "status"]
+    },
+    "PortalMedia": {
+      "title": "PortalMedia",
+      "description": "Aset imej terkompres untuk katalog produk, kiosk, mentor, acara dan avatar usahawan",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "detailCaption": { "type": "string", "maxLength": 500 },
+        "category": { "type": "string", "enum": ["product", "kiosk", "business", "program", "event", "b2b", "avatar", "mentor"] },
+        "mimeType": { "type": "string", "maxLength": 60 },
+        "dataUrl": { "type": "string", "maxLength": 500000 },
+        "byteSize": { "type": "number" },
+        "width": { "type": "number" },
+        "height": { "type": "number" },
+        "updatedAt": { "type": "string", "maxLength": 50 }
+      },
+      "required": ["id", "title", "category", "mimeType", "dataUrl", "byteSize", "updatedAt"]
     }
   },
   "firestore": {
@@ -650,7 +668,7 @@
     },
     "/demo_sync/{syncId}": {
       "schema": { "$ref": "#/entities/DemoSyncRecord" },
-      "description": "Saluran penyelarasan masa nyata sandbox mod demo tanpa PII sensitif"
+      "description": "Saluran penyelarasan masa nyata data langsung mod demo tanpa PII sensitif"
     },
     "/event_bookings/{bookingId}": {
       "schema": { "$ref": "#/entities/EventBooking" },
@@ -667,6 +685,10 @@
     "/program_registrations/{registrationId}": {
       "schema": { "$ref": "#/entities/ProgramRegistration" },
       "description": "Rekod pendaftaran program latihan, bengkel, pameran dan pitching oleh usahawan belia"
+    },
+    "/portal_media/{mediaId}": {
+      "schema": { "$ref": "#/entities/PortalMedia" },
+      "description": "Katalog aset imej terkompres portal yang disimpan dalam Firestore"
     }
   }
 }

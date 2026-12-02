@@ -53,6 +53,14 @@ import {
   subscribeCrossTabSync,
   subscribeDemoSyncCollection
 } from './realtimeSync';
+import {
+  LIFELIKE_ALL_USERS,
+  LIFELIKE_CASHFLOW_RECORDS,
+  LIFELIKE_EVENT_BOOKINGS,
+  LIFELIKE_MENTEE_GRANT_CHECKS,
+  LIFELIKE_PROGRAM_REGISTRATIONS,
+  LIFELIKE_YOUTH_EVENTS
+} from '../data/lifelikeSeedDataset';
 
 const CACHE_KEYS = {
   BUSINESSES: 'kbelia_businesses_cache',
@@ -123,15 +131,29 @@ function unmarkIdAsDeleted(id: string) {
 export function upgradeLocalImageCache() {
   try {
     if (typeof window === 'undefined') return;
-    const version = localStorage.getItem('kbelia_streamline_v5');
+    const version = localStorage.getItem('kbelia_streamline_v6');
     if (!version) {
-      localStorage.setItem('kbelia_streamline_v5', 'true');
+      localStorage.setItem('kbelia_streamline_v6', 'true');
       localStorage.removeItem(CACHE_KEYS.BUSINESSES);
       localStorage.removeItem(CACHE_KEYS.SLOTS);
       localStorage.removeItem(CACHE_KEYS.PRODUCTS);
       localStorage.removeItem(CACHE_KEYS.PROGRAMS);
       localStorage.removeItem('kbelia_mentor_profiles');
       localStorage.removeItem('kbelia_mentorship_registrations');
+      localStorage.removeItem('kbelia_portal_users_v1');
+      localStorage.removeItem('kbelia_youth_events_v1');
+      localStorage.removeItem('kbelia_event_bookings_v1');
+      localStorage.removeItem('kbelia_program_registrations_v1');
+      localStorage.removeItem('kbelia_mentor_grant_checks_v1');
+      localStorage.removeItem('kbelia_demo_news_v1');
+      localStorage.removeItem('kbelia_demo_community_posts_v1');
+      localStorage.removeItem('kbelia_demo_community_replies_v1');
+      localStorage.removeItem('kbelia_mentor_endorsements_v1');
+      localStorage.removeItem('kbelia_mentor_logs_v1');
+      localStorage.removeItem('kbelia_demo_bookings');
+      localStorage.removeItem('kbelia_demo_grants');
+      localStorage.removeItem('kbelia_demo_maintenance_tickets');
+      localStorage.removeItem('kbelia_b2b_listings');
       localStorage.removeItem(CACHE_KEYS.DELETED_IDS);
     }
 
@@ -214,68 +236,12 @@ async function setDocWithUpdatedAtFallback(
   }
 }
 
-// --- SEED INITIAL DATA (Non-Destructive: only creates missing docs, respects deletions) ---
-export async function seedInitialData() {
-  if (!isProductionAuthenticated()) return false;
+// --- SEED INITIAL DATA (Full Firebase Ecosystem + Compressed Media) ---
+export async function seedInitialData(): Promise<boolean> {
   try {
-    const deletedSet = new Set(getDeletedIds());
-
-    const seedIfMissing = async (colName: string, id: string, item: Record<string, any>) => {
-      if (deletedSet.has(id)) return;
-      const ref = doc(db, colName, id);
-      const snap = await getDoc(ref);
-      if (!snap.exists()) {
-        await setDocWithUpdatedAtFallback(ref, item, false);
-      }
-    };
-
-    for (const slot of INITIAL_CAPSULE_SLOTS) {
-      if (deletedSet.has(slot.id)) continue;
-      const ref = doc(db, 'capsule_slots', slot.id);
-      const snap = await getDoc(ref);
-      if (!snap.exists()) {
-        await setDocWithUpdatedAtFallback(ref, slot, false);
-      } else {
-        const existingData = snap.data() as Partial<CapsuleSlot>;
-        const nextName = normalizeLegacySlotName(slot.id, existingData.name);
-        const nextSize = existingData.size ? normalizeLegacySlotSize(existingData.size) : slot.size;
-        if (nextName !== existingData.name || nextSize !== existingData.size) {
-          await setDocWithUpdatedAtFallback(
-            ref,
-            {
-              ...existingData,
-              id: slot.id,
-              name: nextName,
-              size: nextSize,
-              updatedAt: new Date().toISOString()
-            },
-            true
-          );
-        }
-      }
-    }
-    for (const biz of INITIAL_BUSINESSES) {
-      await seedIfMissing('businesses', biz.id, biz);
-    }
-    for (const prod of INITIAL_PRODUCTS) {
-      await seedIfMissing('products', prod.id, prod);
-    }
-    for (const prog of INITIAL_PROGRAMS) {
-      await seedIfMissing('programs', prog.id, prog);
-    }
-    for (const newsItem of INITIAL_PORTAL_NEWS) {
-      await seedIfMissing('portal_news', newsItem.id, newsItem);
-    }
-    for (const post of INITIAL_COMMUNITY_POSTS) {
-      await seedIfMissing('community_posts', post.id, post);
-    }
-    for (const reply of INITIAL_COMMUNITY_REPLIES) {
-      await seedIfMissing('community_replies', reply.id, reply);
-    }
-    for (const mentor of INITIAL_MENTOR_PROFILES) {
-      await seedIfMissing('mentor_profiles', mentor.id, mentor);
-    }
-    return true;
+    const mod = await import('./firebaseMediaAndSeedService');
+    const result = await mod.seedAllFirebaseDemoData();
+    return result.ok;
   } catch (error) {
     console.error('Error seeding initial data:', error);
     return false;
@@ -1084,39 +1050,10 @@ export async function endorseGrantApplicationRecord(
   }
 }
 
-// --- CASHFLOW RECORDS (Firestore + DemoSync Bidirectional Isolation) ---
-export const DEMO_SAMPLE_SALES: KioskDailySale[] = [
-  {
-    id: 'demo-cf-1',
-    date: '2026-03-24',
-    cashSales: 180,
-    qrSales: 220,
-    expenses: 90,
-    notes: 'Restok cawan biodegradasi & serbuk kopi',
-    createdAt: '2026-03-24T20:00:00Z',
-    updatedAt: '2026-03-01T08:00:00.000Z'
-  },
-  {
-    id: 'demo-cf-2',
-    date: '2026-03-25',
-    cashSales: 150,
-    qrSales: 280,
-    expenses: 40,
-    notes: 'Jualan waktu petang rancak',
-    createdAt: '2026-03-25T20:00:00Z',
-    updatedAt: '2026-03-01T08:00:00.000Z'
-  },
-  {
-    id: 'demo-cf-3',
-    date: '2026-03-26',
-    cashSales: 210,
-    qrSales: 310,
-    expenses: 110,
-    notes: 'Beli bahan mentah segar & ais',
-    createdAt: '2026-03-26T20:00:00Z',
-    updatedAt: '2026-03-01T08:00:00.000Z'
-  }
-];
+// --- CASHFLOW RECORDS (Firestore + DemoSync Bidirectional Sync) ---
+export const DEMO_SAMPLE_SALES: KioskDailySale[] = LIFELIKE_CASHFLOW_RECORDS.filter(
+  (r) => r.ownerId === 'demo-tenant-1'
+);
 
 export function getSeededDemoCashflowRecords(ownerId: string, isDemoSession: boolean): KioskDailySale[] {
   const storageKey = `kbelia_cashflow_records_${ownerId}`;
@@ -1124,7 +1061,12 @@ export function getSeededDemoCashflowRecords(ownerId: string, isDemoSession: boo
     const savedRaw = localStorage.getItem(storageKey);
     if (savedRaw !== null) {
       const parsed = JSON.parse(savedRaw);
-      return Array.isArray(parsed) ? parsed : [];
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    }
+    const matchingSeed = LIFELIKE_CASHFLOW_RECORDS.filter((item) => item.ownerId === ownerId);
+    if (matchingSeed.length > 0) {
+      localStorage.setItem(storageKey, JSON.stringify(matchingSeed));
+      return matchingSeed;
     }
     if (isDemoSession) {
       const seeded = DEMO_SAMPLE_SALES.map((item) => ({ ...item, ownerId }));
@@ -2093,7 +2035,7 @@ export function subscribeEventBookings(
   const emit = () => {
     const deleted = [...getDeletedIds(), ...demoSyncDeleted];
     const local = loadLocalEventBookings();
-    const merged = mergeUniqueById<EventBooking>([prodBookings, demoSyncBookings, local], deleted);
+    const merged = mergeUniqueById<EventBooking>([prodBookings, demoSyncBookings, local, LIFELIKE_EVENT_BOOKINGS], deleted);
     const scoped = isAdmin
       ? merged
       : userId
@@ -2502,98 +2444,7 @@ export async function deleteMentorshipRegistrationRecord(regId: string): Promise
 // --- YOUTH EVENTS CATALOG (Firestore + DemoSync + Cross-Tab Real-Time) ---
 const YOUTH_EVENTS_STORAGE_KEY = 'kbelia_youth_events_v1';
 
-export const INITIAL_YOUTH_EVENTS: YouthEvent[] = [
-  {
-    id: 'evt-1',
-    title: 'Karnival Niaga Belia Kelantan (Zon Timur)',
-    category: 'karnival',
-    date: '11 - 13 Disember 2026',
-    time: '10.00 PG - 11.00 MLM',
-    district: 'Kota Bharu',
-    location: 'Dataran Muhammadi & Perkarangan Stadium Sultan Muhammad IV',
-    organizer: 'Pihak Penganjur Belia & Sukan Kelantan',
-    boothsAvailable: 8,
-    totalBooths: 40,
-    fee: 'Percuma (Tajaan Penuh Penganjur)',
-    description:
-      'Peluang jualan mega terbuka untuk 40 usahawan makanan tradisi, batik kontemporari, dan kraf belia dengan sasaran 20,000 pengunjung.',
-    whatsappContact: '601120508890',
-    createdAt: '2026-03-01T08:00:00.000Z',
-    updatedAt: '2026-03-01T08:00:00.000Z'
-  },
-  {
-    id: 'evt-2',
-    title: 'Bengkel Pensijilan Halal & Digital Taweez Makanan',
-    category: 'bengkel',
-    date: '22 Januari 2027',
-    time: '9.00 PG - 4.30 PTG',
-    district: 'Bachok',
-    location: 'Dewan Hab Usahawan Bachok',
-    organizer: 'Unit Pensijilan & Kualiti Hab Usahawan',
-    boothsAvailable: 15,
-    totalBooths: 60,
-    fee: 'RM30 (Sijil & Modul)',
-    description:
-      'Panduan langkah demi langkah memohon pensijilan halal & keselamatan makanan untuk premis makanan, kiosk kapsul, dan produk bungkusan sejuk beku.',
-    whatsappContact: '60199887766',
-    createdAt: '2026-03-01T08:00:00.000Z',
-    updatedAt: '2026-03-01T08:00:00.000Z'
-  },
-  {
-    id: 'evt-3',
-    title: 'Hari Terbuka Pemadanan Pelabur & Demo Day Belia',
-    category: 'pitching',
-    date: '14 Februari 2027',
-    time: '9.30 PG - 1.00 PTG',
-    district: 'Kota Bharu',
-    location: 'Auditorium Hab Digital Kota Bharu',
-    organizer: 'Pusat Hab Usahawan KBelia',
-    boothsAvailable: 4,
-    totalBooths: 12,
-    fee: 'Percuma (Atas Jemputan)',
-    description:
-      'Sesi pembentangan 5-minit pitch di hadapan panel pembiayaan mikro, geran digital, dan pelabur untuk pembiayaan sehingga RM50,000.',
-    whatsappContact: '60133445566',
-    createdAt: '2026-03-01T08:00:00.000Z',
-    updatedAt: '2026-03-01T08:00:00.000Z'
-  },
-  {
-    id: 'cal-2',
-    title: 'Festival Seni Batik, Kraf & Songket Tradisi Pantai Timur',
-    category: 'expo',
-    date: '15 - 17 Januari 2027',
-    time: '10.00 PG - 10.00 MLM',
-    district: 'Kota Bharu',
-    location: 'Pusat Kraftangan Pantai Cahaya Bulan (PCB), Kota Bharu',
-    organizer: 'Rakan Industri Kraf & Budaya Kelantan',
-    boothsAvailable: 8,
-    totalBooths: 35,
-    fee: 'RM50 (Deposit Tapak)',
-    description:
-      'Pameran fesyen belia, bengkel canting batik percuma dan jualan langsung produk seni kraf tempatan.',
-    whatsappContact: '601120508890',
-    createdAt: '2026-03-01T08:00:00.000Z',
-    updatedAt: '2026-03-01T08:00:00.000Z'
-  },
-  {
-    id: 'cal-3',
-    title: 'Ekspo Agropreneur Belia Gua Musang & Jeli',
-    category: 'expo',
-    date: '12 - 13 Februari 2027',
-    time: '8.30 PG - 6.00 PTG',
-    district: 'Gua Musang',
-    location: 'Dewan Sivik Gua Musang',
-    organizer: 'Hab Usahawan Jeli & Rakan Industri Agro',
-    boothsAvailable: 20,
-    totalBooths: 50,
-    fee: 'Kemasukan Percuma',
-    description:
-      'Pameran dron pertanian, jualan anak benih madu kelulut & teknologi baja moden untuk usahawan agro belia.',
-    whatsappContact: '60145556677',
-    createdAt: '2026-03-01T08:00:00.000Z',
-    updatedAt: '2026-03-01T08:00:00.000Z'
-  }
-];
+export const INITIAL_YOUTH_EVENTS: YouthEvent[] = LIFELIKE_YOUTH_EVENTS;
 
 export function loadLocalYouthEvents(): YouthEvent[] {
   try {
@@ -2727,123 +2578,7 @@ export function subscribeYouthEvents(onUpdate: (events: YouthEvent[]) => void): 
 const PORTAL_USERS_STORAGE_KEY = 'kbelia_portal_users_v1';
 const REGISTERED_USERS_STORAGE_KEY = 'kbelia_registered_users_v2';
 
-export const INITIAL_DEMO_USERS: UserProfile[] = [
-  {
-    userId: 'admin-nabil-01',
-    fullName: 'Nabil Wahab (Pentadbir KBelia)',
-    email: 'nabilwahab03020302@gmail.com',
-    role: 'admin',
-    phone: '+60199001122',
-    district: 'Kota Bharu',
-    designation: 'Pentadbir Utama Portal',
-    avatarUrl: '/assets/generated/avatar_admin_kelantan_1793924251898.jpg',
-    createdAt: '2026-03-01T08:00:00.000Z',
-    updatedAt: '2026-03-01T08:00:00.000Z'
-  },
-  {
-    userId: 'admin-urusetia-02',
-    fullName: 'Pegawai Admin KBelia Kelantan',
-    email: 'urusetia@kbelia.kelantan.gov.my',
-    role: 'admin',
-    phone: '+6097481000',
-    district: 'Kota Bharu',
-    designation: 'Pegawai Penyelaras Negeri',
-    avatarUrl: '/assets/generated/avatar_admin_kelantan_1793924251898.jpg',
-    createdAt: '2026-03-01T08:00:00.000Z',
-    updatedAt: '2026-03-01T08:00:00.000Z'
-  },
-  {
-    userId: 'demo-tenant-1',
-    fullName: 'Ahmad Faizul Bin Razak',
-    email: 'faizul.artisan@gmail.com',
-    role: 'user',
-    phone: '+601123456789',
-    district: 'Bachok',
-    businessName: 'D’Kelate Artisan Coffee & Pastry',
-    ssmNumber: '202303123456 (TR0234123-X)',
-    avatarUrl: '/assets/generated/avatar_youth_male_1793924250192.jpg',
-    createdAt: '2026-03-01T08:00:00.000Z',
-    updatedAt: '2026-03-01T08:00:00.000Z'
-  },
-  {
-    userId: 'demo-tenant-2',
-    fullName: 'Nur Syafiqah Binti Zakaria',
-    email: 'syafiqah.batik@gmail.com',
-    role: 'user',
-    phone: '+60198765432',
-    district: 'Kota Bharu',
-    businessName: 'Batik Belia Kontemporari',
-    ssmNumber: '202403987654 (KT0192837-W)',
-    avatarUrl: '/assets/generated/avatar_youth_female_1793924250745.jpg',
-    createdAt: '2026-03-01T08:00:00.000Z',
-    updatedAt: '2026-03-01T08:00:00.000Z'
-  },
-  {
-    userId: 'demo-tenant-3',
-    fullName: 'Muhammad Harith Bin Yusoff',
-    email: 'harith.multimedia@gmail.com',
-    role: 'user',
-    phone: '+60139988776',
-    district: 'Kota Bharu',
-    businessName: 'Studio Belia Multimedia Kota Bharu',
-    ssmNumber: '202403445566 (KT0298112-D)',
-    avatarUrl: '/assets/generated/avatar_youth_male_1793924250192.jpg',
-    createdAt: '2026-03-01T08:00:00.000Z',
-    updatedAt: '2026-03-01T08:00:00.000Z'
-  },
-  {
-    userId: 'user-mentor-1',
-    fullName: 'Prof. Madya Dr. Wan Azhar',
-    email: 'wanazhar@kbelia.my',
-    role: 'mentor',
-    mentorId: 'mentor-1',
-    phone: '60199887711',
-    district: 'Kota Bharu',
-    institution: 'Hab Usahawan KBelia (Mentor Dalaman)',
-    avatarUrl: '/assets/generated/avatar_mentor_umk_1793924250411.jpg',
-    createdAt: '2026-03-01T08:00:00.000Z',
-    updatedAt: '2026-03-01T08:00:00.000Z'
-  },
-  {
-    userId: 'user-mentor-2',
-    fullName: 'Puan Siti Aminah Binti Yusof',
-    email: 'sitiaminah.mentor@kbelia.my',
-    role: 'mentor',
-    mentorId: 'mentor-2',
-    phone: '60129876543',
-    district: 'Kota Bharu',
-    institution: 'Rakan Industri & Pembangunan Produk (Pakar Industri)',
-    avatarUrl: '/assets/generated/usahawan_belia_wanita.jpg',
-    createdAt: '2026-03-01T08:00:00.000Z',
-    updatedAt: '2026-03-01T08:00:00.000Z'
-  },
-  {
-    userId: 'user-mentor-3',
-    fullName: 'En. Khairul Hafiz Bin Razali, CA',
-    email: 'khairul.audit@kbelia.my',
-    role: 'mentor',
-    mentorId: 'mentor-3',
-    phone: '60139123456',
-    district: 'Kota Bharu',
-    institution: 'Rakan Industri Kewangan & Audit (Pakar Industri)',
-    avatarUrl: '/assets/generated/avatar_admin_kelantan_1793924251898.jpg',
-    createdAt: '2026-03-01T08:00:00.000Z',
-    updatedAt: '2026-03-01T08:00:00.000Z'
-  },
-  {
-    userId: 'user-mentor-4',
-    fullName: 'Ts. Dr. Norazila Binti Mat Deris',
-    email: 'norazila.mentor@kbelia.my',
-    role: 'mentor',
-    mentorId: 'mentor-4',
-    phone: '60145556677',
-    district: 'Jeli',
-    institution: 'Hab Usahawan KBelia (Mentor Dalaman)',
-    avatarUrl: '/assets/generated/avatar_youth_female_1793924250745.jpg',
-    createdAt: '2026-03-01T08:00:00.000Z',
-    updatedAt: '2026-03-01T08:00:00.000Z'
-  }
-];
+export const INITIAL_DEMO_USERS: UserProfile[] = LIFELIKE_ALL_USERS;
 
 function loadRegisteredAccountsAsProfiles(): UserProfile[] {
   try {
@@ -3245,8 +2980,8 @@ export function subscribeMenteeGrantChecks(
     const local = loadLocalMenteeGrantChecks();
     const prodAuth = isProductionAuthenticated();
     const priority = prodAuth
-      ? [prodChecks, demoSyncChecks, local]
-      : [demoSyncChecks, local, prodChecks];
+      ? [prodChecks, demoSyncChecks, local, LIFELIKE_MENTEE_GRANT_CHECKS]
+      : [demoSyncChecks, local, prodChecks, LIFELIKE_MENTEE_GRANT_CHECKS];
     const merged = mergeUniqueById<MenteeGrantCheck>(priority, deleted);
     const scoped = isAdmin
       ? merged
@@ -3375,8 +3110,8 @@ export function subscribeProgramRegistrations(
     const local = loadLocalProgramRegistrations();
     const prodAuth = isProductionAuthenticated();
     const priority = prodAuth
-      ? [prodItems, demoSyncItems, local]
-      : [demoSyncItems, local, prodItems];
+      ? [prodItems, demoSyncItems, local, LIFELIKE_PROGRAM_REGISTRATIONS]
+      : [demoSyncItems, local, prodItems, LIFELIKE_PROGRAM_REGISTRATIONS];
     const merged = mergeUniqueById<ProgramRegistration>(priority, deleted);
     const scoped = isAdmin
       ? merged

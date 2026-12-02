@@ -140,8 +140,6 @@ export function resolvePortalPageLabel({
       return isMs ? 'Rangkaian Pembekal B2B' : 'B2B Supplier Network';
     case 'events':
       return isMs ? 'Acara & Karnival' : 'Events & Carnivals';
-    case 'calculator':
-      return isMs ? 'Kalkulator Kelayakan Geran' : 'Grant Eligibility Calculator';
     case 'news':
       return isMs ? 'Berita & Pengumuman' : 'News & Announcements';
     case 'community':

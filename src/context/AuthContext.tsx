@@ -60,6 +60,7 @@ interface StoredLocalAccount {
 interface AuthContextType {
   user: AuthUser | null;
   userProfile: UserProfile | null;
+  firebaseAuthUid: string | null;
   isAdmin: boolean;
   isMentor: boolean;
   isYouth: boolean;
@@ -109,6 +110,7 @@ const checkIsAdminEmail = (email?: string | null): boolean => {
   const cleanEmail = email.trim().toLowerCase();
   return (
     cleanEmail === ADMIN_EMAIL.trim().toLowerCase() ||
+    cleanEmail === 'zarifnizam6@gmail.com' ||
     cleanEmail === 'wahabnabil35@gmail.com' ||
     cleanEmail === 's24b0382@siswa.umk.edu.my' ||
     cleanEmail === 'admin@kbelia.gov.my' ||
@@ -158,6 +160,7 @@ const DEMO_MENTOR_PINS: Record<string, string> = {
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
+  const [firebaseAuthUid, setFirebaseAuthUid] = useState<string | null>(() => auth.currentUser?.uid || null);
   const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
@@ -344,8 +347,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
 
       if (currentUser) {
+        setFirebaseAuthUid(currentUser.uid);
         if (currentUser.isAnonymous) {
-          // Preserve active Demo/Sandbox persona while keeping Firebase Anonymous transport alive
+          // Preserve active Demo persona while keeping Firebase Anonymous transport alive
           try {
             const saved =
               sessionStorage.getItem('niagabelia_auth_session') ||
@@ -462,6 +466,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         } catch {
           // ignore
         }
+        setFirebaseAuthUid(null);
         setUser(null);
         setUserProfile(null);
         setLoading(false);
@@ -523,9 +528,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       let message = 'Gagal log masuk dengan Google.';
       if (code === 'auth/network-request-failed') {
         message =
-          'Popup Google disekat oleh tetapan rangkaian atau sandbox iframe. Gunakan Mod Demo Pembangunan di bawah jika mahu menguji aliran sistem.';
+          'Popup Google disekat oleh tetapan rangkaian atau pelayar. Gunakan Mod Demo Data Langsung Firebase di bawah jika mahu menguji aliran sistem.';
       } else if (code === 'auth/popup-blocked') {
-        message = 'Tetingkap popup disekat oleh pelayar web. Sila benarkan popup atau gunakan Mod Demo Pembangunan.';
+        message = 'Tetingkap popup disekat oleh pelayar web. Sila benarkan popup atau gunakan Mod Demo Data Langsung Firebase.';
       } else if (code === 'auth/popup-closed-by-user') {
         message = 'Tetingkap log masuk Google telah ditutup sebelum selesai.';
       } else if (error?.message) {
@@ -705,7 +710,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           setIsLoginModalOpen(false);
           return { success: true };
         } catch {
-          const msg = 'Untuk keselamatan produksi, akaun Pentadbir hendaklah log masuk menggunakan Google Auth rasmi atau butang Demo Admin di bahagian pengujian.';
+          const msg = 'Akaun Pentadbir produksi hendaklah log masuk menggunakan Google Auth rasmi atau butang Demo Pentadbir Firebase di bawah.';
           setAuthError(msg);
           return { success: false, error: msg };
         }
@@ -1156,7 +1161,35 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUserProfile(profile);
     setAuthError(null);
     setIsLoginModalOpen(false);
-    void ensureDemoFirebaseAuth();
+
+    void (async () => {
+      await ensureDemoFirebaseAuth();
+      if (auth.currentUser) {
+        setFirebaseAuthUid(auth.currentUser.uid);
+      }
+      try {
+        const seedMod = await import('../services/firebaseMediaAndSeedService');
+        await seedMod.ensureDemoFirebaseSeeded();
+        await seedMod.fetchPortalMediaOnce();
+        if (auth.currentUser) {
+          const syncSnap = await getDoc(doc(db, 'demo_sync', `user_account__${profile.userId}`)).catch(() => null);
+          const remotePayload = syncSnap?.exists() ? (syncSnap.data()?.payload as Partial<UserProfile> | undefined) : undefined;
+          if (remotePayload && userRef.current?.uid === authUser.uid) {
+            const hydratedProfile: UserProfile = { ...profile, ...remotePayload };
+            const hydratedAuth: AuthUser = {
+              ...authUser,
+              displayName: hydratedProfile.fullName || authUser.displayName,
+              photoURL: hydratedProfile.avatarUrl || authUser.photoURL
+            };
+            setUserProfile(hydratedProfile);
+            setUser(hydratedAuth);
+            saveSession(hydratedAuth, hydratedProfile);
+          }
+        }
+      } catch {
+        // Ignore non-fatal demo hydration fallback
+      }
+    })();
   };
 
   const logout = async () => {
@@ -1240,7 +1273,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (user?.isDemo) {
         return {
           success: false,
-          error: 'Akaun Mod Demo pembangunan menggunakan profil tetap dan tidak menyokong penukaran kata laluan.'
+          error: 'Akaun Demo menggunakan rekod asas pembentangan dan tidak menyokong penukaran kata laluan.'
         };
       }
 
@@ -1282,6 +1315,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       value={{
         user,
         userProfile,
+        firebaseAuthUid,
         isAdmin,
         isMentor,
         isYouth,

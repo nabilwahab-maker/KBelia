@@ -94,7 +94,7 @@ const getEventCategoryLabel = (category: string, isEn: boolean): string => {
 
 export const EventsSection: React.FC = () => {
   const { language } = useLanguage();
-  const { user, userProfile, isAdmin, isMentor, openLoginModal } = useAuth();
+  const { user, userProfile, firebaseAuthUid, isAdmin, isMentor, openLoginModal } = useAuth();
   const isEn = language === 'en';
   const roleTheme = getRoleTheme(getDashboardRole(isAdmin, isMentor));
 
@@ -116,7 +116,7 @@ export const EventsSection: React.FC = () => {
   useEffect(() => {
     const unsubEvents = subscribeYouthEvents(setEvents);
     return () => unsubEvents();
-  }, []);
+  }, [firebaseAuthUid]);
 
   useEffect(() => {
     if (!user?.uid) {
@@ -130,7 +130,7 @@ export const EventsSection: React.FC = () => {
       setBookedEvents(ids);
     });
     return () => unsub();
-  }, [user?.uid, isAdmin]);
+  }, [user?.uid, isAdmin, firebaseAuthUid]);
 
   const handleBookBooth = async (evt: YouthEvent) => {
     const ended = isEventEnded(evt.date);

@@ -52,7 +52,6 @@ export type UMKTab =
   | 'ceed' 
   | 'events' 
   | 'b2b' 
-  | 'calculator' 
   | 'admin' 
   | 'merchant' 
   | 'mentor' 
@@ -924,7 +923,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                         <span className="text-slate-400 dark:text-slate-500">•</span>
                         <span className="inline-flex items-center gap-1 text-slate-600 dark:text-stone-400 font-medium">
                           <Clock className="w-3 h-3 shrink-0" />
-                          <span>{isDemoSession ? (isEn ? 'Demo Sandbox' : 'Mod Demo Ujian') : t('active_session')}</span>
+                          <span>{isDemoSession ? (isEn ? 'Live Firebase Demo' : 'Demo Data Langsung Firebase') : t('active_session')}</span>
                         </span>
                       </div>
                     </div>
@@ -1014,12 +1013,12 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                       </span>
                     </button>
 
-                    {/* QUICK ROLE SWITCHER STRICTLY RESTRICTED TO ISOLATED DEMO SESSIONS */}
+                    {/* QUICK ROLE SWITCHER FOR LIVE FIREBASE DEMO PRESENTATIONS */}
                     {isDemoSession && (
                       <div className="pt-2 px-2 pb-1">
                         <div className="text-[0.75rem] font-semibold text-slate-500 dark:text-stone-400 mb-1.5 flex items-center gap-1">
                           <Sparkles className="w-3.5 h-3.5" />
-                          <span>{isEn ? 'Demo Sandbox Mode' : 'Mod Demo Ujian'}</span>
+                          <span>{isEn ? 'Quick Switch (Firebase Demo)' : 'Tukar Peranan (Demo Firebase)'}</span>
                         </div>
                         <div className="grid grid-cols-3 gap-1">
                           <button

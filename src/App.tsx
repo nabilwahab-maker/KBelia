@@ -72,6 +72,17 @@ import {
   subscribeCrossTabSync,
   subscribeDemoSyncCollection
 } from './services/realtimeSync';
+import {
+  LIFELIKE_CAPSULE_BOOKINGS,
+  LIFELIKE_GRANT_APPLICATIONS,
+  LIFELIKE_GRANT_ENDORSEMENTS,
+  LIFELIKE_MAINTENANCE_TICKETS
+} from './data/lifelikeSeedDataset';
+import {
+  ensureDemoFirebaseSeeded,
+  fetchPortalMediaOnce,
+  subscribePortalMedia
+} from './services/firebaseMediaAndSeedService';
 import { UMKHeader, UMKTab } from './components/UMKHeader';
 import { UMKSidebar } from './components/UMKSidebar';
 import { MobileBottomNav } from './components/MobileBottomNav';
@@ -82,7 +93,6 @@ import { DirectorySection } from './components/DirectorySection';
 import { ProgramsSection } from './components/ProgramsSection';
 import { EventsSection } from './components/EventsSection';
 import { B2BMarketSection } from './components/B2BMarketSection';
-import { GrantCalculatorSection } from './components/GrantCalculatorSection';
 import { MerchantPortal } from './components/MerchantPortal';
 import { MentorPortal } from './components/MentorPortal';
 import { AdminDashboard } from './components/AdminDashboard';
@@ -125,7 +135,7 @@ import {
 } from 'lucide-react';
 
 function MainApp() {
-  const { user, userProfile, isAdmin, isMentor, isYouth: isAuthenticatedYouth, loading: authLoading } = useAuth();
+  const { user, userProfile, firebaseAuthUid, isAdmin, isMentor, isYouth: isAuthenticatedYouth, loading: authLoading } = useAuth();
   const { t, language } = useLanguage();
   const isYouth = !isAdmin && !isMentor;
   const { theme } = useTheme();
@@ -175,16 +185,17 @@ function MainApp() {
   }, [isAdmin, isMentor, merchantSubTab, mentorSubTab, adminSubTab]);
 
   const navigateWithSkeleton = useCallback((tab: UMKTab, overrideSubTab?: string) => {
-    if (tab === 'academic' && !overrideSubTab) {
+    const safeTab: UMKTab = (tab as string) === 'calculator' ? 'ceed' : tab;
+    if (safeTab === 'academic' && !overrideSubTab) {
       setKioskPageView('browse');
     }
-    if (tab === 'home' && !overrideSubTab) {
+    if (safeTab === 'home' && !overrideSubTab) {
       setAdminSubTab('queue');
       setMentorSubTab('overview');
       setMerchantSubTab('overview');
     }
-    setActiveTab(tab);
-    triggerSkeletonTransition(tab, overrideSubTab);
+    setActiveTab(safeTab);
+    triggerSkeletonTransition(safeTab, overrideSubTab);
   }, [triggerSkeletonTransition]);
 
   useEffect(() => {
@@ -366,7 +377,7 @@ function MainApp() {
 
     const adminAllowedTabs: UMKTab[] = ['home', 'admin', 'academic', 'ceed', 'hepa', 'news', 'community', 'settings'];
     const mentorAllowedTabs: UMKTab[] = ['home', 'mentor', 'news', 'community', 'settings'];
-    const youthAllowedTabs: UMKTab[] = ['home', 'merchant', 'academic', 'ceed', 'hepa', 'events', 'b2b', 'calculator', 'mentorship', 'news', 'community', 'settings'];
+    const youthAllowedTabs: UMKTab[] = ['home', 'merchant', 'academic', 'ceed', 'hepa', 'events', 'b2b', 'mentorship', 'news', 'community', 'settings'];
 
     if (isAdmin && !adminAllowedTabs.includes(activeTab)) {
       setActiveTab('admin');
@@ -551,7 +562,14 @@ function MainApp() {
       unsubSettings();
       unsubDemoSettings();
     };
-  }, [user?.uid, user?.isDemo, refreshTrigger]);
+  }, [user?.uid, user?.isDemo, firebaseAuthUid, refreshTrigger]);
+
+  // 0b. Real-time Compressed Portal Media Listener (Firestore portal_media + DemoSync media)
+  useEffect(() => {
+    void fetchPortalMediaOnce();
+    const unsubMedia = subscribePortalMedia();
+    return () => unsubMedia();
+  }, [firebaseAuthUid, user?.uid]);
 
   // 1. Public Catalog Listeners (Slots, Businesses, Products, Programs) + DemoSync + Cross-Tab merge
   useEffect(() => {
@@ -632,7 +650,7 @@ function MainApp() {
       unsubSlots();
       unsubDemoSlots();
     };
-  }, [user?.uid, user?.isDemo, refreshTrigger]);
+  }, [user?.uid, user?.isDemo, firebaseAuthUid, refreshTrigger]);
 
   // 2. Real-time Businesses Listener
   useEffect(() => {
@@ -700,7 +718,7 @@ function MainApp() {
       unsubBiz();
       unsubDemoBiz();
     };
-  }, [user?.uid, user?.isDemo, refreshTrigger]);
+  }, [user?.uid, user?.isDemo, firebaseAuthUid, refreshTrigger]);
 
   // 3. Real-time Products Listener
   useEffect(() => {
@@ -769,7 +787,7 @@ function MainApp() {
       unsubProd();
       unsubDemoProd();
     };
-  }, [user?.uid, user?.isDemo, refreshTrigger]);
+  }, [user?.uid, user?.isDemo, firebaseAuthUid, refreshTrigger]);
 
   // 4. Real-time Programs Listener
   useEffect(() => {
@@ -836,7 +854,7 @@ function MainApp() {
       unsubProg();
       unsubDemoProg();
     };
-  }, [user?.uid, user?.isDemo, refreshTrigger]);
+  }, [user?.uid, user?.isDemo, firebaseAuthUid, refreshTrigger]);
 
   // 4b. Real-time Portal News Listener (Published visible to all users; Admin sees drafts too)
   useEffect(() => {
@@ -898,7 +916,7 @@ function MainApp() {
       unsubNews();
       unsubDemoNews();
     };
-  }, [user?.uid, user?.isDemo, isAdmin, refreshTrigger]);
+  }, [user?.uid, user?.isDemo, firebaseAuthUid, isAdmin, refreshTrigger]);
 
   // 4b2. Real-time Community Forum Listener (Posts & Replies, All Signed-In Users)
   useEffect(() => {
@@ -1002,7 +1020,7 @@ function MainApp() {
       unsubDemoPosts();
       unsubDemoReplies();
     };
-  }, [user?.uid, user?.isDemo, refreshTrigger]);
+  }, [user?.uid, user?.isDemo, firebaseAuthUid, refreshTrigger]);
 
   // 4c. Real-time Mentor Profiles Listener
   useEffect(() => {
@@ -1064,7 +1082,7 @@ function MainApp() {
       unsubMentors();
       unsubDemoMentors();
     };
-  }, [user?.uid, user?.isDemo, refreshTrigger]);
+  }, [user?.uid, user?.isDemo, firebaseAuthUid, refreshTrigger]);
 
   // 5. Protected Collections Listeners (Real-Time Firestore + DemoSync + Cross-Tab)
   useEffect(() => {
@@ -1128,7 +1146,9 @@ function MainApp() {
         setBookings([]);
         setGrantApplications(
           mergeUniqueById<GrantApplication>(
-            prodAuth ? [prodGrants, demoSyncGrants, demoGrantsLocal] : [demoSyncGrants, demoGrantsLocal],
+            prodAuth
+              ? [prodGrants, demoSyncGrants, demoGrantsLocal, LIFELIKE_GRANT_APPLICATIONS]
+              : [demoSyncGrants, demoGrantsLocal, LIFELIKE_GRANT_APPLICATIONS],
             grantDeleted
           )
         );
@@ -1144,8 +1164,8 @@ function MainApp() {
 
         const mentorEndSource = mergeUniqueById<GrantEndorsement>(
           prodAuth
-            ? [prodEndorsements, demoSyncEndorsements, demoEndorsementsLocal]
-            : [demoSyncEndorsements, demoEndorsementsLocal],
+            ? [prodEndorsements, demoSyncEndorsements, demoEndorsementsLocal, LIFELIKE_GRANT_ENDORSEMENTS]
+            : [demoSyncEndorsements, demoEndorsementsLocal, LIFELIKE_GRANT_ENDORSEMENTS],
           endorsementDeleted
         ).filter(e => !userProfile?.mentorId || e.mentorId === userProfile.mentorId);
         setGrantEndorsements(mentorEndSource);
@@ -1159,10 +1179,10 @@ function MainApp() {
         });
 
       if (isAdmin) {
-        // Admin sees governance queues across BOTH production & Demo/sandbox real-time streams
-        setBookings(normalizeBookingList(mergeUniqueById<CapsuleBooking>([prodBookings, demoSyncBookings, demoBookingsLocal], bookingDeleted)));
-        setGrantApplications(mergeUniqueById<GrantApplication>([prodGrants, demoSyncGrants, demoGrantsLocal], grantDeleted));
-        setMaintenanceTickets(mergeUniqueById<MaintenanceTicket>([prodTickets, demoSyncTickets, demoTicketsLocal], ticketDeleted));
+        // Admin sees governance queues across BOTH production & live Demo Firebase streams
+        setBookings(normalizeBookingList(mergeUniqueById<CapsuleBooking>([prodBookings, demoSyncBookings, demoBookingsLocal, LIFELIKE_CAPSULE_BOOKINGS], bookingDeleted)));
+        setGrantApplications(mergeUniqueById<GrantApplication>([prodGrants, demoSyncGrants, demoGrantsLocal, LIFELIKE_GRANT_APPLICATIONS], grantDeleted));
+        setMaintenanceTickets(mergeUniqueById<MaintenanceTicket>([prodTickets, demoSyncTickets, demoTicketsLocal, LIFELIKE_MAINTENANCE_TICKETS], ticketDeleted));
         setCashflowRecords([]); // Privacy isolation: personal daily cashflow belongs strictly to owner
         setMentorshipRegistrations(
           mergeUniqueById<MentorshipRegistration>(
@@ -1171,21 +1191,21 @@ function MainApp() {
           )
         );
         setGrantEndorsements(
-          mergeUniqueById<GrantEndorsement>([prodEndorsements, demoSyncEndorsements, demoEndorsementsLocal], endorsementDeleted)
+          mergeUniqueById<GrantEndorsement>([prodEndorsements, demoSyncEndorsements, demoEndorsementsLocal, LIFELIKE_GRANT_ENDORSEMENTS], endorsementDeleted)
         );
         return;
       }
 
-      // Youth Entrepreneur: strictly scoped to own UID across BOTH production & Demo/sandbox real-time streams
-      const allDemoBookings = mergeUniqueById<CapsuleBooking>([demoSyncBookings, demoBookingsLocal], bookingDeleted)
+      // Youth Entrepreneur: strictly scoped to own UID across BOTH production & live Demo Firebase streams
+      const allDemoBookings = mergeUniqueById<CapsuleBooking>([demoSyncBookings, demoBookingsLocal, LIFELIKE_CAPSULE_BOOKINGS], bookingDeleted)
         .filter(b => b.applicantId === user.uid);
       setBookings(normalizeBookingList(prodAuth ? mergeUniqueById<CapsuleBooking>([prodBookings, allDemoBookings], bookingDeleted) : allDemoBookings));
 
-      const allDemoGrants = mergeUniqueById<GrantApplication>([demoSyncGrants, demoGrantsLocal], grantDeleted)
+      const allDemoGrants = mergeUniqueById<GrantApplication>([demoSyncGrants, demoGrantsLocal, LIFELIKE_GRANT_APPLICATIONS], grantDeleted)
         .filter(g => g.applicantId === user.uid || (user.email && g.applicantEmail?.toLowerCase() === user.email.toLowerCase()));
       setGrantApplications(prodAuth ? mergeUniqueById<GrantApplication>([prodGrants, allDemoGrants], grantDeleted) : allDemoGrants);
 
-      const allDemoTickets = mergeUniqueById<MaintenanceTicket>([demoSyncTickets, demoTicketsLocal], ticketDeleted)
+      const allDemoTickets = mergeUniqueById<MaintenanceTicket>([demoSyncTickets, demoTicketsLocal, LIFELIKE_MAINTENANCE_TICKETS], ticketDeleted)
         .filter(t => t.ownerId === user.uid);
       setMaintenanceTickets(prodAuth ? mergeUniqueById<MaintenanceTicket>([prodTickets, allDemoTickets], ticketDeleted) : allDemoTickets);
 
@@ -1208,8 +1228,8 @@ function MainApp() {
 
       const youthEndSource = mergeUniqueById<GrantEndorsement>(
         prodAuth
-          ? [prodEndorsements, demoSyncEndorsements, demoEndorsementsLocal]
-          : [demoSyncEndorsements, demoEndorsementsLocal],
+          ? [prodEndorsements, demoSyncEndorsements, demoEndorsementsLocal, LIFELIKE_GRANT_ENDORSEMENTS]
+          : [demoSyncEndorsements, demoEndorsementsLocal, LIFELIKE_GRANT_ENDORSEMENTS],
         endorsementDeleted
       ).filter(e => e.menteeId === user.uid);
       setGrantEndorsements(youthEndSource);
@@ -1474,24 +1494,30 @@ function MainApp() {
       unsubDemoSessions();
       unsubDemoEndorsements();
     };
-  }, [user?.uid, user?.isDemo, user?.email, isAdmin, isMentor, isAuthenticatedYouth, userProfile?.mentorId, refreshTrigger]);
+  }, [user?.uid, user?.isDemo, user?.email, firebaseAuthUid, isAdmin, isMentor, isAuthenticatedYouth, userProfile?.mentorId, refreshTrigger]);
 
-  // Auto-seed catalog once only when authenticated as Firebase Production Admin
+  // Auto-seed full Firebase ecosystem & compressed media (Production Admin OR Live Demo Auth)
   useEffect(() => {
-    if (!user || !isProductionAuthenticated() || !isAdmin) return;
-    try {
-      const seeded = localStorage.getItem('kbelia_seeded_v31');
-      if (!seeded) {
-        seedInitialData().then((ok) => {
-          if (ok) {
-            localStorage.setItem('kbelia_seeded_v31', 'true');
-          }
-        });
+    if (!user) return;
+    if (isProductionAuthenticated() && isAdmin) {
+      try {
+        const seeded = localStorage.getItem('kbelia_seeded_v32');
+        if (!seeded) {
+          seedInitialData().then((ok) => {
+            if (ok) {
+              localStorage.setItem('kbelia_seeded_v32', 'true');
+            }
+          });
+        }
+      } catch {
+        // ignore
       }
-    } catch {
-      // ignore
+      return;
     }
-  }, [user?.uid, user?.isDemo, isAdmin]);
+    if (user.isDemo && firebaseAuthUid) {
+      void ensureDemoFirebaseSeeded();
+    }
+  }, [user?.uid, user?.isDemo, firebaseAuthUid, isAdmin]);
 
   // Synchronize slot occupancy with approved/pending bookings and active registered tenants
   const enrichedSlots = React.useMemo(() => {
@@ -2327,42 +2353,6 @@ function MainApp() {
             ) : (
               <div className="pt-0.5">
                 <B2BMarketSection defaultBusinessName={myBusiness?.businessName} />
-              </div>
-            );
-          })()}
-
-          {/* KALKULATOR KELAYAKAN GERAN */}
-          {activeTab === 'calculator' && (() => {
-            const roleTheme = getRoleTheme(isAdmin ? 'admin' : isMentor ? 'mentor' : 'belia');
-            return !isYouth ? (
-              <div className={`rounded-2xl border p-8 sm:p-10 text-center space-y-4 ${roleTheme.surfaceClass}`}>
-                <div className={`w-12 h-12 rounded-2xl border flex items-center justify-center mx-auto ${roleTheme.surfaceMutedClass} ${roleTheme.dividerClass} ${roleTheme.accentTextClass}`}>
-                  <Lock className="w-6 h-6" />
-                </div>
-                <div>
-                  <h3 className="text-lg font-semibold text-slate-900 dark:text-[#F5F3EE]">
-                    {language === 'en' ? 'Grant Eligibility Calculator for Youth' : 'Akses Khusus untuk Usahawan Belia'}
-                  </h3>
-                  <p className="text-sm text-slate-600 dark:text-stone-400 max-w-md mx-auto mt-1.5 leading-relaxed">
-                    {language === 'en'
-                      ? 'This grant eligibility calculator is reserved for Youth Entrepreneur applicants.'
-                      : 'Kalkulator kelayakan geran ini dikhaskan untuk pemohon Usahawan Belia.'}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => navigateWithSkeleton(isAdmin ? 'admin' : 'mentor')}
-                  className={`px-5 py-2.5 font-semibold rounded-xl text-sm transition-colors cursor-pointer inline-flex items-center gap-2 ${roleTheme.primaryButtonClass}`}
-                >
-                  <span>{language === 'en' ? 'Go to Dashboard' : 'Ke Dashboard'}</span>
-                </button>
-              </div>
-            ) : (
-              <div className="pt-0.5">
-                <GrantCalculatorSection 
-                  onOpenGrantModal={handleOpenGrantModal}
-                  onOpenMentorship={handleOpenMentorshipClinicGuarded}
-                />
               </div>
             );
           })()}

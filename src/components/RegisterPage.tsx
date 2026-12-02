@@ -1,23 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { 
-  Building2, 
   ChevronLeft, 
   CheckCircle2, 
-  AlertCircle, 
-  Mail, 
-  Lock, 
   Eye, 
   EyeOff, 
-  User, 
   ShieldCheck, 
   LogIn, 
   UserPlus, 
-  Phone,
-  MapPin,
-  Sparkles,
-  Sun,
-  Moon,
-  HelpCircle,
   X
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -27,6 +16,7 @@ import { UMKTab } from './UMKHeader';
 import { KBeliaLogo } from './KBeliaLogo';
 import { KelantanDistrict } from '../types';
 import { getRoleTheme } from '../utils/roleTheme';
+import { AuthShowcasePanel, AUTH_FORM_THEMES } from './AuthShowcasePanel';
 import { Tooltip, usePasswordErrorShake } from './MotionPrimitives';
 import { useFormValidation, bilingualRules } from '../hooks/useFormValidation';
 import { ErrorRetryPanel } from './ErrorRetryPanel';
@@ -75,6 +65,8 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ setActiveTab }) => {
   const { theme, toggleTheme } = useTheme();
   const { language } = useLanguage();
   const isEn = language === 'en';
+  const beliaTheme = getRoleTheme('belia');
+  const beliaFormTheme = AUTH_FORM_THEMES.belia;
 
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
@@ -213,14 +205,14 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ setActiveTab }) => {
   return (
     <div 
       id="kbelia-register-page" 
-      className="min-h-screen w-full bg-slate-50 dark:bg-slate-900 text-black dark:text-white transition-colors duration-200"
+      className={`min-h-screen w-full text-black dark:text-white transition-colors duration-300 ${beliaFormTheme.pageBgClass}`}
     >
       <main className="min-h-screen w-full grid grid-cols-1 lg:grid-cols-12 relative">
         
         {/* ======================================================== */}
         {/* RIGHT COLUMN (DESKTOP): EXPANDED SIGN UP FORM            */}
         {/* ======================================================== */}
-        <div className="flex flex-col justify-between p-6 sm:p-10 lg:p-14 xl:p-16 w-full min-h-screen z-10 lg:col-span-7 xl:col-span-8 order-1 lg:order-2 bg-white dark:bg-slate-900">
+        <div className={`flex flex-col justify-between p-6 sm:p-10 lg:p-14 xl:p-16 w-full min-h-screen z-10 lg:col-span-7 xl:col-span-8 order-1 lg:order-2 transition-colors duration-300 ${beliaFormTheme.panelBgClass}`}>
           
           {/* TOP BAR: BACK TO DASHBOARD */}
           <div className="w-full flex items-center justify-between pt-2 pb-6">
@@ -263,7 +255,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ setActiveTab }) => {
                 type="button"
                 onClick={handleGoogleSignup}
                 disabled={isSubmitting}
-                className="flex items-center justify-center gap-2.5 py-2.5 px-3 rounded-xl bg-slate-50 hover:bg-amber-50/70 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-600 text-black dark:text-white text-sm font-semibold transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                className={`flex items-center justify-center gap-2.5 py-2.5 px-3 rounded-xl text-black dark:text-white text-sm font-semibold transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${beliaFormTheme.secondaryActionClass}`}
               >
                 <GoogleIcon className="w-4 h-4 shrink-0" />
                 <span className="truncate">
@@ -277,9 +269,9 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ setActiveTab }) => {
             {/* DIVIDER: OR / ATAU */}
             <div className="relative my-6 text-center">
               <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-slate-300 dark:border-slate-600"></div>
+                <div className={`w-full border-t ${beliaFormTheme.dividerLineClass}`}></div>
               </div>
-              <span className="relative bg-white dark:bg-slate-900 px-3.5 text-sm text-black/70 dark:text-white/75 font-medium">
+              <span className={`relative px-3.5 text-sm text-black/70 dark:text-white/75 font-medium ${beliaFormTheme.dividerLabelClass}`}>
                 {isEn ? 'Or' : 'Atau'}
               </span>
             </div>
@@ -339,7 +331,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ setActiveTab }) => {
                     className={`w-full px-3.5 py-2.5 text-sm sm:text-[0.9375rem] rounded-xl text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:outline-none focus:ring-2 transition-all border ${
                       registerValidation.errors.firstName
                         ? 'bg-rose-50/75 dark:bg-rose-950/35 border-rose-500 ring-2 ring-rose-500/20'
-                        : 'bg-slate-50 dark:bg-slate-800 border-slate-300 dark:border-slate-600 focus:bg-white dark:focus:bg-slate-800 focus:ring-blue-500/30 focus:border-blue-600 dark:focus:border-blue-500'
+                        : beliaFormTheme.inputBaseClass
                     }`}
                   />
                   {registerValidation.errors.firstName && (
@@ -380,7 +372,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ setActiveTab }) => {
                     className={`w-full px-3.5 py-2.5 text-sm sm:text-[0.9375rem] rounded-xl text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:outline-none focus:ring-2 transition-all border ${
                       registerValidation.errors.lastName
                         ? 'bg-rose-50/75 dark:bg-rose-950/35 border-rose-500 ring-2 ring-rose-500/20'
-                        : 'bg-slate-50 dark:bg-slate-800 border-slate-300 dark:border-slate-600 focus:bg-white dark:focus:bg-slate-800 focus:ring-blue-500/30 focus:border-blue-600 dark:focus:border-blue-500'
+                        : beliaFormTheme.inputBaseClass
                     }`}
                   />
                   {registerValidation.errors.lastName && (
@@ -423,7 +415,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ setActiveTab }) => {
                   className={`w-full px-3.5 py-2.5 text-sm sm:text-[0.9375rem] rounded-xl text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:outline-none focus:ring-2 transition-all border ${
                     registerValidation.errors.email
                       ? 'bg-rose-50/75 dark:bg-rose-950/35 border-rose-500 ring-2 ring-rose-500/20'
-                      : 'bg-slate-50 dark:bg-slate-800 border-slate-300 dark:border-slate-600 focus:bg-white dark:focus:bg-slate-800 focus:ring-blue-500/30 focus:border-blue-600 dark:focus:border-blue-500'
+                      : beliaFormTheme.inputBaseClass
                   }`}
                 />
                 {registerValidation.errors.email && (
@@ -470,7 +462,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ setActiveTab }) => {
                     className={`w-full pl-3.5 pr-11 py-2.5 text-sm sm:text-[0.9375rem] rounded-xl text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:outline-none focus:ring-2 transition-all border ${
                       passShake.hasError || registerValidation.errors.password
                         ? 'bg-rose-50/75 dark:bg-rose-950/35 border-rose-500 dark:border-rose-500 ring-2 ring-rose-500/25 focus:border-rose-600 focus:ring-rose-500/35'
-                        : 'bg-slate-50 dark:bg-slate-800 border-slate-300 dark:border-slate-600 focus:bg-white dark:focus:bg-slate-800 focus:ring-blue-500/30 focus:border-blue-600 dark:focus:border-blue-500'
+                        : beliaFormTheme.inputBaseClass
                     }`}
                   />
                   <Tooltip
@@ -504,7 +496,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ setActiveTab }) => {
                   <select
                     value={district}
                     onChange={(e) => setDistrict(e.target.value as KelantanDistrict)}
-                    className="w-full px-3 py-2.5 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-xl text-black dark:text-white focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600 cursor-pointer dark:focus:border-blue-500"
+                    className={`w-full px-3 py-2.5 text-sm rounded-xl text-black dark:text-white focus:outline-none focus:ring-2 cursor-pointer border transition-all ${beliaFormTheme.inputBaseClass}`}
                   >
                     {DISTRICT_LIST.map((d) => (
                       <option key={d} value={d}>{d}</option>
@@ -521,7 +513,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ setActiveTab }) => {
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder={isEn ? 'Enter phone number' : 'Masukkan nombor telefon'}
-                    className="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-xl text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600 dark:focus:border-blue-500"
+                    className={`w-full px-3.5 py-2.5 text-sm rounded-xl text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:outline-none focus:ring-2 border transition-all ${beliaFormTheme.inputBaseClass}`}
                   />
                 </div>
               </div>
@@ -534,7 +526,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ setActiveTab }) => {
                     required
                     checked={agreeTerms}
                     onChange={(e) => setAgreeTerms(e.target.checked)}
-                    className="w-4 h-4 mt-0.5 rounded border-slate-300 text-black dark:text-white focus:ring-blue-500/30 cursor-pointer accent-blue-600 shrink-0"
+                    className={`w-4 h-4 mt-0.5 rounded cursor-pointer shrink-0 transition-colors ${beliaFormTheme.checkboxClass}`}
                   />
                   <span className="leading-snug">
                     {isEn ? (
@@ -604,7 +596,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ setActiveTab }) => {
                     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
                     setActiveTab('login');
                   }}
-                  className="font-bold text-black dark:text-white/75 hover:underline cursor-pointer"
+                  className={`font-bold hover:underline cursor-pointer ${beliaFormTheme.accentLinkClass}`}
                 >
                   {isEn ? 'Sign In' : 'Log Masuk'}
                 </button>
@@ -615,8 +607,8 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ setActiveTab }) => {
           </div>
 
           {/* BOTTOM PORTAL ROLE NOTICE & LOGIN REDIRECT */}
-          <div className="w-full pt-4 border-t border-slate-300 dark:border-slate-600 space-y-2.5">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-[0.8125rem]">
+          <div className={`w-full pt-4 border-t space-y-2.5 ${beliaFormTheme.footerBorderClass}`}>
+            <div className={`flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-xl text-[0.8125rem] ${beliaFormTheme.footerNoticeCardClass}`}>
               <span className="text-black/75 dark:text-white/80 font-medium">
                 {isEn
                   ? 'Signing in as Mentor or System Administrator?'
@@ -628,7 +620,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ setActiveTab }) => {
                   window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
                   setActiveTab('login');
                 }}
-                className={`inline-flex items-center gap-1.5 font-bold hover:underline cursor-pointer shrink-0 ${getRoleTheme('belia').accentTextClass}`}
+                className={`inline-flex items-center gap-1.5 font-bold hover:underline cursor-pointer shrink-0 ${beliaTheme.accentTextClass}`}
               >
                 <LogIn className="w-3.5 h-3.5" />
                 <span>{isEn ? 'Sign In →' : 'Log Masuk →'}</span>
@@ -643,81 +635,14 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ setActiveTab }) => {
         </div>
 
         {/* ======================================================== */}
-        {/* LEFT COLUMN (DESKTOP): CRISP WHITE + TOP-LEFT SKY GLOW   */}
+        {/* LEFT COLUMN (DESKTOP): UNIFIED BELIA ANIMATED SHOWCASE   */}
         {/* ======================================================== */}
-        <div className="hidden lg:flex flex-col items-center justify-center p-8 xl:p-12 relative overflow-hidden kbelia-canvas-belia select-none lg:col-span-5 xl:col-span-4 order-2 lg:order-1 border-r border-[#E2DCCB] dark:border-[#24342D]">
-          
-          {/* SOFT GEOMETRIC ACCENT PATTERN */}
-          <div className="absolute inset-0 pointer-events-none overflow-hidden">
-            <svg 
-              className="w-full h-full opacity-35" 
-              xmlns="http://www.w3.org/2000/svg"
-              width="100%" 
-              height="100%"
-            >
-              <defs>
-                <pattern id="register-grid-pattern" width="60" height="60" patternUnits="userSpaceOnUse">
-                  <path d="M 60 0 L 0 0 0 60" fill="none" stroke="rgba(14, 165, 233, 0.14)" strokeWidth="0.75" />
-                </pattern>
-              </defs>
-              <rect width="100%" height="100%" fill="url(#register-grid-pattern)" />
-            </svg>
-
-            {/* Moving Animated Soft Sky & Slate Accent Squares */}
-            <div className="absolute top-[18%] right-[20%] w-[52px] h-[52px] bg-amber-100/50 border border-amber-300/70 rounded-lg animate-hero-float-slow"></div>
-            <div className="absolute top-[34%] right-[10%] w-[48px] h-[48px] bg-amber-50/70 border border-amber-300/60 rounded-lg animate-hero-float-reverse"></div>
-            <div className="absolute bottom-[26%] left-[14%] w-[54px] h-[54px] bg-slate-100 border border-slate-300 rounded-lg animate-hero-float-fast"></div>
-            <div className="absolute bottom-[12%] right-[24%] w-[46px] h-[46px] bg-amber-50/60 border border-amber-300/60 rounded-lg animate-hero-float-slow"></div>
-          </div>
-
-          {/* CENTER BRAND EMBLEM & TYPOGRAPHY */}
-          <div className="relative z-10 flex flex-col items-center text-center max-w-xs xl:max-w-sm mx-auto">
-            
-            {/* BRAND EMBLEM */}
-            <div className="animate-hero-float-slow mb-3.5">
-              <KBeliaLogo size="xl" />
-            </div>
-
-            {/* SUBTITLE MOTTO */}
-            <p className="text-[0.9375rem] xl:text-sm text-black dark:text-white font-normal leading-relaxed max-w-xs mt-1">
-              {isEn
-                ? 'Official Kelantan Youth Kiosk & Entrepreneurship Portal'
-                : 'Portal Rasmi Kiosk & Keusahawanan Belia Kelantan'}
-            </p>
-
-            {/* WELCOME BADGE */}
-            <div className="mt-6 inline-flex items-center gap-2 px-4 py-2 rounded-lg text-[0.8125rem] font-semibold bg-amber-50 border border-amber-300 text-black shadow-xs">
-              <Sparkles className="w-3.5 h-3.5 text-black" />
-              <span>{isEn ? 'Welcome to KBelia' : 'Selamat Datang ke KBelia'}</span>
-            </div>
-
-          </div>
-
-          {/* FLOATING DARK / LIGHT THEME TOGGLE (BOTTOM LEFT CORNER) */}
-          <Tooltip
-            side="right"
-            content={
-              theme === 'dark'
-                ? isEn ? 'Switch to Light Mode' : 'Tukar ke Mod Cerah'
-                : isEn ? 'Switch to Dark Mode' : 'Tukar ke Mod Gelap'
-            }
-            className="!absolute bottom-6 left-6 z-30"
-          >
-            <button
-              type="button"
-              onClick={toggleTheme}
-              aria-label={isEn ? 'Toggle Light or Dark Mode' : 'Tukar Mod Cerah atau Gelap'}
-              className="w-11 h-11 rounded-full bg-white hover:bg-amber-50 text-black border border-slate-300 flex items-center justify-center shadow-sm transition-colors cursor-pointer interactive-lift"
-            >
-              {theme === 'dark' ? (
-                <Sun className="w-5 h-5 text-black/70 dark:text-white/75" />
-              ) : (
-                <Moon className="w-5 h-5 text-black dark:text-white" />
-              )}
-            </button>
-          </Tooltip>
-
-        </div>
+        <AuthShowcasePanel
+          role="belia"
+          theme={theme}
+          toggleTheme={toggleTheme}
+          isEn={isEn}
+        />
 
       </main>
 
@@ -731,18 +656,18 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ setActiveTab }) => {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg bg-white dark:bg-slate-800 rounded-2xl border border-slate-300 dark:border-slate-600 shadow-2xl max-h-[85vh] overflow-y-auto"
+            className={`w-full max-w-lg rounded-2xl border shadow-2xl max-h-[85vh] overflow-y-auto ${beliaFormTheme.panelBgClass} ${beliaTheme.dividerClass}`}
           >
-            <div className="bg-[#FAF8F3] dark:bg-[#101815] px-6 pt-5 pb-3.5 flex items-center justify-between border-b border-[#E2DCCB] dark:border-[#24342D]">
-              <div className="flex items-center gap-2 text-black dark:text-white/75 font-bold text-sm">
-                <ShieldCheck className="w-4 h-4" />
+            <div className={`px-6 pt-5 pb-3.5 flex items-center justify-between border-b ${beliaTheme.surfaceMutedClass} ${beliaTheme.dividerClass}`}>
+              <div className="flex items-center gap-2 text-black dark:text-white/85 font-bold text-sm">
+                <ShieldCheck className={`w-4 h-4 ${beliaTheme.accentTextClass}`} />
                 <span>{isEn ? 'KBelia Registration Terms & Conditions' : 'Terma & Syarat Pendaftaran KBelia'}</span>
               </div>
               <button
                 type="button"
                 onClick={() => setShowTermsModal(false)}
                 aria-label={isEn ? 'Close' : 'Tutup'}
-                className={getRoleTheme('belia').iconButtonClass}
+                className={beliaTheme.iconButtonClass}
               >
                 <X className="w-4 h-4" />
               </button>

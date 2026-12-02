@@ -33,6 +33,7 @@ export type SyncEntityType =
   | 'user_account'
   | 'grant_check'
   | 'program_registration'
+  | 'media'
   | 'deleted';
 
 export interface DemoSyncDoc<T = Record<string, unknown>> {

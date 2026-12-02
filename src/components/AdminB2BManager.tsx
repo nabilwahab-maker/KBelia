@@ -59,7 +59,7 @@ const DISTRICTS: KelantanDistrict[] = [
 ];
 
 export const AdminB2BManager: React.FC = () => {
-  const { user, userProfile, isAdmin, isDemoSession } = useAuth();
+  const { user, userProfile, isAdmin, isDemoSession, firebaseAuthUid } = useAuth();
   const { confirmDelete } = useConfirmDelete();
 
   const [listings, setListings] = useState<B2BListing[]>(INITIAL_B2B_LISTINGS);
@@ -139,7 +139,7 @@ export const AdminB2BManager: React.FC = () => {
       unsubFirestore();
       unsubDemo();
     };
-  }, [user?.uid, isDemoSession]);
+  }, [user?.uid, isDemoSession, firebaseAuthUid]);
 
   const b2bSortOptions = useMemo(
     () =>

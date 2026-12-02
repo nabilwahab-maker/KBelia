@@ -60,7 +60,7 @@ interface B2BMarketSectionProps {
 
 export const B2BMarketSection: React.FC<B2BMarketSectionProps> = ({ defaultBusinessName }) => {
   const { language } = useLanguage();
-  const { user, userProfile, isDemoSession, isAdmin, isMentor } = useAuth();
+  const { user, userProfile, firebaseAuthUid, isDemoSession, isAdmin, isMentor } = useAuth();
   const isEn = language === 'en';
   const roleTheme = getRoleTheme(getDashboardRole(isAdmin, isMentor));
   const isYouthUser = Boolean(user && !isAdmin && !isMentor);
@@ -135,7 +135,7 @@ export const B2BMarketSection: React.FC<B2BMarketSectionProps> = ({ defaultBusin
       unsubscribe();
       unsubDemoSync();
     };
-  }, [user?.uid, isDemoSession]);
+  }, [user?.uid, firebaseAuthUid, isDemoSession]);
 
   const [filterType, setFilterType] = useState<'all' | 'supply' | 'demand'>('all');
   const [filterDistrict, setFilterDistrict] = useState<string>('all');
