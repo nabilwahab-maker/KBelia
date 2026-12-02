@@ -20,8 +20,7 @@ import {
   Trash2,
   Plus,
   Clock,
-  Download,
-  Lock
+  Download
 } from 'lucide-react';
 import { CapsuleBooking, GrantApplication, GrantEndorsement, CapsuleSlot, KelantanDistrict, YouthProgram, MaintenanceTicket, BookingStatus } from '../types';
 import { formatDisplayDate, calculateOperationEndDate, generateMentorEndorsementOfficialHtml } from '../utils/printUtils';
@@ -973,9 +972,9 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                             disabled={!g.mentorEndorsed || actionLoading === g.id}
                             title={g.mentorEndorsed ? 'Luluskan permohonan geran' : 'Wajib disokong Mentor terlebih dahulu'}
                             onClick={() => handleApproveGrant(g.id)}
-                            className={`px-3 py-1 rounded-xl text-sm font-bold flex items-center gap-1 disabled:opacity-45 disabled:cursor-not-allowed ${adminTheme.primaryButtonClass}`}
+                            className={`px-3 py-1 rounded-xl text-sm font-bold flex items-center gap-1 cursor-pointer disabled:bg-slate-200 disabled:text-slate-500 dark:disabled:bg-zinc-800 dark:disabled:text-zinc-500 disabled:border disabled:border-slate-300 dark:disabled:border-zinc-700 disabled:opacity-70 disabled:cursor-not-allowed ${adminTheme.primaryButtonClass}`}
                           >
-                            {g.mentorEndorsed ? <Check className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
+                            <Check className="w-3.5 h-3.5" />
                             <span>Lulus</span>
                           </button>
                         </div>
@@ -1666,9 +1665,9 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                             disabled={actionLoading === selectedGrant.id || selectedGrant.status === 'approved' || !selectedGrant.mentorEndorsed}
                             title={selectedGrant.mentorEndorsed ? 'Luluskan permohonan geran' : 'Wajib menerima sokongan Mentor dahulu sebelum diluluskan'}
                             onClick={() => handleApproveGrant(selectedGrant.id)}
-                            className={`px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${adminTheme.primaryButtonClass}`}
+                            className={`px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1 cursor-pointer disabled:bg-slate-200 disabled:text-slate-500 dark:disabled:bg-zinc-800 dark:disabled:text-zinc-500 disabled:border disabled:border-slate-300 dark:disabled:border-zinc-700 disabled:opacity-70 disabled:cursor-not-allowed ${adminTheme.primaryButtonClass}`}
                           >
-                            {selectedGrant.mentorEndorsed ? <CheckCircle2 className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
+                            <CheckCircle2 className="w-3.5 h-3.5" />
                             <span>Lulus</span>
                           </button>
                           <button
@@ -1754,7 +1753,7 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                             </p>
                           ) : (
                             <p className="text-xs text-stone-700 dark:text-stone-300 leading-relaxed">
-                              Butang <strong>Lulus</strong> dikunci sehingga pihak Mentor menyemak dan mengeluarkan Surat Sokongan Geran.
+                              Butang <strong>Lulus</strong> dinyahaktifkan sementara sehingga pihak Mentor menyemak dan mengeluarkan Surat Sokongan Geran.
                             </p>
                           )}
                         </div>
@@ -1810,9 +1809,9 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                               disabled={actionLoading === selectedGrant.id || selectedGrant.status === 'approved' || !selectedGrant.mentorEndorsed}
                               title={selectedGrant.mentorEndorsed ? 'Luluskan permohonan geran' : 'Wajib menerima sokongan Mentor dahulu sebelum diluluskan'}
                               onClick={() => handleApproveGrant(selectedGrant.id)}
-                              className={`py-2 px-3.5 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${adminTheme.primaryButtonClass}`}
+                              className={`py-2 px-3.5 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center gap-1 cursor-pointer disabled:bg-slate-200 disabled:text-slate-500 dark:disabled:bg-zinc-800 dark:disabled:text-zinc-500 disabled:border disabled:border-slate-300 dark:disabled:border-zinc-700 disabled:opacity-70 disabled:cursor-not-allowed ${adminTheme.primaryButtonClass}`}
                             >
-                              {selectedGrant.mentorEndorsed ? <CheckCircle2 className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
+                              <CheckCircle2 className="w-3.5 h-3.5" />
                               <span>Lulus</span>
                             </button>
                             <button

@@ -4,7 +4,6 @@ import {
   Printer,
   QrCode,
   Eye,
-  Lock,
   ExternalLink,
   Loader2,
   X,
@@ -66,7 +65,7 @@ interface DocumentCardConfig {
   description: string;
   locked?: boolean;
   primaryLabel: string;
-  primaryIcon: 'printer' | 'eye' | 'external' | 'lock';
+  primaryIcon: 'printer' | 'eye' | 'external' | 'unavailable';
   onPrimary?: () => void;
   secondaryActions?: {
     id: string;
@@ -433,7 +432,7 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
         : 'Tersedia selepas permohonan sewa kiosk anda diluluskan.',
       locked: true,
       primaryLabel: isEn ? 'Not Yet Available' : 'Belum Tersedia',
-      primaryIcon: 'lock'
+      primaryIcon: 'unavailable'
     });
   }
 
@@ -472,7 +471,7 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
         : 'Tersedia bersama surat tawaran selepas permohonan diluluskan.',
       locked: true,
       primaryLabel: isEn ? 'Not Yet Available' : 'Belum Tersedia',
-      primaryIcon: 'lock'
+      primaryIcon: 'unavailable'
     });
   }
 
@@ -577,7 +576,7 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
         : 'Tersedia selepas Mentor menyemak dan mengesahkan sokongan bagi permohonan geran anda.',
       locked: true,
       primaryLabel: isEn ? 'Awaiting Mentor Support' : 'Menunggu Sokongan Mentor',
-      primaryIcon: 'lock'
+      primaryIcon: 'unavailable'
     });
   }
 
@@ -658,7 +657,7 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
         : 'Tersedia selepas permohonan geran disokong Mentor dan diluluskan oleh Pentadbir.',
       locked: true,
       primaryLabel: isEn ? 'Not Yet Available' : 'Belum Tersedia',
-      primaryIcon: 'lock'
+      primaryIcon: 'unavailable'
     });
   }
 
@@ -690,8 +689,8 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
         return <Eye className="w-3.5 h-3.5 shrink-0" />;
       case 'external':
         return <ExternalLink className="w-3.5 h-3.5 shrink-0" />;
-      case 'lock':
-        return <Lock className="w-3.5 h-3.5 shrink-0" />;
+      case 'unavailable':
+        return null;
     }
   };
 
@@ -721,7 +720,7 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
                 [
                   { id: 'all', label: isEn ? 'All' : 'Semua' },
                   { id: 'unlocked', label: isEn ? 'Available' : 'Tersedia' },
-                  { id: 'locked', label: isEn ? 'Locked' : 'Terkunci' }
+                  { id: 'locked', label: isEn ? 'Not Available' : 'Belum Tersedia' }
                 ] as const
               ).map((opt) => (
                 <button
@@ -782,7 +781,7 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
                     isSelected
                       ? getWorkspaceActiveRowClass('belia')
                       : beliaTheme.rowHoverClass
-                  } ${card.locked ? 'opacity-75' : ''}`}
+                  } ${card.locked ? 'opacity-60' : ''}`}
                 >
                   <div className={`w-16 h-16 rounded-xl overflow-hidden border shrink-0 ${beliaTheme.dividerClass}`}>
                     <DocumentCoverArtwork category={card.category} locked={card.locked} compact />
@@ -795,11 +794,11 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
                       <span
                         className={`text-[11px] font-semibold shrink-0 px-2 py-0.5 rounded-lg ${
                           card.locked
-                            ? 'bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-400'
+                            ? 'bg-slate-100 text-slate-500 dark:bg-zinc-800 dark:text-stone-400'
                             : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
                         }`}
                       >
-                        {card.locked ? (isEn ? 'Locked' : 'Terkunci') : isEn ? 'Available' : 'Tersedia'}
+                        {card.locked ? (isEn ? 'Not Available' : 'Belum Tersedia') : isEn ? 'Available' : 'Tersedia'}
                       </span>
                     </div>
                     <FileNameDisplay
@@ -872,9 +871,8 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
                     <button
                       type="button"
                       disabled
-                      className={`px-3.5 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 opacity-60 cursor-not-allowed ${beliaTheme.secondaryButtonClass}`}
+                      className="px-3.5 py-1.5 text-xs font-semibold rounded-xl inline-flex items-center gap-1.5 bg-slate-100 dark:bg-zinc-800 text-slate-400 dark:text-stone-500 border border-slate-200 dark:border-zinc-700 opacity-70 cursor-not-allowed"
                     >
-                      <Lock className="w-3.5 h-3.5" />
                       <span>{activeDoc.primaryLabel}</span>
                     </button>
                   ) : (

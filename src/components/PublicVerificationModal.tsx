@@ -3,7 +3,6 @@ import {
   ShieldCheck,
   X,
   CheckCircle2,
-  Lock,
   Search,
   AlertTriangle,
   Copy,
@@ -540,7 +539,7 @@ export const PublicVerificationModal: React.FC<PublicVerificationModalProps> = (
 
             <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-emerald-200/70 dark:border-emerald-900/60">
               <div className="flex items-center gap-2 text-xs text-black/70 dark:text-white/75">
-                <Lock className="w-3.5 h-3.5 shrink-0" />
+                <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
                 <span>
                   {isEn ? (
                     <>

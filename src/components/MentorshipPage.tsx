@@ -6,7 +6,6 @@ import {
   Clock,
   CheckCircle2,
   XCircle,
-  Lock,
   MapPin,
   Video,
   Send,
@@ -725,7 +724,7 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
 
                 <div className="pt-3.5 border-t border-slate-100 dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="flex items-center gap-2 text-xs sm:text-sm text-black/65 dark:text-white/70">
-                    <Lock className="w-3.5 h-3.5 shrink-0" />
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0 opacity-75" />
                     <span>
                       {isEn
                         ? 'Cancel this active session first to book another mentor.'

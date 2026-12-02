@@ -12,7 +12,7 @@ import {
   FileCheck2,
   FileText
 } from 'lucide-react';
-import { BusinessCategory, GrantApplication, PortalSettings } from '../types';
+import { BusinessCategory, GrantApplication, PortalSettings, YouthProgram } from '../types';
 import { useAuth } from '../context/AuthContext';
 import { createGrantApplication } from '../services/dataService';
 import { emitAdminOrMentorNotification } from '../services/notificationStore';
@@ -20,7 +20,7 @@ import confetti from 'canvas-confetti';
 import { showToast } from './ToastNotification';
 import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { useLanguage } from '../context/LanguageContext';
-import { localizeBusinessCategory } from '../utils/i18nHelpers';
+import { localizeBusinessCategory, localizeProgramDisplay } from '../utils/i18nHelpers';
 import { useFormValidation, bilingualRules } from '../hooks/useFormValidation';
 import { ErrorRetryPanel } from './ErrorRetryPanel';
 import { useModalDismiss } from '../hooks/useModalDismiss';
@@ -31,6 +31,7 @@ interface GrantModalProps {
   onSuccess?: (grant: GrantApplication) => void;
   initialProgramTitle?: string;
   initialGrantAmount?: string;
+  programs?: YouthProgram[];
   portalSettings?: PortalSettings;
 }
 
@@ -59,20 +60,62 @@ export const GrantModal: React.FC<GrantModalProps> = ({
   onClose,
   onSuccess,
   initialProgramTitle,
-  initialGrantAmount = 'RM3,000',
+  initialGrantAmount,
+  programs = [],
   portalSettings
 }) => {
   const { language } = useLanguage();
   const isEn = language === 'en';
-  const defaultProgramTitle = isEn
-    ? 'Kelantan Youth Startup Grant (RM3,000)'
-    : 'Geran Permulaan Usahawan Belia Kelantan (RM3,000)';
   const { user, userProfile, openLoginModal, isAdmin, isMentor } = useAuth();
   const roleTheme = getRoleTheme(getDashboardRole(isAdmin, isMentor));
   const isMaintenanceMode = portalSettings?.systemStatus === 'maintenance';
+  const hasPreselectedProgram = Boolean(initialProgramTitle && initialProgramTitle.trim());
 
-  const [programTitle, setProgramTitle] = useState(initialProgramTitle || defaultProgramTitle);
-  const [grantAmount, setGrantAmount] = useState(initialGrantAmount);
+  const grantSchemeOptions = React.useMemo(() => {
+    const activeGrants = programs
+      .filter((p) => p.category === 'Geran & Dana')
+      .map((p) => {
+        const display = localizeProgramDisplay(p, language);
+        return {
+          title: display.title,
+          amount: display.grantAmount || p.grantAmount || 'RM3,000',
+          badge: p.isFeatured ? (isEn ? 'Featured Scheme' : 'Skim Utama') : (isEn ? 'Grant Scheme' : 'Skim Geran'),
+          description: display.description
+        };
+      });
+
+    if (activeGrants.length > 0) return activeGrants;
+
+    return [
+      {
+        title: isEn
+          ? 'Kelantan Youth Kiosk Launch Grant 2026 (Phase 2)'
+          : 'Geran Pelancaran Kiosk Belia Kelantan 2026 (Fasa 2)',
+        amount: isEn ? 'RM3,000 + Kiosk Rental Subsidy' : 'RM3,000 + Subsidi Sewa Kiosk',
+        badge: isEn ? 'Seed Capital' : 'Modal Permulaan',
+        description: isEn
+          ? 'Up to 50% youth kiosk rental subsidy for the first 6 months and RM3,000 startup micro-financing.'
+          : 'Bantuan subsidi sewaan kiosk belia sehingga 50% selama 6 bulan pertama serta pembiayaan mikro permulaan RM3,000.'
+      },
+      {
+        title: isEn
+          ? 'Modern Craft & Batik Business Scale Catalyst Fund'
+          : 'Dana Pemangkin Skala Niaga Produk Kraf & Batik Moden',
+        amount: 'RM5,000',
+        badge: isEn ? 'Scale-Up Grant' : 'Dana Pemangkin',
+        description: isEn
+          ? 'Matching grant for craft, canting batik, and songket entrepreneurs to upgrade workshop equipment and export marketing.'
+          : 'Geran padanan khusus untuk usahawan kraf, batik canting dan songket bagi menaik taraf peralatan bengkel serta pemasaran eksport.'
+      }
+    ];
+  }, [programs, language, isEn]);
+
+  const [programTitle, setProgramTitle] = useState(
+    initialProgramTitle?.trim() || grantSchemeOptions[0]?.title || ''
+  );
+  const [grantAmount, setGrantAmount] = useState(
+    initialGrantAmount?.trim() || grantSchemeOptions[0]?.amount || 'RM3,000'
+  );
   const [businessName, setBusinessName] = useState(userProfile?.businessName || '');
   const [businessCategory, setBusinessCategory] = useState<BusinessCategory>(userProfile?.category || 'Makanan & Minuman (F&B)');
   const [district, setDistrict] = useState(userProfile?.district || 'Kota Bharu');
@@ -101,24 +144,22 @@ export const GrantModal: React.FC<GrantModalProps> = ({
     language
   );
 
-  // Sync if props or profile change
+  // Sync selected grant card or reset to active schemes when opened standalone
   React.useEffect(() => {
-    if (initialProgramTitle) {
-      setProgramTitle(initialProgramTitle);
-    } else {
-      setProgramTitle((prev) =>
-        prev === 'Geran Permulaan Usahawan Belia Kelantan (RM3,000)' || prev === 'Kelantan Youth Startup Grant (RM3,000)'
-          ? defaultProgramTitle
-          : prev
-      );
+    if (!isOpen) return;
+    if (initialProgramTitle && initialProgramTitle.trim()) {
+      setProgramTitle(initialProgramTitle.trim());
+      setGrantAmount(initialGrantAmount?.trim() || 'RM3,000');
+    } else if (grantSchemeOptions.length > 0) {
+      setProgramTitle(grantSchemeOptions[0].title);
+      setGrantAmount(grantSchemeOptions[0].amount);
     }
-    if (initialGrantAmount) setGrantAmount(initialGrantAmount);
     if (userProfile?.businessName && !businessName) setBusinessName(userProfile.businessName);
     if (userProfile?.ssmNumber && !ssmNumber) setSsmNumber(userProfile.ssmNumber);
     if (userProfile?.bankName) setBankName(userProfile.bankName);
     if (userProfile?.bankAccountNumber && !bankAccountNumber) setBankAccountNumber(userProfile.bankAccountNumber);
     if (userProfile?.district && userProfile.district !== 'Semua Jajahan') setDistrict(userProfile.district);
-  }, [initialProgramTitle, initialGrantAmount, userProfile, defaultProgramTitle]);
+  }, [isOpen, initialProgramTitle, initialGrantAmount, userProfile, grantSchemeOptions]);
 
   const { handleBackdropClick } = useModalDismiss(isOpen, () => handleResetAndClose(), loading);
 
@@ -224,42 +265,6 @@ export const GrantModal: React.FC<GrantModalProps> = ({
     onClose();
   };
 
-  const GRANT_PACKAGES = [
-    {
-      title: isEn
-        ? 'Kelantan Youth Startup Grant (RM3,000)'
-        : 'Geran Permulaan Usahawan Belia Kelantan (RM3,000)',
-      amount: 'RM3,000',
-      badge: isEn ? 'Seed Capital' : 'Modal Permulaan',
-      badgeColor: 'bg-amber-100 text-black dark:bg-amber-950 dark:text-white',
-      description: isEn
-        ? 'Working capital, kiosk equipment purchase & initial raw material stock.'
-        : 'Modal pusingan, pembelian kelengkapan kiosk & stok bahan mentah permulaan.'
-    },
-    {
-      title: isEn
-        ? 'Digital Transformation & Kiosk POS Grant (RM5,000)'
-        : 'Geran Transformasi Digital & POS Kiosk (RM5,000)',
-      amount: 'RM5,000',
-      badge: isEn ? 'State Recommended' : 'Disyorkan Kerajaan Negeri',
-      badgeColor: 'bg-amber-100 text-black dark:bg-emerald-600 dark:text-white font-bold',
-      description: isEn
-        ? 'POS tablet hardware, cashless QR payment system & social media promotion.'
-        : 'Perkakasan POS tablet, sistem pembayaran QR tanpa tunai & promosi media sosial.'
-    },
-    {
-      title: isEn
-        ? 'Craft & Heritage Food Marketing Aid Scheme (RM2,000)'
-        : 'Skim Bantuan Pemasaran Kraf & Makanan Warisan (RM2,000)',
-      amount: 'RM2,000',
-      badge: isEn ? 'Marketing & Branding' : 'Pemasaran & Jenama',
-      badgeColor: 'bg-slate-100 text-black dark:bg-slate-700 dark:text-white',
-      description: isEn
-        ? 'Product packaging design, Halal & SSM certification & expo exhibition materials.'
-        : 'Reka bentuk pembungkusan produk, pensijilan Halal & SSM serta bahan pameran ekspo.'
-    }
-  ];
-
   return (
     <div
       onClick={handleBackdropClick}
@@ -356,62 +361,81 @@ export const GrantModal: React.FC<GrantModalProps> = ({
                 />
               )}
 
-              {/* Selectable Scheme Cards */}
-              <div className="space-y-2.5">
-                <div className="flex items-center justify-between">
+              {/* Selected Grant Summary (from card) OR Scheme Picker (standalone) */}
+              {hasPreselectedProgram ? (
+                <div className="space-y-2">
                   <label className="block text-sm sm:text-[0.9375rem] font-medium text-black dark:text-white">
-                    {isEn ? 'Grant Aid Scheme *' : 'Skim Geran Bantuan *'}
+                    {isEn ? 'Grant Scheme' : 'Skim Geran'}
                   </label>
+                  <div
+                    aria-readonly="true"
+                    className="p-4 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-100/85 dark:bg-slate-900/75 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-4 select-none"
+                  >
+                    <span className="font-bold text-sm sm:text-[0.9375rem] text-slate-900 dark:text-white leading-snug">
+                      {programTitle}
+                    </span>
+                    <span className="text-base sm:text-lg font-extrabold text-emerald-700 dark:text-emerald-400 tabular-nums shrink-0">
+                      {grantAmount}
+                    </span>
+                  </div>
                 </div>
+              ) : (
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <label className="block text-sm sm:text-[0.9375rem] font-medium text-black dark:text-white">
+                      {isEn ? 'Grant Aid Scheme *' : 'Skim Geran Bantuan *'}
+                    </label>
+                  </div>
 
-                <div className="grid grid-cols-1 gap-3">
-                  {GRANT_PACKAGES.map((pkg) => {
-                    const isSelected = programTitle === pkg.title;
-                    return (
-                      <button
-                        key={pkg.title}
-                        type="button"
-                        onClick={() => {
-                          setProgramTitle(pkg.title);
-                          setGrantAmount(pkg.amount);
-                        }}
-                        className={`p-4 rounded-xl text-left border transition-all cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-                          isSelected
-                            ? `${roleTheme.activeMiniBtnClass} ring-1 ring-current/20 shadow-xs`
-                            : 'border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 hover:border-slate-400 dark:hover:border-slate-500'
-                        }`}
-                      >
-                        <div className="space-y-1">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="font-bold text-sm sm:text-[0.9375rem] text-black dark:text-white">
-                              {pkg.title}
-                            </span>
-                            <span className="text-xs font-semibold text-black/65 dark:text-white/70">
-                              · {pkg.badge}
-                            </span>
-                          </div>
-                          <p className="text-[0.9375rem] text-black dark:text-white/75 leading-snug">
-                            {pkg.description}
-                          </p>
-                        </div>
-
-                        <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-300 dark:border-slate-600">
-                          <span className="text-base sm:text-lg font-black text-black dark:text-white/75 tabular-nums">
-                            {pkg.amount}
-                          </span>
-                          <div className={`mt-1 w-4 h-4 rounded-md border flex items-center justify-center ${
+                  <div className="grid grid-cols-1 gap-3">
+                    {grantSchemeOptions.map((pkg) => {
+                      const isSelected = programTitle === pkg.title;
+                      return (
+                        <button
+                          key={pkg.title}
+                          type="button"
+                          onClick={() => {
+                            setProgramTitle(pkg.title);
+                            setGrantAmount(pkg.amount);
+                          }}
+                          className={`p-4 rounded-xl text-left border transition-all cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
                             isSelected
-                              ? roleTheme.badgeClass + ' border-transparent'
-                              : 'border-slate-300 dark:border-slate-600'
-                          }`}>
-                            {isSelected && <CheckCircle2 className="w-3.5 h-3.5" />}
+                              ? `${roleTheme.activeMiniBtnClass} ring-1 ring-current/20 shadow-xs`
+                              : 'border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 hover:border-slate-400 dark:hover:border-slate-500'
+                          }`}
+                        >
+                          <div className="space-y-1">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="font-bold text-sm sm:text-[0.9375rem] text-black dark:text-white">
+                                {pkg.title}
+                              </span>
+                              <span className="text-xs font-semibold text-black/65 dark:text-white/70">
+                                · {pkg.badge}
+                              </span>
+                            </div>
+                            <p className="text-[0.9375rem] text-black dark:text-white/75 leading-snug">
+                              {pkg.description}
+                            </p>
                           </div>
-                        </div>
-                      </button>
-                    );
-                  })}
+
+                          <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-300 dark:border-slate-600">
+                            <span className="text-base sm:text-lg font-black text-black dark:text-white/75 tabular-nums">
+                              {pkg.amount}
+                            </span>
+                            <div className={`mt-1 w-4 h-4 rounded-md border flex items-center justify-center ${
+                              isSelected
+                                ? roleTheme.badgeClass + ' border-transparent'
+                                : 'border-slate-300 dark:border-slate-600'
+                            }`}>
+                              {isSelected && <CheckCircle2 className="w-3.5 h-3.5" />}
+                            </div>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
+              )}
 
               {/* Grouped Section: Business Info */}
               <div className="space-y-4">

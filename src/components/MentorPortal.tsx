@@ -21,7 +21,6 @@ import {
   Check,
   X,
   Send,
-  Lock,
   Edit3,
   Trash2,
   ShieldCheck,
@@ -1623,7 +1622,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
       <div className="py-8 px-2 sm:px-4 w-full animate-in fade-in duration-300">
         <div className={`rounded-3xl p-6 sm:p-10 border backdrop-blur-xs text-center space-y-6 ${mentorTheme.surfaceClass}`}>
           <div className={`w-16 h-16 rounded-2xl border flex items-center justify-center mx-auto ${mentorTheme.surfaceMutedClass} ${mentorTheme.dividerClass} ${mentorTheme.accentTextClass}`}>
-            <Lock className="w-8 h-8" />
+            <GraduationCap className="w-8 h-8" />
           </div>
 
           <div className="max-w-xl mx-auto space-y-2">
@@ -1764,7 +1763,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
             if (existing.perakuan === 0) existing.perakuan = base.perakuan;
           }
         });
-        const mentorChartData = Array.from(districtMap.values()).slice(0, 8);
+        const mentorChartData = Array.from(districtMap.values()).slice(0, 6);
 
         // Grant endorsement tier breakdown (RM3,000 / RM5,000 / RM10,000) for RoleDonutCard
         const activeEndorsementsList = mentorEndorsements.filter((e) => e.status === 'active');
@@ -1772,30 +1771,25 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
         const tier5kCount = activeEndorsementsList.filter((e) => e.recommendedAmount === 'RM5,000').length;
         const tier10kCount = activeEndorsementsList.filter((e) => e.recommendedAmount === 'RM10,000').length;
         const totalEndorsedRm = tier3kCount * 3000 + tier5kCount * 5000 + tier10kCount * 10000;
-        const avgEndorsedRm =
-          activeEndorsementsList.length > 0 ? Math.round(totalEndorsedRm / activeEndorsementsList.length) : 0;
         const centerEndorsedDisplay =
           totalEndorsedRm >= 1000
             ? `RM${(totalEndorsedRm / 1000).toFixed(totalEndorsedRm % 1000 === 0 ? 0 : 1)}K`
             : `RM${totalEndorsedRm}`;
         const endorsementTierSegments = [
           {
-            name: isEn ? 'Starter Tier (RM3,000)' : 'Tahap Asas (RM3,000)',
+            name: isEn ? 'Starter (RM3,000)' : 'Asas (RM3,000)',
             value: tier3kCount,
-            color: mentorTheme.chartPrimary,
-            secondaryLabel: `RM ${(tier3kCount * 3000).toLocaleString(isEn ? 'en-MY' : 'ms-MY')}`
+            color: mentorTheme.chartPrimary
           },
           {
-            name: isEn ? 'Catalyst Tier (RM5,000)' : 'Tahap Sederhana (RM5,000)',
+            name: isEn ? 'Catalyst (RM5,000)' : 'Sederhana (RM5,000)',
             value: tier5kCount,
-            color: mentorTheme.chartSecondary,
-            secondaryLabel: `RM ${(tier5kCount * 5000).toLocaleString(isEn ? 'en-MY' : 'ms-MY')}`
+            color: mentorTheme.chartSecondary
           },
           {
-            name: isEn ? 'Growth Tier (RM10,000)' : 'Tahap Lanjutan (RM10,000)',
+            name: isEn ? 'Growth (RM10,000)' : 'Lanjutan (RM10,000)',
             value: tier10kCount,
-            color: '#94A3B8',
-            secondaryLabel: `RM ${(tier10kCount * 10000).toLocaleString(isEn ? 'en-MY' : 'ms-MY')}`
+            color: '#94A3B8'
           }
         ];
 
@@ -2030,9 +2024,16 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                     {isEn ? 'Mentoring Progress by District' : 'Perkembangan Bimbingan Mengikut Lokasi'}
                   </h3>
                 </div>
-                <span className={`text-[0.8125rem] font-medium ${mentorTheme.accentTextClass}`}>
-                  {isEn ? 'Across Kelantan' : 'Seluruh Negeri Kelantan'}
-                </span>
+                <div className="flex items-center gap-4 text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-2.5 h-2.5 rounded-xs shrink-0" style={{ backgroundColor: mentorTheme.chartPrimary }} />
+                    <span>{isEn ? 'Coaching Sessions' : 'Sesi Bimbingan'}</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-2.5 h-2.5 rounded-xs shrink-0" style={{ backgroundColor: mentorTheme.chartSecondary }} />
+                    <span>{isEn ? 'Grant Support' : 'Sokongan Geran'}</span>
+                  </span>
+                </div>
               </div>
 
               <div className="relative flex-1 min-h-[260px] w-full min-w-0 [&_.recharts-cartesian-axis-tick_text]:fill-slate-600 dark:[&_.recharts-cartesian-axis-tick_text]:fill-slate-300">
@@ -2040,8 +2041,8 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                 <ResponsiveContainer width="100%" height="100%" minWidth={0} initialDimension={{ width: 640, height: 280 }}>
                   <BarChart
                     data={mentorChartData}
-                    barCategoryGap="16%"
-                    barGap={4}
+                    barCategoryGap="20%"
+                    barGap={6}
                     margin={{ top: 18, right: 12, left: -4, bottom: 6 }}
                   >
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(148, 163, 184, 0.20)" />
@@ -2114,25 +2115,6 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
               centerValue={centerEndorsedDisplay}
               centerLabel={isEn ? 'Support Value' : 'Nilai Sokongan'}
               valueUnit={isEn ? 'letters' : 'surat'}
-              summaryPairs={[
-                {
-                  label: isEn ? 'Active Support' : 'Sokongan Aktif',
-                  value:
-                    activeEndorsementsList.length > 0
-                      ? isEn
-                        ? `${activeEndorsementsList.length} Letters`
-                        : `${activeEndorsementsList.length} Surat`
-                      : isEn
-                      ? 'None'
-                      : 'Tiada',
-                  dotColor: mentorTheme.chartPrimary
-                },
-                {
-                  label: isEn ? 'Average Value' : 'Purata Nilai',
-                  value: `RM ${avgEndorsedRm.toLocaleString(isEn ? 'en-MY' : 'ms-MY')}`,
-                  dotColor: mentorTheme.chartSecondary
-                }
-              ]}
               emptyState={{
                 title: isEn ? 'No Active Support' : 'Tiada Sokongan Aktif',
                 description: isEn
@@ -2161,7 +2143,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                     </h3>
                   </div>
                   <p className="text-[0.8125rem] text-slate-500 dark:text-slate-400 mt-0.5">
-                    {isEn ? 'Last 4 weeks · Click bar to open sessions' : '4 minggu terkini · Klik bar untuk buka sesi'}
+                    {isEn ? 'Last 4 weeks' : '4 minggu terkini'}
                   </p>
                 </div>
                 <button
@@ -2261,7 +2243,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                     </h3>
                   </div>
                   <p className="text-[0.8125rem] text-slate-500 dark:text-slate-400 mt-0.5">
-                    {isEn ? 'Click a bar to open module' : 'Klik baris untuk buka modul'}
+                    {isEn ? 'Youth milestone summary' : 'Ringkasan status belia'}
                   </p>
                 </div>
                 <button
@@ -2314,7 +2296,16 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                           minPointSize={8}
                           className="cursor-pointer"
                           isAnimationActive={!prefersReducedMotion}
-                          animationDuration={620}
+                          animationDuration={650}
+                          animationEasing="ease-out"
+                          shape={(barProps: unknown) => (
+                            <AnimatedShimmerBar
+                              {...(barProps as AnimatedShimmerBarProps)}
+                              radius={8}
+                              orientation="horizontal"
+                              reducedMotion={prefersReducedMotion}
+                            />
+                          )}
                           onClick={(entry) => {
                             const payload = entry as unknown as {
                               targetTab?: MentorSubTab;
@@ -4375,10 +4366,6 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                 centerValue={menteeDirectory.length}
                 centerLabel={isEn ? 'Youth' : 'Belia'}
                 valueUnit={isEn ? 'youth' : 'orang'}
-                summaryPairs={[
-                  { label: isEn ? 'Fully Eligible' : 'Layak Penuh', value: readinessStats.ready > 0 ? `${readinessStats.ready} ${isEn ? 'Youth' : 'Belia'}` : (isEn ? 'None' : 'Tiada'), dotColor: mentorTheme.chartPrimary },
-                  { label: isEn ? 'Endorsed' : 'Disokong', value: readinessStats.endorsed > 0 ? `${readinessStats.endorsed} ${isEn ? 'Youth' : 'Belia'}` : (isEn ? 'None' : 'Tiada'), dotColor: mentorTheme.chartSecondary }
-                ]}
                 emptyState={{
                   title: isEn ? 'No Youth Yet' : 'Belum Ada Belia',
                   description: isEn ? 'Eligibility list will appear once youth sessions are recorded.' : 'Senarai kelayakan akan dipaparkan apabila sesi belia direkodkan.'
@@ -5903,7 +5890,23 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(148, 163, 184, 0.22)" />
                         <XAxis dataKey="district" tick={{ fontSize: 12, fontWeight: 600 }} interval={0} axisLine={false} tickLine={false} />
                         <YAxis allowDecimals={false} tick={{ fontSize: 12, fontWeight: 500 }} axisLine={false} tickLine={false} />
-                        <Bar dataKey="mentees" name={isEn ? 'Youth' : 'Belia'} fill="#2563EB" radius={[5, 5, 0, 0]} maxBarSize={24}>
+                        <Bar
+                          dataKey="mentees"
+                          name={isEn ? 'Youth' : 'Belia'}
+                          fill="#2563EB"
+                          radius={[5, 5, 0, 0]}
+                          maxBarSize={24}
+                          isAnimationActive={!prefersReducedMotion}
+                          animationDuration={650}
+                          animationEasing="ease-out"
+                          shape={(barProps: unknown) => (
+                            <AnimatedShimmerBar
+                              {...(barProps as AnimatedShimmerBarProps)}
+                              radius={5}
+                              reducedMotion={prefersReducedMotion}
+                            />
+                          )}
+                        >
                           <LabelList
                             dataKey="mentees"
                             position="top"
@@ -5912,7 +5915,23 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                             style={{ fontSize: 11, fontWeight: 700 }}
                           />
                         </Bar>
-                        <Bar dataKey="sessions" name={isEn ? 'Sessions' : 'Sesi'} fill="#0D9488" radius={[5, 5, 0, 0]} maxBarSize={24}>
+                        <Bar
+                          dataKey="sessions"
+                          name={isEn ? 'Sessions' : 'Sesi'}
+                          fill="#0D9488"
+                          radius={[5, 5, 0, 0]}
+                          maxBarSize={24}
+                          isAnimationActive={!prefersReducedMotion}
+                          animationDuration={650}
+                          animationEasing="ease-out"
+                          shape={(barProps: unknown) => (
+                            <AnimatedShimmerBar
+                              {...(barProps as AnimatedShimmerBarProps)}
+                              radius={5}
+                              reducedMotion={prefersReducedMotion}
+                            />
+                          )}
+                        >
                           <LabelList
                             dataKey="sessions"
                             position="top"
@@ -5921,7 +5940,23 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                             style={{ fontSize: 11, fontWeight: 700 }}
                           />
                         </Bar>
-                        <Bar dataKey="endorsements" name={isEn ? 'Endorsements' : 'Sokongan'} fill="#D97706" radius={[5, 5, 0, 0]} maxBarSize={24}>
+                        <Bar
+                          dataKey="endorsements"
+                          name={isEn ? 'Endorsements' : 'Sokongan'}
+                          fill="#D97706"
+                          radius={[5, 5, 0, 0]}
+                          maxBarSize={24}
+                          isAnimationActive={!prefersReducedMotion}
+                          animationDuration={650}
+                          animationEasing="ease-out"
+                          shape={(barProps: unknown) => (
+                            <AnimatedShimmerBar
+                              {...(barProps as AnimatedShimmerBarProps)}
+                              radius={5}
+                              reducedMotion={prefersReducedMotion}
+                            />
+                          )}
+                        >
                           <LabelList
                             dataKey="endorsements"
                             position="top"
@@ -5960,18 +5995,6 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                 centerValue={menteeDirectory.length}
                 centerLabel={isEn ? 'Youth' : 'Belia'}
                 valueUnit={isEn ? 'entrepreneurs' : 'usahawan'}
-                summaryPairs={[
-                  {
-                    label: sectorRows[0]?.sector ? localizeBusinessCategory(sectorRows[0].sector, language) : (isEn ? 'Primary Sector' : 'Sektor Utama'),
-                    value: sectorRows[0]?.count ? `${sectorRows[0].count} ${isEn ? 'Youth' : 'Belia'}` : (isEn ? 'None' : 'Tiada'),
-                    dotColor: SECTOR_PALETTE[0]
-                  },
-                  {
-                    label: sectorRows[1]?.sector ? localizeBusinessCategory(sectorRows[1].sector, language) : (isEn ? 'Secondary Sector' : 'Sektor Kedua'),
-                    value: sectorRows[1]?.count ? `${sectorRows[1].count} ${isEn ? 'Youth' : 'Belia'}` : (isEn ? 'None' : 'Tiada'),
-                    dotColor: SECTOR_PALETTE[1]
-                  }
-                ]}
                 emptyState={{
                   title: isEn ? 'No Sector Data' : 'Tiada Data Sektor',
                   description: isEn ? 'Sector composition will appear when youth entrepreneurs are registered.' : 'Komposisi sektor akan dipaparkan apabila belia didaftarkan.'

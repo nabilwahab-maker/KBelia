@@ -130,8 +130,7 @@ import {
   Store, 
   Award, 
   GraduationCap,
-  ShieldCheck,
-  Lock
+  ShieldCheck
 } from 'lucide-react';
 
 function MainApp() {
@@ -307,8 +306,8 @@ function MainApp() {
   const [selectedBusinessForDetail, setSelectedBusinessForDetail] = useState<BusinessListing | null>(null);
   const [isBusinessDetailModalOpen, setIsBusinessDetailModalOpen] = useState(false);
   const [isGrantModalOpen, setIsGrantModalOpen] = useState(false);
-  const [selectedGrantTitle, setSelectedGrantTitle] = useState('Geran Permulaan Usahawan Belia Kelantan (RM3,000)');
-  const [selectedGrantAmount, setSelectedGrantAmount] = useState('RM3,000');
+  const [selectedGrantTitle, setSelectedGrantTitle] = useState('');
+  const [selectedGrantAmount, setSelectedGrantAmount] = useState('');
   const [isOfferLetterOpen, setIsOfferLetterOpen] = useState(false);
   const [selectedBookingForOffer, setSelectedBookingForOffer] = useState<CapsuleBooking | null>(null);
 
@@ -1699,9 +1698,15 @@ function MainApp() {
       });
       return;
     }
-    if (programTitle) setSelectedGrantTitle(programTitle);
-    if (amount) setSelectedGrantAmount(amount);
+    setSelectedGrantTitle(programTitle?.trim() || '');
+    setSelectedGrantAmount(amount?.trim() || '');
     setIsGrantModalOpen(true);
+  };
+
+  const handleCloseGrantModal = () => {
+    setIsGrantModalOpen(false);
+    setSelectedGrantTitle('');
+    setSelectedGrantAmount('');
   };
 
   const handleOpenMentorshipClinicGuarded = () => {
@@ -1811,12 +1816,14 @@ function MainApp() {
 
         <GrantModal
           isOpen={isGrantModalOpen}
-          onClose={() => setIsGrantModalOpen(false)}
+          onClose={handleCloseGrantModal}
           initialProgramTitle={selectedGrantTitle}
           initialGrantAmount={selectedGrantAmount}
+          programs={programs}
+          portalSettings={portalSettings}
           onSuccess={() => {
             triggerRefresh();
-            setIsGrantModalOpen(false);
+            handleCloseGrantModal();
           }}
         />
 
@@ -2138,7 +2145,7 @@ function MainApp() {
             return isMentor ? (
               <div className={`rounded-2xl border p-8 sm:p-10 text-center space-y-4 ${roleTheme.surfaceClass}`}>
                 <div className={`w-12 h-12 rounded-2xl border flex items-center justify-center mx-auto ${roleTheme.surfaceMutedClass} ${roleTheme.dividerClass} ${roleTheme.accentTextClass}`}>
-                  <Lock className="w-6 h-6" />
+                  <Building2 className="w-6 h-6" />
                 </div>
                 <div>
                   <h3 className="text-lg font-semibold text-slate-900 dark:text-[#F5F3EE]">
@@ -2214,7 +2221,7 @@ function MainApp() {
             return isMentor ? (
               <div className={`rounded-2xl border p-8 sm:p-10 text-center space-y-4 ${roleTheme.surfaceClass}`}>
                 <div className={`w-12 h-12 rounded-2xl border flex items-center justify-center mx-auto ${roleTheme.surfaceMutedClass} ${roleTheme.dividerClass} ${roleTheme.accentTextClass}`}>
-                  <Lock className="w-6 h-6" />
+                  <Store className="w-6 h-6" />
                 </div>
                 <div>
                   <h3 className="text-lg font-semibold text-slate-900 dark:text-[#F5F3EE]">
@@ -2253,7 +2260,7 @@ function MainApp() {
             return isMentor ? (
               <div className={`rounded-2xl border p-8 sm:p-10 text-center space-y-4 ${roleTheme.surfaceClass}`}>
                 <div className={`w-12 h-12 rounded-2xl border flex items-center justify-center mx-auto ${roleTheme.surfaceMutedClass} ${roleTheme.dividerClass} ${roleTheme.accentTextClass}`}>
-                  <Lock className="w-6 h-6" />
+                  <Award className="w-6 h-6" />
                 </div>
                 <div>
                   <h3 className="text-lg font-semibold text-slate-900 dark:text-[#F5F3EE]">
@@ -2297,7 +2304,7 @@ function MainApp() {
             return !isYouth ? (
               <div className={`rounded-2xl border p-8 sm:p-10 text-center space-y-4 ${roleTheme.surfaceClass}`}>
                 <div className={`w-12 h-12 rounded-2xl border flex items-center justify-center mx-auto ${roleTheme.surfaceMutedClass} ${roleTheme.dividerClass} ${roleTheme.accentTextClass}`}>
-                  <Lock className="w-6 h-6" />
+                  <ShieldCheck className="w-6 h-6" />
                 </div>
                 <div>
                   <h3 className="text-lg font-semibold text-slate-900 dark:text-[#F5F3EE]">
@@ -2330,7 +2337,7 @@ function MainApp() {
             return !isYouth ? (
               <div className={`rounded-2xl border p-8 sm:p-10 text-center space-y-4 ${roleTheme.surfaceClass}`}>
                 <div className={`w-12 h-12 rounded-2xl border flex items-center justify-center mx-auto ${roleTheme.surfaceMutedClass} ${roleTheme.dividerClass} ${roleTheme.accentTextClass}`}>
-                  <Lock className="w-6 h-6" />
+                  <Store className="w-6 h-6" />
                 </div>
                 <div>
                   <h3 className="text-lg font-semibold text-slate-900 dark:text-[#F5F3EE]">
@@ -2697,12 +2704,14 @@ function MainApp() {
 
       <GrantModal
         isOpen={isGrantModalOpen}
-        onClose={() => setIsGrantModalOpen(false)}
+        onClose={handleCloseGrantModal}
         initialProgramTitle={selectedGrantTitle}
         initialGrantAmount={selectedGrantAmount}
+        programs={programs}
+        portalSettings={portalSettings}
         onSuccess={() => {
           triggerRefresh();
-          setIsGrantModalOpen(false);
+          handleCloseGrantModal();
         }}
       />
 

@@ -7,8 +7,7 @@ import {
   ArrowRight,
   Eye,
   ExternalLink,
-  SlidersHorizontal,
-  Lock
+  SlidersHorizontal
 } from 'lucide-react';
 import { CapsuleBooking, CapsuleSlot, KelantanDistrict, PortalSettings } from '../types';
 import { useLanguage } from '../context/LanguageContext';
@@ -533,9 +532,8 @@ export const CapsuleGrid: React.FC<CapsuleGridProps> = ({
                           type="button"
                           disabled
                           onClick={(e) => e.stopPropagation()}
-                          className={roleTheme.compactSecondaryButtonClass}
+                          className="px-3.5 py-2 rounded-xl text-[0.8125rem] font-semibold bg-slate-100 dark:bg-zinc-800 text-slate-400 dark:text-zinc-500 border border-slate-200 dark:border-zinc-700 opacity-75 cursor-not-allowed shrink-0 whitespace-nowrap"
                         >
-                          <Lock className="w-3.5 h-3.5 shrink-0" />
                           <span>{isEn ? 'Booked' : 'Ditempah'}</span>
                         </button>
                       ) : (

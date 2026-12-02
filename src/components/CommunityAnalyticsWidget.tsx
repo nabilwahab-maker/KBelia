@@ -25,7 +25,7 @@ import {
 
 import { BusinessListing, CapsuleSlot, GrantApplication, YouthProgram } from '../types';
 import { usePrefersReducedMotion } from '../hooks/useMotion';
-import { AnimatedShimmerBar, AnimatedShimmerBarProps } from './AnimatedShimmerBar';
+import { AnimatedShimmerBar, AnimatedShimmerBarProps, DonutShimmerRing } from './AnimatedShimmerBar';
 import { useAuth } from '../context/AuthContext';
 import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { useLanguage } from '../context/LanguageContext';
@@ -350,7 +350,7 @@ export const CommunityAnalyticsWidget: React.FC<CommunityAnalyticsWidgetProps> =
                 </span>
               </div>
 
-              <div className="relative h-64 sm:h-72 min-h-[272px] w-full min-w-0 my-2">
+              <div className="relative h-[272px] min-h-[272px] w-full min-w-0 my-2">
                 <ResponsiveContainer width="100%" height={272} minWidth={0} initialDimension={{ width: 420, height: 272 }}>
                   <PieChart>
                     <Pie
@@ -359,6 +359,8 @@ export const CommunityAnalyticsWidget: React.FC<CommunityAnalyticsWidgetProps> =
                       nameKey="shortName"
                       cx="50%"
                       cy="50%"
+                      startAngle={90}
+                      endAngle={-270}
                       innerRadius={64}
                       outerRadius={98}
                       paddingAngle={2}
@@ -366,6 +368,7 @@ export const CommunityAnalyticsWidget: React.FC<CommunityAnalyticsWidgetProps> =
                       stroke="#FFFFFF"
                       isAnimationActive={!prefersReducedMotion}
                       animationDuration={680}
+                      animationEasing="ease-out"
                       onClick={(_, index) => {
                         if (sectorBreakdown[index]) {
                           setActiveSectorIndex(index);
@@ -383,6 +386,11 @@ export const CommunityAnalyticsWidget: React.FC<CommunityAnalyticsWidgetProps> =
                     </Pie>
                   </PieChart>
                 </ResponsiveContainer>
+                <DonutShimmerRing
+                  innerRadius={64}
+                  outerRadius={98}
+                  reducedMotion={prefersReducedMotion}
+                />
 
                 {/* Center Percentage Readout */}
                 <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-6">

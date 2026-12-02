@@ -11,7 +11,6 @@ import {
   X,
   Sparkles,
   QrCode,
-  Lock,
   Copy,
   Check,
   FileCheck2,

@@ -1156,6 +1156,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             tersedia: realAvailable
           };
         });
+        const activeDistrictChartData = districtChartData.filter(d => d.beroperasi > 0 || d.tersedia > 0);
+        const displayDistrictChartData = activeDistrictChartData.length > 0 ? activeDistrictChartData : districtChartData;
 
         const pipelineChartData = [
           { label: isMs ? 'Kapsul Mohon' : 'Kiosk Applied', jumlah: scopedBookings.length },
@@ -1456,7 +1458,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     className={`animate-dashboard-card lg:col-span-2 h-full relative rounded-2xl border backdrop-blur-xs overflow-hidden transition-all duration-200 flex flex-col justify-between min-w-0 ${adminTheme.surfaceClass}`}
                   >
                     <div className={`px-4 py-3.5 border-b flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${adminTheme.dividerClass}`}>
-                      <div className="flex flex-wrap items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2.5">
                         <BarChart3 className={`w-5 h-5 shrink-0 ${adminTheme.accentTextClass}`} />
                         <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-[#F5F2EC] tracking-tight">
                           {isMs ? 'Statistik Kiosk & Permohonan Semasa' : 'Live Kiosk & Application Analytics'}
@@ -1473,61 +1475,75 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         )}
                       </div>
 
-                      <div className={`flex flex-wrap items-center gap-1 p-1 rounded-xl border self-start sm:self-auto ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
-                        <button
-                          type="button"
-                          onClick={() => setAdminChartMode('districts')}
-                          className={`px-3 py-1.5 rounded-lg text-[0.8125rem] font-semibold transition-all cursor-pointer whitespace-nowrap ${
-                            adminChartMode === 'districts'
-                              ? adminTheme.segmentedActiveClass
-                              : 'text-slate-600 dark:text-stone-300 hover:text-slate-900 dark:hover:text-white'
-                          }`}
-                        >
-                          {isMs ? 'Mengikut Daerah' : 'By District'}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setAdminChartMode('pipeline')}
-                          className={`px-3 py-1.5 rounded-lg text-[0.8125rem] font-semibold transition-all cursor-pointer whitespace-nowrap ${
-                            adminChartMode === 'pipeline'
-                              ? adminTheme.segmentedActiveClass
-                              : 'text-slate-600 dark:text-stone-300 hover:text-slate-900 dark:hover:text-white'
-                          }`}
-                        >
-                          {isMs ? 'Status Permohonan' : 'Application Pipeline'}
-                        </button>
+                      <div className="flex flex-wrap items-center gap-3 self-start sm:self-auto">
+                        {adminChartMode === 'districts' && (
+                          <div className="flex items-center gap-3 text-xs font-semibold text-slate-700 dark:text-stone-300">
+                            <span className="inline-flex items-center gap-1.5">
+                              <span className="w-2.5 h-2.5 rounded-xs shrink-0" style={{ backgroundColor: adminTheme.chartPrimary }} />
+                              <span>{isMs ? 'Aktif' : 'Active'}</span>
+                            </span>
+                            <span className="inline-flex items-center gap-1.5">
+                              <span className="w-2.5 h-2.5 rounded-xs shrink-0" style={{ backgroundColor: adminTheme.chartSecondary }} />
+                              <span>{isMs ? 'Tersedia' : 'Available'}</span>
+                            </span>
+                          </div>
+                        )}
+                        <div className={`flex flex-wrap items-center gap-1 p-1 rounded-xl border ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
+                          <button
+                            type="button"
+                            onClick={() => setAdminChartMode('districts')}
+                            className={`px-3 py-1.5 rounded-lg text-[0.8125rem] font-semibold transition-all cursor-pointer whitespace-nowrap ${
+                              adminChartMode === 'districts'
+                                ? adminTheme.segmentedActiveClass
+                                : 'text-slate-600 dark:text-stone-300 hover:text-slate-900 dark:hover:text-white'
+                            }`}
+                          >
+                            {isMs ? 'Mengikut Daerah' : 'By District'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setAdminChartMode('pipeline')}
+                            className={`px-3 py-1.5 rounded-lg text-[0.8125rem] font-semibold transition-all cursor-pointer whitespace-nowrap ${
+                              adminChartMode === 'pipeline'
+                                ? adminTheme.segmentedActiveClass
+                                : 'text-slate-600 dark:text-stone-300 hover:text-slate-900 dark:hover:text-white'
+                            }`}
+                          >
+                            {isMs ? 'Status Permohonan' : 'Application Pipeline'}
+                          </button>
+                        </div>
                       </div>
                     </div>
 
-                    <div className="p-2 pt-3 pb-1 min-w-0">
-                      <div className="relative h-[210px] w-full min-w-0 [&_.recharts-cartesian-axis-tick_text]:fill-slate-600 dark:[&_.recharts-cartesian-axis-tick_text]:fill-stone-300">
+                    <div className="p-4 sm:p-5 flex-1 flex flex-col justify-center min-w-0">
+                      <div className="relative h-[245px] sm:h-[260px] w-full min-w-0 [&_.recharts-cartesian-axis-tick_text]:fill-slate-600 dark:[&_.recharts-cartesian-axis-tick_text]:fill-stone-300">
                         <div className="absolute inset-0">
-                          <ResponsiveContainer width="100%" height="100%" minWidth={0} initialDimension={{ width: 600, height: 210 }}>
+                          <ResponsiveContainer width="100%" height="100%" minWidth={0} initialDimension={{ width: 600, height: 250 }}>
                             {adminChartMode === 'districts' ? (
                               <BarChart
-                                data={districtChartData}
-                                barCategoryGap="8%"
-                                barGap={3}
-                                margin={{ top: 18, right: 4, left: 0, bottom: 2 }}
+                                data={displayDistrictChartData}
+                                barCategoryGap="20%"
+                                barGap={6}
+                                margin={{ top: 20, right: 8, left: 0, bottom: 4 }}
                                 onClick={(state) => {
                                   const idx = typeof state?.activeTooltipIndex === 'number' ? state.activeTooltipIndex : -1;
                                   const clickedDistrict =
-                                    (idx >= 0 ? districtChartData[idx]?.fullName : undefined) ||
-                                    districtChartData.find(d => d.district === String(state?.activeLabel || ''))?.fullName;
+                                    (idx >= 0 ? displayDistrictChartData[idx]?.fullName : undefined) ||
+                                    displayDistrictChartData.find(d => d.district === String(state?.activeLabel || ''))?.fullName;
                                   if (clickedDistrict) {
                                     setSelectedDistrictFilter(prev => (prev === clickedDistrict ? null : clickedDistrict));
                                   }
                                 }}
                               >
                                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(168, 162, 158, 0.22)" />
-                                <XAxis dataKey="district" height={24} tickMargin={4} tick={{ fontSize: 11.5, fontWeight: 600 }} interval={0} padding={{ left: 0, right: 0 }} axisLine={false} tickLine={false} />
-                                <YAxis width={24} tickMargin={2} domain={[0, (dataMax: number) => Math.max(dataMax, 1)]} allowDecimals={false} tick={{ fontSize: 13, fontWeight: 500 }} axisLine={false} tickLine={false} />
+                                <XAxis dataKey="district" height={26} tickMargin={6} tick={{ fontSize: 12, fontWeight: 600 }} interval={0} padding={{ left: 0, right: 0 }} axisLine={false} tickLine={false} />
+                                <YAxis width={28} tickMargin={2} domain={[0, (dataMax: number) => Math.max(dataMax, 1)]} allowDecimals={false} tick={{ fontSize: 12.5, fontWeight: 500 }} axisLine={false} tickLine={false} />
                                 <Bar
                                   dataKey="beroperasi"
                                   name={isMs ? 'Aktif' : 'Active'}
                                   fill={adminTheme.chartPrimary}
-                                  radius={[5, 5, 0, 0]}
-                                  maxBarSize={64}
+                                  radius={[6, 6, 0, 0]}
+                                  maxBarSize={48}
                                   minPointSize={(val) => (Number(val) > 0 ? 4 : 0)}
                                   className="cursor-pointer"
                                   isAnimationActive={!prefersReducedMotion}
@@ -1536,7 +1552,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                   shape={(barProps: unknown) => (
                                     <AnimatedShimmerBar
                                       {...(barProps as AnimatedShimmerBarProps)}
-                                      radius={5}
+                                      radius={6}
                                       reducedMotion={prefersReducedMotion}
                                     />
                                   )}
@@ -1553,8 +1569,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                   dataKey="tersedia"
                                   name={isMs ? 'Tersedia' : 'Available'}
                                   fill={adminTheme.chartSecondary}
-                                  radius={[5, 5, 0, 0]}
-                                  maxBarSize={64}
+                                  radius={[6, 6, 0, 0]}
+                                  maxBarSize={48}
                                   minPointSize={(val) => (Number(val) > 0 ? 4 : 0)}
                                   className="cursor-pointer"
                                   isAnimationActive={!prefersReducedMotion}
@@ -1563,7 +1579,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                   shape={(barProps: unknown) => (
                                     <AnimatedShimmerBar
                                       {...(barProps as AnimatedShimmerBarProps)}
-                                      radius={5}
+                                      radius={6}
                                       reducedMotion={prefersReducedMotion}
                                     />
                                   )}
@@ -1580,18 +1596,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             ) : (
                               <BarChart
                                 data={pipelineChartData}
-                                barCategoryGap="10%"
-                                margin={{ top: 18, right: 4, left: 0, bottom: 2 }}
+                                barCategoryGap="16%"
+                                margin={{ top: 20, right: 8, left: 0, bottom: 4 }}
                               >
                                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(168, 162, 158, 0.22)" />
-                                <XAxis dataKey="label" height={24} tickMargin={4} tick={{ fontSize: 12, fontWeight: 600 }} interval={0} padding={{ left: 0, right: 0 }} axisLine={false} tickLine={false} />
-                                <YAxis width={24} tickMargin={2} domain={[0, (dataMax: number) => Math.max(dataMax, 1)]} allowDecimals={false} tick={{ fontSize: 13, fontWeight: 500 }} axisLine={false} tickLine={false} />
+                                <XAxis dataKey="label" height={26} tickMargin={6} tick={{ fontSize: 12, fontWeight: 600 }} interval={0} padding={{ left: 0, right: 0 }} axisLine={false} tickLine={false} />
+                                <YAxis width={28} tickMargin={2} domain={[0, (dataMax: number) => Math.max(dataMax, 1)]} allowDecimals={false} tick={{ fontSize: 12.5, fontWeight: 500 }} axisLine={false} tickLine={false} />
                                 <Bar
                                   dataKey="jumlah"
                                   name={isMs ? 'Ringkasan Aktiviti Semasa' : 'Current Activity Summary'}
                                   fill={adminTheme.chartPrimary}
                                   radius={[6, 6, 0, 0]}
-                                  maxBarSize={110}
+                                  maxBarSize={72}
                                   minPointSize={(val) => (Number(val) > 0 ? 4 : 0)}
                                   isAnimationActive={!prefersReducedMotion}
                                   animationDuration={650}
@@ -1618,52 +1634,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         </div>
                       </div>
                     </div>
-
-                    <div className={`px-4 py-2.5 border-t flex flex-wrap items-center justify-between gap-2 text-sm ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
-                      {adminChartMode === 'districts' ? (
-                        <>
-                          <div className="flex flex-wrap items-center gap-4">
-                            <span className="inline-flex items-center gap-1.5 font-semibold text-slate-800 dark:text-[#F5F2EC]">
-                              <span className="w-3 h-3 rounded-xs shrink-0" style={{ backgroundColor: adminTheme.chartPrimary }} />
-                              <span>{isMs ? 'Aktif & Ditempah' : 'Active & Reserved'}</span>
-                            </span>
-                            <span className="inline-flex items-center gap-1.5 font-semibold text-slate-800 dark:text-[#F5F2EC]">
-                              <span className="w-3 h-3 rounded-xs shrink-0" style={{ backgroundColor: adminTheme.chartSecondary }} />
-                              <span>{isMs ? 'Ruang Tersedia' : 'Available Slots'}</span>
-                            </span>
-                            <span className="text-xs text-slate-500 dark:text-stone-400">
-                              {selectedDistrictFilter
-                                ? (isMs ? `Ditapis: ${selectedDistrictFilter}` : `Filtered: ${selectedDistrictFilter}`)
-                                : (isMs ? 'Klik bar daerah untuk tapis' : 'Click a district bar to filter')}
-                            </span>
-                          </div>
-                          <div className="flex items-center gap-2.5">
-                            {selectedDistrictFilter && (
-                              <button
-                                type="button"
-                                onClick={() => setSelectedDistrictFilter(null)}
-                                className={`text-xs font-semibold hover:underline cursor-pointer ${adminTheme.accentTextClass}`}
-                              >
-                                {isMs ? 'Set Semula' : 'Reset Filter'}
-                              </button>
-                            )}
-                            <span className="font-mono font-semibold tabular-nums text-slate-600 dark:text-stone-300">
-                              {scopedOccupiedCount + availableSlotsCount} {isMs ? 'Ruang Niaga' : 'Kiosk Units'}
-                            </span>
-                          </div>
-                        </>
-                      ) : (
-                        <>
-                          <div className="flex items-center gap-2 font-semibold text-slate-800 dark:text-[#F5F2EC]">
-                            <span className="w-3 h-3 rounded-xs shrink-0" style={{ backgroundColor: adminTheme.chartPrimary }} />
-                            <span>{isMs ? 'Ringkasan Aktiviti Semasa' : 'Current Activity Summary'}</span>
-                          </div>
-                          <span className="font-mono font-semibold tabular-nums text-slate-600 dark:text-stone-300">
-                            {pipelineChartData.reduce((sum, item) => sum + item.jumlah, 0)} {isMs ? 'Jumlah Aktiviti' : 'Total Activities'}
-                          </span>
-                        </>
-                      )}
-                    </div>
                   </div>
 
                   <RoleDonutCard
@@ -1677,10 +1647,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     centerValue={scopedSlots.length}
                     centerLabel={isMs ? 'Jumlah Kiosk' : 'Total Kiosks'}
                     valueUnit={isMs ? 'unit' : 'units'}
-                    summaryPairs={[
-                      { label: isMs ? 'Sedia Disewa' : 'Ready to Rent', value: `${availableSlotsCount} ${isMs ? 'unit' : 'units'}`, dotColor: adminTheme.chartSecondary },
-                      { label: isMs ? 'Dalam Penjagaan' : 'Maintenance', value: `${capsuleMaintenanceCount} ${isMs ? 'unit' : 'units'}`, dotColor: adminTheme.chartPrimary }
-                    ]}
                     emptyState={{
                       title: isMs ? 'Tiada Unit Kiosk' : 'No Kiosk Units',
                       description: isMs
@@ -1711,7 +1677,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           </h3>
                         </div>
                         <p className="text-[0.8125rem] text-slate-500 dark:text-stone-400 mt-0.5">
-                          {isMs ? '4 bulan terkini · Klik bar untuk buka tempahan' : 'Last 4 months · Click bar to open bookings'}
+                          {isMs ? '4 bulan terkini' : 'Last 4 months'}
                         </p>
                       </div>
                       <button
@@ -1816,7 +1782,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           </h3>
                         </div>
                         <p className="text-[0.8125rem] text-slate-500 dark:text-stone-400 mt-0.5">
-                          {isMs ? 'Klik peringkat untuk urus rekod' : 'Click a stage to manage records'}
+                          {isMs ? 'Ringkasan peringkat kelulusan' : 'Approval stage overview'}
                         </p>
                       </div>
                       <button
@@ -1869,7 +1835,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                 minPointSize={6}
                                 className="cursor-pointer"
                                 isAnimationActive={!prefersReducedMotion}
-                                animationDuration={620}
+                                animationDuration={650}
+                                animationEasing="ease-out"
+                                shape={(barProps: unknown) => (
+                                  <AnimatedShimmerBar
+                                    {...(barProps as AnimatedShimmerBarProps)}
+                                    radius={8}
+                                    orientation="horizontal"
+                                    reducedMotion={prefersReducedMotion}
+                                  />
+                                )}
                                 onClick={(entry) => {
                                   const payload = entry as unknown as {
                                     targetTab?: AdminSubTab;

@@ -308,8 +308,9 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
     }
 
     if (isGrantScheme) {
+      const displayProg = localizeProgramDisplay(prog, language);
       if (onOpenGrantModal) {
-        onOpenGrantModal(prog.title, prog.grantAmount || 'RM3,000');
+        onOpenGrantModal(displayProg.title, displayProg.grantAmount || prog.grantAmount || 'RM3,000');
         return;
       }
       showToast({
@@ -439,24 +440,27 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
   const visibleGrants = (grantApplications || []).filter((g) => g && g.status !== 'cancelled');
   const pendingGrants = visibleGrants.filter((g) => g.status === 'pending');
 
+  const approvedGrants = visibleGrants.filter((g) => g.status === 'approved');
+
   const getProgramStatus = (prog: YouthProgram) => {
     const isGrant = prog.category === 'Geran & Dana';
     const isRegistered = !isGrant && registeredIds.includes(prog.id);
-    const matchingPendingGrant = isGrant
-      ? pendingGrants.find(
-          (g) =>
-            g.programId === prog.id ||
-            g.programTitle.trim().toLowerCase() === prog.title.trim().toLowerCase()
-        )
-      : undefined;
-    return { isGrant, isRegistered, matchingPendingGrant };
+    const localizedTitle = localizeProgramDisplay(prog, language).title.trim().toLowerCase();
+    const rawTitle = prog.title.trim().toLowerCase();
+    const matchesProgram = (g: GrantApplication) => {
+      const gTitle = g.programTitle.trim().toLowerCase();
+      return g.programId === prog.id || gTitle === rawTitle || gTitle === localizedTitle;
+    };
+    const matchingPendingGrant = isGrant ? pendingGrants.find(matchesProgram) : undefined;
+    const matchingApprovedGrant = isGrant ? approvedGrants.find(matchesProgram) : undefined;
+    return { isGrant, isRegistered, matchingPendingGrant, matchingApprovedGrant };
   };
 
   const renderProgramActionControls = (
     prog: YouthProgram,
     variant: 'card' | 'spotlight' | 'modal' = 'card'
   ) => {
-    const { isGrant, isRegistered, matchingPendingGrant } = getProgramStatus(prog);
+    const { isGrant, isRegistered, matchingPendingGrant, matchingApprovedGrant } = getProgramStatus(prog);
 
     if (isAdminView) {
       if (variant === 'modal') {
@@ -504,6 +508,18 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
             }
           ]}
         />
+      );
+    }
+
+    if (matchingApprovedGrant) {
+      return (
+        <button
+          type="button"
+          disabled
+          className="px-3.5 py-2 rounded-xl text-[0.8125rem] font-semibold bg-slate-100 dark:bg-zinc-800 text-slate-400 dark:text-zinc-500 border border-slate-200 dark:border-zinc-700 opacity-75 cursor-not-allowed shrink-0 whitespace-nowrap"
+        >
+          <span>{isEn ? 'Approved' : 'Diluluskan'}</span>
+        </button>
       );
     }
 

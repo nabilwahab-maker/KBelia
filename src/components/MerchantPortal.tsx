@@ -256,16 +256,6 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
   const [salesPeriod, setSalesPeriod] = useState<'weekly' | 'monthly' | 'quarterly'>('weekly');
   const [chartMode, setChartMode] = useState<'area' | 'bar'>('bar');
   const [selectedStepperIndex, setSelectedStepperIndex] = useState<number>(0);
-  const [salesTargetRm, setSalesTargetRm] = useState<number>(() => {
-    try {
-      const saved = Number(localStorage.getItem('kbelia_sales_target_rm'));
-      return Number.isFinite(saved) && saved >= 100 ? saved : 5000;
-    } catch {
-      return 5000;
-    }
-  });
-  const [isEditingTarget, setIsEditingTarget] = useState(false);
-  const [targetInputDraft, setTargetInputDraft] = useState<string>(() => String(salesTargetRm));
 
   // Business Form State
   const [businessName, setBusinessName] = useState(myBusiness?.businessName || '');
@@ -807,7 +797,6 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
 
         const formatShortDate = (d: Date) => `${d.getDate()} ${months[d.getMonth()]}`;
 
-        let isHistoricalAnchor = false;
         let chartRangeLabel = '';
 
         const chartBars = (() => {
@@ -838,7 +827,6 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
             const currentWeekBars = buildWeekly(now, false);
             const currentWeekHasRecords = currentWeekBars.some((b) => b.tx > 0);
             if (!currentWeekHasRecords && latestRecordDate) {
-              isHistoricalAnchor = true;
               const startD = new Date(
                 latestRecordDate.getFullYear(),
                 latestRecordDate.getMonth(),
@@ -883,7 +871,6 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
             const currentMonthBars = buildMonthly(now, false);
             const currentMonthHasRecords = currentMonthBars.some((b) => b.tx > 0);
             if (!currentMonthHasRecords && latestRecordDate) {
-              isHistoricalAnchor = true;
               const startM = new Date(latestRecordDate.getFullYear(), latestRecordDate.getMonth() - 5, 1);
               chartRangeLabel = `${months[startM.getMonth()]} ${startM.getFullYear()} – ${months[latestRecordDate.getMonth()]} ${latestRecordDate.getFullYear()}`;
               return buildMonthly(latestRecordDate, startM.getFullYear() !== latestRecordDate.getFullYear());
@@ -921,7 +908,6 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
 
           const currentQuarterBars = buildQuarterly(now.getFullYear());
           if (!currentQuarterBars.some((b) => b.tx > 0) && latestRecordDate) {
-            isHistoricalAnchor = true;
             chartRangeLabel = isMs ? `Tahun ${latestRecordDate.getFullYear()}` : `Year ${latestRecordDate.getFullYear()}`;
             return buildQuarterly(latestRecordDate.getFullYear());
           }
@@ -930,40 +916,8 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
         })();
 
         const periodTotal = chartBars.reduce((s, b) => s + b.value, 0);
-        const periodMax = Math.max(...chartBars.map(b => b.value), 0);
-        const periodAvg = chartBars.length > 0 ? Math.round(periodTotal / chartBars.length) : 0;
-        const bestDayBar = chartBars.reduce<{ label: string; fullDate?: string; value: number } | null>(
-          (best, b) => (b.value > (best?.value ?? 0) ? b : best),
-          null
-        );
 
-        // Previous period comparison (+/- %) from real cashflowRecords
-        const anchorBaseDate = isHistoricalAnchor && latestRecordDate ? latestRecordDate : now;
-        const previousPeriodTotal = (() => {
-          if (datedCashflow.length === 0) return 0;
-          if (salesPeriod === 'weekly') {
-            const prevEnd = new Date(anchorBaseDate.getFullYear(), anchorBaseDate.getMonth(), anchorBaseDate.getDate() - 7);
-            const prevStart = new Date(anchorBaseDate.getFullYear(), anchorBaseDate.getMonth(), anchorBaseDate.getDate() - 13);
-            return datedCashflow
-              .filter((item) => item.parsedDate >= prevStart && item.parsedDate <= prevEnd)
-              .reduce((sum, item) => sum + (Number(item.record.cashSales) || 0) + (Number(item.record.qrSales) || 0), 0);
-          }
-          if (salesPeriod === 'monthly') {
-            const prevEnd = new Date(anchorBaseDate.getFullYear(), anchorBaseDate.getMonth() - 6, 31);
-            const prevStart = new Date(anchorBaseDate.getFullYear(), anchorBaseDate.getMonth() - 11, 1);
-            return datedCashflow
-              .filter((item) => item.parsedDate >= prevStart && item.parsedDate <= prevEnd)
-              .reduce((sum, item) => sum + (Number(item.record.cashSales) || 0) + (Number(item.record.qrSales) || 0), 0);
-          }
-          const prevYear = anchorBaseDate.getFullYear() - 1;
-          return datedCashflow
-            .filter((item) => item.parsedDate.getFullYear() === prevYear)
-            .reduce((sum, item) => sum + (Number(item.record.cashSales) || 0) + (Number(item.record.qrSales) || 0), 0);
-        })();
-        const periodDeltaRm =
-          previousPeriodTotal > 0 ? periodTotal - previousPeriodTotal : null;
-
-        // Current / active month sales for monthly target & rent summary
+        // Current / active month sales for monthly finance summary
         const targetRefDate = latestRecordDate && datedCashflow.every((d) =>
           d.parsedDate.getMonth() !== now.getMonth() || d.parsedDate.getFullYear() !== now.getFullYear()
         )
@@ -976,14 +930,10 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
               item.parsedDate.getFullYear() === targetRefDate.getFullYear()
           )
           .reduce((sum, item) => sum + (Number(item.record.cashSales) || 0) + (Number(item.record.qrSales) || 0), 0);
-        const targetProgressPct =
-          salesTargetRm > 0 ? Math.min(100, Math.round((currentMonthSalesTotal / salesTargetRm) * 100)) : 0;
 
-        // Payment Mix (Tunai vs Pembayaran QR) & Net Profit synced with salesPeriod
+        // Payment Mix (Tunai vs Pembayaran QR) synced with salesPeriod
         const periodCashTotal = chartBars.reduce((s, b) => s + b.cashSales, 0);
         const periodQrTotal = chartBars.reduce((s, b) => s + b.qrSales, 0);
-        const periodExpensesTotal = chartBars.reduce((s, b) => s + b.expenses, 0);
-        const periodNetProfit = periodTotal - periodExpensesTotal;
 
         // Monthly Net Profit (Last 4 Months anchored to latest active month)
         const monthlyProfitBars = Array.from({ length: 4 }, (_, i) => {
@@ -1397,148 +1347,49 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                 </div>
               </div>
 
-              {/* Chart Content Area */}
-              <div className="p-4 sm:p-5 flex flex-col gap-3 min-w-0">
-                {/* Calm Hairline-Divided Metric Strip with Best Day, Trend Delta & Cashless % */}
-                <div className={`grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x pb-3 border-b text-center ${beliaTheme.dividerClass}`}>
-                  <div className="px-2 py-1">
-                    <span className="text-xs text-slate-500 dark:text-stone-400 block font-medium">
-                      {isMs ? 'Jumlah Tempoh' : 'Period Total'}
-                    </span>
-                    <span className="font-mono tabular-nums text-base sm:text-lg font-bold text-slate-900 dark:text-[#F4F1EA]">
-                      RM {periodTotal.toLocaleString()}
-                    </span>
-                    {periodDeltaRm !== null && (
-                      <span
-                        className={`block text-[0.75rem] font-mono font-semibold tabular-nums ${
-                          periodDeltaRm >= 0
-                            ? 'text-emerald-700 dark:text-emerald-400'
-                            : 'text-rose-600 dark:text-rose-400'
-                        }`}
-                      >
-                        {periodDeltaRm >= 0 ? `+RM ${periodDeltaRm.toLocaleString()}` : `-RM ${Math.abs(periodDeltaRm).toLocaleString()}`}{' '}
-                        {isMs ? 'berbanding lalu' : 'vs prior'}
-                      </span>
-                    )}
-                  </div>
-                  <div className="px-2 py-1">
-                    <span className="text-xs text-slate-500 dark:text-stone-400 block font-medium">
-                      {isMs ? 'Purata' : 'Average'}
-                    </span>
-                    <span className="font-mono tabular-nums text-base sm:text-lg font-bold text-slate-900 dark:text-[#F4F1EA]">
-                      RM {periodAvg.toLocaleString()}
-                    </span>
-                  </div>
-                  <div className="px-2 py-1">
-                    <span className="text-xs text-slate-500 dark:text-stone-400 block font-medium">
-                      {isMs ? 'Hari Terbaik' : 'Best Day'}
-                    </span>
-                    <span className={`font-mono tabular-nums text-base sm:text-lg font-bold ${beliaTheme.accentStrongTextClass}`}>
-                      RM {periodMax.toLocaleString()}
-                    </span>
-                    {bestDayBar && bestDayBar.value > 0 && (
-                      <span className="block text-[0.75rem] text-slate-500 dark:text-stone-400 truncate">
-                        {bestDayBar.label}
-                      </span>
-                    )}
-                  </div>
-                  <div className="px-2 py-1">
-                    <span className="text-xs text-slate-500 dark:text-stone-400 block font-medium">
-                      {isMs ? 'Bayaran QR' : 'QR Payments'}
-                    </span>
-                    <span className="font-mono tabular-nums text-base sm:text-lg font-bold text-slate-900 dark:text-[#F4F1EA]">
-                      RM {periodQrTotal.toLocaleString()}
-                    </span>
-                    <span className="block text-[0.75rem] font-mono text-slate-500 dark:text-stone-400 tabular-nums">
-                      {isMs ? 'Tunai' : 'Cash'} RM {periodCashTotal.toLocaleString()}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Editable Monthly Sales Target Progress Strip */}
-                <div className={`px-3 py-2.5 rounded-xl border flex flex-col gap-1.5 ${beliaTheme.surfaceMutedClass} ${beliaTheme.dividerClass}`}>
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <div className="flex items-center gap-2">
-                      <TrendingUp className={`w-3.5 h-3.5 shrink-0 ${beliaTheme.accentTextClass}`} />
-                      <span className="font-semibold text-slate-800 dark:text-[#F4F1EA]">
-                        {isMs ? 'Sasaran Jualan Bulan Ini' : 'Monthly Sales Target'}
-                      </span>
-                      <span className="font-mono font-bold tabular-nums text-slate-600 dark:text-stone-300">
-                        RM {currentMonthSalesTotal.toLocaleString()} {isMs ? 'daripada sasaran' : 'of'} RM {salesTargetRm.toLocaleString()}
-                      </span>
-                    </div>
-
-                    {isEditingTarget ? (
-                      <form
-                        onSubmit={(e) => {
-                          e.preventDefault();
-                          const parsed = Math.max(100, Math.round(Number(targetInputDraft) || 5000));
-                          setSalesTargetRm(parsed);
-                          setTargetInputDraft(String(parsed));
-                          setIsEditingTarget(false);
-                          try {
-                            localStorage.setItem('kbelia_sales_target_rm', String(parsed));
-                          } catch {
-                            // ignore
-                          }
-                          showToast(isMs ? 'Sasaran jualan bulanan dikemaskini.' : 'Monthly sales target updated.', 'success');
-                        }}
-                        className="flex items-center gap-1.5"
-                      >
-                        <input
-                          type="number"
-                          min={100}
-                          step={100}
-                          value={targetInputDraft}
-                          onChange={(e) => setTargetInputDraft(e.target.value)}
-                          className={`w-24 px-2 py-1 rounded-lg border text-xs font-mono ${beliaTheme.inputClass}`}
-                          aria-label={isMs ? 'Sasaran RM' : 'Target RM'}
-                        />
-                        <button
-                          type="submit"
-                          className={`px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer ${beliaTheme.primaryButtonClass}`}
-                        >
-                          {isMs ? 'Simpan' : 'Save'}
-                        </button>
-                      </form>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setTargetInputDraft(String(salesTargetRm));
-                          setIsEditingTarget(true);
-                        }}
-                        className={`text-xs font-semibold hover:underline cursor-pointer ${beliaTheme.accentTextClass}`}
-                      >
-                        {isMs ? 'Ubah Sasaran' : 'Edit Target'}
-                      </button>
-                    )}
-                  </div>
-                  <div className="w-full h-1.5 rounded-full bg-slate-200 dark:bg-white/10 overflow-hidden">
-                    <div
-                      className={`h-full rounded-full transition-all duration-500 ${beliaTheme.progressFillClass}`}
-                      style={{ width: `${targetProgressPct}%` }}
-                    />
-                  </div>
-                </div>
-
-                {/* Interactive Full-Width Recharts Chart in Zamrud & Emas */}
-                <div className="relative h-[220px] w-full min-w-0 [&_.recharts-cartesian-axis-tick_text]:fill-slate-600 dark:[&_.recharts-cartesian-axis-tick_text]:fill-stone-300">
+              {/* Chart Content Area: Clean Chart Canvas Only */}
+              <div className="p-4 sm:p-5 flex-1 flex flex-col justify-center min-w-0">
+                <div className="relative h-[270px] sm:h-[290px] w-full min-w-0 [&_.recharts-cartesian-axis-tick_text]:fill-slate-600 dark:[&_.recharts-cartesian-axis-tick_text]:fill-stone-300">
                   <div className="absolute inset-0">
-                    <ResponsiveContainer width="100%" height="100%" minWidth={0} initialDimension={{ width: 640, height: 220 }}>
+                    <ResponsiveContainer width="100%" height="100%" minWidth={0} initialDimension={{ width: 640, height: 280 }}>
                       {chartMode === 'area' ? (
-                        <AreaChart data={chartBars} margin={{ top: 18, right: 12, left: 0, bottom: 2 }}>
+                        <AreaChart data={chartBars} margin={{ top: 22, right: 12, left: 0, bottom: 4 }}>
                           <defs>
                             <linearGradient id="beliaSalesGradient" x1="0" y1="0" x2="0" y2="1">
                               <stop offset="0%" stopColor={beliaTheme.chartPrimary} stopOpacity={0.38} />
                               <stop offset="100%" stopColor={beliaTheme.chartSecondary} stopOpacity={0.05} />
                             </linearGradient>
+                            {!prefersReducedMotion && (
+                              <linearGradient
+                                id="beliaSalesAreaShimmer"
+                                x1="0"
+                                y1="0"
+                                x2="1"
+                                y2="0"
+                                gradientUnits="objectBoundingBox"
+                                gradientTransform="translate(-1 0)"
+                              >
+                                <stop offset="0%" stopColor="#FFFFFF" stopOpacity={0} />
+                                <stop offset="35%" stopColor="#FFFFFF" stopOpacity={0.08} />
+                                <stop offset="50%" stopColor="#FFFFFF" stopOpacity={0.28} />
+                                <stop offset="65%" stopColor="#FFFFFF" stopOpacity={0.08} />
+                                <stop offset="100%" stopColor="#FFFFFF" stopOpacity={0} />
+                                <animateTransform
+                                  attributeName="gradientTransform"
+                                  type="translate"
+                                  from="-1 0"
+                                  to="1 0"
+                                  dur="3.0s"
+                                  repeatCount="indefinite"
+                                />
+                              </linearGradient>
+                            )}
                           </defs>
                           <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(148, 163, 184, 0.16)" />
                           <XAxis
                             dataKey="label"
-                            height={24}
-                            tickMargin={4}
+                            height={26}
+                            tickMargin={6}
                             tick={{ fontSize: 12, fontWeight: 500 }}
                             interval={0}
                             axisLine={false}
@@ -1577,18 +1428,29 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                               style={{ fontSize: 11, fontWeight: 700 }}
                             />
                           </Area>
+                          {!prefersReducedMotion && (
+                            <Area
+                              type="monotone"
+                              dataKey="value"
+                              stroke="none"
+                              fill="url(#beliaSalesAreaShimmer)"
+                              dot={false}
+                              activeDot={false}
+                              isAnimationActive={false}
+                            />
+                          )}
                         </AreaChart>
                       ) : (
                         <BarChart
                           data={chartBars}
                           barCategoryGap="20%"
-                          margin={{ top: 18, right: 12, left: 0, bottom: 2 }}
+                          margin={{ top: 22, right: 12, left: 0, bottom: 4 }}
                         >
                           <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(148, 163, 184, 0.16)" />
                           <XAxis
                             dataKey="label"
-                            height={24}
-                            tickMargin={4}
+                            height={26}
+                            tickMargin={6}
                             tick={{ fontSize: 12, fontWeight: 500 }}
                             interval={0}
                             axisLine={false}
@@ -1654,18 +1516,6 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
               centerValue={`RM ${periodTotal.toLocaleString('ms-MY')}`}
               centerLabel={isMs ? 'Jumlah Jualan' : 'Total Sales'}
               valueUnit="RM"
-              summaryPairs={[
-                {
-                  label: isMs ? 'Untung Bersih' : 'Net Profit',
-                  value: `${periodNetProfit < 0 ? '-' : ''}RM ${Math.abs(periodNetProfit).toLocaleString('ms-MY')}`,
-                  dotColor: periodNetProfit >= 0 ? beliaTheme.chartPrimary : '#F43F5E'
-                },
-                {
-                  label: isMs ? 'Belanja' : 'Expenses',
-                  value: `RM ${periodExpensesTotal.toLocaleString('ms-MY')}`,
-                  dotColor: beliaTheme.chartSecondary
-                }
-              ]}
               emptyState={{
                 title: isMs ? 'Belum Ada Rekod Jualan' : 'No Sales Entries Yet',
                 description: isMs
@@ -1694,7 +1544,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                     </h4>
                   </div>
                   <p className="text-[0.8125rem] text-slate-500 dark:text-stone-400 mt-0.5">
-                    {isMs ? '4 bulan terkini · Klik bar untuk buka lejar' : 'Last 4 months · Click a bar to open ledger'}
+                    {isMs ? '4 bulan terkini' : 'Last 4 months'}
                   </p>
                 </div>
                 <button
@@ -1757,7 +1607,15 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                           minPointSize={6}
                           className="cursor-pointer"
                           isAnimationActive={!prefersReducedMotion}
-                          animationDuration={620}
+                          animationDuration={650}
+                          animationEasing="ease-out"
+                          shape={(barProps: unknown) => (
+                            <AnimatedShimmerBar
+                              {...(barProps as AnimatedShimmerBarProps)}
+                              radius={8}
+                              reducedMotion={prefersReducedMotion}
+                            />
+                          )}
                         >
                           {monthlyProfitBars.map((entry) => (
                             <Cell
@@ -1798,12 +1656,9 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                     </h4>
                   </div>
                   <p className="text-[0.8125rem] text-slate-500 dark:text-stone-400 mt-0.5">
-                    {activeMonthLabel} · {isMs ? 'Klik baris untuk buka rekod tunai' : 'Click a bar to open cashflow'}
+                    {activeMonthLabel}
                   </p>
                 </div>
-                <span className="font-mono text-xs font-bold tabular-nums text-slate-600 dark:text-stone-300">
-                  {currentMonthRecs.length} {isMs ? 'catatan' : 'entries'}
-                </span>
               </div>
 
               <div className="p-4 sm:p-5 flex-1 flex flex-col justify-center">
@@ -1855,7 +1710,16 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                           minPointSize={8}
                           className="cursor-pointer"
                           isAnimationActive={!prefersReducedMotion}
-                          animationDuration={620}
+                          animationDuration={650}
+                          animationEasing="ease-out"
+                          shape={(barProps: unknown) => (
+                            <AnimatedShimmerBar
+                              {...(barProps as AnimatedShimmerBarProps)}
+                              radius={8}
+                              orientation="horizontal"
+                              reducedMotion={prefersReducedMotion}
+                            />
+                          )}
                         >
                           {currentMonthFinanceBars.map((entry) => (
                             <Cell key={entry.key} fill={entry.color} />

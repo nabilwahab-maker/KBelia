@@ -42,7 +42,7 @@ import {
   sortRecords
 } from '../utils/sortUtils';
 import { useAnimatedMetric, usePrefersReducedMotion } from '../hooks/useMotion';
-import { AnimatedShimmerBar, AnimatedShimmerBarProps } from './AnimatedShimmerBar';
+import { AnimatedShimmerBar, AnimatedShimmerBarProps, DonutShimmerRing } from './AnimatedShimmerBar';
 import { getRoleTheme } from '../utils/roleTheme';
 
 const adminTheme = getRoleTheme('admin');
@@ -515,13 +515,16 @@ export const UserTypeReportSection: React.FC<UserTypeReportSectionProps> = ({
                   nameKey="name"
                   cx="50%"
                   cy="50%"
+                  startAngle={90}
+                  endAngle={-270}
                   innerRadius={60}
                   outerRadius={90}
                   paddingAngle={2}
                   strokeWidth={2}
                   stroke="#FFFFFF"
                   isAnimationActive={!prefersReducedMotion}
-                  animationDuration={650}
+                  animationDuration={680}
+                  animationEasing="ease-out"
                   onClick={(_, idx) => {
                     const clicked = donutChartData[idx];
                     if (clicked) {
@@ -541,6 +544,14 @@ export const UserTypeReportSection: React.FC<UserTypeReportSectionProps> = ({
               </PieChart>
             )}
           </ResponsiveContainer>
+
+          {chartMode === 'donut' && (
+            <DonutShimmerRing
+              innerRadius={60}
+              outerRadius={90}
+              reducedMotion={prefersReducedMotion}
+            />
+          )}
 
           {chartMode === 'donut' && (
             <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-4">

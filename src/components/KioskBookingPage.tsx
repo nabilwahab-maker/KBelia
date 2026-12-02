@@ -9,7 +9,6 @@ import {
   Store,
   Check,
   MapPin,
-  Lock,
   XCircle,
   FileText,
   PenTool,
@@ -1233,8 +1232,8 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
 
           {hasActiveBooking ? (
             <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200 dark:border-zinc-700 p-6 sm:p-10 text-center space-y-4 shadow-2xs">
-              <div className="w-14 h-14 rounded-2xl bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-700 text-black dark:text-white flex items-center justify-center mx-auto">
-                <Lock className="w-7 h-7" />
+              <div className="w-14 h-14 rounded-2xl bg-slate-100 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 text-slate-600 dark:text-zinc-300 flex items-center justify-center mx-auto">
+                <Store className="w-7 h-7" />
               </div>
               <div className="max-w-lg mx-auto space-y-1.5">
                 <h2 className="text-lg font-black text-black dark:text-white">

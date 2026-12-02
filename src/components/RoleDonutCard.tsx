@@ -2,6 +2,7 @@ import React from 'react';
 import { LucideIcon, PieChart as PieChartIcon } from 'lucide-react';
 import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts';
 import { usePrefersReducedMotion } from '../hooks/useMotion';
+import { DonutShimmerRing } from './AnimatedShimmerBar';
 import { DashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { useLanguage } from '../context/LanguageContext';
 
@@ -35,7 +36,7 @@ interface RoleDonutCardProps {
   segments: RoleDonutSegment[];
   centerValue: string | number;
   centerLabel: string;
-  summaryPairs: [RoleDonutSummaryPair, RoleDonutSummaryPair];
+  summaryPairs?: [RoleDonutSummaryPair, RoleDonutSummaryPair];
   valueUnit?: string;
   emptyState: RoleDonutEmptyState;
   staggerIndex?: number;
@@ -91,12 +92,12 @@ export const RoleDonutCard: React.FC<RoleDonutCardProps> = ({
       </div>
 
       {/* Body: Donut Chart + Centered KPI + Legend */}
-      <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-3.5 min-w-0">
+      <div className="p-4 sm:p-5 flex-1 flex flex-col justify-center gap-4 min-w-0">
         {hasData ? (
           <>
-            <div className="relative h-[184px] w-full min-w-0 flex items-center justify-center">
+            <div className="relative h-[188px] w-full min-w-0 flex items-center justify-center">
               <div className="w-full h-full">
-                <ResponsiveContainer width="100%" height={184} minWidth={0} initialDimension={{ width: 280, height: 184 }}>
+                <ResponsiveContainer width="100%" height={188} minWidth={0} initialDimension={{ width: 280, height: 188 }}>
                   <PieChart>
                     <Pie
                       data={visibleSegments}
@@ -104,13 +105,15 @@ export const RoleDonutCard: React.FC<RoleDonutCardProps> = ({
                       nameKey="name"
                       cx="50%"
                       cy="50%"
+                      startAngle={90}
+                      endAngle={-270}
                       innerRadius={56}
                       outerRadius={78}
                       paddingAngle={visibleSegments.length > 1 ? 3 : 0}
                       cornerRadius={4}
                       stroke="none"
                       isAnimationActive={!prefersReducedMotion}
-                      animationDuration={620}
+                      animationDuration={680}
                       animationEasing="ease-out"
                     >
                       {visibleSegments.map((seg) => (
@@ -120,6 +123,11 @@ export const RoleDonutCard: React.FC<RoleDonutCardProps> = ({
                   </PieChart>
                 </ResponsiveContainer>
               </div>
+              <DonutShimmerRing
+                innerRadius={56}
+                outerRadius={78}
+                reducedMotion={prefersReducedMotion}
+              />
 
               {/* Centered Summary inside Donut Hole */}
               <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-3 text-center">
@@ -189,31 +197,33 @@ export const RoleDonutCard: React.FC<RoleDonutCardProps> = ({
         )}
       </div>
 
-      {/* Footer Summary Strip */}
-      <div className={`px-5 py-3 border-t grid grid-cols-2 gap-2 text-[0.8125rem] ${theme.surfaceMutedClass} ${theme.dividerClass}`}>
-        {summaryPairs.map((pair, idx) => (
-          <div
-            key={pair.label}
-            className={`flex items-center justify-between gap-1.5 min-w-0 ${
-              idx === 1 ? `pl-3 border-l ${theme.dividerClass}` : 'pr-1'
-            }`}
-          >
-            <span className="inline-flex items-center gap-1.5 text-slate-600 dark:text-stone-300 font-medium truncate">
-              {pair.dotColor && (
-                <span
-                  className="w-2 h-2 rounded-full shrink-0"
-                  style={{ backgroundColor: pair.dotColor }}
-                  aria-hidden="true"
-                />
-              )}
-              <span className="truncate">{pair.label}</span>
-            </span>
-            <span className="font-mono font-bold tabular-nums text-slate-900 dark:text-[#F5F3EE] shrink-0">
-              {pair.value}
-            </span>
-          </div>
-        ))}
-      </div>
+      {/* Optional Footer Summary Strip */}
+      {summaryPairs && summaryPairs.length > 0 && (
+        <div className={`px-5 py-3 border-t grid grid-cols-2 gap-2 text-[0.8125rem] ${theme.surfaceMutedClass} ${theme.dividerClass}`}>
+          {summaryPairs.map((pair, idx) => (
+            <div
+              key={pair.label}
+              className={`flex items-center justify-between gap-1.5 min-w-0 ${
+                idx === 1 ? `pl-3 border-l ${theme.dividerClass}` : 'pr-1'
+              }`}
+            >
+              <span className="inline-flex items-center gap-1.5 text-slate-600 dark:text-stone-300 font-medium truncate">
+                {pair.dotColor && (
+                  <span
+                    className="w-2 h-2 rounded-full shrink-0"
+                    style={{ backgroundColor: pair.dotColor }}
+                    aria-hidden="true"
+                  />
+                )}
+                <span className="truncate">{pair.label}</span>
+              </span>
+              <span className="font-mono font-bold tabular-nums text-slate-900 dark:text-[#F5F3EE] shrink-0">
+                {pair.value}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 };

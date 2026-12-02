@@ -11,7 +11,6 @@ import {
   Download, 
   ShieldCheck, 
   QrCode, 
-  Lock, 
   ChevronRight,
   ExternalLink,
   MapPin,
