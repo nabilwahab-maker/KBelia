@@ -62,6 +62,8 @@ import { Tooltip, usePasswordErrorShake } from './MotionPrimitives';
 import { useFormValidation, bilingualRules } from '../hooks/useFormValidation';
 import { ErrorRetryPanel } from './ErrorRetryPanel';
 import { validateMalaysianPhone, validateMyKad } from '../utils/securityUtils';
+import { CardHeaderSvgEmblem } from './PortalSvgArtwork';
+import { LivingNumber } from './LivingNumber';
 
 interface SettingsPageProps {
   myBusiness: BusinessListing | null;
@@ -767,16 +769,19 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
     : `Jajahan ${settingsDistrict}`;
 
   return (
-    <div id="kbelia-settings-module" className="w-full space-y-5">
+    <div id="kbelia-settings-module" className="w-full space-y-5 animate-dashboard-tab">
       {/* Compact Top Page Title */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
-        <div>
-          <h1 className="font-display text-fluid-portal font-extrabold text-black dark:text-white tracking-tight kbelia-trim">
-            {t('settings_title')}
-          </h1>
-          <p className="text-sm text-black/65 dark:text-white/70 mt-1 max-w-2xl leading-relaxed kbelia-prose">
-            {t('settings_desc')}
-          </p>
+        <div className="flex items-start sm:items-center gap-3">
+          <CardHeaderSvgEmblem kind="settingsGear" role={dashboardRole} className="w-10 h-10 mt-0.5 sm:mt-0" />
+          <div>
+            <h1 className="font-display text-fluid-portal font-extrabold text-black dark:text-white tracking-tight kbelia-trim">
+              {t('settings_title')}
+            </h1>
+            <p className="text-sm text-black/65 dark:text-white/70 mt-1 max-w-2xl leading-relaxed kbelia-prose">
+              {t('settings_desc')}
+            </p>
+          </div>
         </div>
       </div>
 
@@ -827,7 +832,10 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
         {/* LEFT COLUMN: Profile Identity Card + Vertical Settings Rail */}
         <aside className="lg:col-span-4 lg:sticky lg:top-4 space-y-4">
           {/* Profile Identity & Avatar Card */}
-          <div className={`p-5 rounded-2xl border shadow-2xs space-y-4 transition-colors ${roleTheme.surfaceClass}`}>
+          <div
+            style={{ '--stagger': 0 } as React.CSSProperties}
+            className={`animate-dashboard-card p-5 rounded-2xl border shadow-2xs space-y-4 transition-colors ${roleTheme.surfaceClass}`}
+          >
             <div className="flex flex-col items-center text-center space-y-3">
               <div className="relative">
                 <div
@@ -929,7 +937,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
                     <span>{isEn ? 'Profile Completeness' : 'Kelengkapan Profil'}</span>
                   </span>
                   <span className={`font-mono font-extrabold tabular-nums ${roleTheme.accentTextClass}`}>
-                    {completeness.completedCount} {isEn ? 'of' : 'daripada'} {completeness.totalCount}
+                    <LivingNumber value={completeness.completedCount} role={dashboardRole} /> {isEn ? 'of' : 'daripada'}{' '}
+                    <LivingNumber value={completeness.totalCount} role={dashboardRole} highlight="secondary" />
                   </span>
                 </div>
                 <div
@@ -1008,7 +1017,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
             {/* ======================================================== */}
             {(activeSection === 'all' || activeSection === 'appearance') && (
               <section
-                className={`p-5 sm:p-6 rounded-2xl border space-y-5 transition-colors ${roleTheme.surfaceClass}`}
+                style={{ '--stagger': 1 } as React.CSSProperties}
+                className={`animate-dashboard-card p-5 sm:p-6 rounded-2xl border space-y-5 transition-colors ${roleTheme.surfaceClass}`}
               >
                 <div className={`flex items-center gap-2.5 pb-3 border-b ${roleTheme.dividerClass}`}>
                   <div

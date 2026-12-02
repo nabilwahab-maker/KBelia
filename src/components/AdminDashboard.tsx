@@ -101,7 +101,8 @@ import { EditorialMetricStrip } from './EditorialMetricStrip';
 import { getRoleTheme } from '../utils/roleTheme';
 import { getAdminHeaderParts } from '../utils/portalLabels';
 import { RoleDonutCard } from './RoleDonutCard';
-import { DashboardHeroSvgArtwork, EmptyStateSvgArtwork } from './PortalSvgArtwork';
+import { DashboardHeroSvgArtwork, EmptyStateSvgArtwork, CardHeaderSvgEmblem } from './PortalSvgArtwork';
+import { LivingNumber } from './LivingNumber';
 import { AnimatedShimmerBar, AnimatedShimmerBarProps } from './AnimatedShimmerBar';
 import {
   BarChart,
@@ -1021,8 +1022,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   )}
                 </p>
               </div>
-              <div className="hidden md:flex items-center justify-end shrink-0 -my-2">
-                <DashboardHeroSvgArtwork role="admin" className="w-[260px] lg:w-[320px] h-auto" />
+              <div className="flex items-center justify-center md:justify-end shrink-0 mt-1 md:-my-2">
+                <DashboardHeroSvgArtwork role="admin" className="w-[210px] sm:w-[250px] md:w-[270px] lg:w-[320px] h-auto" />
               </div>
             </div>
           );
@@ -1467,7 +1468,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   >
                     <div className={`px-5 py-3.5 border-b flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${adminTheme.dividerClass}`}>
                       <div className="flex flex-wrap items-center gap-2.5">
-                        <BarChart3 className={`w-5 h-5 shrink-0 ${adminTheme.accentTextClass}`} />
+                        <CardHeaderSvgEmblem kind="adminStats" role="admin" className="w-8 h-8 shrink-0" />
                         <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-[#F5F2EC] tracking-tight">
                           {isMs ? 'Statistik Kiosk & Permohonan Semasa' : 'Live Kiosk & Application Analytics'}
                         </h3>
@@ -1677,8 +1678,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   >
                     <div className={`px-5 py-3.5 border-b flex flex-wrap items-center justify-between gap-2 ${adminTheme.dividerClass}`}>
                       <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <DollarSign className={`w-4.5 h-4.5 shrink-0 ${adminTheme.accentTextClass}`} />
+                        <div className="flex items-center gap-2.5">
+                          <CardHeaderSvgEmblem kind="rentIncome" role="admin" className="w-8 h-8 shrink-0" />
                           <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-[#F5F2EC] tracking-tight truncate">
                             {selectedDistrictFilter
                               ? (isMs ? `Kutipan Sewa Masuk · ${selectedDistrictFilter}` : `Rent Collected · ${selectedDistrictFilter}`)
@@ -1785,8 +1786,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   >
                     <div className={`px-5 py-3.5 border-b flex flex-wrap items-center justify-between gap-2 ${adminTheme.dividerClass}`}>
                       <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <TrendingUp className={`w-4.5 h-4.5 shrink-0 ${adminTheme.accentTextClass}`} />
+                        <div className="flex items-center gap-2.5">
+                          <CardHeaderSvgEmblem kind="approvalFunnel" role="admin" className="w-8 h-8 shrink-0" />
                           <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-[#F5F2EC] tracking-tight truncate">
                             {isMs ? 'Corong Kelulusan Semasa' : 'Current Approval Funnel'}
                           </h3>
@@ -1894,7 +1895,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   >
                     <div className={`px-4 py-3.5 border-b flex flex-wrap items-center justify-between gap-2 ${adminTheme.dividerClass}`}>
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <Building2 className={`w-4.5 h-4.5 shrink-0 ${adminTheme.accentTextClass}`} />
+                        <CardHeaderSvgEmblem kind="kioskStatus" role="admin" className="w-8 h-8 shrink-0" />
                         <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-[#F5F2EC] tracking-tight truncate">
                           {selectedDistrictFilter
                             ? (isMs ? `Operasi & Sewaan · ${selectedDistrictFilter}` : `Operations & Rent · ${selectedDistrictFilter}`)
@@ -1919,11 +1920,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           {isMs ? 'Sewa Lunas' : 'Paid Rent'}
                         </div>
                         <div className="mt-1.5 flex items-baseline justify-between gap-2">
-                          <span className="text-base sm:text-lg font-bold font-mono text-emerald-700 dark:text-emerald-400 tabular-nums">
-                            RM {paidRentRm.toLocaleString(isMs ? 'ms-MY' : 'en-MY')}
+                          <span className="text-base sm:text-lg font-bold font-mono tabular-nums">
+                            <LivingNumber value={`RM ${paidRentRm.toLocaleString(isMs ? 'ms-MY' : 'en-MY')}`} tone="emerald" durationMs={520} />
                           </span>
                           <span className="text-xs font-mono text-slate-500 dark:text-stone-400 tabular-nums">
-                            {paidScopedBookings.length} {isMs ? 'daripada' : 'of'} {scopedApprovedBookings.length} {isMs ? 'lunas' : 'paid'}
+                            <LivingNumber value={paidScopedBookings.length} role="admin" durationMs={460} /> {isMs ? 'daripada' : 'of'} <LivingNumber value={scopedApprovedBookings.length} role="admin" durationMs={460} /> {isMs ? 'lunas' : 'paid'}
                           </span>
                         </div>
                       </div>
@@ -1933,11 +1934,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           {isMs ? 'Tunggakan Sewa' : 'Unpaid Arrears'}
                         </div>
                         <div className="mt-1.5 flex items-baseline justify-between gap-2">
-                          <span className={`text-base sm:text-lg font-bold font-mono tabular-nums ${unpaidRentRm > 0 ? 'text-amber-700 dark:text-amber-400' : 'text-slate-900 dark:text-[#F5F2EC]'}`}>
-                            RM {unpaidRentRm.toLocaleString(isMs ? 'ms-MY' : 'en-MY')}
+                          <span className="text-base sm:text-lg font-bold font-mono tabular-nums">
+                            <LivingNumber
+                              value={`RM ${unpaidRentRm.toLocaleString(isMs ? 'ms-MY' : 'en-MY')}`}
+                              tone={unpaidRentRm > 0 ? 'amber' : 'admin'}
+                              durationMs={520}
+                            />
                           </span>
                           <span className="text-xs font-mono text-slate-500 dark:text-stone-400 tabular-nums">
-                            {unpaidScopedBookings.length} {isMs ? 'akaun' : 'accts'}
+                            <LivingNumber value={unpaidScopedBookings.length} role="admin" durationMs={460} /> {isMs ? 'akaun' : 'accts'}
                           </span>
                         </div>
                       </div>
@@ -1947,11 +1952,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           {isMs ? 'Sewa Tapak Kosong' : 'Vacant Kiosk Value'}
                         </div>
                         <div className="mt-1.5 flex items-baseline justify-between gap-2">
-                          <span className="text-base sm:text-lg font-bold font-mono text-slate-900 dark:text-[#F5F2EC] tabular-nums">
-                            RM {vacantPotentialRm.toLocaleString(isMs ? 'ms-MY' : 'en-MY')} {isMs ? 'sebulan' : 'monthly'}
+                          <span className="text-base sm:text-lg font-bold font-mono tabular-nums">
+                            <LivingNumber value={`RM ${vacantPotentialRm.toLocaleString(isMs ? 'ms-MY' : 'en-MY')}`} role="admin" highlight="primary" durationMs={520} />{' '}
+                            <span className="text-xs font-medium text-slate-600 dark:text-stone-300">{isMs ? 'sebulan' : 'monthly'}</span>
                           </span>
                           <span className="text-xs font-mono text-slate-500 dark:text-stone-400 tabular-nums">
-                            {expiringWithin14DaysCount} {isMs ? 'tamat dalam 14 hari' : 'ending in 14d'}
+                            <LivingNumber value={expiringWithin14DaysCount} role="admin" durationMs={460} /> {isMs ? 'tamat dalam 14 hari' : 'ending in 14d'}
                           </span>
                         </div>
                       </div>
@@ -2029,7 +2035,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           <div className="flex items-center justify-between text-[0.8125rem] text-slate-600 dark:text-stone-300">
                             <span>{isMs ? 'Bilangan Kiosk Diisi' : 'Kiosks Occupied'}</span>
                             <span className="font-mono font-bold text-slate-900 dark:text-[#F5F2EC] tabular-nums">
-                              {scopedOccupiedCount} {isMs ? 'daripada' : 'of'} {scopedSlots.length}
+                              <LivingNumber value={scopedOccupiedCount} role="admin" highlight="primary" durationMs={480} /> {isMs ? 'daripada' : 'of'} <LivingNumber value={scopedSlots.length} role="admin" durationMs={480} />
                             </span>
                           </div>
                           <div className="w-full h-2 rounded-full bg-[#E5DFD5] dark:bg-[#2E2A26] overflow-hidden">
@@ -2307,7 +2313,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         <div key="bookings" className="space-y-4 animate-dashboard-tab">
           <WorkspaceHeaderCard
             role="admin"
-            icon={<Clock className="w-5 h-5" />}
+            icon={<CardHeaderSvgEmblem kind="inboxAction" role="admin" className="w-8 h-8" />}
             title={isMs ? 'Permohonan Kiosk' : 'Kiosk Applications'}
             subtitle={isMs ? 'Semak cadangan perniagaan, status permohonan dan kelulusan ruang sewaan kiosk.' : 'Review business proposals, application status, and kiosk rental approvals.'}
             rightActions={
@@ -2697,7 +2703,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         <div key="businesses" className="space-y-4 animate-dashboard-tab">
           <WorkspaceHeaderCard
             role="admin"
-            icon={<Store className="w-5 h-5" />}
+            icon={<CardHeaderSvgEmblem kind="b2bTrade" role="admin" className="w-8 h-8" />}
             title={isMs ? 'Senarai Usahawan' : 'Registered Entrepreneurs'}
             subtitle={isMs ? 'Pantau direktori perniagaan belia, katalog produk dan status paparan awam.' : 'Monitor registered youth businesses, product catalogs, and public listing status.'}
             rightActions={
@@ -3038,7 +3044,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         <div key="slots" className="space-y-4 animate-dashboard-tab">
           <WorkspaceHeaderCard
             role="admin"
-            icon={<Building2 className="w-5 h-5" />}
+            icon={<CardHeaderSvgEmblem kind="kioskStatus" role="admin" className="w-8 h-8" />}
             title={isMs ? 'Pengurusan Slot Kiosk' : 'Kiosk Slot Management'}
             subtitle={isMs ? 'Selaraskan unit kiosk, kadar sewaan bulanan dan status ketersediaan.' : 'Manage kiosk units, monthly rental rates, and availability status.'}
             rightActions={
@@ -3590,7 +3596,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         <div key="programs" className="space-y-4 animate-dashboard-tab">
           <WorkspaceHeaderCard
             role="admin"
-            icon={<Award className="w-5 h-5" />}
+            icon={<CardHeaderSvgEmblem kind="grantSupport" role="admin" className="w-8 h-8" />}
             title={isMs ? 'Urus Geran & Program' : 'Manage Grants & Programs'}
             subtitle={isMs ? 'Terbitkan program geran, bengkel latihan, ekspo dan sesi pembentangan usahawan.' : 'Publish grant programs, training workshops, expos, and entrepreneur pitching sessions.'}
             rightActions={
@@ -4036,7 +4042,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           <div className="space-y-4">
             <WorkspaceHeaderCard
               role="admin"
-              icon={<GraduationCap className="w-5 h-5" />}
+              icon={<CardHeaderSvgEmblem kind="mentorDirectory" role="admin" className="w-8 h-8" />}
               title={isMs ? 'Senarai Panel Mentor' : 'Mentor Panel'}
               subtitle={isMs ? 'Urus profil mentor bertauliah dan bilangan usahawan di bawah seliaan.' : 'Manage certified mentor profiles and assigned youth entrepreneurs.'}
               rightActions={
@@ -4244,7 +4250,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           <div className="space-y-4">
             <WorkspaceHeaderCard
               role="admin"
-              icon={<UserCheck className="w-5 h-5" />}
+              icon={<CardHeaderSvgEmblem kind="sessionsDone" role="admin" className="w-8 h-8" />}
               title={isMs ? 'Rekod Sesi Bimbingan Mentor' : 'Mentor Advisory Session Records'}
               subtitle={isMs ? 'Pantau pendaftaran sesi bimbingan, mod pertemuan dan status pengesahan.' : 'Monitor advisory session registrations, meeting modes, and confirmation status.'}
               rightActions={

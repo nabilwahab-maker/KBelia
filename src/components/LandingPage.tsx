@@ -33,7 +33,8 @@ import { KBeliaLogo } from './KBeliaLogo';
 import { AcronymText, CurlyQuoteText } from './TypographyPrimitives';
 import { ElasticCarousel, Tooltip } from './MotionPrimitives';
 import { useModalDismiss } from '../hooks/useModalDismiss';
-import { SectionMotifSvgArtwork } from './PortalSvgArtwork';
+import { CardHeaderSvgEmblem, SectionMotifSvgArtwork } from './PortalSvgArtwork';
+import { LivingNumber } from './LivingNumber';
 import heroArtisanImg from '../assets/images/kbelia_hero_kiosk_artisan_1795363091257.jpg';
 import communityHubImg from '../assets/images/kbelia_community_hub_1795363091755.jpg';
 
@@ -803,12 +804,20 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     className={`py-7 sm:py-8 border-b ${hairlineBorder} grid grid-cols-1 sm:grid-cols-12 gap-3 sm:gap-6 items-baseline group`}
                   >
                     <div className="sm:col-span-2">
+                      <LivingNumber
+                        value={chapter.num}
+                        role="belia"
+                        revealOnScroll
+                        className={`font-display text-2xl sm:text-3xl font-bold ${
+                          isEditorialDark ? '!text-[#E5B85C]' : '!text-[#0B6E52]'
+                        }`}
+                      />
                       <span
-                        className={`font-display text-2xl sm:text-3xl font-bold tabular-nums ${
+                        className={`font-display text-2xl sm:text-3xl font-bold ${
                           isEditorialDark ? 'text-[#E5B85C]' : 'text-[#0B6E52]'
                         }`}
                       >
-                        {chapter.num}.
+                        .
                       </span>
                     </div>
                     <div className="sm:col-span-10 space-y-2">
@@ -866,7 +875,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               return (
               <div
                 onClick={() => onSelectSlot(leadSlot)}
-                className={`lg:col-span-7 rounded-2xl overflow-hidden flex flex-col justify-between transition-all duration-300 cursor-pointer group ${cardSurface}`}
+                className={`lg:col-span-7 rounded-2xl overflow-hidden flex flex-col justify-between transition-all duration-300 hover:-translate-y-0.5 cursor-pointer group ${cardSurface}`}
               >
                 <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#18211E]">
                   <img
@@ -907,7 +916,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                         {isBM ? 'Kadar sewa bermula' : 'Rent starts at'}
                       </span>
                       <span className={`font-display text-lg font-bold tabular-nums ${surfaceTextPrimary}`}>
-                        RM{leadSlot.dailyRate}{' '}
+                        <LivingNumber
+                          value={`RM${leadSlot.dailyRate}`}
+                          role="belia"
+                          revealOnScroll
+                          className={isEditorialDark ? '!text-[#E5B85C]' : '!text-[#0B6E52]'}
+                        />{' '}
                         <span className={`text-sm font-normal ${surfaceTextMuted}`}>
                           {isBM ? 'sehari' : 'per day'}
                         </span>
@@ -935,7 +949,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <div
                   key={slot.id}
                   onClick={() => onSelectSlot(slot)}
-                  className={`flex-1 rounded-2xl overflow-hidden flex flex-col sm:flex-row lg:flex-col xl:flex-row transition-all duration-300 cursor-pointer group ${cardSurface}`}
+                  className={`flex-1 rounded-2xl overflow-hidden flex flex-col sm:flex-row lg:flex-col xl:flex-row transition-all duration-300 hover:-translate-y-0.5 cursor-pointer group ${cardSurface}`}
                 >
                   <div className="sm:w-44 lg:w-full xl:w-44 h-44 sm:h-auto lg:h-40 xl:h-auto shrink-0 overflow-hidden bg-[#18211E]">
                     <img
@@ -967,7 +981,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
                     <div className={`pt-3 border-t ${hairlineBorder} flex items-center justify-between text-sm`}>
                       <span className={`font-bold tabular-nums ${surfaceTextPrimary}`}>
-                        RM{slot.dailyRate}
+                        <LivingNumber
+                          value={`RM${slot.dailyRate}`}
+                          role="belia"
+                          revealOnScroll
+                          className={isEditorialDark ? '!text-[#34D399]' : '!text-[#0B6E52]'}
+                        />
                         <span className={`font-normal text-xs ${surfaceTextMuted}`}>
                           {' '}
                           {isBM ? 'sehari' : 'per day'}
@@ -1037,7 +1056,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <article
                   key={biz.id}
                   onClick={() => onSelectBusiness(biz)}
-                  className={`rounded-2xl p-6 flex flex-col justify-between gap-5 transition-all duration-300 cursor-pointer group ${cardSurface}`}
+                  className={`rounded-2xl p-6 flex flex-col justify-between gap-5 transition-all duration-300 hover:-translate-y-0.5 cursor-pointer group ${cardSurface}`}
                 >
                   <div className="space-y-4">
                     <div className="flex items-center gap-4">
@@ -1094,9 +1113,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           <RevealBlock className={`rounded-3xl p-8 sm:p-12 lg:p-16 border ${hairlineBorderStrong} ${softAccentWash} space-y-10`}>
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
               <div className="lg:col-span-7 space-y-3">
-                <p className={`text-xs sm:text-sm font-semibold ${isEditorialDark ? 'text-[#E5B85C]' : 'text-[#9A6B19]'}`}>
-                  {isBM ? 'Pendaftaran Akaun Portal' : 'Portal Account Registration'}
-                </p>
+                <div className="flex items-center gap-2.5">
+                  <CardHeaderSvgEmblem kind="grantSupport" role="belia" className="w-8 h-8" />
+                  <p className={`text-xs sm:text-sm font-semibold ${isEditorialDark ? 'text-[#E5B85C]' : 'text-[#9A6B19]'}`}>
+                    {isBM ? 'Pendaftaran Akaun Portal' : 'Portal Account Registration'}
+                  </p>
+                </div>
                 <h2 className={`font-display text-fluid-title font-bold text-balance kbelia-trim ${surfaceTextPrimary}`}>
                   {isBM
                     ? 'Daftar Akaun Usahawan Belia'

@@ -24,6 +24,7 @@ import { ToolbarSortOption } from '../utils/sortUtils';
 import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { AcronymText } from './TypographyPrimitives';
 import { useModalDismiss } from '../hooks/useModalDismiss';
+import { CardHeaderSvgEmblem } from './PortalSvgArtwork';
 
 interface NewsPageProps {
   newsItems: PortalNews[];
@@ -71,7 +72,8 @@ export const NewsPage: React.FC<NewsPageProps> = ({
   const { isAdmin, isMentor } = useAuth();
   const { language } = useLanguage();
   const isEn = language === 'en';
-  const roleTheme = getRoleTheme(getDashboardRole(isAdmin, isMentor));
+  const dashboardRole = getDashboardRole(isAdmin, isMentor);
+  const roleTheme = getRoleTheme(dashboardRole);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<'Semua' | NewsCategory>('Semua');
   const [sortBy, setSortBy] = useState<'date_desc' | 'date_asc'>('date_desc');
@@ -204,15 +206,18 @@ export const NewsPage: React.FC<NewsPageProps> = ({
     <div className="w-full space-y-4 animate-dashboard-tab">
       {/* Slim Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="font-display text-xl sm:text-2xl font-extrabold text-black dark:text-white tracking-tight kbelia-trim">
-            {isEn ? 'News & Announcements' : 'Berita & Pengumuman'}
-          </h1>
-          <p className="text-xs sm:text-sm text-black/65 dark:text-white/70 mt-0.5 truncate">
-            {isEn
-              ? 'Official portal announcements, youth grant updates, and Kelantan entrepreneurship highlights.'
-              : 'Pengumuman rasmi terkini, makluman geran belia dan sorotan keusahawanan Negeri Kelantan.'}
-          </p>
+        <div className="flex items-center gap-3 min-w-0">
+          <CardHeaderSvgEmblem kind="newsBulletin" role={dashboardRole} className="w-10 h-10" />
+          <div className="min-w-0">
+            <h1 className="font-display text-xl sm:text-2xl font-extrabold text-black dark:text-white tracking-tight kbelia-trim">
+              {isEn ? 'News & Announcements' : 'Berita & Pengumuman'}
+            </h1>
+            <p className="text-xs sm:text-sm text-black/65 dark:text-white/70 mt-0.5 truncate">
+              {isEn
+                ? 'Official portal announcements, youth grant updates, and Kelantan entrepreneurship highlights.'
+                : 'Pengumuman rasmi terkini, makluman geran belia dan sorotan keusahawanan Negeri Kelantan.'}
+            </p>
+          </div>
         </div>
 
         {isAdmin && (
@@ -247,7 +252,7 @@ export const NewsPage: React.FC<NewsPageProps> = ({
           <article
             style={{ '--stagger': 0 } as React.CSSProperties}
             onClick={() => setSelectedArticle(featuredArticle)}
-            className="animate-dashboard-card group relative rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 hover:border-blue-400/80 dark:hover:border-blue-500/70 overflow-hidden shadow-2xs transition-colors duration-200 cursor-pointer"
+            className="animate-dashboard-card group relative rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 hover:border-blue-400/80 dark:hover:border-blue-500/70 overflow-hidden shadow-2xs transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md cursor-pointer"
           >
             <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
               <div className="lg:col-span-4 relative h-40 sm:h-44 lg:h-auto lg:min-h-[164px] lg:max-h-[188px] bg-slate-100 dark:bg-zinc-800 overflow-hidden">
@@ -350,7 +355,7 @@ export const NewsPage: React.FC<NewsPageProps> = ({
                     key={article.id}
                     style={{ '--stagger': idx + 1 } as React.CSSProperties}
                     onClick={() => setSelectedArticle(article)}
-                    className="animate-dashboard-card group relative flex flex-col justify-between rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 hover:border-blue-400/80 dark:hover:border-blue-500/70 shadow-2xs overflow-hidden transition-colors duration-200 cursor-pointer"
+                    className="animate-dashboard-card group relative flex flex-col justify-between rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 hover:border-blue-400/80 dark:hover:border-blue-500/70 shadow-2xs overflow-hidden transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md cursor-pointer"
                   >
                     <div className="relative h-32 sm:h-36 overflow-hidden bg-slate-100 dark:bg-zinc-800 border-b border-slate-100 dark:border-zinc-800">
                       <NewsImage

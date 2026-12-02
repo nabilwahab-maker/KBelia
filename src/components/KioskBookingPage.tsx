@@ -45,7 +45,8 @@ import {
   formatBusinessCategory
 } from '../types';
 import { KBeliaLogo } from './KBeliaLogo';
-import { SectionMotifSvgArtwork } from './PortalSvgArtwork';
+import { CardHeaderSvgEmblem, SectionMotifSvgArtwork } from './PortalSvgArtwork';
+import { LivingNumber } from './LivingNumber';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import {
@@ -938,7 +939,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
       {/* VIEW 1: KIOSK SAYA & DIREKTORI KIOSK (BROWSE)                     */}
       {/* ================================================================= */}
       {view === 'browse' && (
-        <div className="space-y-5">
+        <div className="space-y-5 animate-dashboard-tab">
           {/* Bar Tajuk Rasmi Kiosk Saya */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3.5 min-w-0">
@@ -981,10 +982,12 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
             return (
               <section
                 aria-label={isEn ? 'Booked Kiosk' : 'Kiosk Ditempah'}
-                className="rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 p-5 sm:p-6 shadow-2xs transition-colors"
+                style={{ '--stagger': 0 } as React.CSSProperties}
+                className="animate-dashboard-card rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 p-5 sm:p-6 shadow-2xs transition-all hover:shadow-md"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-3.5 border-b border-slate-200 dark:border-zinc-700">
                   <div className="flex items-center gap-2 text-xs font-bold text-black/60 dark:text-white/65">
+                    <CardHeaderSvgEmblem kind="kioskStatus" role="belia" className="w-7 h-7" />
                     <span className="kbelia-small-caps">{isEn ? 'Booked Kiosk' : 'Kiosk Ditempah'}</span>
                     <span aria-hidden="true">·</span>
                     <span className="font-mono text-black dark:text-white tabular-nums">
@@ -1066,7 +1069,8 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                             {isEn ? 'Rent: ' : 'Sewa: '}
                           </span>
                           <span className="font-bold text-black dark:text-white">
-                            RM {activeRate.toLocaleString('ms-MY')} {isEn ? 'per month' : 'sebulan'}
+                            <LivingNumber value={`RM ${activeRate.toLocaleString('ms-MY')}`} role="belia" />{' '}
+                            {isEn ? 'per month' : 'sebulan'}
                           </span>
                         </div>
                         <div>
@@ -1074,7 +1078,8 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                             {isEn ? 'Duration: ' : 'Tempoh: '}
                           </span>
                           <span className="font-bold text-black dark:text-white">
-                            {activeBooking.durationMonths} {isEn ? 'Months' : 'Bulan'}
+                            <LivingNumber value={activeBooking.durationMonths} role="belia" highlight="secondary" />{' '}
+                            {isEn ? 'Months' : 'Bulan'}
                           </span>
                         </div>
                         <div>
@@ -1197,13 +1202,11 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
       {/* VIEW 2: PERMOHONAN SEWA KIOSK (SUSUN ATUR DUA LAJUR MODEN)        */}
       {/* ================================================================= */}
       {view === 'book' && (
-        <div className="space-y-4">
+        <div className="space-y-4 animate-dashboard-tab">
           {/* Bar Atas Ringkas */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${roleTheme.activeMiniBtnClass}`}>
-                <Store className="w-5 h-5" />
-              </div>
+              <CardHeaderSvgEmblem kind="kioskStatus" role="belia" className="w-10 h-10" />
               <h1 className="font-display text-fluid-portal font-extrabold text-black dark:text-white tracking-tight kbelia-trim">
                 {isEn ? 'Kiosk Application' : 'Permohonan Kiosk'}
               </h1>
@@ -2126,7 +2129,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
         const localizedActiveSlot = activeBookingSlot ? localizeSlotDisplay(activeBookingSlot, language) : null;
 
         return (
-          <div className="space-y-4">
+          <div className="space-y-4 animate-dashboard-tab">
             {/* BARIS 1: BAR ATAS */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
@@ -2138,6 +2141,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                   <ArrowLeft className="w-4 h-4" />
                   <span>{isEn ? 'Back' : 'Kembali'}</span>
                 </button>
+                <CardHeaderSvgEmblem kind="kioskStatus" role="belia" className="w-9 h-9 hidden sm:block" />
                 <div className="min-w-0">
                   <h1 className="font-display text-fluid-portal font-extrabold text-black dark:text-white tracking-tight truncate kbelia-trim">
                     {isEn ? 'Kiosk Management' : 'Pengurusan Kiosk'}
@@ -2550,7 +2554,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                           {isEn ? 'Monthly Rent' : 'Sewa Bulanan'}
                         </span>
                         <span className="font-bold text-black dark:text-white tabular-nums">
-                          RM {heroMonthlyRate.toLocaleString('ms-MY')}
+                          <LivingNumber value={`RM ${heroMonthlyRate.toLocaleString('ms-MY')}`} role="belia" />
                         </span>
                       </div>
                       <div className="flex items-center justify-between gap-3">
@@ -2558,7 +2562,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                           {isEn ? 'Standard Rate' : 'Kadar Asal'}
                         </span>
                         <span className="font-semibold text-black/60 dark:text-white/60 line-through tabular-nums">
-                          RM {heroMarketRate.toLocaleString('ms-MY')}
+                          <LivingNumber value={`RM ${heroMarketRate.toLocaleString('ms-MY')}`} highlight="neutral" className="opacity-70" />
                         </span>
                       </div>
                       <div className="flex items-center justify-between gap-3">

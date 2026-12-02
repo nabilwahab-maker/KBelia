@@ -29,6 +29,8 @@ import { AnimatedShimmerBar, AnimatedShimmerBarProps, DonutShimmerRing } from '.
 import { useAuth } from '../context/AuthContext';
 import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { useLanguage } from '../context/LanguageContext';
+import { LivingNumber } from './LivingNumber';
+import { CardHeaderSvgEmblem } from './PortalSvgArtwork';
 
 interface SectorData {
   name: string;
@@ -151,16 +153,18 @@ export const CommunityAnalyticsWidget: React.FC<CommunityAnalyticsWidgetProps> =
     <div className="rounded-2xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 p-6 md:p-8 shadow-2xs w-full min-w-0 transition-colors">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-300 dark:border-slate-600">
-        <div>
-          <div className="flex flex-wrap items-center gap-2 mb-1.5">
-            <span className="inline-flex items-center gap-1.5 text-[0.8125rem] sm:text-sm kbelia-small-caps text-black dark:text-white/85">
-              <TrendingUp className="w-4 h-4 text-black dark:text-white/80" />
-              {isEn ? 'Kelantan Youth Economic Impact' : 'Impak Ekonomi Belia Negeri Kelantan'}
-            </span>
+        <div className="flex items-center gap-3.5 min-w-0">
+          <CardHeaderSvgEmblem kind="communityImpact" role="belia" className="w-11 h-11" />
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2 mb-1">
+              <span className="inline-flex items-center gap-1.5 text-[0.8125rem] sm:text-sm kbelia-small-caps text-black dark:text-white/85">
+                {isEn ? 'Kelantan Youth Economic Impact' : 'Impak Ekonomi Belia Negeri Kelantan'}
+              </span>
+            </div>
+            <h2 className="text-xl sm:text-2xl font-extrabold text-black dark:text-white tracking-tight">
+              {isEn ? 'Youth Entrepreneur Community Analytics' : 'Statistik & Analitik Komuniti Usahawan Belia'}
+            </h2>
           </div>
-          <h2 className="text-xl sm:text-2xl font-extrabold text-black dark:text-white tracking-tight">
-            {isEn ? 'Youth Entrepreneur Community Analytics' : 'Statistik & Analitik Komuniti Usahawan Belia'}
-          </h2>
         </div>
 
         {/* Chart View Toggle */}
@@ -196,17 +200,15 @@ export const CommunityAnalyticsWidget: React.FC<CommunityAnalyticsWidgetProps> =
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 my-6 w-full min-w-0">
         {/* Metric 1 */}
         <div className="rounded-xl p-4 sm:p-5 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 transition-all hover:-translate-y-0.5">
-          <div className="flex items-center justify-between mb-2.5">
+          <div className="flex items-center justify-between mb-2.5 gap-2">
             <span className="text-base sm:text-[1.0625rem] font-extrabold text-black dark:text-white tracking-tight">
               {isEn ? 'Operating Kiosks' : 'Kiosk Beroperasi'}
             </span>
-            <div className="w-9 h-9 rounded-lg bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800/70 flex items-center justify-center text-blue-600 dark:text-blue-400">
-              <Store className="w-4 h-4" />
-            </div>
+            <CardHeaderSvgEmblem kind="kioskStatus" role="mentor" className="w-9 h-9" />
           </div>
           <div className="flex items-baseline gap-1.5">
-            <span className="text-2xl sm:text-[1.75rem] font-extrabold font-mono text-black dark:text-white tabular-nums tracking-tight">
-              {liveKiosksOccupied}
+            <span className="text-2xl sm:text-[1.75rem] font-extrabold font-mono tracking-tight">
+              <LivingNumber value={liveKiosksOccupied} tone="blue" revealOnScroll />
             </span>
             <span className="text-sm font-medium text-black/75 dark:text-white/80">
               {isEn ? 'Units' : 'Unit'}
@@ -220,17 +222,15 @@ export const CommunityAnalyticsWidget: React.FC<CommunityAnalyticsWidgetProps> =
 
         {/* Metric 2 */}
         <div className="rounded-xl p-4 sm:p-5 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 transition-all hover:-translate-y-0.5">
-          <div className="flex items-center justify-between mb-2.5">
+          <div className="flex items-center justify-between mb-2.5 gap-2">
             <span className="text-base sm:text-[1.0625rem] font-extrabold text-black dark:text-white tracking-tight">
               {isEn ? 'Grants Disbursed' : 'Dana Geran Disalurkan'}
             </span>
-            <div className="w-9 h-9 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/70 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
-              <Coins className="w-4 h-4" />
-            </div>
+            <CardHeaderSvgEmblem kind="grantSupport" role="belia" className="w-9 h-9" />
           </div>
           <div className="flex items-baseline gap-1.5">
-            <span className="text-2xl sm:text-[1.75rem] font-extrabold font-mono text-black dark:text-white tabular-nums tracking-tight">
-              RM {currentGrantAmountK}K
+            <span className="text-2xl sm:text-[1.75rem] font-extrabold font-mono tracking-tight">
+              <LivingNumber value={`RM ${currentGrantAmountK}K`} tone="belia" revealOnScroll />
             </span>
           </div>
           <span className="inline-flex items-center gap-1 text-[0.8125rem] sm:text-sm font-medium text-black/80 dark:text-white/80 mt-1.5">
@@ -241,17 +241,15 @@ export const CommunityAnalyticsWidget: React.FC<CommunityAnalyticsWidgetProps> =
 
         {/* Metric 3 */}
         <div className="rounded-xl p-4 sm:p-5 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 transition-all hover:-translate-y-0.5">
-          <div className="flex items-center justify-between mb-2.5">
+          <div className="flex items-center justify-between mb-2.5 gap-2">
             <span className="text-base sm:text-[1.0625rem] font-extrabold text-black dark:text-white tracking-tight">
               {isEn ? 'Active Youth Founders' : 'Usahawan Belia Aktif'}
             </span>
-            <div className="w-9 h-9 rounded-lg bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800/70 flex items-center justify-center text-teal-600 dark:text-teal-400">
-              <Users className="w-4 h-4" />
-            </div>
+            <CardHeaderSvgEmblem kind="mentorDirectory" role="mentor" className="w-9 h-9" />
           </div>
           <div className="flex items-baseline gap-1.5">
-            <span className="text-2xl sm:text-[1.75rem] font-extrabold font-mono text-black dark:text-white tabular-nums tracking-tight">
-              {liveBusinessesTotal}
+            <span className="text-2xl sm:text-[1.75rem] font-extrabold font-mono tracking-tight">
+              <LivingNumber value={liveBusinessesTotal} tone="teal" revealOnScroll />
             </span>
             <span className="text-sm font-medium text-black/75 dark:text-white/80">
               {isEn ? 'Merchants' : 'Peniaga'}
@@ -265,17 +263,15 @@ export const CommunityAnalyticsWidget: React.FC<CommunityAnalyticsWidgetProps> =
 
         {/* Metric 4 */}
         <div className="rounded-xl p-4 sm:p-5 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 transition-all hover:-translate-y-0.5">
-          <div className="flex items-center justify-between mb-2.5">
+          <div className="flex items-center justify-between mb-2.5 gap-2">
             <span className="text-base sm:text-[1.0625rem] font-extrabold text-black dark:text-white tracking-tight">
               {isEn ? 'Rental Subsidy Savings' : 'Penjimatan Subsidi Sewa'}
             </span>
-            <div className="w-9 h-9 rounded-lg bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/70 flex items-center justify-center text-amber-600 dark:text-amber-400">
-              <Award className="w-4 h-4" />
-            </div>
+            <CardHeaderSvgEmblem kind="rentIncome" role="admin" className="w-9 h-9" />
           </div>
           <div className="flex items-baseline gap-1.5">
-            <span className="text-2xl sm:text-[1.75rem] font-extrabold font-mono text-black dark:text-white tabular-nums tracking-tight">
-              RM 68.4K
+            <span className="text-2xl sm:text-[1.75rem] font-extrabold font-mono tracking-tight">
+              <LivingNumber value="RM 68.4K" tone="beliaGold" revealOnScroll />
             </span>
             <span className="text-sm font-medium text-black/75 dark:text-white/80">
               {isEn ? 'per year' : 'setahun'}
@@ -397,8 +393,8 @@ export const CommunityAnalyticsWidget: React.FC<CommunityAnalyticsWidgetProps> =
                   <span className="text-[0.8125rem] font-semibold text-black/75 dark:text-white/80 truncate max-w-[120px]">
                     {activeSector.shortName}
                   </span>
-                  <span className="text-2xl sm:text-3xl font-extrabold font-mono text-black dark:text-white tabular-nums leading-tight mt-0.5">
-                    {activeSector.entrepreneurs}
+                  <span className="text-2xl sm:text-3xl font-extrabold font-mono leading-tight mt-0.5">
+                    <LivingNumber value={activeSector.entrepreneurs} tone="belia" />
                   </span>
                   <span className="text-[0.8125rem] font-medium text-black/75 dark:text-white/80 tabular-nums">
                     {isEn ? 'Merchants' : 'Peniaga'}
@@ -454,16 +450,16 @@ export const CommunityAnalyticsWidget: React.FC<CommunityAnalyticsWidgetProps> =
                 <span className="text-[0.8125rem] kbelia-small-caps text-black/75 dark:text-white/80 block">
                   {isEn ? 'Total Founders' : 'Jumlah Usahawan'}
                 </span>
-                <span className="text-2xl font-extrabold font-mono text-black dark:text-white tabular-nums mt-0.5 block">
-                  {activeSector.entrepreneurs} {isEn ? 'Founders' : 'Orang'}
+                <span className="text-2xl font-extrabold font-mono mt-0.5 block">
+                  <LivingNumber value={`${activeSector.entrepreneurs} ${isEn ? 'Founders' : 'Orang'}`} tone="belia" />
                 </span>
               </div>
               <div>
                 <span className="text-[0.8125rem] kbelia-small-caps text-black/75 dark:text-white/80 block">
                   {isEn ? 'Out of Total' : 'Daripada Keseluruhan'}
                 </span>
-                <span className="text-2xl font-extrabold font-mono text-black dark:text-white tabular-nums mt-0.5 block">
-                  {totalEntrepreneurs} {isEn ? 'Merchants' : 'Peniaga'}
+                <span className="text-2xl font-extrabold font-mono mt-0.5 block">
+                  <LivingNumber value={`${totalEntrepreneurs} ${isEn ? 'Merchants' : 'Peniaga'}`} tone="blue" />
                 </span>
               </div>
             </div>

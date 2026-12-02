@@ -1249,35 +1249,51 @@ html.dark .kbelia-live-dot::after {
 
 @keyframes kbeliaSvgNodePulse {
   0%, 100% {
-    transform: scale(0.92);
-    opacity: 0.55;
+    transform: scale(0.96);
+    opacity: 0.72;
   }
   50% {
-    transform: scale(1.16);
+    transform: scale(1.08);
     opacity: 1;
   }
 }
 
+@keyframes kbeliaNumSettle {
+  from {
+    opacity: 0.78;
+    transform: translate3d(0, 2px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.kbelia-living-num-subtle {
+  display: inline-block;
+  animation: kbeliaNumSettle 0.36s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
 .animate-svg-dash {
-  animation: kbeliaSvgDashFlow 3.2s linear infinite;
+  animation: kbeliaSvgDashFlow 5.4s linear infinite;
 }
 
 .animate-svg-orbit-slow {
   transform-box: fill-box;
   transform-origin: center;
-  animation: kbeliaSvgOrbitSlow 28s linear infinite;
+  animation: kbeliaSvgOrbitSlow 38s linear infinite;
 }
 
 .animate-svg-orbit-counter {
   transform-box: fill-box;
   transform-origin: center;
-  animation: kbeliaSvgOrbitCounter 20s linear infinite;
+  animation: kbeliaSvgOrbitCounter 28s linear infinite;
 }
 
 .animate-svg-node-pulse {
   transform-box: fill-box;
   transform-origin: center;
-  animation: kbeliaSvgNodePulse 3.4s ease-in-out infinite;
+  animation: kbeliaSvgNodePulse 4.6s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1309,7 +1325,8 @@ html.dark .kbelia-live-dot::after {
   .animate-svg-dash,
   .animate-svg-orbit-slow,
   .animate-svg-orbit-counter,
-  .animate-svg-node-pulse {
+  .animate-svg-node-pulse,
+  .kbelia-living-num-subtle {
     animation: none !important;
   }
 

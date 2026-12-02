@@ -135,16 +135,16 @@ export const AnimatedShimmerBar: React.FC<AnimatedShimmerBarProps> = ({
             gradientTransform={orientation === 'horizontal' ? 'translate(-1 0)' : 'translate(0 1)'}
           >
             <stop offset="0%" stopColor="#FFFFFF" stopOpacity={0} />
-            <stop offset="28%" stopColor="#FFFFFF" stopOpacity={0.08} />
-            <stop offset="50%" stopColor="#FFFFFF" stopOpacity={0.34} />
-            <stop offset="72%" stopColor="#FFFFFF" stopOpacity={0.08} />
+            <stop offset="30%" stopColor="#FFFFFF" stopOpacity={0.04} />
+            <stop offset="50%" stopColor="#FFFFFF" stopOpacity={0.16} />
+            <stop offset="70%" stopColor="#FFFFFF" stopOpacity={0.04} />
             <stop offset="100%" stopColor="#FFFFFF" stopOpacity={0} />
             <animateTransform
               attributeName="gradientTransform"
               type="translate"
               from={orientation === 'horizontal' ? '-1 0' : '0 1'}
               to={orientation === 'horizontal' ? '1 0' : '0 -1'}
-              dur="2.8s"
+              dur="4.4s"
               begin={`${delaySec}s`}
               repeatCount="indefinite"
             />
@@ -207,16 +207,16 @@ export const DonutShimmerRing: React.FC<DonutShimmerRingProps> = ({
           gradientTransform="translate(-1 0)"
         >
           <stop offset="0%" stopColor="#FFFFFF" stopOpacity={0} />
-          <stop offset="32%" stopColor="#FFFFFF" stopOpacity={0.06} />
-          <stop offset="50%" stopColor="#FFFFFF" stopOpacity={0.28} />
-          <stop offset="68%" stopColor="#FFFFFF" stopOpacity={0.06} />
+          <stop offset="32%" stopColor="#FFFFFF" stopOpacity={0.04} />
+          <stop offset="50%" stopColor="#FFFFFF" stopOpacity={0.15} />
+          <stop offset="68%" stopColor="#FFFFFF" stopOpacity={0.04} />
           <stop offset="100%" stopColor="#FFFFFF" stopOpacity={0} />
           <animateTransform
             attributeName="gradientTransform"
             type="translate"
             from="-1 0"
             to="1 0"
-            dur="3.2s"
+            dur="4.8s"
             repeatCount="indefinite"
           />
         </linearGradient>

@@ -37,6 +37,7 @@ import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { AcronymText } from './TypographyPrimitives';
 import { localizeB2BDisplay, localizeDistrict } from '../utils/i18nHelpers';
 import { useModalDismiss } from '../hooks/useModalDismiss';
+import { CardHeaderSvgEmblem } from './PortalSvgArtwork';
 
 const ITEMS_PER_PAGE = 6;
 const SPOTLIGHT_ROTATE_MS = 6000;
@@ -62,7 +63,8 @@ export const B2BMarketSection: React.FC<B2BMarketSectionProps> = ({ defaultBusin
   const { language } = useLanguage();
   const { user, userProfile, firebaseAuthUid, isDemoSession, isAdmin, isMentor } = useAuth();
   const isEn = language === 'en';
-  const roleTheme = getRoleTheme(getDashboardRole(isAdmin, isMentor));
+  const dashboardRole = getDashboardRole(isAdmin, isMentor);
+  const roleTheme = getRoleTheme(dashboardRole);
   const isYouthUser = Boolean(user && !isAdmin && !isMentor);
 
   const [listings, setListings] = useState<B2BListing[]>(() => {
@@ -310,22 +312,25 @@ export const B2BMarketSection: React.FC<B2BMarketSectionProps> = ({ defaultBusin
     (sortBy !== DEFAULT_SORT_VALUE ? 1 : 0);
 
   return (
-    <div className="w-full space-y-4">
+    <div className="w-full space-y-4 animate-dashboard-tab">
       {/* Slim Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="font-display text-xl sm:text-2xl font-extrabold text-black dark:text-white tracking-tight kbelia-trim">
-            {isEn ? 'B2B Supplier Network' : 'Rangkaian Pembekal B2B'}
-          </h1>
-          <p className="text-xs sm:text-sm text-black/65 dark:text-white/70 mt-0.5 truncate">
-            <AcronymText
-              text={
-                isEn
-                  ? 'Connect directly with verified Kelantan wholesale suppliers, raw material providers, and B2B partners.'
-                  : 'Hubungi pembekal borong, pembekal bahan mentah kiosk, dan rakan strategik usahawan belia di seluruh Kelantan.'
-              }
-            />
-          </p>
+        <div className="flex items-center gap-3 min-w-0">
+          <CardHeaderSvgEmblem kind="b2bTrade" role={dashboardRole} className="w-10 h-10" />
+          <div className="min-w-0">
+            <h1 className="font-display text-xl sm:text-2xl font-extrabold text-black dark:text-white tracking-tight kbelia-trim">
+              {isEn ? 'B2B Supplier Network' : 'Rangkaian Pembekal B2B'}
+            </h1>
+            <p className="text-xs sm:text-sm text-black/65 dark:text-white/70 mt-0.5 truncate">
+              <AcronymText
+                text={
+                  isEn
+                    ? 'Connect directly with verified Kelantan wholesale suppliers, raw material providers, and B2B partners.'
+                    : 'Hubungi pembekal borong, pembekal bahan mentah kiosk, dan rakan strategik usahawan belia di seluruh Kelantan.'
+                }
+              />
+            </p>
+          </div>
         </div>
         {isYouthUser && (
           <button
@@ -354,7 +359,8 @@ export const B2BMarketSection: React.FC<B2BMarketSectionProps> = ({ defaultBusin
               setIsSpotlightPaused(false);
             }
           }}
-          className="rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 overflow-hidden shadow-2xs"
+          style={{ '--stagger': 0 } as React.CSSProperties}
+          className="animate-dashboard-card rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 overflow-hidden shadow-2xs transition-all duration-300 hover:shadow-md"
         >
           <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
             <div
@@ -578,13 +584,14 @@ export const B2BMarketSection: React.FC<B2BMarketSectionProps> = ({ defaultBusin
           <>
             {viewMode === 'grid' ? (
               <div className="p-3.5 sm:p-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
-                {pagination.paginatedItems.map((item) => {
+                {pagination.paginatedItems.map((item, idx) => {
                   const displayItem = localizeB2BDisplay(item, language);
                   return (
                   <article
                     key={item.id}
+                    style={{ '--stagger': idx } as React.CSSProperties}
                     onClick={() => setDetailListing(item)}
-                    className="rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 hover:border-teal-500 dark:hover:border-zinc-500 transition-colors flex flex-col justify-between overflow-hidden cursor-pointer group"
+                    className="animate-dashboard-card rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 hover:border-teal-500 dark:hover:border-zinc-500 hover:-translate-y-0.5 hover:shadow-md transition-all duration-300 flex flex-col justify-between overflow-hidden cursor-pointer group"
                   >
                     <div>
                       <div className="h-36 sm:h-40 w-full bg-slate-100 dark:bg-zinc-800 border-b border-slate-100 dark:border-zinc-800 overflow-hidden">

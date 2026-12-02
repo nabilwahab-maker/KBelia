@@ -33,7 +33,8 @@ import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { AcronymText } from './TypographyPrimitives';
 import { PortalImage } from './PortalImage';
 import { usePrefersReducedMotion } from '../hooks/useMotion';
-import { SectionMotifSvgArtwork } from './PortalSvgArtwork';
+import { CardHeaderSvgEmblem, SectionMotifSvgArtwork } from './PortalSvgArtwork';
+import { LivingNumber } from './LivingNumber';
 
 interface DirectorySectionProps {
   businesses?: BusinessListing[];
@@ -197,20 +198,24 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
   };
 
   const activeSpotlight = spotlightBusinesses[spotlightIndex] || null;
+  const dashboardRole = getDashboardRole(isAdmin, isMentor);
 
   return (
-    <div className="w-full space-y-5">
+    <div className="w-full space-y-5 animate-dashboard-tab">
       {/* Section Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="font-display text-fluid-portal font-extrabold text-black dark:text-white tracking-tight kbelia-trim">
-            {t('directory_title')}
-          </h1>
-          <p className="text-sm text-black/65 dark:text-white/70 mt-1 max-w-2xl kbelia-prose">
-            {isEn
-              ? 'Explore verified Kelantan youth businesses, local products, and registered entrepreneur profiles.'
-              : 'Terokai profil perniagaan usahawan belia Kelantan, produk tempatan, dan pembekal yang disahkan.'}
-          </p>
+        <div className="flex items-start sm:items-center gap-3">
+          <CardHeaderSvgEmblem kind="b2bTrade" role={dashboardRole} className="w-10 h-10 mt-0.5 sm:mt-0" />
+          <div>
+            <h1 className="font-display text-fluid-portal font-extrabold text-black dark:text-white tracking-tight kbelia-trim">
+              {t('directory_title')}
+            </h1>
+            <p className="text-sm text-black/65 dark:text-white/70 mt-1 max-w-2xl kbelia-prose">
+              {isEn
+                ? 'Explore verified Kelantan youth businesses, local products, and registered entrepreneur profiles.'
+                : 'Terokai profil perniagaan usahawan belia Kelantan, produk tempatan, dan pembekal yang disahkan.'}
+            </p>
+          </div>
         </div>
         <SectionMotifSvgArtwork variant="communityNodes" className="w-20 h-16 shrink-0 hidden sm:block" />
       </div>
@@ -380,8 +385,8 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
                                 />
                               )}
                               <span className="truncate max-w-[140px]">{prod.name}</span>
-                              <span className="font-extrabold text-emerald-700 dark:text-emerald-400 tabular-nums">
-                                RM{Number(prod.price || 0).toFixed(2)}
+                              <span className="font-extrabold tabular-nums">
+                                <LivingNumber value={`RM${Number(prod.price || 0).toFixed(2)}`} role={dashboardRole} />
                               </span>
                             </button>
                           ))}
@@ -399,7 +404,7 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
                         <span className="inline-flex items-center gap-1.5 font-semibold">
                           <Package className="w-3.5 h-3.5 shrink-0 opacity-75" />
                           <span>
-                            {spotProducts.length}{' '}
+                            <LivingNumber value={spotProducts.length} role={dashboardRole} highlight="secondary" />{' '}
                             {isEn
                               ? spotProducts.length === 1
                                 ? 'Product'
@@ -552,7 +557,7 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
           <>
             {viewMode === 'grid' ? (
               <div className="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5">
-                {pagination.paginatedItems.map((biz) => {
+                {pagination.paginatedItems.map((biz, idx) => {
                   const displayBiz = localizeBusinessDisplay(biz, language);
                   const displayCat = localizeBusinessCategory(biz.category, language);
                   const bizProducts = productsByBiz[biz.id] || [];
@@ -567,8 +572,9 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
                     <article
                       key={biz.id}
                       id={`business-card-${biz.id}`}
+                      style={{ '--stagger': idx } as React.CSSProperties}
                       onClick={() => onSelectBusiness(biz)}
-                      className={`rounded-2xl border transition-all flex flex-col justify-between overflow-hidden cursor-pointer group ${roleTheme.surfaceClass} hover:shadow-md`}
+                      className={`animate-dashboard-card rounded-2xl border transition-all duration-300 flex flex-col justify-between overflow-hidden cursor-pointer group ${roleTheme.surfaceClass} hover:-translate-y-0.5 hover:shadow-md`}
                     >
                       <div>
                         <div className="relative aspect-[16/10] w-full bg-slate-100 dark:bg-zinc-800 border-b border-slate-100 dark:border-zinc-800 overflow-hidden">
@@ -596,7 +602,8 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
                           <div className="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-md bg-black/70 text-white text-xs font-semibold tabular-nums inline-flex items-center gap-1 backdrop-blur-xs">
                             <Package className="w-3 h-3" />
                             <span>
-                              {bizProducts.length} {isEn ? 'Items' : 'Produk'}
+                              <LivingNumber value={bizProducts.length} revealOnScroll className="!text-white font-bold" />{' '}
+                              {isEn ? 'Items' : 'Produk'}
                             </span>
                           </div>
                         </div>

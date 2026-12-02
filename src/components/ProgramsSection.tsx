@@ -41,7 +41,8 @@ import {
   localizeProgramDisplay
 } from '../utils/i18nHelpers';
 import { useModalDismiss } from '../hooks/useModalDismiss';
-import { EmptyStateSvgArtwork, SectionMotifSvgArtwork } from './PortalSvgArtwork';
+import { CardHeaderSvgEmblem, EmptyStateSvgArtwork, SectionMotifSvgArtwork } from './PortalSvgArtwork';
+import { LivingNumber } from './LivingNumber';
 
 interface ProgramsSectionProps {
   programs: YouthProgram[];
@@ -73,7 +74,8 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
   const { confirmDelete } = useConfirmDelete();
   const isEn = language === 'en';
   const isAdminView = isAdmin || isReadOnly;
-  const roleTheme = getRoleTheme(getDashboardRole(isAdmin, isMentor));
+  const dashboardRole = getDashboardRole(isAdmin, isMentor);
+  const roleTheme = getRoleTheme(dashboardRole);
 
   const [activeSection, setActiveSection] = useState<'grants' | 'programs'>('grants');
   const [selectedCategory, setSelectedCategory] = useState<string>('Semua');
@@ -595,7 +597,7 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
   };
 
   return (
-    <div className="w-full space-y-4">
+    <div className="w-full space-y-4 animate-dashboard-tab">
       {/* Notice Banner */}
       {activeNotice && (
         <div className="p-3.5 bg-white dark:bg-slate-800 text-black dark:text-white rounded-xl border border-emerald-200 dark:border-emerald-800 flex items-center justify-between gap-3 shadow-xs">
@@ -658,7 +660,9 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
         >
           <Award className="w-4 h-4 shrink-0" />
           <span>{isEn ? 'Grants & Funding' : 'Geran & Dana'}</span>
-          <span className="tabular-nums opacity-80">({grantItems.length})</span>
+          <span className="tabular-nums opacity-85">
+            (<LivingNumber value={grantItems.length} role={dashboardRole} highlight={activeSection === 'grants' ? 'neutral' : 'primary'} />)
+          </span>
         </button>
 
         <button
@@ -674,16 +678,21 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
         >
           <Calendar className="w-4 h-4 shrink-0" />
           <span>{isEn ? 'Programs & Training' : 'Program & Latihan'}</span>
-          <span className="tabular-nums opacity-80">({programItems.length})</span>
+          <span className="tabular-nums opacity-85">
+            (<LivingNumber value={programItems.length} role={dashboardRole} highlight={activeSection === 'programs' ? 'neutral' : 'primary'} />)
+          </span>
         </button>
       </div>
 
       {/* Active Grant Applications Status & Cancel Controls (Grants Tab + Youth Only) */}
       {!isAdminView && activeSection === 'grants' && visibleGrants.length > 0 && (
-        <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-300 dark:border-slate-600 overflow-hidden h-fit">
+        <div
+          style={{ '--stagger': 0 } as React.CSSProperties}
+          className="animate-dashboard-card bg-white dark:bg-slate-800 rounded-2xl border border-slate-300 dark:border-slate-600 overflow-hidden h-fit"
+        >
           <div className="px-4 py-3 bg-slate-50 dark:bg-slate-900 border-b border-slate-300 dark:border-slate-600">
-            <h2 className="text-base sm:text-lg font-extrabold text-black dark:text-white tracking-tight flex items-center gap-2">
-              <Award className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+            <h2 className="text-base sm:text-lg font-extrabold text-black dark:text-white tracking-tight flex items-center gap-2.5">
+              <CardHeaderSvgEmblem kind="grantSupport" role={dashboardRole} className="w-8 h-8" />
               <span>{isEn ? 'Your Grant Applications' : 'Permohonan Geran Anda'}</span>
             </h2>
           </div>
@@ -698,9 +707,7 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
                   className="p-3.5 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                 >
                   <div className="flex items-center gap-3.5 min-w-0 flex-1">
-                    <div className="w-12 h-12 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 flex items-center justify-center shrink-0 text-emerald-700 dark:text-emerald-300">
-                      <Award className="w-5 h-5" />
-                    </div>
+                    <CardHeaderSvgEmblem kind="grantSupport" role={dashboardRole} className="w-10 h-10" />
                     <div className="min-w-0 flex-1 space-y-0.5">
                       <div className="flex items-center gap-2 min-w-0">
                         <span className="font-bold text-sm sm:text-base text-black dark:text-white kbelia-clamp-2 kbelia-trim">
@@ -751,7 +758,8 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
       {spotlightProgram && displaySpotlight && (
         <section
           aria-label={isEn ? 'Featured Spotlight' : 'Sorotan Pilihan Utama'}
-          className={`rounded-2xl border overflow-hidden shadow-2xs ${roleTheme.surfaceClass}`}
+          style={{ '--stagger': 1 } as React.CSSProperties}
+          className={`animate-dashboard-card rounded-2xl border overflow-hidden shadow-2xs transition-all duration-300 hover:shadow-md ${roleTheme.surfaceClass}`}
         >
           <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
             <div
@@ -779,8 +787,8 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
                   {displaySpotlight.grantAmount && (
                     <>
                       <span className="text-black/30 dark:text-white/30">·</span>
-                      <span className="font-extrabold text-emerald-700 dark:text-emerald-400 tabular-nums">
-                        {displaySpotlight.grantAmount}
+                      <span className="font-extrabold tabular-nums">
+                        <LivingNumber value={displaySpotlight.grantAmount} role={dashboardRole} highlight="secondary" />
                       </span>
                     </>
                   )}
@@ -1048,15 +1056,16 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
             ) : (
               /* Compact Visual 3-Column Program Card Grid */
               <div className="p-3.5 sm:p-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
-                {pagination.paginatedItems.map((prog) => {
+                {pagination.paginatedItems.map((prog, idx) => {
                   const displayProg = localizeProgramDisplay(prog, language);
                   const displayCat = localizeProgramCategory(displayProg.category, language);
                   return (
                   <article
                     key={prog.id}
                     id={`program-card-${prog.id}`}
+                    style={{ '--stagger': idx } as React.CSSProperties}
                     onClick={() => setDetailProgram(prog)}
-                    className="rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 hover:border-blue-400 dark:hover:border-zinc-500 transition-colors flex flex-col justify-between overflow-hidden cursor-pointer group"
+                    className="animate-dashboard-card rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 hover:border-blue-400 dark:hover:border-zinc-500 hover:-translate-y-0.5 hover:shadow-md transition-all duration-300 flex flex-col justify-between overflow-hidden cursor-pointer group"
                   >
                     <div>
                       <div className="h-36 sm:h-40 w-full bg-slate-100 dark:bg-zinc-800 border-b border-slate-100 dark:border-zinc-800 overflow-hidden">
@@ -1106,8 +1115,8 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
                     <div className="px-3.5 py-2.5 border-t border-slate-100 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-2">
                       <div className="min-w-0">
                         {displayProg.grantAmount ? (
-                          <span className="text-xs sm:text-sm font-extrabold text-emerald-700 dark:text-emerald-400 tabular-nums block truncate">
-                            {displayProg.grantAmount}
+                          <span className="text-xs sm:text-sm font-extrabold tabular-nums block truncate">
+                            <LivingNumber value={displayProg.grantAmount} role={dashboardRole} revealOnScroll />
                           </span>
                         ) : (
                           <span className={`text-xs font-semibold inline-flex items-center gap-1 group-hover:underline ${roleTheme.accentTextClass}`}>

@@ -40,6 +40,8 @@ import { CommunityAnalyticsWidget } from './CommunityAnalyticsWidget';
 import { PortalImage } from './PortalImage';
 import { resolveSlotImage } from '../utils/visualAssets';
 import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
+import { CardHeaderSvgEmblem, SectionMotifSvgArtwork } from './PortalSvgArtwork';
+import { LivingNumber } from './LivingNumber';
 import {
   localizeBusinessCategory,
   localizeDistrict,
@@ -107,7 +109,8 @@ export const UMKHomeFeed: React.FC<UMKHomeFeedProps> = ({
 }) => {
   const { user, userProfile, isAdmin, isMentor } = useAuth();
   const { t, language } = useLanguage();
-  const roleTheme = getRoleTheme(getDashboardRole(isAdmin, isMentor));
+  const dashboardRole = getDashboardRole(isAdmin, isMentor);
+  const roleTheme = getRoleTheme(dashboardRole);
   const [selectedDistrict, setSelectedDistrict] = useState<KelantanDistrict>('Semua Jajahan');
 
   const safeSlots = slots || [];
@@ -149,11 +152,14 @@ export const UMKHomeFeed: React.FC<UMKHomeFeedProps> = ({
   const displayName = userProfile?.fullName || user?.displayName || (language === 'en' ? 'Kelantan Youth Entrepreneur' : 'Usahawan Belia Kelantan');
 
   return (
-    <div className="space-y-6 w-full min-w-0">
+    <div className="space-y-6 w-full min-w-0 animate-dashboard-tab">
       
       {/* 1. WELCOME HEADER */}
-      <div className="bg-white/90 dark:bg-[#141D1A]/85 rounded-3xl p-6 sm:p-7 border border-[#E2DCCB] dark:border-[#24342D] relative overflow-hidden transition-all duration-300">
-        <div className="relative z-10">
+      <div
+        style={{ '--stagger': 0 } as React.CSSProperties}
+        className="animate-dashboard-card bg-white/90 dark:bg-[#141D1A]/85 rounded-3xl p-6 sm:p-7 border border-[#E2DCCB] dark:border-[#24342D] relative overflow-hidden transition-all duration-300 flex items-center justify-between gap-4"
+      >
+        <div className="relative z-10 min-w-0">
           <h1 className="font-display text-fluid-portal font-black tracking-tight text-black dark:text-white leading-snug kbelia-trim">
             {t('welcome_greeting')} <span className={roleTheme.accentTextClass}>{displayName}</span>
           </h1>
@@ -161,12 +167,14 @@ export const UMKHomeFeed: React.FC<UMKHomeFeedProps> = ({
             {t('home_subtitle')}
           </p>
         </div>
+        <SectionMotifSvgArtwork variant="kioskNetwork" className="w-24 h-16 shrink-0 hidden sm:block" />
       </div>
 
       {/* 2. KAUNTER PERKHIDMATAN PANTAS 1-KLIK */}
       <div>
         <div className="flex items-center justify-between mb-3 px-1">
-          <div className="text-base sm:text-lg font-extrabold tracking-tight text-black dark:text-white flex items-center gap-2">
+          <div className="text-base sm:text-lg font-extrabold tracking-tight text-black dark:text-white flex items-center gap-2.5">
+            <CardHeaderSvgEmblem kind="kioskStatus" role={dashboardRole} className="w-7 h-7" />
             <span>{t('quick_desk_title')}</span>
           </div>
         </div>
@@ -176,7 +184,7 @@ export const UMKHomeFeed: React.FC<UMKHomeFeedProps> = ({
           {/* Card 1: Mohon Kiosk */}
           <div
             onClick={onOpenBooking}
-            className="group bg-white dark:bg-slate-800 rounded-2xl p-4 border border-slate-300 dark:border-slate-600 shadow-xs hover:-translate-y-1 hover:border-blue-400/70 hover:shadow-md active:scale-[0.99] transition-all duration-300 ease-out cursor-pointer flex flex-col justify-between relative overflow-hidden"
+            className="group bg-white dark:bg-slate-800 rounded-2xl p-4 border border-slate-300 dark:border-slate-600 shadow-xs hover:-translate-y-0.5 hover:border-blue-400/70 hover:shadow-md active:scale-[0.99] transition-all duration-300 ease-out cursor-pointer flex flex-col justify-between relative overflow-hidden"
           >
             <div className="mb-2.5">
               <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center border border-blue-200 dark:border-blue-800/70 group-hover:scale-105 transition-transform">
@@ -196,7 +204,7 @@ export const UMKHomeFeed: React.FC<UMKHomeFeedProps> = ({
               if (onOpenGrantModal) onOpenGrantModal();
               else setActiveTab('ceed');
             }}
-            className="group bg-white dark:bg-slate-800 rounded-2xl p-4 border border-slate-300 dark:border-slate-600 shadow-xs hover:-translate-y-1 hover:border-blue-400/70 hover:shadow-md active:scale-[0.99] transition-all duration-300 ease-out cursor-pointer flex flex-col justify-between relative overflow-hidden"
+            className="group bg-white dark:bg-slate-800 rounded-2xl p-4 border border-slate-300 dark:border-slate-600 shadow-xs hover:-translate-y-0.5 hover:border-blue-400/70 hover:shadow-md active:scale-[0.99] transition-all duration-300 ease-out cursor-pointer flex flex-col justify-between relative overflow-hidden"
           >
             <div className="mb-2.5">
               <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-black dark:text-white flex items-center justify-center border border-amber-200 group-hover:scale-105 transition-transform">
@@ -213,7 +221,7 @@ export const UMKHomeFeed: React.FC<UMKHomeFeedProps> = ({
           {/* Card 3: Akademi Mikro & Sijil */}
           <div
             onClick={() => onOpenAcademy && onOpenAcademy()}
-            className="group bg-white dark:bg-slate-800 rounded-2xl p-4 border border-slate-300 dark:border-slate-600 shadow-xs hover:-translate-y-1 hover:border-blue-400/70 hover:shadow-md active:scale-[0.99] transition-all duration-300 ease-out cursor-pointer flex flex-col justify-between relative overflow-hidden"
+            className="group bg-white dark:bg-slate-800 rounded-2xl p-4 border border-slate-300 dark:border-slate-600 shadow-xs hover:-translate-y-0.5 hover:border-blue-400/70 hover:shadow-md active:scale-[0.99] transition-all duration-300 ease-out cursor-pointer flex flex-col justify-between relative overflow-hidden"
           >
             <div className="mb-2.5">
               <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center border border-blue-200 group-hover:scale-105 transition-transform">
@@ -230,7 +238,7 @@ export const UMKHomeFeed: React.FC<UMKHomeFeedProps> = ({
           {/* Card 4: Hab Temujanji Mentor */}
           <div
             onClick={() => onOpenMentorship && onOpenMentorship()}
-            className="group bg-white dark:bg-slate-800 rounded-2xl p-4 border border-slate-300 dark:border-slate-600 shadow-xs hover:-translate-y-1 hover:border-blue-400/70 hover:shadow-md active:scale-[0.99] transition-all duration-300 ease-out cursor-pointer flex flex-col justify-between relative overflow-hidden"
+            className="group bg-white dark:bg-slate-800 rounded-2xl p-4 border border-slate-300 dark:border-slate-600 shadow-xs hover:-translate-y-0.5 hover:border-blue-400/70 hover:shadow-md active:scale-[0.99] transition-all duration-300 ease-out cursor-pointer flex flex-col justify-between relative overflow-hidden"
           >
             <div className="mb-2.5">
               <div className="w-10 h-10 rounded-xl bg-teal-50 dark:bg-teal-950/60 text-teal-600 dark:text-teal-400 flex items-center justify-center border border-teal-200 group-hover:scale-105 transition-transform">
@@ -247,7 +255,7 @@ export const UMKHomeFeed: React.FC<UMKHomeFeedProps> = ({
           {/* Card 5: Semakan Status Permohonan & Dokumen Tawaran */}
           <div
             onClick={() => onOpenStatusDocuments && onOpenStatusDocuments()}
-            className="group bg-white dark:bg-slate-800 rounded-2xl p-4 border border-slate-300 dark:border-slate-600 shadow-xs hover:-translate-y-1 hover:border-blue-400/70 hover:shadow-md active:scale-[0.99] transition-all duration-300 ease-out cursor-pointer flex flex-col justify-between relative overflow-hidden"
+            className="group bg-white dark:bg-slate-800 rounded-2xl p-4 border border-slate-300 dark:border-slate-600 shadow-xs hover:-translate-y-0.5 hover:border-blue-400/70 hover:shadow-md active:scale-[0.99] transition-all duration-300 ease-out cursor-pointer flex flex-col justify-between relative overflow-hidden"
           >
             <div className="mb-2.5">
               <div className="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center border border-rose-200 group-hover:scale-105 transition-transform">
@@ -264,7 +272,7 @@ export const UMKHomeFeed: React.FC<UMKHomeFeedProps> = ({
           {/* Card 6: Buku Tunai & Jualan */}
           <div
             onClick={() => onOpenCashflow && onOpenCashflow()}
-            className="group bg-white dark:bg-slate-800 rounded-2xl p-4 border border-slate-300 dark:border-slate-600 shadow-xs hover:-translate-y-1 hover:border-blue-400/70 hover:shadow-md active:scale-[0.99] transition-all duration-300 ease-out cursor-pointer flex flex-col justify-between relative overflow-hidden"
+            className="group bg-white dark:bg-slate-800 rounded-2xl p-4 border border-slate-300 dark:border-slate-600 shadow-xs hover:-translate-y-0.5 hover:border-blue-400/70 hover:shadow-md active:scale-[0.99] transition-all duration-300 ease-out cursor-pointer flex flex-col justify-between relative overflow-hidden"
           >
             <div className="mb-2.5">
               <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center border border-emerald-200 group-hover:scale-105 transition-transform">
@@ -281,7 +289,7 @@ export const UMKHomeFeed: React.FC<UMKHomeFeedProps> = ({
           {/* Card 7: Papan Padanan Ruang Niaga */}
           <div
             onClick={() => onOpenB2B && onOpenB2B()}
-            className="group bg-white dark:bg-slate-800 rounded-2xl p-4 border border-slate-300 dark:border-slate-600 shadow-xs hover:-translate-y-1 hover:border-blue-400/70 hover:shadow-md active:scale-[0.99] transition-all duration-300 ease-out cursor-pointer flex flex-col justify-between relative overflow-hidden"
+            className="group bg-white dark:bg-slate-800 rounded-2xl p-4 border border-slate-300 dark:border-slate-600 shadow-xs hover:-translate-y-0.5 hover:border-blue-400/70 hover:shadow-md active:scale-[0.99] transition-all duration-300 ease-out cursor-pointer flex flex-col justify-between relative overflow-hidden"
           >
             <div className="mb-2.5">
               <div className="w-10 h-10 rounded-xl bg-teal-50 dark:bg-teal-950/60 text-teal-600 dark:text-teal-400 flex items-center justify-center border border-teal-200 group-hover:scale-105 transition-transform">
@@ -298,7 +306,7 @@ export const UMKHomeFeed: React.FC<UMKHomeFeedProps> = ({
           {/* Card 8: Aduan Kerosakan Kiosk */}
           <div
             onClick={() => onOpenMaintenance && onOpenMaintenance()}
-            className="group bg-white dark:bg-slate-800 rounded-2xl p-4 border border-slate-300 dark:border-slate-600 shadow-xs hover:-translate-y-1 hover:border-blue-400/70 hover:shadow-md active:scale-[0.99] transition-all duration-300 ease-out cursor-pointer flex flex-col justify-between relative overflow-hidden"
+            className="group bg-white dark:bg-slate-800 rounded-2xl p-4 border border-slate-300 dark:border-slate-600 shadow-xs hover:-translate-y-0.5 hover:border-blue-400/70 hover:shadow-md active:scale-[0.99] transition-all duration-300 ease-out cursor-pointer flex flex-col justify-between relative overflow-hidden"
           >
             <div className="mb-2.5">
               <div className="w-10 h-10 rounded-xl bg-slate-50 dark:bg-slate-800 text-black dark:text-white flex items-center justify-center border border-slate-300 dark:border-slate-600 group-hover:scale-105 transition-transform">
@@ -317,13 +325,14 @@ export const UMKHomeFeed: React.FC<UMKHomeFeedProps> = ({
 
       {/* 3. KAD PENJEJAK STATUS PERMOHONAN KIOSK */}
       {userBooking ? (
-        <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-300 dark:border-slate-600 p-4 sm:p-5 shadow-xs transition-all">
+        <div
+          style={{ '--stagger': 1 } as React.CSSProperties}
+          className="animate-dashboard-card bg-white dark:bg-slate-800 rounded-2xl border border-slate-300 dark:border-slate-600 p-4 sm:p-5 shadow-xs transition-all"
+        >
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3.5 border-b border-slate-300 dark:border-slate-600">
             {/* Left: Compact Identity */}
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-800/70 flex items-center justify-center shrink-0">
-                <Store className="w-5 h-5" />
-              </div>
+              <CardHeaderSvgEmblem kind="kioskStatus" role={dashboardRole} className="w-10 h-10" />
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="font-mono font-bold text-[0.8125rem] text-black dark:text-white bg-blue-50 dark:bg-blue-950/60 px-2 py-0.5 rounded-md border border-blue-200 dark:border-blue-800/70">
@@ -346,7 +355,10 @@ export const UMKHomeFeed: React.FC<UMKHomeFeedProps> = ({
                   <MapPin className="w-3 h-3 text-black dark:text-white shrink-0" />
                   <span>{userBooking.hubLocation}</span>
                   <span>•</span>
-                  <span>{userBooking.durationMonths} {language === 'en' ? 'Months' : 'Bulan'}</span>
+                  <span>
+                    <LivingNumber value={userBooking.durationMonths} role={dashboardRole} className="font-bold" />{' '}
+                    {language === 'en' ? 'Months' : 'Bulan'}
+                  </span>
                 </div>
               </div>
             </div>
@@ -457,12 +469,13 @@ export const UMKHomeFeed: React.FC<UMKHomeFeedProps> = ({
 
       {/* 3B. KAD PENJEJAK STATUS GERAN BELIA (JIKA ADA PERMOHONAN) */}
       {userGrant ? (
-        <div className="bg-white dark:bg-slate-800 rounded-3xl border border-slate-300 dark:border-slate-600 p-6 shadow-xs transition-all duration-300">
+        <div
+          style={{ '--stagger': 2 } as React.CSSProperties}
+          className="animate-dashboard-card bg-white dark:bg-slate-800 rounded-3xl border border-slate-300 dark:border-slate-600 p-6 shadow-xs transition-all duration-300"
+        >
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-300 dark:border-slate-600">
             <div className="flex items-center gap-3">
-              <div className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 shadow-xs ${roleTheme.activeSubNavClass}`}>
-                <Award className="w-6 h-6" />
-              </div>
+              <CardHeaderSvgEmblem kind="grantSupport" role={dashboardRole} className="w-11 h-11" />
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-sm font-extrabold text-black dark:text-white">
@@ -485,7 +498,11 @@ export const UMKHomeFeed: React.FC<UMKHomeFeedProps> = ({
                   </span>
                 </div>
                 <p className="text-[0.9375rem] text-black dark:text-white mt-1">
-                  {t('grant_value_label')} <strong className="text-black dark:text-white/75 font-bold">{userGrant.grantAmount}</strong> · {t('bank_label')} {userGrant.bankName} ({userGrant.bankAccountNumber})
+                  {t('grant_value_label')}{' '}
+                  <strong className="font-bold">
+                    <LivingNumber value={userGrant.grantAmount || ''} role={dashboardRole} highlight="secondary" />
+                  </strong>{' '}
+                  · {t('bank_label')} {userGrant.bankName} ({userGrant.bankAccountNumber})
                 </p>
               </div>
             </div>
@@ -544,11 +561,12 @@ export const UMKHomeFeed: React.FC<UMKHomeFeedProps> = ({
 
       {/* Empty State when no active booking or grant */}
       {!userBooking && !userGrant && (
-        <div className="bg-white dark:bg-slate-800 rounded-3xl border border-slate-300 dark:border-slate-600 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
+        <div
+          style={{ '--stagger': 1 } as React.CSSProperties}
+          className="animate-dashboard-card bg-white dark:bg-slate-800 rounded-3xl border border-slate-300 dark:border-slate-600 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs"
+        >
           <div className="flex items-center gap-3.5">
-            <div className={`w-10 h-10 rounded-2xl border flex items-center justify-center shrink-0 ${roleTheme.activeMiniBtnClass}`}>
-              <Building2 className="w-5 h-5" />
-            </div>
+            <CardHeaderSvgEmblem kind="kioskStatus" role={dashboardRole} className="w-10 h-10" />
             <div>
               <div className="text-sm font-bold text-black dark:text-white">
                 {language === 'en' ? 'No active applications at the moment' : 'Tiada permohonan aktif buat masa ini'}
@@ -602,7 +620,8 @@ export const UMKHomeFeed: React.FC<UMKHomeFeedProps> = ({
 
       {/* 6. JADUAL KAPSUL NIAGA TERSEDIA */}
       <div className="bg-white dark:bg-slate-800 rounded-3xl border border-slate-300 dark:border-slate-600 shadow-xs overflow-hidden transition-colors">
-        <div className="bg-white dark:bg-slate-800 p-5 sm:p-6 border-b border-slate-300 dark:border-slate-600">
+        <div className="bg-white dark:bg-slate-800 p-5 sm:p-6 border-b border-slate-300 dark:border-slate-600 flex items-center gap-2.5">
+          <CardHeaderSvgEmblem kind="kioskStatus" role={dashboardRole} className="w-8 h-8" />
           <h2 className="text-lg sm:text-xl font-extrabold text-black dark:text-white tracking-tight">
             {t('slots_list_heading')}
           </h2>
@@ -664,7 +683,8 @@ export const UMKHomeFeed: React.FC<UMKHomeFeedProps> = ({
                       </div>
                     </td>
                     <td className="py-3.5 px-4 font-mono font-bold text-black dark:text-white/75">
-                      RM{slot.monthlyRate}<span className="text-[0.8125rem] text-black/70 dark:text-white/75 font-normal">{t('per_month')}</span>
+                      <LivingNumber value={`RM${slot.monthlyRate}`} role={dashboardRole} revealOnScroll />
+                      <span className="text-[0.8125rem] text-black/70 dark:text-white/75 font-normal">{t('per_month')}</span>
                     </td>
                     <td className="py-3.5 px-4">
                       <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[0.8125rem] font-bold ${
@@ -698,7 +718,8 @@ export const UMKHomeFeed: React.FC<UMKHomeFeedProps> = ({
 
       {/* 7. DIREKTORI USAHAWAN BELIA PILIHAN */}
       <div className="bg-white dark:bg-slate-800 rounded-3xl border border-slate-300 dark:border-slate-600 p-5 sm:p-6 shadow-xs transition-colors w-full min-w-0">
-        <div className="mb-4">
+        <div className="mb-4 flex items-center gap-2.5">
+          <CardHeaderSvgEmblem kind="youthAchievement" role={dashboardRole} className="w-8 h-8" />
           <h2 className="text-lg sm:text-xl font-extrabold text-black dark:text-white tracking-tight">
             {language === 'en' ? 'Local Youth Entrepreneurs' : 'Usahawan Belia Tempatan'}
           </h2>

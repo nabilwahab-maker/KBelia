@@ -98,7 +98,7 @@ export const DashboardHeroSvgArtwork: React.FC<{
           </linearGradient>
           <linearGradient id={`belia-beam-${uid}`} x1="0" y1="0" x2="1" y2="0" gradientTransform="translate(-1 0)">
             <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0" />
-            <stop offset="50%" stopColor="#FFFFFF" stopOpacity="0.32" />
+            <stop offset="50%" stopColor="#FFFFFF" stopOpacity="0.16" />
             <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
             {!reduced && (
               <animateTransform
@@ -106,7 +106,7 @@ export const DashboardHeroSvgArtwork: React.FC<{
                 type="translate"
                 from="-1 0"
                 to="2 0"
-                dur="3.6s"
+                dur="5.6s"
                 repeatCount="indefinite"
               />
             )}
@@ -709,6 +709,225 @@ export const SectionMotifSvgArtwork: React.FC<{
       <circle cx="60" cy="30" r="8" fill="#2563EB" />
       <circle cx="28" cy="62" r="7" fill="#0D9488" />
       <circle cx="92" cy="60" r="7" fill="#D97706" className={reduced ? '' : 'animate-svg-node-pulse'} />
+    </svg>
+  );
+};
+
+/* ============================================================================
+ * 5. CALM LAYERED CARD & SECTION HEADER SVG EMBLEMS (SITE-WIDE)
+ * ============================================================================ */
+export type CardHeaderEmblemKind =
+  | 'salesChart'
+  | 'walletMix'
+  | 'netProfit'
+  | 'cashSummary'
+  | 'kioskStatus'
+  | 'mentorProgress'
+  | 'sessionsDone'
+  | 'youthAchievement'
+  | 'adminStats'
+  | 'rentIncome'
+  | 'approvalFunnel'
+  | 'roleReport'
+  | 'communityImpact'
+  | 'grantSupport'
+  | 'eventsCalendar'
+  | 'newsBulletin'
+  | 'b2bTrade'
+  | 'mentorDirectory'
+  | 'settingsGear'
+  | 'announcementBell'
+  | 'helpdesk'
+  | 'inboxAction';
+
+export const CardHeaderSvgEmblem: React.FC<{
+  kind: CardHeaderEmblemKind;
+  role?: DashboardRole;
+  className?: string;
+}> = ({ kind, role = 'belia', className = 'w-9 h-9' }) => {
+  const reduced = usePrefersReducedMotion();
+  const palette = ROLE_PALETTES[role];
+  const primary = palette.primary;
+  const secondary = palette.secondary;
+
+  const renderShape = () => {
+    switch (kind) {
+      case 'salesChart':
+      case 'adminStats':
+      case 'mentorProgress':
+        return (
+          <>
+            <rect x="10" y="22" width="5" height="10" rx="1.8" fill={primary} fillOpacity="0.48" />
+            <rect x="17.5" y="16" width="5" height="16" rx="1.8" fill={primary} />
+            <rect x="25" y="12" width="5" height="20" rx="1.8" fill={secondary} />
+            <path
+              d="M11 19 L19 13 L27.5 9.5"
+              stroke={secondary}
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeDasharray="4 4"
+              className={reduced ? '' : 'animate-svg-dash'}
+            />
+            <circle cx="27.5" cy="9.5" r="2.2" fill={primary} className={reduced ? '' : 'animate-svg-node-pulse'} />
+          </>
+        );
+
+      case 'walletMix':
+      case 'cashSummary':
+      case 'rentIncome':
+        return (
+          <>
+            <rect x="9" y="13" width="22" height="16" rx="4" fill={primary} fillOpacity="0.16" stroke={primary} strokeWidth="1.7" />
+            <path d="M11 13 C11 10.8 12.8 9.5 15 9.5 H26 C27.2 9.5 28 10.3 28 11.5 V13" stroke={secondary} strokeWidth="1.7" strokeLinecap="round" />
+            <rect x="21" y="18.5" width="11" height="6" rx="2.5" fill={secondary} />
+            <circle cx="24.5" cy="21.5" r="1.4" fill="#FFFFFF" className={reduced ? '' : 'animate-svg-node-pulse'} />
+          </>
+        );
+
+      case 'netProfit':
+      case 'communityImpact':
+        return (
+          <>
+            <path d="M9 28 L16 20 L22 23 L30 12" stroke={primary} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M9 28 L16 20 L22 23 L30 12" stroke={secondary} strokeWidth="1.8" strokeDasharray="5 6" strokeLinecap="round" className={reduced ? '' : 'animate-svg-dash'} />
+            <polyline points="24,12 30,12 30,18" stroke={secondary} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            <circle cx="30" cy="12" r="2.2" fill={secondary} className={reduced ? '' : 'animate-svg-node-pulse'} />
+          </>
+        );
+
+      case 'kioskStatus':
+        return (
+          <>
+            <path d="M10 17 L13 11 H27 L30 17 Z" fill={primary} />
+            <rect x="11.5" y="17" width="17" height="12" rx="1.8" fill="#FFFFFF" fillOpacity="0.88" stroke={primary} strokeWidth="1.5" />
+            <rect x="11.5" y="23" width="17" height="6" fill={secondary} fillOpacity="0.86" />
+            <circle cx="28.5" cy="11.5" r="2.2" fill={secondary} className={reduced ? '' : 'animate-svg-node-pulse'} />
+          </>
+        );
+
+      case 'grantSupport':
+      case 'approvalFunnel':
+        return (
+          <>
+            <path
+              d="M20 9.5 L29 13 V20 C29 25.5 25.2 29.4 20 31.5 C14.8 29.4 11 25.5 11 20 V13 Z"
+              fill={primary}
+              fillOpacity="0.18"
+              stroke={primary}
+              strokeWidth="1.7"
+              strokeLinejoin="round"
+            />
+            <path d="M15.8 20.2 L18.8 23.2 L24.6 17" stroke={secondary} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+            <circle cx="28" cy="12" r="2" fill={secondary} className={reduced ? '' : 'animate-svg-node-pulse'} />
+          </>
+        );
+
+      case 'sessionsDone':
+      case 'inboxAction':
+        return (
+          <>
+            <circle cx="20" cy="20" r="10.5" fill={primary} fillOpacity="0.14" stroke={primary} strokeWidth="1.7" />
+            <circle cx="20" cy="20" r="10.5" stroke={secondary} strokeOpacity="0.45" strokeWidth="1.5" strokeDasharray="4 4" className={reduced ? '' : 'animate-svg-orbit-slow'} />
+            <path d="M15.5 20.2 L18.6 23.2 L25 16.6" stroke={primary} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+          </>
+        );
+
+      case 'youthAchievement':
+      case 'mentorDirectory':
+        return (
+          <>
+            <circle cx="16.5" cy="16" r="4.2" fill={primary} />
+            <path d="M9.5 28.5 C9.5 23.8 23.5 23.8 23.5 28.5" fill={primary} fillOpacity="0.88" />
+            <circle cx="25.5" cy="17.2" r="3.2" fill={secondary} />
+            <path d="M21 28.5 C21 24.8 30 24.8 30 28.5" fill={secondary} fillOpacity="0.88" />
+            <circle cx="28.5" cy="11.5" r="2" fill={secondary} className={reduced ? '' : 'animate-svg-node-pulse'} />
+          </>
+        );
+
+      case 'roleReport':
+      case 'newsBulletin':
+        return (
+          <>
+            <rect x="11" y="10" width="18" height="20" rx="3.2" fill={primary} fillOpacity="0.14" stroke={primary} strokeWidth="1.7" />
+            <line x1="15" y1="16" x2="25" y2="16" stroke={primary} strokeWidth="2" strokeLinecap="round" />
+            <line x1="15" y1="20.5" x2="24" y2="20.5" stroke={secondary} strokeWidth="2" strokeLinecap="round" />
+            <line x1="15" y1="25" x2="21" y2="25" stroke={primary} strokeOpacity="0.55" strokeWidth="2" strokeLinecap="round" />
+            <circle cx="27" cy="12" r="2.1" fill={secondary} className={reduced ? '' : 'animate-svg-node-pulse'} />
+          </>
+        );
+
+      case 'eventsCalendar':
+        return (
+          <>
+            <rect x="10.5" y="12" width="19" height="17" rx="3.5" fill={primary} fillOpacity="0.14" stroke={primary} strokeWidth="1.7" />
+            <line x1="10.5" y1="17.5" x2="29.5" y2="17.5" stroke={primary} strokeWidth="1.5" />
+            <line x1="15" y1="9.5" x2="15" y2="13.5" stroke={secondary} strokeWidth="2" strokeLinecap="round" />
+            <line x1="25" y1="9.5" x2="25" y2="13.5" stroke={secondary} strokeWidth="2" strokeLinecap="round" />
+            <circle cx="20" cy="23.2" r="2.5" fill={secondary} className={reduced ? '' : 'animate-svg-node-pulse'} />
+          </>
+        );
+
+      case 'b2bTrade':
+        return (
+          <>
+            <polygon points="20,10 29,15 20,20 11,15" fill={primary} fillOpacity="0.86" />
+            <polygon points="20,20 29,15 29,25 20,30" fill={secondary} />
+            <polygon points="20,20 11,15 11,25 20,30" fill={primary} />
+            <circle cx="28" cy="11.5" r="2" fill={secondary} className={reduced ? '' : 'animate-svg-node-pulse'} />
+          </>
+        );
+
+      case 'announcementBell':
+        return (
+          <>
+            <path d="M20 10.5 C15.8 10.5 13.5 13.4 13.5 17.5 V22.5 L11.2 25 H28.8 L26.5 22.5 V17.5 C26.5 13.4 24.2 10.5 20 10.5 Z" fill={primary} fillOpacity="0.2" stroke={primary} strokeWidth="1.7" strokeLinejoin="round" />
+            <circle cx="20" cy="27.2" r="2" fill={secondary} />
+            <circle cx="27.5" cy="12" r="2.2" fill={secondary} className={reduced ? '' : 'animate-svg-node-pulse'} />
+          </>
+        );
+
+      case 'helpdesk':
+        return (
+          <>
+            <path d="M12 22 V19 C12 14.6 15.6 11 20 11 C24.4 11 28 14.6 28 19 V22" stroke={primary} strokeWidth="2" strokeLinecap="round" />
+            <rect x="10.5" y="20" width="4" height="7" rx="1.8" fill={secondary} />
+            <rect x="25.5" y="20" width="4" height="7" rx="1.8" fill={secondary} />
+            <path d="M26 27.5 C24.5 29.5 22.2 30 20 30" stroke={primary} strokeWidth="1.8" strokeLinecap="round" />
+            <circle cx="20" cy="30" r="1.8" fill={primary} className={reduced ? '' : 'animate-svg-node-pulse'} />
+          </>
+        );
+
+      case 'settingsGear':
+      default:
+        return (
+          <>
+            <circle cx="20" cy="20" r="8.5" stroke={primary} strokeWidth="1.8" strokeDasharray="4 3" className={reduced ? '' : 'animate-svg-orbit-slow'} />
+            <circle cx="20" cy="20" r="4" fill={secondary} />
+          </>
+        );
+    }
+  };
+
+  return (
+    <svg
+      viewBox="0 0 40 40"
+      fill="none"
+      aria-hidden="true"
+      className={`shrink-0 select-none ${className}`}
+    >
+      <rect
+        x="2"
+        y="2"
+        width="36"
+        height="36"
+        rx="10"
+        fill={primary}
+        fillOpacity="0.09"
+        stroke={primary}
+        strokeOpacity="0.22"
+        strokeWidth="1.2"
+      />
+      {renderShape()}
     </svg>
   );
 };

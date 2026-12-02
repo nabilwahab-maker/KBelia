@@ -1,7 +1,7 @@
 import React from 'react';
 import { LucideIcon, TrendingUp, TrendingDown, Minus } from 'lucide-react';
-import { useAnimatedMetric } from '../hooks/useMotion';
 import { AcronymText } from './TypographyPrimitives';
+import { LivingNumber } from './LivingNumber';
 
 interface SaaSKpiCardProps {
   title: string;
@@ -69,7 +69,7 @@ export const SaaSKpiCard: React.FC<SaaSKpiCardProps> = ({
   onClick
 }) => {
   const theme = COLOR_MAP[accentColor];
-  const animatedValue = useAnimatedMetric(value);
+  const livingTone = accentColor === 'violet' ? 'teal' : accentColor;
 
   const trendBadgeClass =
     trendDirection === 'up'
@@ -101,8 +101,8 @@ export const SaaSKpiCard: React.FC<SaaSKpiCardProps> = ({
             </span>
           </div>
           <div className="mt-2 flex items-center gap-2 flex-wrap">
-            <span className={`text-xl sm:text-[1.625rem] font-extrabold font-mono tabular-nums tracking-tight leading-tight break-words kbelia-trim ${theme.valueText}`}>
-              {animatedValue}
+            <span className="text-xl sm:text-[1.625rem] font-extrabold font-mono tracking-tight leading-tight break-words kbelia-trim">
+              <LivingNumber value={value} tone={livingTone} />
             </span>
             {trendLabel && (
               <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[0.8125rem] font-bold font-mono tabular-nums shrink-0 ${trendBadgeClass}`}>

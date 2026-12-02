@@ -1,9 +1,9 @@
 import React from 'react';
 import { ArrowUpRight } from 'lucide-react';
-import { useAnimatedMetric } from '../hooks/useMotion';
 import { DashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { AcronymText } from './TypographyPrimitives';
 import { useLanguage } from '../context/LanguageContext';
+import { LivingNumber } from './LivingNumber';
 import {
   MetricMicroSvg,
   MetricVisualKind,
@@ -30,16 +30,13 @@ const MetricCell: React.FC<{
   role: DashboardRole;
   index: number;
 }> = ({ item, role, index }) => {
-  const theme = getRoleTheme(role);
-  const animatedValue = useAnimatedMetric(item.value);
   const visualKind = item.visualKind ?? inferMetricVisualKind(item.id);
-
-  const valueColorClass =
-    item.highlightTone === 'primary'
-      ? theme.accentTextClass
-      : item.highlightTone === 'secondary'
-      ? theme.accentStrongTextClass
-      : 'text-slate-900 dark:text-[#F5F3EE]';
+  const resolvedHighlight =
+    item.highlightTone === 'neutral'
+      ? index % 2 === 0
+        ? 'primary'
+        : 'secondary'
+      : item.highlightTone ?? 'primary';
 
   const Tag = item.onClick ? 'button' : 'div';
 
@@ -67,10 +64,13 @@ const MetricCell: React.FC<{
       </div>
 
       <div className="flex items-center justify-between gap-3">
-        <div
-          className={`font-display text-2xl sm:text-[1.75rem] font-bold tracking-tight tabular-nums leading-none break-words min-w-0 kbelia-trim ${valueColorClass}`}
-        >
-          {animatedValue}
+        <div className="font-display text-2xl sm:text-[1.75rem] font-bold tracking-tight leading-none break-words min-w-0 kbelia-trim">
+          <LivingNumber
+            value={item.value}
+            role={role}
+            highlight={resolvedHighlight}
+            durationMs={520}
+          />
         </div>
         <MetricMicroSvg
           kind={visualKind}

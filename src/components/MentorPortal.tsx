@@ -104,7 +104,8 @@ import { EditorialMetricStrip } from './EditorialMetricStrip';
 import { getRoleTheme } from '../utils/roleTheme';
 import { getMentorHeaderParts } from '../utils/portalLabels';
 import { RoleDonutCard } from './RoleDonutCard';
-import { DashboardHeroSvgArtwork, EmptyStateSvgArtwork } from './PortalSvgArtwork';
+import { DashboardHeroSvgArtwork, EmptyStateSvgArtwork, CardHeaderSvgEmblem } from './PortalSvgArtwork';
+import { LivingNumber } from './LivingNumber';
 import { AnimatedShimmerBar, AnimatedShimmerBarProps } from './AnimatedShimmerBar';
 import { PortalImage } from './PortalImage';
 import { PaginationBar, usePagination } from './PaginationBar';
@@ -1707,8 +1708,8 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                   )}
                 </p>
               </div>
-              <div className="hidden md:flex items-center justify-end shrink-0 -my-2">
-                <DashboardHeroSvgArtwork role="mentor" className="w-[260px] lg:w-[320px] h-auto" />
+              <div className="flex items-center justify-center md:justify-end shrink-0 mt-1 md:-my-2">
+                <DashboardHeroSvgArtwork role="mentor" className="w-[210px] sm:w-[250px] md:w-[270px] lg:w-[320px] h-auto" />
               </div>
             </div>
           );
@@ -2026,8 +2027,8 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
               className={`animate-dashboard-card lg:col-span-2 h-full w-full rounded-2xl backdrop-blur-xs border overflow-hidden transition-all duration-200 min-w-0 flex flex-col justify-between ${mentorTheme.surfaceClass}`}
             >
               <div className={`border-b py-3.5 px-5 flex flex-wrap items-center justify-between gap-2 shrink-0 ${mentorTheme.dividerClass}`}>
-                <div className="flex items-center gap-2">
-                  <BarChart3 className={`w-5 h-5 shrink-0 ${mentorTheme.accentTextClass}`} />
+                <div className="flex items-center gap-2.5">
+                  <CardHeaderSvgEmblem kind="mentorProgress" role="mentor" className="w-8 h-8 shrink-0" />
                   <h3 className="font-display text-base sm:text-[1.0625rem] font-bold text-slate-900 dark:text-[#F1F5F9] tracking-tight">
                     {isEn ? 'Mentoring Progress by District' : 'Perkembangan Bimbingan Mengikut Lokasi'}
                   </h3>
@@ -2147,8 +2148,8 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
             >
               <div className={`px-4 sm:px-5 py-3.5 border-b flex flex-wrap items-center justify-between gap-2 ${mentorTheme.dividerClass}`}>
                 <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <CheckCircle2 className={`w-4.5 h-4.5 shrink-0 ${mentorTheme.accentTextClass}`} />
+                  <div className="flex items-center gap-2.5">
+                    <CardHeaderSvgEmblem kind="sessionsDone" role="mentor" className="w-8 h-8 shrink-0" />
                     <h3 className="font-display text-base sm:text-lg font-bold text-slate-900 dark:text-[#F1F5F9] tracking-tight truncate">
                       {isEn ? 'Completed Coaching Sessions' : 'Sesi Bimbingan Selesai'}
                     </h3>
@@ -2248,8 +2249,8 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
             >
               <div className={`px-4 sm:px-5 py-3.5 border-b flex flex-wrap items-center justify-between gap-2 ${mentorTheme.dividerClass}`}>
                 <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <Users className={`w-4.5 h-4.5 shrink-0 ${mentorTheme.accentTextClass}`} />
+                  <div className="flex items-center gap-2.5">
+                    <CardHeaderSvgEmblem kind="youthAchievement" role="mentor" className="w-8 h-8 shrink-0" />
                     <h3 className="font-display text-base sm:text-lg font-bold text-slate-900 dark:text-[#F1F5F9] tracking-tight truncate">
                       {isEn ? 'Mentored Youth Progress' : 'Pencapaian Belia Bimbingan'}
                     </h3>
@@ -2358,14 +2359,14 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
             >
               <div>
                 <div className={`flex flex-wrap items-center justify-between gap-2 pb-3 border-b mb-1 ${mentorTheme.dividerClass}`}>
-                  <div className="flex items-center gap-2 min-w-0">
-                    <ClipboardCheck className={`w-4.5 h-4.5 shrink-0 ${mentorTheme.accentTextClass}`} />
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <CardHeaderSvgEmblem kind="inboxAction" role="mentor" className="w-8 h-8 shrink-0" />
                     <h3 className="font-display text-base sm:text-lg font-bold text-slate-900 dark:text-[#F1F5F9] tracking-tight truncate">
                       {isEn ? 'Mentor Urgent Action Inbox' : 'Peti Tindakan Segera Mentor'}
                     </h3>
                   </div>
                   <span className="font-mono text-xs font-bold tabular-nums text-slate-600 dark:text-slate-300">
-                    {urgentInboxCount} {isEn ? 'pending' : 'perlu tindakan'}
+                    <LivingNumber value={urgentInboxCount} role="mentor" highlight="secondary" durationMs={480} /> {isEn ? 'pending' : 'perlu tindakan'}
                   </span>
                 </div>
 
@@ -2484,7 +2485,9 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
               <div className={`mt-3 pt-3 border-t flex flex-wrap items-center justify-between gap-2 text-xs ${mentorTheme.dividerClass}`}>
                 <span className="text-slate-600 dark:text-slate-300">
                   {isEn ? 'Open mentee follow-up tasks:' : 'Tugasan susulan usahawan belum selesai:'}{' '}
-                  <strong className="font-mono tabular-nums text-slate-900 dark:text-[#F1F6FA]">{unfinishedActionTasksCount}</strong>
+                  <strong className="font-mono tabular-nums text-slate-900 dark:text-[#F1F6FA]">
+                    <LivingNumber value={unfinishedActionTasksCount} role="mentor" highlight="primary" durationMs={480} />
+                  </strong>
                 </span>
                 <button
                   type="button"
@@ -2504,8 +2507,8 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
             >
               <div>
                 <div className={`flex flex-wrap items-center justify-between gap-2 pb-3 border-b mb-1 ${mentorTheme.dividerClass}`}>
-                  <div className="flex items-center gap-2">
-                    <Calendar className={`w-4.5 h-4.5 shrink-0 ${mentorTheme.accentTextClass}`} />
+                  <div className="flex items-center gap-2.5">
+                    <CardHeaderSvgEmblem kind="eventsCalendar" role="mentor" className="w-8 h-8 shrink-0" />
                     <h3 className="font-display text-base sm:text-lg font-bold text-slate-900 dark:text-[#F1F5F9] tracking-tight">
                       {isEn ? 'Active Upcoming Sessions' : 'Jadual Sesi Aktif Terdekat'}
                     </h3>
@@ -2632,7 +2635,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                     {isEn ? 'Weekly Open Slots:' : 'Jalur Slot Terbuka Minggu Ini:'}
                   </span>
                   <span className="font-mono font-bold tabular-nums text-slate-900 dark:text-[#F1F6FA]">
-                    {displayOpenSlots.length}
+                    <LivingNumber value={displayOpenSlots.length} role="mentor" highlight="secondary" durationMs={480} />
                   </span>
                   <span>
                     ({onlineSlotsCount} {isEn ? 'Online' : 'Dalam Talian'} &middot; {campusSlotsCount} {isEn ? 'Campus' : 'Kampus'})
@@ -2667,8 +2670,8 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
             className={`animate-dashboard-card min-w-0 rounded-2xl p-4 sm:p-5 border backdrop-blur-xs transition-all duration-200 flex flex-col justify-start ${mentorTheme.surfaceClass}`}
           >
             <div className={`flex flex-wrap items-center justify-between gap-2 pb-3 border-b mb-1 ${mentorTheme.dividerClass}`}>
-              <div className="flex items-center gap-2">
-                <Award className={`w-4.5 h-4.5 shrink-0 ${mentorTheme.accentStrongTextClass}`} />
+              <div className="flex items-center gap-2.5">
+                <CardHeaderSvgEmblem kind="grantSupport" role="mentor" className="w-8 h-8 shrink-0" />
                 <h3 className="font-display text-base sm:text-lg font-bold text-slate-900 dark:text-[#F1F5F9] tracking-tight">
                   {isEn ? 'Recent Grant Endorsements' : 'Senarai Sokongan Terkini'}
                 </h3>
@@ -3043,7 +3046,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
           <div key="sessions" className="space-y-4 animate-dashboard-tab">
             <WorkspaceHeaderCard
               role="mentor"
-              icon={<Calendar className="w-5 h-5" />}
+              icon={<CardHeaderSvgEmblem kind="eventsCalendar" role="mentor" className="w-8 h-8" />}
               title={!isEn ? 'Sesi dan Jadual Bimbingan' : 'Sessions and Schedule'}
               subtitle={
                 !isEn
@@ -3595,7 +3598,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
           <div key="mentees" className="space-y-4 animate-dashboard-tab">
             <WorkspaceHeaderCard
               role="mentor"
-              icon={<Users className="w-5 h-5" />}
+              icon={<CardHeaderSvgEmblem kind="mentorDirectory" role="mentor" className="w-8 h-8" />}
               title={`${!isEn ? 'Usahawan Bimbingan' : 'Assigned Entrepreneurs'} (${filteredMentees.length})`}
               subtitle={
                 !isEn
@@ -4695,39 +4698,39 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                 <span className="text-xs font-semibold text-slate-600 dark:text-slate-400 block">
                   {isEn ? 'Active Endorsement Letters' : 'Surat Perakuan Aktif'}
                 </span>
-                <span className="font-display text-2xl font-bold text-slate-900 dark:text-[#F1F5F9] mt-1 tabular-nums block">
-                  {activeEndorsements.length}
+                <span className="font-display text-2xl font-bold mt-1 tabular-nums block">
+                  <LivingNumber value={activeEndorsements.length} role="mentor" durationMs={480} />
                 </span>
               </div>
               <div className="p-4 sm:p-5">
                 <span className="text-xs font-semibold text-slate-600 dark:text-slate-400 block">
                   {isEn ? 'Total Recommended Value' : 'Jumlah Nilai Disyor'}
                 </span>
-                <span className={`font-display text-2xl font-bold mt-1 tabular-nums block ${mentorTheme.accentTextClass}`}>
-                  RM {totalRecommendedValue.toLocaleString(isEn ? 'en-MY' : 'ms-MY')}
+                <span className="font-display text-2xl font-bold mt-1 tabular-nums block">
+                  <LivingNumber value={`RM ${totalRecommendedValue.toLocaleString(isEn ? 'en-MY' : 'ms-MY')}`} role="mentor" highlight="primary" durationMs={560} />
                 </span>
               </div>
               <div className="p-4 sm:p-5">
                 <span className="text-xs font-semibold text-slate-600 dark:text-slate-400 block">
                   {isEn ? 'Startup Grant (RM3,000)' : 'Geran Permulaan (RM3,000)'}
                 </span>
-                <span className="font-display text-2xl font-bold text-slate-900 dark:text-[#F1F5F9] mt-1 tabular-nums block">
-                  {count3k}
+                <span className="font-display text-2xl font-bold mt-1 tabular-nums block">
+                  <LivingNumber value={count3k} role="mentor" durationMs={480} />
                 </span>
               </div>
               <div className="p-4 sm:p-5">
                 <span className="text-xs font-semibold text-slate-600 dark:text-slate-400 block">
                   {isEn ? 'Catalyst & Scale-Up' : 'Pemangkin & Skala'}
                 </span>
-                <span className="font-display text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums block">
-                  {count5k10k}
+                <span className="font-display text-2xl font-bold mt-1 tabular-nums block">
+                  <LivingNumber value={count5k10k} role="mentor" highlight="secondary" durationMs={480} />
                 </span>
               </div>
             </div>
 
             <WorkspaceHeaderCard
               role="mentor"
-              icon={<Award className="w-5 h-5" />}
+              icon={<CardHeaderSvgEmblem kind="grantSupport" role="mentor" className="w-8 h-8" />}
               title={
                 <>
                   {isEn ? 'Grant Endorsements' : 'Surat Sokongan Geran'}
@@ -5758,8 +5761,8 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
           <div key="impact" className="space-y-4 animate-dashboard-tab">
             {/* Header & Export Bar */}
             <div className={`p-4 sm:p-5 rounded-2xl border backdrop-blur-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${mentorTheme.surfaceClass}`}>
-              <div className="flex items-center gap-2.5">
-                <BarChart3 className={`w-5 h-5 shrink-0 ${mentorTheme.accentTextClass}`} />
+              <div className="flex items-center gap-3">
+                <CardHeaderSvgEmblem kind="roleReport" role="mentor" className="w-9 h-9 shrink-0" />
                 <div>
                   <h3 className="font-display text-base sm:text-lg font-bold text-slate-900 dark:text-[#F1F5F9] tracking-tight">
                     {isEn ? 'Advisory Report' : 'Laporan Bimbingan'}
@@ -5844,32 +5847,32 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                 <span className="text-xs font-semibold text-slate-600 dark:text-slate-400 block">
                   {isEn ? 'Total Youth' : 'Jumlah Belia'}
                 </span>
-                <p className="font-display text-2xl font-bold text-slate-900 dark:text-[#F1F5F9] mt-1 tabular-nums">
-                  {menteeDirectory.length}
+                <p className="font-display text-2xl font-bold mt-1 tabular-nums">
+                  <LivingNumber value={menteeDirectory.length} role="mentor" highlight="primary" durationMs={500} />
                 </p>
               </div>
               <div className="p-4 sm:p-5">
                 <span className="text-xs font-semibold text-slate-600 dark:text-slate-400 block">
                   {isEn ? 'Sessions Completed' : 'Sesi Selesai'}
                 </span>
-                <p className="font-display text-2xl font-bold text-slate-900 dark:text-[#F1F5F9] mt-1 tabular-nums">
-                  {completedSessionsCount}
+                <p className="font-display text-2xl font-bold mt-1 tabular-nums">
+                  <LivingNumber value={completedSessionsCount} role="mentor" durationMs={500} />
                 </p>
               </div>
               <div className="p-4 sm:p-5">
                 <span className="text-xs font-semibold text-slate-600 dark:text-slate-400 block">
                   {isEn ? 'Session Notes' : 'Nota Sesi'}
                 </span>
-                <p className="font-display text-2xl font-bold text-slate-900 dark:text-[#F1F5F9] mt-1 tabular-nums">
-                  {mentorLogs.length}
+                <p className="font-display text-2xl font-bold mt-1 tabular-nums">
+                  <LivingNumber value={mentorLogs.length} role="mentor" durationMs={500} />
                 </p>
               </div>
               <div className="p-4 sm:p-5">
                 <span className="text-xs font-semibold text-slate-600 dark:text-slate-400 block">
                   {isEn ? 'Endorsement Letters' : 'Surat Sokongan'}
                 </span>
-                <p className={`font-display text-2xl font-bold mt-1 tabular-nums ${mentorTheme.accentTextClass}`}>
-                  {activeEndorsementCount}
+                <p className="font-display text-2xl font-bold mt-1 tabular-nums">
+                  <LivingNumber value={activeEndorsementCount} role="mentor" highlight="secondary" durationMs={500} />
                 </p>
               </div>
             </div>
@@ -5878,11 +5881,14 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
               <div className={`lg:col-span-7 rounded-2xl border backdrop-blur-xs p-4 sm:p-5 flex flex-col min-w-0 ${mentorTheme.surfaceClass}`}>
                 <div className={`flex flex-wrap items-center justify-between gap-2 pb-3 border-b mb-3 shrink-0 ${mentorTheme.dividerClass}`}>
-                  <h4 className="font-display text-sm sm:text-base font-bold text-slate-900 dark:text-[#F1F5F9]">
-                    {isEn ? 'District Performance (Youth, Sessions & Endorsements)' : 'Prestasi Daerah (Belia, Sesi & Sokongan)'}
-                  </h4>
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <CardHeaderSvgEmblem kind="mentorProgress" role="mentor" className="w-7 h-7 shrink-0" />
+                    <h4 className="font-display text-sm sm:text-base font-bold text-slate-900 dark:text-[#F1F5F9]">
+                      {isEn ? 'District Performance (Youth, Sessions & Endorsements)' : 'Prestasi Daerah (Belia, Sesi & Sokongan)'}
+                    </h4>
+                  </div>
                   <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                    {districtRows.length} {isEn ? 'active districts' : 'daerah aktif'}
+                    <LivingNumber value={districtRows.length} role="mentor" durationMs={440} /> {isEn ? 'active districts' : 'daerah aktif'}
                   </span>
                 </div>
 

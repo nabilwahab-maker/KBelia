@@ -1,14 +1,11 @@
 import React from 'react';
-import { 
-  Bell, 
-  Headphones,
-  MessageSquare
-} from 'lucide-react';
+import { MessageSquare } from 'lucide-react';
 import { UMKTab } from './UMKHeader';
 import { CapsuleSlot, BusinessListing, YouthProgram } from '../types';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
+import { CardHeaderSvgEmblem } from './PortalSvgArtwork';
 
 interface UMKRightWidgetsProps {
   setActiveTab: (tab: UMKTab) => void;
@@ -24,7 +21,8 @@ export const UMKRightWidgets: React.FC<UMKRightWidgetsProps> = ({
   const { isAdmin, isMentor } = useAuth();
   const { language } = useLanguage();
   const isEn = language === 'en';
-  const roleTheme = getRoleTheme(getDashboardRole(isAdmin, isMentor));
+  const dashboardRole = getDashboardRole(isAdmin, isMentor);
+  const roleTheme = getRoleTheme(dashboardRole);
   const waHref = `https://wa.me/601155552026?text=${encodeURIComponent(
     isEn
       ? 'Hello KBelia Admin, I would like to inquire about kiosk rentals'
@@ -33,10 +31,13 @@ export const UMKRightWidgets: React.FC<UMKRightWidgetsProps> = ({
   return (
     <div className="space-y-4 w-full min-w-0">
       {/* 1. PENGUMUMAN RASMI (ALERT BOX) */}
-      <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-300 dark:border-slate-600 p-5 shadow-2xs transition-colors w-full min-w-0 overflow-hidden">
-        <div className="flex items-center justify-between mb-2.5">
-          <div className="flex items-center gap-1.5 text-sm font-bold text-black dark:text-white">
-            <Bell className="w-3.5 h-3.5 text-black dark:text-white/75" />
+      <div
+        style={{ '--stagger': 1 } as React.CSSProperties}
+        className="animate-dashboard-card bg-white dark:bg-slate-800 rounded-2xl border border-slate-300 dark:border-slate-600 p-5 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md w-full min-w-0 overflow-hidden"
+      >
+        <div className="flex items-center justify-between mb-3">
+          <div className="flex items-center gap-2.5 text-sm font-bold text-black dark:text-white">
+            <CardHeaderSvgEmblem kind="announcementBell" role="belia" className="w-8 h-8 shrink-0" />
             <span>{isEn ? 'Official Announcement' : 'Pengumuman Rasmi'}</span>
           </div>
         </div>
@@ -60,9 +61,12 @@ export const UMKRightWidgets: React.FC<UMKRightWidgetsProps> = ({
       </div>
 
       {/* 3. KHIDMAT BANTUAN & WHATSAPP URUSETIA */}
-      <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-300 dark:border-slate-600 p-5 shadow-2xs transition-colors w-full min-w-0 overflow-hidden">
-        <div className="flex items-center gap-2 text-sm font-bold text-black dark:text-white mb-2">
-          <Headphones className="w-4 h-4 text-black dark:text-white/75" />
+      <div
+        style={{ '--stagger': 2 } as React.CSSProperties}
+        className="animate-dashboard-card bg-white dark:bg-slate-800 rounded-2xl border border-slate-300 dark:border-slate-600 p-5 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md w-full min-w-0 overflow-hidden"
+      >
+        <div className="flex items-center gap-2.5 text-sm font-bold text-black dark:text-white mb-2.5">
+          <CardHeaderSvgEmblem kind="helpdesk" role="mentor" className="w-8 h-8 shrink-0" />
           <span>{isEn ? 'KBelia Helpdesk' : 'Khidmat Bantuan KBelia'}</span>
         </div>
         <p className="text-[0.875rem] text-black dark:text-white leading-relaxed mb-3">
@@ -84,7 +88,7 @@ export const UMKRightWidgets: React.FC<UMKRightWidgetsProps> = ({
 
           <div className="pt-2.5 border-t border-slate-300 dark:border-slate-600 flex items-center justify-between text-[0.8125rem] text-black dark:text-white">
             <span>{isEn ? 'Office Line:' : 'Talian Pejabat:'}</span>
-            <span className="font-bold text-black dark:text-white">09-771 2000</span>
+            <span className="font-bold font-mono tabular-nums text-black dark:text-white">09-771 2000</span>
           </div>
           <div className="text-[0.8125rem] text-black/70 dark:text-white/75 text-right">
             {isEn ? 'Sun – Thu (8:30 AM – 4:30 PM)' : 'Ahad – Khamis (8.30 pg – 4.30 ptg)'}

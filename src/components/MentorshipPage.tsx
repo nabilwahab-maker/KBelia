@@ -33,6 +33,8 @@ import { ErrorRetryPanel } from './ErrorRetryPanel';
 import { validateMalaysianPhone } from '../utils/securityUtils';
 import { localizeMentorDisplay } from '../utils/i18nHelpers';
 import { useModalDismiss } from '../hooks/useModalDismiss';
+import { CardHeaderSvgEmblem } from './PortalSvgArtwork';
+import { LivingNumber } from './LivingNumber';
 
 interface MentorshipPageProps {
   mentors: MentorProfile[];
@@ -541,18 +543,21 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
       .join('');
 
   return (
-    <div className="w-full space-y-4">
+    <div className="w-full space-y-4 animate-dashboard-tab">
       {/* Slim Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="font-display text-xl sm:text-2xl font-extrabold text-black dark:text-white tracking-tight kbelia-trim">
-            {isEn ? 'Mentor Advisory' : 'Bimbingan Mentor'}
-          </h1>
-          <p className="text-xs sm:text-sm text-black/65 dark:text-white/70 mt-0.5 truncate">
-            {isEn
-              ? 'Schedule complimentary business advisory sessions with certified KBelia Kelantan mentors.'
-              : 'Jadualkan sesi bimbingan perniagaan percuma bersama panel mentor bertauliah KBelia Kelantan.'}
-          </p>
+        <div className="flex items-center gap-3 min-w-0">
+          <CardHeaderSvgEmblem kind="mentorDirectory" role="mentor" className="w-10 h-10" />
+          <div className="min-w-0">
+            <h1 className="font-display text-xl sm:text-2xl font-extrabold text-black dark:text-white tracking-tight kbelia-trim">
+              {isEn ? 'Mentor Advisory' : 'Bimbingan Mentor'}
+            </h1>
+            <p className="text-xs sm:text-sm text-black/65 dark:text-white/70 mt-0.5 truncate">
+              {isEn
+                ? 'Schedule complimentary business advisory sessions with certified KBelia Kelantan mentors.'
+                : 'Jadualkan sesi bimbingan perniagaan percuma bersama panel mentor bertauliah KBelia Kelantan.'}
+            </p>
+          </div>
         </div>
       </div>
 
@@ -575,8 +580,8 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
                 }`}
               >
                 <TabLabel text={isEn ? 'Active Appointment' : 'Temu Janji Aktif'} />
-                <span className="text-xs tabular-nums opacity-75">
-                  {activeSession ? '1' : '0'}
+                <span className="text-xs tabular-nums opacity-85">
+                  <LivingNumber value={activeSession ? 1 : 0} role="mentor" />
                 </span>
               </button>
 
@@ -593,8 +598,8 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
               >
                 <History className="w-3.5 h-3.5 shrink-0" />
                 <TabLabel text={isEn ? 'Session History' : 'Sejarah Sesi'} />
-                <span className="text-xs tabular-nums opacity-75">
-                  {sessionHistory.length}
+                <span className="text-xs tabular-nums opacity-85">
+                  <LivingNumber value={sessionHistory.length} role="mentor" highlight="secondary" />
                 </span>
               </button>
             </div>
@@ -923,9 +928,14 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
                     <span>{spotlightMentor.expertise.slice(0, 3).join(' · ')}</span>
                     <span className="text-black/30 dark:text-white/30">·</span>
                     <span>
-                      {(spotlightMentor.activeMenteesCount ?? 0) > 0
-                        ? `${spotlightMentor.activeMenteesCount} ${isEn ? 'youth' : 'belia'}`
-                        : (isEn ? 'No youth yet' : 'Belum Ada Belia')}
+                      {(spotlightMentor.activeMenteesCount ?? 0) > 0 ? (
+                        <>
+                          <LivingNumber value={spotlightMentor.activeMenteesCount ?? 0} role="mentor" />{' '}
+                          {isEn ? 'youth' : 'belia'}
+                        </>
+                      ) : (
+                        isEn ? 'No youth yet' : 'Belum Ada Belia'
+                      )}
                     </span>
                   </div>
                 </div>
@@ -1379,7 +1389,7 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
           <>
             {viewMode === 'grid' ? (
               <div className="p-3.5 sm:p-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
-                {mentorPagination.paginatedItems.map((mentor) => {
+                {mentorPagination.paginatedItems.map((mentor, idx) => {
                   const isCurrentBookedMentor = activeSession?.mentorId === mentor.id;
                   const isSelectedForForm = selectedMentor?.id === mentor.id && !hasActiveSession;
                   const showFallbackAvatar = !mentor.avatarUrl || brokenAvatarIds[mentor.id];
@@ -1387,8 +1397,9 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
                   return (
                     <article
                       key={mentor.id}
+                      style={{ '--stagger': idx } as React.CSSProperties}
                       onClick={() => setDetailMentor(mentor)}
-                      className={`rounded-2xl bg-white dark:bg-zinc-900 border transition-colors flex flex-col justify-between overflow-hidden cursor-pointer group ${
+                      className={`animate-dashboard-card rounded-2xl bg-white dark:bg-zinc-900 border transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md flex flex-col justify-between overflow-hidden cursor-pointer group ${
                         isCurrentBookedMentor || isSelectedForForm
                           ? 'border-slate-400 dark:border-zinc-500'
                           : 'border-slate-200 dark:border-zinc-700 hover:border-slate-300 dark:hover:border-zinc-500'
@@ -1436,8 +1447,12 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
                             >
                               {isCurrentBookedMentor
                                 ? (isEn ? 'Active' : 'Aktif')
-                                : (mentor.activeMenteesCount ?? 0) > 0
-                                ? `${mentor.activeMenteesCount} ${isEn ? 'youth' : 'belia'}`
+                                : (mentor.activeMenteesCount ?? 0) > 0 ? (
+                                    <>
+                                      <LivingNumber value={mentor.activeMenteesCount ?? 0} role="mentor" revealOnScroll />{' '}
+                                      {isEn ? 'youth' : 'belia'}
+                                    </>
+                                  )
                                 : (isEn ? 'No youth yet' : 'Belum Ada Belia')}
                             </span>
                           </div>

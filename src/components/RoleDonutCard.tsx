@@ -5,7 +5,13 @@ import { usePrefersReducedMotion } from '../hooks/useMotion';
 import { DonutShimmerRing } from './AnimatedShimmerBar';
 import { DashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { useLanguage } from '../context/LanguageContext';
-import { EmptyStateSvgArtwork, EmptyStateVariant } from './PortalSvgArtwork';
+import { LivingNumber } from './LivingNumber';
+import {
+  CardHeaderEmblemKind,
+  CardHeaderSvgEmblem,
+  EmptyStateSvgArtwork,
+  EmptyStateVariant
+} from './PortalSvgArtwork';
 
 export interface RoleDonutSegment {
   name: string;
@@ -31,7 +37,8 @@ interface RoleDonutCardProps {
   role?: DashboardRole;
   title: string;
   subtitle?: string;
-  icon: LucideIcon;
+  icon?: LucideIcon;
+  emblemKind?: CardHeaderEmblemKind;
   accentBarClass?: string;
   headerRight?: React.ReactNode;
   segments: RoleDonutSegment[];
@@ -49,7 +56,7 @@ export const RoleDonutCard: React.FC<RoleDonutCardProps> = ({
   role = 'belia',
   title,
   subtitle,
-  icon: Icon,
+  emblemKind,
   headerRight,
   segments,
   centerValue,
@@ -70,6 +77,13 @@ export const RoleDonutCard: React.FC<RoleDonutCardProps> = ({
   const visibleSegments = segments.filter((seg) => seg.value > 0);
   const totalValue = visibleSegments.reduce((sum, seg) => sum + seg.value, 0);
   const hasData = visibleSegments.length > 0 && totalValue > 0;
+  const resolvedEmblem: CardHeaderEmblemKind =
+    emblemKind ??
+    (emptyVariant === 'support'
+      ? 'grantSupport'
+      : emptyVariant === 'kiosk'
+      ? 'kioskStatus'
+      : 'walletMix');
 
   return (
     <div
@@ -79,8 +93,8 @@ export const RoleDonutCard: React.FC<RoleDonutCardProps> = ({
       {/* Header */}
       <div className={`border-b py-3.5 px-5 flex items-center justify-between gap-2.5 ${theme.dividerClass}`}>
         <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <Icon className={`w-4.5 h-4.5 shrink-0 ${theme.accentTextClass}`} />
+          <div className="flex items-center gap-2.5">
+            <CardHeaderSvgEmblem kind={resolvedEmblem} role={role} className="w-8 h-8" />
             <h4 className="font-display text-base sm:text-[1.0625rem] font-bold text-slate-900 dark:text-[#F5F3EE] leading-snug tracking-tight truncate">
               {title}
             </h4>
@@ -134,8 +148,8 @@ export const RoleDonutCard: React.FC<RoleDonutCardProps> = ({
 
               {/* Centered Summary inside Donut Hole */}
               <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-3 text-center">
-                <span className="font-mono tabular-nums text-lg sm:text-xl font-extrabold text-slate-900 dark:text-[#F5F3EE] leading-none tracking-tight">
-                  {centerValue}
+                <span className="font-mono tabular-nums text-lg sm:text-xl font-extrabold leading-none tracking-tight">
+                  <LivingNumber value={centerValue} role={role} highlight="primary" />
                 </span>
                 <span className="text-[0.78rem] font-medium text-slate-500 dark:text-stone-400 mt-1 leading-tight max-w-[104px]">
                   {centerLabel}

@@ -78,7 +78,8 @@ import { PaginationBar, usePagination } from './PaginationBar';
 import { ReferenceTableToolbar, RowActionMenu, getSearchInputWidth } from './ReferenceTableKit';
 import { EditorialMetricStrip } from './EditorialMetricStrip';
 import { RoleDonutCard } from './RoleDonutCard';
-import { DashboardHeroSvgArtwork, EmptyStateSvgArtwork } from './PortalSvgArtwork';
+import { DashboardHeroSvgArtwork, EmptyStateSvgArtwork, CardHeaderSvgEmblem } from './PortalSvgArtwork';
+import { LivingNumber } from './LivingNumber';
 import { getRoleTheme } from '../utils/roleTheme';
 import { getMerchantHeaderParts } from '../utils/portalLabels';
 import { AnimatedShimmerBar, AnimatedShimmerBarProps } from './AnimatedShimmerBar';
@@ -724,8 +725,8 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                   )}
                 </p>
               </div>
-              <div className="hidden md:flex items-center justify-end shrink-0 -my-2">
-                <DashboardHeroSvgArtwork role="belia" className="w-[260px] lg:w-[320px] h-auto" />
+              <div className="flex items-center justify-center md:justify-end shrink-0 mt-1 md:-my-2">
+                <DashboardHeroSvgArtwork role="belia" className="w-[210px] sm:w-[250px] md:w-[270px] lg:w-[320px] h-auto" />
               </div>
             </div>
           );
@@ -1277,7 +1278,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
               {/* Card Header */}
               <div className={`border-b py-3.5 px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${beliaTheme.dividerClass}`}>
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <BarChart3 className={`w-5 h-5 shrink-0 ${beliaTheme.accentTextClass}`} />
+                  <CardHeaderSvgEmblem kind="salesChart" role="belia" className="w-8 h-8 shrink-0" />
                   <div>
                     <h4 className="font-display text-base sm:text-[1.0625rem] font-bold text-slate-900 dark:text-[#F4F1EA] tracking-tight">
                       {isMs ? 'Graf Jualan Harian' : 'Daily Sales Chart'}
@@ -1378,16 +1379,16 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                                 gradientTransform="translate(-1 0)"
                               >
                                 <stop offset="0%" stopColor="#FFFFFF" stopOpacity={0} />
-                                <stop offset="35%" stopColor="#FFFFFF" stopOpacity={0.08} />
-                                <stop offset="50%" stopColor="#FFFFFF" stopOpacity={0.28} />
-                                <stop offset="65%" stopColor="#FFFFFF" stopOpacity={0.08} />
+                                <stop offset="35%" stopColor="#FFFFFF" stopOpacity={0.05} />
+                                <stop offset="50%" stopColor="#FFFFFF" stopOpacity={0.15} />
+                                <stop offset="65%" stopColor="#FFFFFF" stopOpacity={0.05} />
                                 <stop offset="100%" stopColor="#FFFFFF" stopOpacity={0} />
                                 <animateTransform
                                   attributeName="gradientTransform"
                                   type="translate"
                                   from="-1 0"
                                   to="1 0"
-                                  dur="3.0s"
+                                  dur="4.8s"
                                   repeatCount="indefinite"
                                 />
                               </linearGradient>
@@ -1545,8 +1546,8 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
             >
               <div className={`border-b py-3.5 px-5 flex flex-wrap items-center justify-between gap-2 ${beliaTheme.dividerClass}`}>
                 <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <TrendingUp className={`w-4.5 h-4.5 shrink-0 ${beliaTheme.accentTextClass}`} />
+                  <div className="flex items-center gap-2.5">
+                    <CardHeaderSvgEmblem kind="netProfit" role="belia" className="w-8 h-8 shrink-0" />
                     <h4 className="font-display text-base sm:text-[1.0625rem] font-bold text-slate-900 dark:text-[#F4F1EA] tracking-tight truncate">
                       {isMs ? 'Untung Bersih Bulanan (RM)' : 'Monthly Net Profit (RM)'}
                     </h4>
@@ -1658,8 +1659,8 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
             >
               <div className={`border-b py-3.5 px-5 flex flex-wrap items-center justify-between gap-2 ${beliaTheme.dividerClass}`}>
                 <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <Wallet className={`w-4.5 h-4.5 shrink-0 ${beliaTheme.accentTextClass}`} />
+                  <div className="flex items-center gap-2.5">
+                    <CardHeaderSvgEmblem kind="cashSummary" role="belia" className="w-8 h-8 shrink-0" />
                     <h4 className="font-display text-base sm:text-[1.0625rem] font-bold text-slate-900 dark:text-[#F4F1EA] tracking-tight truncate">
                       {isMs ? 'Ringkasan Kewangan Bulan Ini' : 'This Month Finance Summary'}
                     </h4>
@@ -1760,7 +1761,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
               >
                 <div className={`border-b py-3.5 px-5 flex items-center justify-between gap-2 ${beliaTheme.dividerClass}`}>
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <Building2 className={`w-4.5 h-4.5 shrink-0 ${beliaTheme.accentTextClass}`} />
+                    <CardHeaderSvgEmblem kind="kioskStatus" role="belia" className="w-8 h-8 shrink-0" />
                     <h4 className="font-display text-base sm:text-[1.0625rem] font-bold text-slate-900 dark:text-[#F4F1EA] tracking-tight truncate">
                       {isMs ? 'Sewa Kiosk, Bil & Dokumen' : 'Kiosk Rent, Billing & Docs'}
                     </h4>
@@ -1805,8 +1806,8 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                         <span className="text-xs text-slate-500 dark:text-stone-400 block">
                           {isMs ? 'Sewa Bulanan' : 'Monthly Rent'}
                         </span>
-                        <span className="font-mono tabular-nums text-sm sm:text-base font-bold text-slate-900 dark:text-[#F4F1EA]">
-                          RM {activeMonthlyRate.toLocaleString()}
+                        <span className="font-mono tabular-nums text-sm sm:text-base font-bold">
+                          <LivingNumber value={`RM ${activeMonthlyRate.toLocaleString()}`} role="belia" durationMs={520} />
                         </span>
                         <span
                           className={`block text-[0.75rem] font-semibold mt-0.5 ${
@@ -1832,11 +1833,11 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                         <span className="font-mono tabular-nums text-sm sm:text-base font-bold text-slate-900 dark:text-[#F4F1EA]">
                           {leaseRemainingDays !== null
                             ? leaseRemainingDays > 0
-                              ? `${leaseRemainingDays} ${isMs ? 'hari' : 'days'}`
+                              ? <LivingNumber value={`${leaseRemainingDays} ${isMs ? 'hari' : 'days'}`} role="belia" highlight="secondary" durationMs={520} />
                               : isMs
                                 ? 'Tamat'
                                 : 'Ended'
-                            : `${activeKioskBooking.durationMonths} ${isMs ? 'bln' : 'mo'}`}
+                            : <LivingNumber value={`${activeKioskBooking.durationMonths} ${isMs ? 'bln' : 'mo'}`} role="belia" highlight="secondary" durationMs={520} />}
                         </span>
                         <span className="block text-[0.75rem] text-slate-500 dark:text-stone-400 truncate">
                           {calculateOperationEndDate(
@@ -1851,11 +1852,11 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                         <span className="text-xs text-slate-500 dark:text-stone-400 block">
                           {isMs ? 'Jualan Bulan Ini' : 'This Month Sales'}
                         </span>
-                        <span className={`font-mono tabular-nums text-sm sm:text-base font-bold ${beliaTheme.accentStrongTextClass}`}>
-                          RM {currentMonthSalesTotal.toLocaleString()}
+                        <span className="font-mono tabular-nums text-sm sm:text-base font-bold">
+                          <LivingNumber value={`RM ${currentMonthSalesTotal.toLocaleString()}`} role="belia" highlight="primary" durationMs={540} />
                         </span>
                         <span className="block text-[0.75rem] text-slate-500 dark:text-stone-400 tabular-nums">
-                          {readyDocsCount} {isMs ? 'dokumen siap' : 'docs ready'}
+                          <LivingNumber value={readyDocsCount} role="belia" durationMs={480} /> {isMs ? 'dokumen siap' : 'docs ready'}
                         </span>
                       </div>
                     </div>
@@ -1919,13 +1920,13 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
               >
                 <div className={`border-b py-3.5 px-5 flex items-center justify-between gap-2 ${beliaTheme.dividerClass}`}>
                   <div className="flex items-center gap-2.5">
-                    <Clock className={`w-4.5 h-4.5 shrink-0 ${beliaTheme.accentStrongTextClass}`} />
+                    <CardHeaderSvgEmblem kind="inboxAction" role="belia" className="w-8 h-8 shrink-0" />
                     <h4 className="font-display text-base sm:text-[1.0625rem] font-bold text-slate-900 dark:text-[#F4F1EA] tracking-tight">
                       {isMs ? 'Permohonan & Status Semasa' : 'Applications & Current Status'}
                     </h4>
                   </div>
-                  <span className="text-xs font-mono font-semibold text-slate-500 dark:text-stone-400 tabular-nums">
-                    {pendingApprovalItems.length}
+                  <span className="text-xs font-mono font-semibold tabular-nums">
+                    <LivingNumber value={pendingApprovalItems.length} role="belia" highlight="secondary" durationMs={480} />
                   </span>
                 </div>
 
@@ -2001,7 +2002,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
               >
                 <div className={`border-b py-3.5 px-5 flex items-center justify-between gap-2 ${beliaTheme.dividerClass}`}>
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <ShoppingBag className={`w-4.5 h-4.5 shrink-0 ${beliaTheme.accentTextClass}`} />
+                    <CardHeaderSvgEmblem kind="b2bTrade" role="belia" className="w-8 h-8 shrink-0" />
                     <h4 className="font-display text-base sm:text-[1.0625rem] font-bold text-slate-900 dark:text-[#F4F1EA] tracking-tight truncate">
                       {isMs ? 'Produk Aktif & Status Stok' : 'Active Products & Stock'}
                     </h4>
@@ -2048,7 +2049,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                           {isMs ? 'Stok Tersedia' : 'In Stock'}
                         </span>
                         <span className="font-mono font-bold text-sm text-slate-900 dark:text-[#F4F1EA] tabular-nums">
-                          {inStockProducts.length} {isMs ? 'daripada' : 'of'} {safeProducts.length}
+                          <LivingNumber value={inStockProducts.length} role="belia" highlight="primary" durationMs={480} /> {isMs ? 'daripada' : 'of'} <LivingNumber value={safeProducts.length} role="belia" durationMs={480} />
                         </span>
                       </div>
                       <div className="py-2.5 px-2">
@@ -2062,7 +2063,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                               : 'text-emerald-700 dark:text-emerald-400'
                           }`}
                         >
-                          {outOfStockProducts.length}
+                          <LivingNumber value={outOfStockProducts.length} tone={outOfStockProducts.length > 0 ? 'amber' : 'belia'} durationMs={480} />
                         </span>
                       </div>
                       <div className="py-2.5 px-2">
@@ -2125,13 +2126,18 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
               >
                 <div className={`border-b py-3.5 px-5 flex items-center justify-between gap-2 ${beliaTheme.dividerClass}`}>
                   <div className="flex items-center gap-2.5">
-                    <FileCheck className={`w-4.5 h-4.5 shrink-0 ${beliaTheme.accentTextClass}`} />
+                    <CardHeaderSvgEmblem kind="grantSupport" role="belia" className="w-8 h-8 shrink-0" />
                     <h4 className="font-display text-base sm:text-[1.0625rem] font-bold text-slate-900 dark:text-[#F4F1EA] tracking-tight">
                       {isMs ? 'Kelayakan Geran & Langkah Mula' : 'Grant Readiness & Startup Steps'}
                     </h4>
                   </div>
-                  <span className={`font-mono text-xs font-bold tabular-nums ${beliaTheme.accentStrongTextClass}`}>
-                    {[hasSsm, hasBankInfo, hasSalesRecord, hasMentorSession].filter(Boolean).length}/4
+                  <span className="font-mono text-xs font-bold tabular-nums">
+                    <LivingNumber
+                      value={[hasSsm, hasBankInfo, hasSalesRecord, hasMentorSession].filter(Boolean).length}
+                      role="belia"
+                      highlight="secondary"
+                      durationMs={460}
+                    />/4
                   </span>
                 </div>
 
@@ -2270,9 +2276,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
         <div key="profile" className={`mt-4 relative rounded-2xl border overflow-hidden w-full transition-colors animate-dashboard-tab ${beliaTheme.surfaceClass}`}>
           <div className={`border-b py-4 px-5 flex items-center justify-between ${beliaTheme.dividerClass}`}>
             <div className="flex items-center gap-3">
-              <div className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 ${beliaTheme.surfaceMutedClass} ${beliaTheme.dividerClass} ${beliaTheme.accentTextClass}`}>
-                <Store className="w-4.5 h-4.5" />
-              </div>
+              <CardHeaderSvgEmblem kind="kioskStatus" role="belia" className="w-9 h-9 shrink-0" />
               <div>
                 <h3 className="text-base sm:text-lg font-semibold text-slate-900 dark:text-[#F4F1EA] tracking-tight">
                   {isMs ? 'Profil Perniagaan' : 'Business Profile'}
@@ -2640,7 +2644,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
               <>
                 <WorkspaceHeaderCard
                   role="belia"
-                  icon={<ShoppingBag className="w-5 h-5" />}
+                  icon={<CardHeaderSvgEmblem kind="b2bTrade" role="belia" className="w-8 h-8" />}
                   title={isMs ? 'Katalog Produk' : 'Product Catalog'}
                   subtitle={
                     isMs

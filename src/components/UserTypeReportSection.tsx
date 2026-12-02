@@ -1,12 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
-  Users,
-  Store,
-  GraduationCap,
-  ShieldCheck,
-  PieChart as PieChartIcon,
-  BarChart3,
-  FileText
+  Users
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -41,9 +35,11 @@ import {
   getModifiedTimestamp,
   sortRecords
 } from '../utils/sortUtils';
-import { useAnimatedMetric, usePrefersReducedMotion } from '../hooks/useMotion';
+import { usePrefersReducedMotion } from '../hooks/useMotion';
 import { AnimatedShimmerBar, AnimatedShimmerBarProps, DonutShimmerRing } from './AnimatedShimmerBar';
 import { getRoleTheme } from '../utils/roleTheme';
+import { LivingNumber } from './LivingNumber';
+import { CardHeaderSvgEmblem } from './PortalSvgArtwork';
 
 const adminTheme = getRoleTheme('admin');
 
@@ -335,10 +331,6 @@ export const UserTypeReportSection: React.FC<UserTypeReportSectionProps> = ({
     return counts;
   }, [consolidatedRecords]);
 
-  const animatedBeliaCount = useAnimatedMetric(countsByType.belia);
-  const animatedMentorCount = useAnimatedMetric(countsByType.mentor);
-  const animatedAdminCount = useAnimatedMetric(countsByType.admin);
-
   const donutChartData = useMemo(
     () =>
       (Object.keys(USER_TYPE_COLORS) as Array<Exclude<ReportUserTypeKey, 'all'>>).map((key) => ({
@@ -411,7 +403,7 @@ export const UserTypeReportSection: React.FC<UserTypeReportSectionProps> = ({
       {/* Header */}
       <div className={`px-4 py-4 sm:px-5 border-b ${adminTheme.dividerClass}`}>
         <div className="flex items-center gap-2.5">
-          <FileText className={`w-5 h-5 ${adminTheme.accentTextClass}`} />
+          <CardHeaderSvgEmblem kind="roleReport" role="admin" className="w-8 h-8" />
           <h3 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-[#F5F2EC] tracking-tight">
             Ringkasan Pengguna Mengikut Peranan
           </h3>
@@ -421,12 +413,12 @@ export const UserTypeReportSection: React.FC<UserTypeReportSectionProps> = ({
       {/* Chart Zone (Unboxed single-elevation inside section) */}
       <div className={`p-4 sm:p-5 border-b ${adminTheme.dividerClass}`}>
         <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
-          <div className="flex items-center gap-2">
-            {chartMode === 'bar' ? (
-              <BarChart3 className={`w-4 h-4 ${adminTheme.accentTextClass}`} />
-            ) : (
-              <PieChartIcon className={`w-4 h-4 ${adminTheme.accentTextClass}`} />
-            )}
+          <div className="flex items-center gap-2.5">
+            <CardHeaderSvgEmblem
+              kind={chartMode === 'bar' ? 'adminStats' : 'walletMix'}
+              role="admin"
+              className="w-8 h-8"
+            />
             <h4 className="text-base font-bold text-slate-900 dark:text-[#F5F2EC] tracking-tight">
               Komposisi Peranan Komuniti
             </h4>
@@ -558,8 +550,8 @@ export const UserTypeReportSection: React.FC<UserTypeReportSectionProps> = ({
               <span className="text-[0.8125rem] font-semibold text-slate-600 dark:text-stone-300 truncate max-w-[125px]">
                 {activeDonutFocus.label}
               </span>
-              <span className="text-2xl font-extrabold font-mono text-slate-900 dark:text-[#F5F2EC] tabular-nums leading-tight">
-                {activeDonutFocus.count}
+              <span className="text-2xl font-extrabold font-mono leading-tight">
+                <LivingNumber value={activeDonutFocus.count} role="admin" highlight="primary" />
               </span>
               <span className="text-[0.8125rem] font-medium text-slate-600 dark:text-stone-400">
                 Jumlah Rekod
@@ -582,11 +574,11 @@ export const UserTypeReportSection: React.FC<UserTypeReportSectionProps> = ({
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm font-semibold text-slate-800 dark:text-[#F5F2EC]">Usahawan Belia</span>
-            <Store className="w-4 h-4 text-[#10B981] shrink-0" />
+            <CardHeaderSvgEmblem kind="kioskStatus" role="belia" className="w-8 h-8" />
           </div>
           <div className="flex items-baseline justify-between gap-2">
-            <span className="text-2xl font-bold font-mono text-slate-900 dark:text-[#F5F2EC] tabular-nums leading-none">
-              {animatedBeliaCount}
+            <span className="text-2xl font-bold font-mono leading-none">
+              <LivingNumber value={countsByType.belia} tone="belia" revealOnScroll />
             </span>
             <span className="text-xs font-semibold text-[#0B6E52] dark:text-[#34D399]">
               Rekod aktif
@@ -608,11 +600,11 @@ export const UserTypeReportSection: React.FC<UserTypeReportSectionProps> = ({
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm font-semibold text-slate-800 dark:text-[#F5F2EC]">Panel Mentor</span>
-            <GraduationCap className="w-4 h-4 text-[#2563EB] dark:text-[#38BDF8] shrink-0" />
+            <CardHeaderSvgEmblem kind="mentorDirectory" role="mentor" className="w-8 h-8" />
           </div>
           <div className="flex items-baseline justify-between gap-2">
-            <span className="text-2xl font-bold font-mono text-slate-900 dark:text-[#F5F2EC] tabular-nums leading-none">
-              {animatedMentorCount}
+            <span className="text-2xl font-bold font-mono leading-none">
+              <LivingNumber value={countsByType.mentor} tone="mentor" revealOnScroll />
             </span>
             <span className="text-xs font-semibold text-[#1D4ED8] dark:text-[#38BDF8]">
               Mentor bertauliah
@@ -634,11 +626,11 @@ export const UserTypeReportSection: React.FC<UserTypeReportSectionProps> = ({
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm font-semibold text-slate-800 dark:text-[#F5F2EC]">Pentadbir KBelia</span>
-            <ShieldCheck className="w-4 h-4 text-[#9A5628] dark:text-[#D98A4E] shrink-0" />
+            <CardHeaderSvgEmblem kind="grantSupport" role="admin" className="w-8 h-8" />
           </div>
           <div className="flex items-baseline justify-between gap-2">
-            <span className="text-2xl font-bold font-mono text-slate-900 dark:text-[#F5F2EC] tabular-nums leading-none">
-              {animatedAdminCount}
+            <span className="text-2xl font-bold font-mono leading-none">
+              <LivingNumber value={countsByType.admin} tone="admin" revealOnScroll />
             </span>
             <span className="text-xs font-semibold text-[#9A5628] dark:text-[#D98A4E]">
               Pasukan pengurusan

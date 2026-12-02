@@ -43,7 +43,8 @@ import { localizeCommunityCategory } from '../utils/i18nHelpers';
 import { useFormValidation, bilingualRules } from '../hooks/useFormValidation';
 import { ErrorRetryPanel } from './ErrorRetryPanel';
 import { useModalDismiss } from '../hooks/useModalDismiss';
-import { EmptyStateSvgArtwork, SectionMotifSvgArtwork } from './PortalSvgArtwork';
+import { CardHeaderSvgEmblem, EmptyStateSvgArtwork, SectionMotifSvgArtwork } from './PortalSvgArtwork';
+import { LivingNumber } from './LivingNumber';
 
 interface CommunityPageProps {
   posts: CommunityPost[];
@@ -71,7 +72,8 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
       ? 'Youth Entrepreneur'
       : 'Usahawan Belia';
   const { user, userProfile, isAdmin, isMentor } = useAuth();
-  const roleTheme = getRoleTheme(getDashboardRole(isAdmin, isMentor));
+  const dashboardRole = getDashboardRole(isAdmin, isMentor);
+  const roleTheme = getRoleTheme(dashboardRole);
   const currentUserId = user?.uid || (isAdmin ? 'admin' : isMentor ? userProfile?.mentorId || 'mentor' : 'guest');
   const currentUserName =
     userProfile?.fullName ||
@@ -540,6 +542,7 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3.5 min-w-0">
           <SectionMotifSvgArtwork variant="communityNodes" className="w-16 h-13 shrink-0 hidden sm:block" />
+          <CardHeaderSvgEmblem kind="communityImpact" role={dashboardRole} className="w-10 h-10 sm:hidden" />
           <div className="min-w-0">
             <h1 className="font-display text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight kbelia-trim">
               {isEn ? 'Entrepreneur Community' : 'Komuniti Usahawan'}
@@ -569,7 +572,7 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
           <article
             style={{ '--stagger': 0 } as React.CSSProperties}
             onClick={() => setSelectedPostId(featuredPost.id)}
-            className="animate-dashboard-card group relative rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 hover:border-slate-300 dark:hover:border-zinc-500 overflow-hidden shadow-2xs transition-colors duration-200 cursor-pointer"
+            className="animate-dashboard-card group relative rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 hover:border-slate-300 dark:hover:border-zinc-500 overflow-hidden shadow-2xs transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md cursor-pointer"
           >
             <div className="p-3.5 sm:p-4 space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -655,14 +658,16 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
                   >
                     <ThumbsUp className="w-3 h-3" />
                     <span>
-                      {featuredPost.helpfulCount || 0} {isEn ? 'Helpful' : 'Bermanfaat'}
+                      <LivingNumber value={featuredPost.helpfulCount || 0} role={dashboardRole} />{' '}
+                      {isEn ? 'Helpful' : 'Bermanfaat'}
                     </span>
                   </button>
 
                   <span className="px-2 py-1 text-xs font-semibold text-slate-600 dark:text-zinc-300 inline-flex items-center gap-1 tabular-nums whitespace-nowrap">
                     <MessageCircle className="w-3.5 h-3.5" />
                     <span>
-                      {getReplyCount(featuredPost)} {isEn ? 'replies' : 'balasan'}
+                      <LivingNumber value={getReplyCount(featuredPost)} role={dashboardRole} highlight="secondary" />{' '}
+                      {isEn ? 'replies' : 'balasan'}
                     </span>
                   </span>
 
@@ -693,7 +698,7 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
                       key={post.id}
                       style={{ '--stagger': idx + 1 } as React.CSSProperties}
                       onClick={() => setSelectedPostId(post.id)}
-                      className="animate-dashboard-card group relative flex flex-col justify-between rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 hover:border-slate-300 dark:hover:border-zinc-500 shadow-2xs overflow-hidden transition-colors duration-200 cursor-pointer"
+                      className="animate-dashboard-card group relative flex flex-col justify-between rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 hover:border-slate-300 dark:hover:border-zinc-500 shadow-2xs overflow-hidden transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md cursor-pointer"
                     >
                       <div className="p-3.5 flex-1 flex flex-col justify-between gap-2.5">
                         <div className="space-y-1.5">
@@ -744,12 +749,16 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
                               }`}
                             >
                               <ThumbsUp className="w-3 h-3" />
-                              <span>{post.helpfulCount || 0}</span>
+                              <span>
+                                <LivingNumber value={post.helpfulCount || 0} role={dashboardRole} revealOnScroll />
+                              </span>
                             </button>
 
                             <span className="text-xs font-semibold text-slate-600 dark:text-zinc-300 inline-flex items-center gap-1 tabular-nums">
                               <MessageCircle className="w-3.5 h-3.5" />
-                              <span>{totalReplies}</span>
+                              <span>
+                                <LivingNumber value={totalReplies} role={dashboardRole} highlight="secondary" revealOnScroll />
+                              </span>
                             </span>
                           </div>
                         </div>

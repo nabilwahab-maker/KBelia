@@ -31,6 +31,8 @@ import { AcronymText } from './TypographyPrimitives';
 import { Tooltip } from './MotionPrimitives';
 import { localizeEventDisplay, localizeEventCategory, localizeDistrict } from '../utils/i18nHelpers';
 import { useModalDismiss } from '../hooks/useModalDismiss';
+import { CardHeaderSvgEmblem } from './PortalSvgArtwork';
+import { LivingNumber } from './LivingNumber';
 
 const MONTH_MAP: Record<string, number> = {
   januari: 0, january: 0, jan: 0,
@@ -299,19 +301,24 @@ export const EventsSection: React.FC = () => {
     ...nonFeaturedEvents.filter((evt) => isEventEnded(evt.date))
   ].slice(0, 3);
 
+  const dashboardRole = getDashboardRole(isAdmin, isMentor);
+
   return (
     <div className="w-full space-y-4 animate-dashboard-tab">
       {/* Slim Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="font-display text-xl sm:text-2xl font-extrabold tracking-tight text-black dark:text-white kbelia-trim">
-            {isEn ? 'Events & Carnivals' : 'Acara & Karnival'}
-          </h1>
-          <p className="text-xs sm:text-sm text-black/65 dark:text-white/70 mt-0.5 truncate">
-            {isEn
-              ? 'Reserve sales booths, entrepreneur workshops, and trade expos across Kelantan.'
-              : 'Daftar tapak jualan karnival, bengkel keusahawanan dan ekspo perniagaan belia di seluruh Kelantan.'}
-          </p>
+        <div className="flex items-center gap-3 min-w-0">
+          <CardHeaderSvgEmblem kind="eventsCalendar" role={dashboardRole} className="w-10 h-10" />
+          <div className="min-w-0">
+            <h1 className="font-display text-xl sm:text-2xl font-extrabold tracking-tight text-black dark:text-white kbelia-trim">
+              {isEn ? 'Events & Carnivals' : 'Acara & Karnival'}
+            </h1>
+            <p className="text-xs sm:text-sm text-black/65 dark:text-white/70 mt-0.5 truncate">
+              {isEn
+                ? 'Reserve sales booths, entrepreneur workshops, and trade expos across Kelantan.'
+                : 'Daftar tapak jualan karnival, bengkel keusahawanan dan ekspo perniagaan belia di seluruh Kelantan.'}
+            </p>
+          </div>
         </div>
       </div>
 
@@ -331,7 +338,7 @@ export const EventsSection: React.FC = () => {
             {/* 1. Compact Horizontal Featured Event */}
             <div
               style={{ '--stagger': 0 } as React.CSSProperties}
-              className="animate-dashboard-card group relative rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 hover:border-blue-400/80 dark:hover:border-blue-500/70 shadow-2xs overflow-hidden transition-colors duration-200"
+              className="animate-dashboard-card group relative rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 hover:border-blue-400/80 dark:hover:border-blue-500/70 shadow-2xs overflow-hidden transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md"
             >
               <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
                 {/* Medium Thumbnail Left */}
@@ -390,8 +397,17 @@ export const EventsSection: React.FC = () => {
                         <MapPin className={`w-3.5 h-3.5 shrink-0 ${roleTheme.accentTextClass}`} />
                         <span className="truncate">{featuredEvent.location} ({featuredEvent.district})</span>
                       </span>
-                      <span className="font-semibold text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
-                        {isEn ? `${featuredRemaining} stalls left` : `Baki ${featuredRemaining} tapak`} · {featuredEvent.fee}
+                      <span className="font-semibold whitespace-nowrap">
+                        {isEn ? (
+                          <>
+                            <LivingNumber value={featuredRemaining} role={dashboardRole} /> stalls left
+                          </>
+                        ) : (
+                          <>
+                            Baki <LivingNumber value={featuredRemaining} role={dashboardRole} /> tapak
+                          </>
+                        )}{' '}
+                        · {featuredEvent.fee}
                       </span>
                     </div>
                     <div className="w-full h-1 rounded-full bg-slate-200 dark:bg-zinc-800 overflow-hidden">
@@ -488,7 +504,7 @@ export const EventsSection: React.FC = () => {
                       <div
                         key={evt.id}
                         style={{ '--stagger': idx + 1 } as React.CSSProperties}
-                        className="animate-dashboard-card group relative flex flex-col justify-between rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 hover:border-blue-400/80 dark:hover:border-blue-500/70 shadow-2xs overflow-hidden transition-colors duration-200"
+                        className="animate-dashboard-card group relative flex flex-col justify-between rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 hover:border-blue-400/80 dark:hover:border-blue-500/70 shadow-2xs overflow-hidden transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md"
                       >
                         <div className="relative h-32 sm:h-36 overflow-hidden bg-slate-100 dark:bg-zinc-800 border-b border-slate-100 dark:border-zinc-800">
                           <PortalImage
@@ -534,9 +550,15 @@ export const EventsSection: React.FC = () => {
                                 }`}>
                                   <Store className="w-3.5 h-3.5 shrink-0" />
                                   <span>
-                                    {isEn
-                                      ? `${remainingBooths} stalls left`
-                                      : `Baki ${remainingBooths} tapak`}
+                                    {isEn ? (
+                                      <>
+                                        <LivingNumber value={remainingBooths} role={dashboardRole} revealOnScroll /> stalls left
+                                      </>
+                                    ) : (
+                                      <>
+                                        Baki <LivingNumber value={remainingBooths} role={dashboardRole} revealOnScroll /> tapak
+                                      </>
+                                    )}
                                   </span>
                                 </span>
                                 <span className="text-black/65 dark:text-white/70 truncate max-w-[115px]" title={evt.fee}>
