@@ -13,7 +13,6 @@ import {
   PieChart,
   Pie,
   Cell,
-  Tooltip,
   BarChart,
   Bar,
   XAxis,
@@ -469,23 +468,6 @@ export const UserTypeReportSection: React.FC<UserTypeReportSectionProps> = ({
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(168, 162, 158, 0.22)" />
                 <XAxis dataKey="name" tick={{ fontSize: 12.5, fontWeight: 600 }} interval={0} axisLine={false} tickLine={false} />
                 <YAxis domain={[0, (dataMax: number) => Math.max(dataMax, 4)]} allowDecimals={false} tick={{ fontSize: 12, fontWeight: 500 }} axisLine={false} tickLine={false} />
-                <Tooltip
-                  cursor={{ fill: 'rgba(217, 138, 78, 0.10)' }}
-                  content={({ active, payload }) => {
-                    if (active && payload && payload.length) {
-                      const d = payload[0].payload as typeof donutChartData[number];
-                      return (
-                        <div className={`px-3.5 py-2 rounded-xl text-sm shadow-xl border ${adminTheme.tooltipBgClass}`}>
-                          <div className="font-bold">{d.name}</div>
-                          <div className="font-mono tabular-nums opacity-90">
-                            {d.count} Rekod
-                          </div>
-                        </div>
-                      );
-                    }
-                    return null;
-                  }}
-                />
                 <Bar
                   dataKey="count"
                   fill={adminTheme.chartPrimary}
@@ -556,22 +538,6 @@ export const UserTypeReportSection: React.FC<UserTypeReportSectionProps> = ({
                     />
                   ))}
                 </Pie>
-                <Tooltip
-                  content={({ active, payload }) => {
-                    if (active && payload && payload.length) {
-                      const d = payload[0].payload as typeof donutChartData[number];
-                      return (
-                        <div className={`px-3.5 py-2 rounded-xl text-sm shadow-xl border ${adminTheme.tooltipBgClass}`}>
-                          <div className="font-bold">{d.name}</div>
-                          <div className="font-mono tabular-nums opacity-90">
-                            {d.count} Rekod
-                          </div>
-                        </div>
-                      );
-                    }
-                    return null;
-                  }}
-                />
               </PieChart>
             )}
           </ResponsiveContainer>

@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { 
   Building2, 
-  Store, 
   ChevronLeft, 
   CheckCircle2, 
   AlertCircle, 
@@ -258,8 +257,8 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ setActiveTab }) => {
               </p>
             </div>
 
-            {/* SOCIAL / QUICK ACTION BUTTONS (GOOGLE & YOUTH PRESET) */}
-            <div className="grid grid-cols-2 gap-3 mb-5">
+            {/* SOCIAL ACTION BUTTON (GOOGLE) */}
+            <div className="grid grid-cols-1 mb-5">
               <button
                 type="button"
                 onClick={handleGoogleSignup}
@@ -272,20 +271,6 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ setActiveTab }) => {
                     ? (isEn ? 'Connecting...' : 'Menyambung...')
                     : (isEn ? 'Google Sign-Up' : 'Akaun Google')}
                 </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setFirstName('Usahawan');
-                  setLastName('Belia');
-                  setEmail('usahawan.belia@gmail.com');
-                  setPassword('kbelia123');
-                }}
-                className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-slate-50 hover:bg-amber-50/70 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-600 text-black dark:text-white text-sm font-semibold transition-all cursor-pointer"
-              >
-                <Store className="w-4 h-4 text-black dark:text-white/75 shrink-0" />
-                <span className="truncate">{isEn ? 'Youth Preset' : 'Isi Automatik'}</span>
               </button>
             </div>
 

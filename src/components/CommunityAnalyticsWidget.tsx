@@ -15,7 +15,6 @@ import {
   PieChart,
   Pie,
   Cell,
-  Tooltip,
   BarChart,
   Bar,
   XAxis,
@@ -382,22 +381,6 @@ export const CommunityAnalyticsWidget: React.FC<CommunityAnalyticsWidgetProps> =
                         />
                       ))}
                     </Pie>
-                    <Tooltip
-                      content={({ active, payload }) => {
-                        if (active && payload && payload.length) {
-                          const sec = payload[0].payload as SectorData;
-                          return (
-                            <div className="px-3.5 py-2.5 rounded-xl bg-slate-900 text-white text-sm shadow-xl border border-slate-700">
-                              <div className="font-bold text-white">{sec.name}</div>
-                              <div className="font-mono tabular-nums text-white/90 mt-0.5">
-                                {sec.entrepreneurs} {isEn ? 'Merchants' : 'Peniaga'} ({isEn ? `out of ${totalEntrepreneurs}` : `daripada ${totalEntrepreneurs}`})
-                              </div>
-                            </div>
-                          );
-                        }
-                        return null;
-                      }}
-                    />
                   </PieChart>
                 </ResponsiveContainer>
 
@@ -519,29 +502,6 @@ export const CommunityAnalyticsWidget: React.FC<CommunityAnalyticsWidgetProps> =
                   axisLine={false}
                   tickLine={false}
                   tickFormatter={(val) => `${val} ${isEn ? 'Pax' : 'Org'}`}
-                />
-                <Tooltip
-                  cursor={{ fill: 'rgba(37, 99, 235, 0.10)' }}
-                  content={({ active, payload }) => {
-                    if (active && payload && payload.length) {
-                      const d = payload[0].payload as ReturnType<typeof getBaseQuarterlyData>[number];
-                      return (
-                        <div className="px-4 py-3 rounded-xl bg-slate-900 text-white text-sm shadow-xl border border-slate-700">
-                          <div className="font-bold text-white mb-1">{d.quarter}</div>
-                          <div className="font-mono tabular-nums text-white/90">
-                            {isEn ? 'Grant Funding' : 'Dana Geran'}: {d.grants}
-                          </div>
-                          <div className="font-mono tabular-nums text-white/90">
-                            {isEn ? 'Active Founders' : 'Usahawan Aktif'}: {d.businesses} {isEn ? 'Founders' : 'Orang'}
-                          </div>
-                          <div className="font-mono tabular-nums text-white/90">
-                            {isEn ? 'Operating Kiosks' : 'Kiosk Beroperasi'}: {d.kiosks} {isEn ? 'Units' : 'Unit'}
-                          </div>
-                        </div>
-                      );
-                    }
-                    return null;
-                  }}
                 />
                 <Bar
                   yAxisId="left"

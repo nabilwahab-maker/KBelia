@@ -104,10 +104,10 @@ import { AnimatedShimmerBar, AnimatedShimmerBarProps } from './AnimatedShimmerBa
 import {
   BarChart,
   Bar,
+  Cell,
   XAxis,
   YAxis,
   CartesianGrid,
-  Tooltip,
   ResponsiveContainer,
   LabelList
 } from 'recharts';
@@ -1168,6 +1168,82 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           { name: isMs ? 'Tempahan' : 'Reserved', value: capsuleReservedCount, color: adminTheme.chartTertiary }
         ];
 
+        // 4-Month Rent Collection & 4-Stage Approval Funnel (derived from scoped records)
+        const monthShortNames = isMs
+          ? ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogo', 'Sep', 'Okt', 'Nov', 'Dis']
+          : ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        const datedPaidBookings = paidScopedBookings
+          .map((b) => {
+            const ms = Date.parse(b.paidAt || b.startDate || b.createdAt || '');
+            return Number.isNaN(ms) ? null : { booking: b, date: new Date(ms) };
+          })
+          .filter((item): item is { booking: CapsuleBooking; date: Date } => item !== null);
+        const latestRentDate = datedPaidBookings.reduce<Date>(
+          (latest, item) => (item.date.getTime() > latest.getTime() ? item.date : latest),
+          new Date()
+        );
+        const monthlyRentCollectionBars = Array.from({ length: 4 }, (_, i) => {
+          const d = new Date(latestRentDate.getFullYear(), latestRentDate.getMonth() - (3 - i), 1);
+          const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+          const matching = datedPaidBookings.filter(
+            (item) =>
+              `${item.date.getFullYear()}-${String(item.date.getMonth() + 1).padStart(2, '0')}` === ym
+          );
+          const amount = matching.reduce(
+            (sum, item) =>
+              sum +
+              (Number(item.booking.paidAmount) ||
+                (Number(item.booking.monthlyRate) || 150) * (Number(item.booking.durationMonths) || 1)),
+            0
+          );
+          return {
+            label: monthShortNames[d.getMonth()],
+            amount,
+            contracts: matching.length
+          };
+        });
+        const hasMonthlyRentCollection = paidScopedBookings.length > 0;
+
+        const approvalFunnelBars: {
+          key: string;
+          label: string;
+          count: number;
+          color: string;
+          targetTab: AdminSubTab;
+        }[] = [
+          {
+            key: 'submitted',
+            label: isMs ? 'Permohonan Masuk' : 'Submitted',
+            count: scopedBookings.length + scopedGrants.length,
+            color: adminTheme.chartPrimary,
+            targetTab: 'bookings'
+          },
+          {
+            key: 'endorsed',
+            label: isMs ? 'Disokong / Semakan' : 'Reviewed / Endorsed',
+            count:
+              scopedBookings.filter((b) => b.status !== 'rejected').length +
+              scopedGrants.filter((g) => g.mentorEndorsed || g.status === 'approved').length,
+            color: adminTheme.chartSecondary,
+            targetTab: 'programs'
+          },
+          {
+            key: 'approved',
+            label: isMs ? 'Diluluskan Admin' : 'Admin Approved',
+            count: approvedBookingsCount + approvedGrantsCount,
+            color: adminTheme.chartPrimary,
+            targetTab: 'bookings'
+          },
+          {
+            key: 'paid',
+            label: isMs ? 'Bayaran Lunas' : 'Settled / Paid',
+            count: paidScopedBookings.length + approvedGrantsCount,
+            color: '#059669',
+            targetTab: 'bookings'
+          }
+        ];
+        const hasApprovalFunnelData = approvalFunnelBars.some((stage) => stage.count > 0);
+
         // Unified 1-Click Approval Queue with SLA (>3 days / 72h)
         type UnifiedQueueItem = {
           uid: string;
@@ -1437,25 +1513,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(168, 162, 158, 0.22)" />
                                 <XAxis dataKey="district" height={24} tickMargin={4} tick={{ fontSize: 11.5, fontWeight: 600 }} interval={0} padding={{ left: 0, right: 0 }} axisLine={false} tickLine={false} />
                                 <YAxis width={24} tickMargin={2} domain={[0, (dataMax: number) => Math.max(dataMax, 1)]} allowDecimals={false} tick={{ fontSize: 13, fontWeight: 500 }} axisLine={false} tickLine={false} />
-                                <Tooltip
-                                  cursor={{ fill: 'rgba(217, 138, 78, 0.12)' }}
-                                  content={({ active, payload }) => {
-                                    if (active && payload && payload.length) {
-                                      const d = payload[0].payload as { fullName: string; beroperasi: number; tersedia: number };
-                                      return (
-                                        <div className={`px-3.5 py-2.5 rounded-xl text-sm font-mono shadow-xl border ${adminTheme.tooltipBgClass}`}>
-                                          <div className="font-bold mb-1">{d.fullName}</div>
-                                          <div className="opacity-90">{isMs ? 'Aktif & Ditempah' : 'Active & Reserved'}: {d.beroperasi}</div>
-                                          <div className="opacity-90">{isMs ? 'Ruang Tersedia' : 'Available Slots'}: {d.tersedia}</div>
-                                          <div className="text-[11px] opacity-75 mt-1">
-                                            {isMs ? 'Klik bar untuk tapis daerah' : 'Click bar to filter district'}
-                                          </div>
-                                        </div>
-                                      );
-                                    }
-                                    return null;
-                                  }}
-                                />
                                 <Bar
                                   dataKey="beroperasi"
                                   name={isMs ? 'Aktif' : 'Active'}
@@ -1520,21 +1577,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(168, 162, 158, 0.22)" />
                                 <XAxis dataKey="label" height={24} tickMargin={4} tick={{ fontSize: 12, fontWeight: 600 }} interval={0} padding={{ left: 0, right: 0 }} axisLine={false} tickLine={false} />
                                 <YAxis width={24} tickMargin={2} domain={[0, (dataMax: number) => Math.max(dataMax, 1)]} allowDecimals={false} tick={{ fontSize: 13, fontWeight: 500 }} axisLine={false} tickLine={false} />
-                                <Tooltip
-                                  cursor={{ fill: 'rgba(217, 138, 78, 0.12)' }}
-                                  content={({ active, payload }) => {
-                                    if (active && payload && payload.length) {
-                                      const d = payload[0].payload as { label: string; jumlah: number };
-                                      return (
-                                        <div className={`px-3.5 py-2.5 rounded-xl text-sm font-mono shadow-xl border ${adminTheme.tooltipBgClass}`}>
-                                          <div className="opacity-80 text-[0.8125rem]">{d.label}</div>
-                                          <div className="font-bold">{d.jumlah} {isMs ? 'Rekod' : 'Records'}</div>
-                                        </div>
-                                      );
-                                    }
-                                    return null;
-                                  }}
-                                />
                                 <Bar
                                   dataKey="jumlah"
                                   name={isMs ? 'Ringkasan Aktiviti Semasa' : 'Current Activity Summary'}
@@ -1640,6 +1682,212 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     }}
                     staggerIndex={5}
                   />
+                </div>
+
+                {/* 1B. Baris Baharu Dua Lajur Seimbang: Kutipan Sewa Masuk (4 Bar) + Corong Kelulusan Semasa (4 Bar) */}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 items-stretch">
+                  {/* Graf Baharu 1 Admin: Kutipan Sewa Masuk (4 Bulan Terkini) */}
+                  <div
+                    style={{ '--stagger': 5 } as React.CSSProperties}
+                    className={`animate-dashboard-card min-w-0 rounded-2xl border backdrop-blur-xs overflow-hidden flex flex-col justify-between ${adminTheme.surfaceClass}`}
+                  >
+                    <div className={`px-4 py-3.5 border-b flex flex-wrap items-center justify-between gap-2 ${adminTheme.dividerClass}`}>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <DollarSign className={`w-4.5 h-4.5 shrink-0 ${adminTheme.accentTextClass}`} />
+                          <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-[#F5F2EC] tracking-tight truncate">
+                            {selectedDistrictFilter
+                              ? (isMs ? `Kutipan Sewa Masuk · ${selectedDistrictFilter}` : `Rent Collected · ${selectedDistrictFilter}`)
+                              : (isMs ? 'Kutipan Sewa Masuk (RM)' : 'Rent Collection (RM)')}
+                          </h3>
+                        </div>
+                        <p className="text-[0.8125rem] text-slate-500 dark:text-stone-400 mt-0.5">
+                          {isMs ? '4 bulan terkini · Klik bar untuk buka tempahan' : 'Last 4 months · Click bar to open bookings'}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setAdminTab('bookings')}
+                        className={`text-xs font-semibold hover:underline cursor-pointer ${adminTheme.accentTextClass}`}
+                      >
+                        {isMs ? 'Urus Sewaan' : 'Manage Rent'}
+                      </button>
+                    </div>
+
+                    <div className="p-4 sm:p-5 flex-1 flex flex-col justify-center">
+                      {!hasMonthlyRentCollection ? (
+                        <div className="py-8 text-center space-y-2.5">
+                          <p className="text-sm font-bold text-slate-900 dark:text-[#F5F2EC]">
+                            {isMs ? 'Belum Ada Kutipan Lunas' : 'No Settled Rent Yet'}
+                          </p>
+                          <p className="text-[0.8125rem] text-slate-600 dark:text-stone-400 max-w-xs mx-auto">
+                            {isMs
+                              ? 'Kutipan sewa bulanan akan dipaparkan selepas bayaran kontrak kiosk disahkan.'
+                              : 'Monthly rent collection appears once kiosk rental payments are confirmed.'}
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => setAdminTab('bookings')}
+                            className={`mt-1 px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer ${adminTheme.primaryButtonClass}`}
+                          >
+                            {isMs ? 'Semak Tempahan' : 'Review Bookings'}
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="relative h-[205px] w-full min-w-0 [&_.recharts-cartesian-axis-tick_text]:fill-slate-600 dark:[&_.recharts-cartesian-axis-tick_text]:fill-stone-300">
+                          <ResponsiveContainer width="100%" height={205} minWidth={0} initialDimension={{ width: 460, height: 205 }}>
+                            <BarChart
+                              data={monthlyRentCollectionBars}
+                              barCategoryGap="24%"
+                              margin={{ top: 24, right: 12, left: 0, bottom: 4 }}
+                              onClick={() => setAdminTab('bookings')}
+                            >
+                              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(168, 162, 158, 0.2)" />
+                              <XAxis
+                                dataKey="label"
+                                tick={{ fontSize: 12.5, fontWeight: 600 }}
+                                axisLine={false}
+                                tickLine={false}
+                              />
+                              <YAxis
+                                width={54}
+                                domain={[0, (dataMax: number) => Math.max(dataMax, 150)]}
+                                allowDecimals={false}
+                                tick={{ fontSize: 11.5, fontWeight: 500 }}
+                                axisLine={false}
+                                tickLine={false}
+                                tickFormatter={(val) => `RM${val}`}
+                              />
+                              <Bar
+                                dataKey="amount"
+                                fill={adminTheme.chartPrimary}
+                                radius={[8, 8, 0, 0]}
+                                maxBarSize={56}
+                                minPointSize={(val) => (Number(val) > 0 ? 6 : 0)}
+                                className="cursor-pointer"
+                                isAnimationActive={!prefersReducedMotion}
+                                animationDuration={620}
+                                shape={(barProps: unknown) => (
+                                  <AnimatedShimmerBar
+                                    {...(barProps as AnimatedShimmerBarProps)}
+                                    radius={8}
+                                    reducedMotion={prefersReducedMotion}
+                                  />
+                                )}
+                              >
+                                <LabelList
+                                  dataKey="amount"
+                                  position="top"
+                                  formatter={(val: unknown) => {
+                                    const num = Number(val);
+                                    return num > 0 ? `RM ${num.toLocaleString()}` : 'RM 0';
+                                  }}
+                                  className="fill-slate-800 dark:fill-stone-200 font-mono"
+                                  style={{ fontSize: 11.5, fontWeight: 700 }}
+                                />
+                              </Bar>
+                            </BarChart>
+                          </ResponsiveContainer>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Graf Baharu 2 Admin: Corong Kelulusan Semasa (4 Bar Mendatar) */}
+                  <div
+                    style={{ '--stagger': 6 } as React.CSSProperties}
+                    className={`animate-dashboard-card min-w-0 rounded-2xl border backdrop-blur-xs overflow-hidden flex flex-col justify-between ${adminTheme.surfaceClass}`}
+                  >
+                    <div className={`px-4 py-3.5 border-b flex flex-wrap items-center justify-between gap-2 ${adminTheme.dividerClass}`}>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <TrendingUp className={`w-4.5 h-4.5 shrink-0 ${adminTheme.accentTextClass}`} />
+                          <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-[#F5F2EC] tracking-tight truncate">
+                            {isMs ? 'Corong Kelulusan Semasa' : 'Current Approval Funnel'}
+                          </h3>
+                        </div>
+                        <p className="text-[0.8125rem] text-slate-500 dark:text-stone-400 mt-0.5">
+                          {isMs ? 'Klik peringkat untuk urus rekod' : 'Click a stage to manage records'}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setAdminTab('programs')}
+                        className={`text-xs font-semibold hover:underline cursor-pointer ${adminTheme.accentTextClass}`}
+                      >
+                        {isMs ? 'Buka Geran' : 'Open Grants'}
+                      </button>
+                    </div>
+
+                    <div className="p-4 sm:p-5 flex-1 flex flex-col justify-center">
+                      {!hasApprovalFunnelData ? (
+                        <div className="py-8 text-center space-y-2.5">
+                          <p className="text-sm font-bold text-slate-900 dark:text-[#F5F2EC]">
+                            {isMs ? 'Belum Ada Permohonan' : 'No Applications Yet'}
+                          </p>
+                          <p className="text-[0.8125rem] text-slate-600 dark:text-stone-400 max-w-xs mx-auto">
+                            {isMs
+                              ? 'Peringkat corong kelulusan akan terisi apabila permohonan kiosk atau geran masuk.'
+                              : 'Funnel stages populate as kiosk and grant applications arrive.'}
+                          </p>
+                        </div>
+                      ) : (
+                        <div className="relative h-[205px] w-full min-w-0 [&_.recharts-cartesian-axis-tick_text]:fill-slate-700 dark:[&_.recharts-cartesian-axis-tick_text]:fill-stone-200">
+                          <ResponsiveContainer width="100%" height={205} minWidth={0} initialDimension={{ width: 460, height: 205 }}>
+                            <BarChart
+                              layout="vertical"
+                              data={approvalFunnelBars}
+                              margin={{ top: 8, right: 48, left: 4, bottom: 8 }}
+                            >
+                              <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="rgba(168, 162, 158, 0.2)" />
+                              <XAxis
+                                type="number"
+                                hide
+                                domain={[0, (dataMax: number) => Math.max(dataMax, 4)]}
+                              />
+                              <YAxis
+                                type="category"
+                                dataKey="label"
+                                width={132}
+                                axisLine={false}
+                                tickLine={false}
+                                tick={{ fontSize: 12.5, fontWeight: 600 }}
+                              />
+                              <Bar
+                                dataKey="count"
+                                barSize={22}
+                                radius={[0, 8, 8, 0]}
+                                minPointSize={6}
+                                className="cursor-pointer"
+                                isAnimationActive={!prefersReducedMotion}
+                                animationDuration={620}
+                                onClick={(entry) => {
+                                  const payload = entry as unknown as {
+                                    targetTab?: AdminSubTab;
+                                    payload?: { targetTab?: AdminSubTab };
+                                  };
+                                  const nextTab = payload?.targetTab ?? payload?.payload?.targetTab;
+                                  if (nextTab) {
+                                    setAdminTab(nextTab);
+                                  }
+                                }}
+                              >
+                                {approvalFunnelBars.map((stage) => (
+                                  <Cell key={stage.key} fill={stage.color} />
+                                ))}
+                                <LabelList
+                                  dataKey="count"
+                                  position="right"
+                                  className="fill-slate-900 dark:fill-[#F5F2EC] font-mono"
+                                  style={{ fontSize: 12.5, fontWeight: 700 }}
+                                />
+                              </Bar>
+                            </BarChart>
+                          </ResponsiveContainer>
+                        </div>
+                      )}
+                    </div>
+                  </div>
                 </div>
 
                 {/* 2. Dua Lajur Seimbang: Ringkasan Operasi & Kutipan Sewa (Kiri) + Barisan Kelulusan 1-Klik Bersepadu (Kanan) */}

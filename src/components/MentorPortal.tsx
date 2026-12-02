@@ -121,10 +121,10 @@ import { usePrefersReducedMotion } from '../hooks/useMotion';
 import {
   BarChart,
   Bar,
+  Cell,
   XAxis,
   YAxis,
   CartesianGrid,
-  Tooltip,
   ResponsiveContainer,
   LabelList
 } from 'recharts';
@@ -1910,6 +1910,81 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
         const completedCount = mentorRegistrations.filter(r => r.status === 'completed').length;
         const activeRegistrationsCount = mentorRegistrations.filter(r => r.status !== 'cancelled').length;
 
+        // 4-Week Completed Coaching Sessions & 3-Stage Mentee Achievement Bars
+        const completedRegsDated = mentorRegistrations
+          .filter(r => r.status === 'completed')
+          .map(r => {
+            const ms = Date.parse(r.preferredDate || r.createdAt || '');
+            return { reg: r, ms: Number.isNaN(ms) ? Date.now() : ms };
+          });
+        const latestCompletedMs = completedRegsDated.reduce<number>(
+          (maxMs, item) => (item.ms > maxMs ? item.ms : maxMs),
+          Date.now()
+        );
+        const dayMs = 86400000;
+        const weeklyCompletedSessionBars = Array.from({ length: 4 }, (_, i) => {
+          const endMs = latestCompletedMs - (3 - i) * 7 * dayMs;
+          const startMs = endMs - 6 * dayMs;
+          const count = completedRegsDated.filter(
+            item => item.ms >= startMs && item.ms <= endMs + dayMs - 1
+          ).length;
+          return {
+            label: isEn ? `W${i + 1}` : `M${i + 1}`,
+            count
+          };
+        });
+
+        const uniqueCompletedYouth = new Set(
+          mentorRegistrations
+            .filter(r => r.status === 'completed')
+            .map(r => (r.businessName || r.entrepreneurName || r.id).trim().toLowerCase())
+            .filter(Boolean)
+        );
+        const uniqueLoggedYouth = new Set(
+          mentorLogs
+            .map(l => (l.businessName || l.menteeName || l.id).trim().toLowerCase())
+            .filter(Boolean)
+        );
+        const uniqueEndorsedYouth = new Set(
+          activeEndorsementsList
+            .map(e => (e.businessName || e.menteeName || e.id).trim().toLowerCase())
+            .filter(Boolean)
+        );
+        const menteeAchievementBars: {
+          key: string;
+          label: string;
+          count: number;
+          displayValue: string;
+          color: string;
+          targetTab: MentorSubTab;
+        }[] = [
+          {
+            key: 'sessions',
+            label: isEn ? 'Completed Session' : 'Sesi Selesai',
+            count: uniqueCompletedYouth.size,
+            displayValue: `${uniqueCompletedYouth.size} ${isEn ? 'youth' : 'belia'}`,
+            color: mentorTheme.chartPrimary,
+            targetTab: 'sessions'
+          },
+          {
+            key: 'logbook',
+            label: isEn ? 'Has Logbook Note' : 'Ada Buku Log',
+            count: uniqueLoggedYouth.size,
+            displayValue: `${uniqueLoggedYouth.size} ${isEn ? 'youth' : 'belia'}`,
+            color: mentorTheme.chartSecondary,
+            targetTab: 'logbook'
+          },
+          {
+            key: 'endorsed',
+            label: isEn ? 'Grant Endorsed' : 'Disokong Geran',
+            count: uniqueEndorsedYouth.size,
+            displayValue: `${uniqueEndorsedYouth.size} ${isEn ? 'youth' : 'belia'}`,
+            color: '#059669',
+            targetTab: 'endorsements'
+          }
+        ];
+        const hasMenteeAchievementData = menteeAchievementBars.some(item => item.count > 0);
+
         const unfinishedActionTasksCount = mentorLogs.reduce(
           (sum, log) => sum + (log.actionItems?.filter(item => !item.completed).length || 0),
           0
@@ -2079,22 +2154,6 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(148, 163, 184, 0.20)" />
                     <XAxis dataKey="district" tick={{ fontSize: 12.5, fontWeight: 600 }} interval={0} axisLine={false} tickLine={false} />
                     <YAxis domain={[0, (dataMax: number) => Math.max(dataMax, 4)]} allowDecimals={false} tick={{ fontSize: 13, fontWeight: 500 }} axisLine={false} tickLine={false} />
-                    <Tooltip
-                      cursor={{ fill: 'rgba(37, 99, 235, 0.12)' }}
-                      content={({ active, payload }) => {
-                        if (active && payload && payload.length) {
-                          const d = payload[0].payload as { fullName?: string; district: string; sesi: number; perakuan: number };
-                          return (
-                            <div className={`px-3.5 py-2.5 rounded-xl text-sm font-mono shadow-xl border ${mentorTheme.tooltipBgClass}`}>
-                              <div className="font-bold mb-1">{d.fullName || d.district}</div>
-                              <div className="opacity-90">{isEn ? 'Coaching Sessions' : 'Sesi Bimbingan'}: {d.sesi}</div>
-                              <div className="opacity-90">{isEn ? 'Grant Support' : 'Sokongan Geran'}: {d.perakuan}</div>
-                            </div>
-                          );
-                        }
-                        return null;
-                      }}
-                    />
                     <Bar
                       dataKey="sesi"
                       name={isEn ? 'Coaching Sessions' : 'Sesi Bimbingan'}
@@ -2191,6 +2250,205 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
               }}
               staggerIndex={5}
             />
+          </div>
+
+          {/* [2B] Baris Baharu Dua Lajur Seimbang: Sesi Bimbingan Selesai (4 Minggu) + Pencapaian Belia Bimbingan (3 Bar) */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
+            {/* Graf Baharu 1 Mentor: Sesi Bimbingan Selesai (4 Minggu Terkini) */}
+            <div
+              style={{ '--stagger': 5 } as React.CSSProperties}
+              className={`animate-dashboard-card min-w-0 rounded-2xl border backdrop-blur-xs overflow-hidden flex flex-col justify-between ${mentorTheme.surfaceClass}`}
+            >
+              <div className={`px-4 sm:px-5 py-3.5 border-b flex flex-wrap items-center justify-between gap-2 ${mentorTheme.dividerClass}`}>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <CheckCircle2 className={`w-4.5 h-4.5 shrink-0 ${mentorTheme.accentTextClass}`} />
+                    <h3 className="font-display text-base sm:text-lg font-bold text-slate-900 dark:text-[#F1F5F9] tracking-tight truncate">
+                      {isEn ? 'Completed Coaching Sessions' : 'Sesi Bimbingan Selesai'}
+                    </h3>
+                  </div>
+                  <p className="text-[0.8125rem] text-slate-500 dark:text-slate-400 mt-0.5">
+                    {isEn ? 'Last 4 weeks · Click bar to open sessions' : '4 minggu terkini · Klik bar untuk buka sesi'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleSubTabChange('sessions')}
+                  className={`text-xs font-semibold hover:underline cursor-pointer ${mentorTheme.accentTextClass}`}
+                >
+                  {isEn ? 'Open Sessions' : 'Buka Sesi'}
+                </button>
+              </div>
+
+              <div className="p-4 sm:p-5 flex-1 flex flex-col justify-center">
+                {completedCount === 0 ? (
+                  <div className="py-8 text-center space-y-2.5">
+                    <p className="text-sm font-bold text-slate-900 dark:text-[#F1F5F9]">
+                      {isEn ? 'No Completed Sessions Yet' : 'Belum Ada Sesi Selesai'}
+                    </p>
+                    <p className="text-[0.8125rem] text-slate-600 dark:text-slate-400 max-w-xs mx-auto">
+                      {isEn
+                        ? 'Mark completed coaching sessions to view your weekly 4-week cadence.'
+                        : 'Tandakan sesi bimbingan selesai untuk melihat rentak aktiviti 4 minggu terkini.'}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => handleSubTabChange('sessions')}
+                      className={`mt-1 px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer ${mentorTheme.primaryButtonClass}`}
+                    >
+                      {isEn ? 'Manage Sessions' : 'Urus Sesi'}
+                    </button>
+                  </div>
+                ) : (
+                  <div className="relative h-[205px] w-full min-w-0 [&_.recharts-cartesian-axis-tick_text]:fill-slate-600 dark:[&_.recharts-cartesian-axis-tick_text]:fill-slate-300">
+                    <ResponsiveContainer width="100%" height={205} minWidth={0} initialDimension={{ width: 460, height: 205 }}>
+                      <BarChart
+                        data={weeklyCompletedSessionBars}
+                        barCategoryGap="24%"
+                        margin={{ top: 24, right: 12, left: -8, bottom: 4 }}
+                        onClick={() => handleSubTabChange('sessions')}
+                      >
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(148, 163, 184, 0.2)" />
+                        <XAxis
+                          dataKey="label"
+                          tick={{ fontSize: 12.5, fontWeight: 600 }}
+                          axisLine={false}
+                          tickLine={false}
+                        />
+                        <YAxis
+                          domain={[0, (dataMax: number) => Math.max(dataMax, 4)]}
+                          allowDecimals={false}
+                          tick={{ fontSize: 12, fontWeight: 500 }}
+                          axisLine={false}
+                          tickLine={false}
+                        />
+                        <Bar
+                          dataKey="count"
+                          fill={mentorTheme.chartPrimary}
+                          radius={[8, 8, 0, 0]}
+                          maxBarSize={56}
+                          minPointSize={(val) => (Number(val) > 0 ? 6 : 0)}
+                          className="cursor-pointer"
+                          isAnimationActive={!prefersReducedMotion}
+                          animationDuration={620}
+                          shape={(barProps: unknown) => (
+                            <AnimatedShimmerBar
+                              {...(barProps as AnimatedShimmerBarProps)}
+                              radius={8}
+                              reducedMotion={prefersReducedMotion}
+                            />
+                          )}
+                        >
+                          <LabelList
+                            dataKey="count"
+                            position="top"
+                            formatter={(val: unknown) => String(Number(val) || 0)}
+                            className="fill-slate-800 dark:fill-slate-100 font-mono"
+                            style={{ fontSize: 12, fontWeight: 700 }}
+                          />
+                        </Bar>
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Graf Baharu 2 Mentor: Pencapaian Belia Bimbingan (3 Bar Mendatar) */}
+            <div
+              style={{ '--stagger': 6 } as React.CSSProperties}
+              className={`animate-dashboard-card min-w-0 rounded-2xl border backdrop-blur-xs overflow-hidden flex flex-col justify-between ${mentorTheme.surfaceClass}`}
+            >
+              <div className={`px-4 sm:px-5 py-3.5 border-b flex flex-wrap items-center justify-between gap-2 ${mentorTheme.dividerClass}`}>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <Users className={`w-4.5 h-4.5 shrink-0 ${mentorTheme.accentTextClass}`} />
+                    <h3 className="font-display text-base sm:text-lg font-bold text-slate-900 dark:text-[#F1F5F9] tracking-tight truncate">
+                      {isEn ? 'Mentored Youth Progress' : 'Pencapaian Belia Bimbingan'}
+                    </h3>
+                  </div>
+                  <p className="text-[0.8125rem] text-slate-500 dark:text-slate-400 mt-0.5">
+                    {isEn ? 'Click a bar to open module' : 'Klik baris untuk buka modul'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleSubTabChange('logbook')}
+                  className={`text-xs font-semibold hover:underline cursor-pointer ${mentorTheme.accentTextClass}`}
+                >
+                  {isEn ? 'Open Logbook' : 'Buka Buku Log'}
+                </button>
+              </div>
+
+              <div className="p-4 sm:p-5 flex-1 flex flex-col justify-center">
+                {!hasMenteeAchievementData ? (
+                  <div className="py-8 text-center space-y-2.5">
+                    <p className="text-sm font-bold text-slate-900 dark:text-[#F1F5F9]">
+                      {isEn ? 'No Mentored Youth Records Yet' : 'Belum Ada Rekod Belia Bimbingan'}
+                    </p>
+                    <p className="text-[0.8125rem] text-slate-600 dark:text-slate-400 max-w-xs mx-auto">
+                      {isEn
+                        ? 'Youth progress appears once sessions, logbooks, or grant endorsements are logged.'
+                        : 'Pencapaian belia dipaparkan apabila sesi, buku log atau sokongan geran direkodkan.'}
+                    </p>
+                  </div>
+                ) : (
+                  <div className="relative h-[205px] w-full min-w-0 [&_.recharts-cartesian-axis-tick_text]:fill-slate-700 dark:[&_.recharts-cartesian-axis-tick_text]:fill-slate-200">
+                    <ResponsiveContainer width="100%" height={205} minWidth={0} initialDimension={{ width: 460, height: 205 }}>
+                      <BarChart
+                        layout="vertical"
+                        data={menteeAchievementBars}
+                        margin={{ top: 10, right: 76, left: 4, bottom: 10 }}
+                      >
+                        <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="rgba(148, 163, 184, 0.2)" />
+                        <XAxis
+                          type="number"
+                          hide
+                          domain={[0, (dataMax: number) => Math.max(dataMax, 3)]}
+                        />
+                        <YAxis
+                          type="category"
+                          dataKey="label"
+                          width={126}
+                          axisLine={false}
+                          tickLine={false}
+                          tick={{ fontSize: 12.5, fontWeight: 600 }}
+                        />
+                        <Bar
+                          dataKey="count"
+                          barSize={24}
+                          radius={[0, 8, 8, 0]}
+                          minPointSize={8}
+                          className="cursor-pointer"
+                          isAnimationActive={!prefersReducedMotion}
+                          animationDuration={620}
+                          onClick={(entry) => {
+                            const payload = entry as unknown as {
+                              targetTab?: MentorSubTab;
+                              payload?: { targetTab?: MentorSubTab };
+                            };
+                            const nextTab = payload?.targetTab ?? payload?.payload?.targetTab;
+                            if (nextTab) {
+                              handleSubTabChange(nextTab);
+                            }
+                          }}
+                        >
+                          {menteeAchievementBars.map((item) => (
+                            <Cell key={item.key} fill={item.color} />
+                          ))}
+                          <LabelList
+                            dataKey="displayValue"
+                            position="right"
+                            className="fill-slate-900 dark:fill-[#F1F5F9] font-mono"
+                            style={{ fontSize: 12.5, fontWeight: 700 }}
+                          />
+                        </Bar>
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
 
           {/* [3] Peti Tindakan Segera Mentor + Jadual Sesi Aktif Sebenar */}
@@ -5752,36 +6010,52 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(148, 163, 184, 0.22)" />
                         <XAxis dataKey="district" tick={{ fontSize: 12, fontWeight: 600 }} interval={0} axisLine={false} tickLine={false} />
                         <YAxis allowDecimals={false} tick={{ fontSize: 12, fontWeight: 500 }} axisLine={false} tickLine={false} />
-                        <Tooltip
-                          cursor={{ fill: 'rgba(37, 99, 235, 0.10)' }}
-                          content={({ active, payload }) => {
-                            if (active && payload && payload.length) {
-                              const d = payload[0].payload as {
-                                fullName: string;
-                                mentees: number;
-                                sessions: number;
-                                endorsements: number;
-                              };
-                              return (
-                                <div className={`px-3 py-2 rounded-xl text-xs font-mono shadow-xl border ${mentorTheme.tooltipBgClass}`}>
-                                  <div className="font-bold mb-1">{d.fullName}</div>
-                                  <div>{isEn ? 'Youth' : 'Belia'}: {d.mentees}</div>
-                                  <div>{isEn ? 'Sessions Done' : 'Sesi Selesai'}: {d.sessions}</div>
-                                  <div>{isEn ? 'Grant Endorsements' : 'Sokongan Geran'}: {d.endorsements}</div>
-                                </div>
-                              );
-                            }
-                            return null;
-                          }}
-                        />
-                        <Bar dataKey="mentees" name={isEn ? 'Youth' : 'Belia'} fill="#2563EB" radius={[5, 5, 0, 0]} maxBarSize={24} />
-                        <Bar dataKey="sessions" name={isEn ? 'Sessions' : 'Sesi'} fill="#0D9488" radius={[5, 5, 0, 0]} maxBarSize={24} />
-                        <Bar dataKey="endorsements" name={isEn ? 'Endorsements' : 'Sokongan'} fill="#D97706" radius={[5, 5, 0, 0]} maxBarSize={24} />
+                        <Bar dataKey="mentees" name={isEn ? 'Youth' : 'Belia'} fill="#2563EB" radius={[5, 5, 0, 0]} maxBarSize={24}>
+                          <LabelList
+                            dataKey="mentees"
+                            position="top"
+                            formatter={(val: unknown) => (Number(val) > 0 ? String(val) : '')}
+                            className="fill-slate-800 dark:fill-slate-100 font-mono"
+                            style={{ fontSize: 11, fontWeight: 700 }}
+                          />
+                        </Bar>
+                        <Bar dataKey="sessions" name={isEn ? 'Sessions' : 'Sesi'} fill="#0D9488" radius={[5, 5, 0, 0]} maxBarSize={24}>
+                          <LabelList
+                            dataKey="sessions"
+                            position="top"
+                            formatter={(val: unknown) => (Number(val) > 0 ? String(val) : '')}
+                            className="fill-slate-800 dark:fill-slate-100 font-mono"
+                            style={{ fontSize: 11, fontWeight: 700 }}
+                          />
+                        </Bar>
+                        <Bar dataKey="endorsements" name={isEn ? 'Endorsements' : 'Sokongan'} fill="#D97706" radius={[5, 5, 0, 0]} maxBarSize={24}>
+                          <LabelList
+                            dataKey="endorsements"
+                            position="top"
+                            formatter={(val: unknown) => (Number(val) > 0 ? String(val) : '')}
+                            className="fill-slate-800 dark:fill-slate-100 font-mono"
+                            style={{ fontSize: 11, fontWeight: 700 }}
+                          />
+                        </Bar>
                       </BarChart>
                     </ResponsiveContainer>
                     </div>
                   </div>
                 )}
+                <div className={`mt-3 pt-2.5 border-t flex flex-wrap items-center gap-4 text-xs font-semibold text-slate-700 dark:text-slate-300 ${mentorTheme.dividerClass}`}>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-2.5 h-2.5 rounded-xs bg-[#2563EB]" />
+                    <span>{isEn ? 'Youth' : 'Belia'}</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-2.5 h-2.5 rounded-xs bg-[#0D9488]" />
+                    <span>{isEn ? 'Sessions' : 'Sesi'}</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-2.5 h-2.5 rounded-xs bg-[#D97706]" />
+                    <span>{isEn ? 'Endorsements' : 'Sokongan'}</span>
+                  </span>
+                </div>
               </div>
 
               <RoleDonutCard

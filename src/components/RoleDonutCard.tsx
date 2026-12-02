@@ -1,6 +1,6 @@
 import React from 'react';
 import { LucideIcon, PieChart as PieChartIcon } from 'lucide-react';
-import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts';
+import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts';
 import { usePrefersReducedMotion } from '../hooks/useMotion';
 import { DashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { useLanguage } from '../context/LanguageContext';
@@ -117,29 +117,6 @@ export const RoleDonutCard: React.FC<RoleDonutCardProps> = ({
                         <Cell key={seg.name} fill={seg.color} />
                       ))}
                     </Pie>
-                    <Tooltip
-                      content={({ active, payload }) => {
-                        if (active && payload && payload.length) {
-                          const item = payload[0].payload as RoleDonutSegment;
-                          const formattedValue =
-                            resolvedUnit === 'RM'
-                              ? `RM ${item.value.toLocaleString(numLocale)}`
-                              : `${item.value.toLocaleString(numLocale)} ${resolvedUnit}`;
-                          return (
-                            <div className={`px-3.5 py-2.5 rounded-xl text-sm font-mono shadow-xl border z-50 ${theme.tooltipBgClass}`}>
-                              <div className="font-bold mb-0.5">{item.name}</div>
-                              <div className="opacity-90 tabular-nums">
-                                {formattedValue}
-                              </div>
-                              {item.secondaryLabel && (
-                                <div className="text-[0.8125rem] opacity-75 mt-0.5">{item.secondaryLabel}</div>
-                              )}
-                            </div>
-                          );
-                        }
-                        return null;
-                      }}
-                    />
                   </PieChart>
                 </ResponsiveContainer>
               </div>

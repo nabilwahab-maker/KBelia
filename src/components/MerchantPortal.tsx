@@ -86,10 +86,10 @@ import {
   Area,
   BarChart,
   Bar,
+  Cell,
   XAxis,
   YAxis,
   CartesianGrid,
-  Tooltip,
   ResponsiveContainer,
   LabelList
 } from 'recharts';
@@ -985,6 +985,64 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
         const periodExpensesTotal = chartBars.reduce((s, b) => s + b.expenses, 0);
         const periodNetProfit = periodTotal - periodExpensesTotal;
 
+        // Monthly Net Profit (Last 4 Months anchored to latest active month)
+        const monthlyProfitBars = Array.from({ length: 4 }, (_, i) => {
+          const d = new Date(targetRefDate.getFullYear(), targetRefDate.getMonth() - (3 - i), 1);
+          const ym = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`;
+          const recs = datedCashflow
+            .filter((item) => `${item.parsedDate.getFullYear()}-${pad2(item.parsedDate.getMonth() + 1)}` === ym)
+            .map((item) => item.record);
+          const sales = recs.reduce((s, r) => s + (Number(r.cashSales) || 0) + (Number(r.qrSales) || 0), 0);
+          const expenses = recs.reduce((s, r) => s + (Number(r.expenses) || 0), 0);
+          const net = sales - expenses;
+          return {
+            label: months[d.getMonth()],
+            fullMonth: `${months[d.getMonth()]} ${d.getFullYear()}`,
+            sales,
+            expenses,
+            net,
+            tx: recs.length
+          };
+        });
+        const hasMonthlyProfitRecords = monthlyProfitBars.some((m) => m.tx > 0);
+        const activeMonthLabel = `${months[targetRefDate.getMonth()]} ${targetRefDate.getFullYear()}`;
+        const currentMonthRecs = datedCashflow
+          .filter(
+            (item) =>
+              item.parsedDate.getMonth() === targetRefDate.getMonth() &&
+              item.parsedDate.getFullYear() === targetRefDate.getFullYear()
+          )
+          .map((item) => item.record);
+        const currentMonthExpensesTotal = currentMonthRecs.reduce((sum, r) => sum + (Number(r.expenses) || 0), 0);
+        const currentMonthNetProfit = currentMonthSalesTotal - currentMonthExpensesTotal;
+        const currentMonthFinanceBars = [
+          {
+            key: 'sales',
+            label: isMs ? 'Jumlah Jualan' : 'Total Sales',
+            rawValue: currentMonthSalesTotal,
+            barValue: Math.max(0, currentMonthSalesTotal),
+            displayValue: `RM ${currentMonthSalesTotal.toLocaleString(isMs ? 'ms-MY' : 'en-MY')}`,
+            color: beliaTheme.chartPrimary
+          },
+          {
+            key: 'expenses',
+            label: isMs ? 'Jumlah Belanja' : 'Total Expenses',
+            rawValue: currentMonthExpensesTotal,
+            barValue: Math.max(0, currentMonthExpensesTotal),
+            displayValue: `RM ${currentMonthExpensesTotal.toLocaleString(isMs ? 'ms-MY' : 'en-MY')}`,
+            color: beliaTheme.chartSecondary
+          },
+          {
+            key: 'profit',
+            label: isMs ? 'Untung Bersih' : 'Net Profit',
+            rawValue: currentMonthNetProfit,
+            barValue: Math.max(0, currentMonthNetProfit),
+            displayValue: `${currentMonthNetProfit < 0 ? '-' : ''}RM ${Math.abs(currentMonthNetProfit).toLocaleString(isMs ? 'ms-MY' : 'en-MY')}`,
+            color: currentMonthNetProfit >= 0 ? '#0B6E52' : '#F43F5E'
+          }
+        ];
+        const hasCurrentMonthFinanceData = currentMonthRecs.length > 0;
+
         // Kiosk Rent, Lease Balance & Document Readiness
         const activeKioskBooking = approvedBooking || primaryBooking;
         const activeMonthlyRate = Number(
@@ -1496,23 +1554,6 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                             tickLine={false}
                             tickFormatter={(val) => `RM${val}`}
                           />
-                          <Tooltip
-                            content={({ active, payload }) => {
-                              if (active && payload && payload.length) {
-                                const d = payload[0].payload as { label: string; fullDate?: string; value: number; tx: number; qrSales: number; cashSales: number };
-                                return (
-                                  <div className={`px-3.5 py-2.5 rounded-xl text-sm font-mono shadow-xl border ${beliaTheme.tooltipBgClass}`}>
-                                    <div className="opacity-75 text-[0.8125rem] mb-0.5">{d.fullDate || d.label}</div>
-                                    <div className="font-bold">RM {d.value.toLocaleString()}</div>
-                                    <div className="text-[0.8125rem] opacity-80 mt-0.5">
-                                      {isMs ? `${d.tx} catatan · QR RM ${d.qrSales.toLocaleString()} · Tunai RM ${d.cashSales.toLocaleString()}` : `${d.tx} entries · QR RM ${d.qrSales.toLocaleString()} · Cash RM ${d.cashSales.toLocaleString()}`}
-                                    </div>
-                                  </div>
-                                );
-                              }
-                              return null;
-                            }}
-                          />
                           <Area
                             type="monotone"
                             dataKey="value"
@@ -1523,8 +1564,19 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                             animationDuration={650}
                             animationEasing="ease-out"
                             dot={{ r: 4, fill: beliaTheme.chartSecondary, stroke: '#101614', strokeWidth: 2 }}
-                            activeDot={{ r: 6, fill: beliaTheme.chartPrimary, stroke: '#FFFFFF', strokeWidth: 2 }}
-                          />
+                            activeDot={{ r: 5, fill: beliaTheme.chartPrimary, stroke: '#FFFFFF', strokeWidth: 2 }}
+                          >
+                            <LabelList
+                              dataKey="value"
+                              position="top"
+                              formatter={(val: unknown) => {
+                                const num = Number(val);
+                                return num > 0 ? `RM${num.toLocaleString()}` : '';
+                              }}
+                              className="fill-slate-800 dark:fill-stone-200 font-mono"
+                              style={{ fontSize: 11, fontWeight: 700 }}
+                            />
+                          </Area>
                         </AreaChart>
                       ) : (
                         <BarChart
@@ -1551,24 +1603,6 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                             axisLine={false}
                             tickLine={false}
                             tickFormatter={(val) => `RM${val}`}
-                          />
-                          <Tooltip
-                            cursor={{ fill: 'rgba(16, 185, 129, 0.10)' }}
-                            content={({ active, payload }) => {
-                              if (active && payload && payload.length) {
-                                const d = payload[0].payload as { label: string; fullDate?: string; value: number; tx: number; qrSales: number; cashSales: number };
-                                return (
-                                  <div className={`px-3.5 py-2.5 rounded-xl text-sm font-mono shadow-xl border ${beliaTheme.tooltipBgClass}`}>
-                                    <div className="opacity-75 text-[0.8125rem] mb-0.5">{d.fullDate || d.label}</div>
-                                    <div className="font-bold">RM {d.value.toLocaleString()}</div>
-                                    <div className="text-[0.8125rem] opacity-80 mt-0.5">
-                                      {isMs ? `${d.tx} catatan · QR RM ${d.qrSales.toLocaleString()} · Tunai RM ${d.cashSales.toLocaleString()}` : `${d.tx} entries · QR RM ${d.qrSales.toLocaleString()} · Cash RM ${d.cashSales.toLocaleString()}`}
-                                    </div>
-                                  </div>
-                                );
-                              }
-                              return null;
-                            }}
                           />
                           <Bar
                             dataKey="value"
@@ -1642,6 +1676,203 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
               }}
               staggerIndex={5}
             />
+          </div>
+
+          {/* [2B] Baris Baharu Dua Lajur Seimbang: Untung Bersih Bulanan (4 Bar) + Ringkasan Kewangan Bulan Ini (3 Bar) */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
+            {/* Graf Baharu 1: Untung Bersih Bulanan (4 Bulan Terkini) */}
+            <div
+              style={{ '--stagger': 5 } as React.CSSProperties}
+              className={`animate-dashboard-card min-w-0 rounded-2xl border backdrop-blur-xs overflow-hidden flex flex-col justify-between ${beliaTheme.surfaceClass}`}
+            >
+              <div className={`border-b py-3.5 px-5 flex flex-wrap items-center justify-between gap-2 ${beliaTheme.dividerClass}`}>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <TrendingUp className={`w-4.5 h-4.5 shrink-0 ${beliaTheme.accentTextClass}`} />
+                    <h4 className="font-display text-base sm:text-[1.0625rem] font-bold text-slate-900 dark:text-[#F4F1EA] tracking-tight truncate">
+                      {isMs ? 'Untung Bersih Bulanan (RM)' : 'Monthly Net Profit (RM)'}
+                    </h4>
+                  </div>
+                  <p className="text-[0.8125rem] text-slate-500 dark:text-stone-400 mt-0.5">
+                    {isMs ? '4 bulan terkini · Klik bar untuk buka lejar' : 'Last 4 months · Click a bar to open ledger'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('cashflow')}
+                  className={`text-xs font-semibold hover:underline cursor-pointer ${beliaTheme.accentTextClass}`}
+                >
+                  {isMs ? 'Buka Aliran Tunai' : 'Open Cashflow'}
+                </button>
+              </div>
+
+              <div className="p-4 sm:p-5 flex-1 flex flex-col justify-center">
+                {!hasMonthlyProfitRecords ? (
+                  <div className="py-8 text-center space-y-2.5">
+                    <p className="text-sm font-bold text-slate-900 dark:text-[#F4F1EA]">
+                      {isMs ? 'Belum Ada Rekod Bulanan' : 'No Monthly Records Yet'}
+                    </p>
+                    <p className="text-[0.8125rem] text-slate-600 dark:text-stone-400 max-w-xs mx-auto">
+                      {isMs
+                        ? 'Rekodkan jualan dan belanja harian untuk melihat untung bersih 4 bulan terkini.'
+                        : 'Log daily sales and expenses to track net profit over the last 4 months.'}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('cashflow')}
+                      className={`mt-1 px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer ${beliaTheme.primaryButtonClass}`}
+                    >
+                      {isMs ? 'Catat Jualan Pertama' : 'Log First Sale'}
+                    </button>
+                  </div>
+                ) : (
+                  <div className="relative h-[210px] w-full min-w-0 [&_.recharts-cartesian-axis-tick_text]:fill-slate-600 dark:[&_.recharts-cartesian-axis-tick_text]:fill-stone-300">
+                    <ResponsiveContainer width="100%" height={210} minWidth={0} initialDimension={{ width: 460, height: 210 }}>
+                      <BarChart
+                        data={monthlyProfitBars}
+                        barCategoryGap="24%"
+                        margin={{ top: 24, right: 12, left: 0, bottom: 4 }}
+                        onClick={() => setActiveTab('cashflow')}
+                      >
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(148, 163, 184, 0.18)" />
+                        <XAxis
+                          dataKey="label"
+                          tick={{ fontSize: 12.5, fontWeight: 600 }}
+                          axisLine={false}
+                          tickLine={false}
+                        />
+                        <YAxis
+                          width={54}
+                          domain={[(dataMin: number) => Math.min(0, dataMin), (dataMax: number) => Math.max(dataMax, 100)]}
+                          allowDecimals={false}
+                          tick={{ fontSize: 11.5, fontWeight: 500 }}
+                          axisLine={false}
+                          tickLine={false}
+                          tickFormatter={(val) => `RM${val}`}
+                        />
+                        <Bar
+                          dataKey="net"
+                          radius={[8, 8, 0, 0]}
+                          maxBarSize={56}
+                          minPointSize={6}
+                          className="cursor-pointer"
+                          isAnimationActive={!prefersReducedMotion}
+                          animationDuration={620}
+                        >
+                          {monthlyProfitBars.map((entry) => (
+                            <Cell
+                              key={entry.label}
+                              fill={entry.net >= 0 ? beliaTheme.chartPrimary : '#F43F5E'}
+                            />
+                          ))}
+                          <LabelList
+                            dataKey="net"
+                            position="top"
+                            formatter={(val: unknown) => {
+                              const num = Number(val);
+                              if (!Number.isFinite(num)) return '';
+                              return `${num < 0 ? '-' : ''}RM ${Math.abs(num).toLocaleString()}`;
+                            }}
+                            className="fill-slate-800 dark:fill-stone-200 font-mono"
+                            style={{ fontSize: 11.5, fontWeight: 700 }}
+                          />
+                        </Bar>
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Graf Baharu 2: Ringkasan Kewangan Bulan Ini (3 Bar Mendatar) */}
+            <div
+              style={{ '--stagger': 6 } as React.CSSProperties}
+              className={`animate-dashboard-card min-w-0 rounded-2xl border backdrop-blur-xs overflow-hidden flex flex-col justify-between ${beliaTheme.surfaceClass}`}
+            >
+              <div className={`border-b py-3.5 px-5 flex flex-wrap items-center justify-between gap-2 ${beliaTheme.dividerClass}`}>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <Wallet className={`w-4.5 h-4.5 shrink-0 ${beliaTheme.accentTextClass}`} />
+                    <h4 className="font-display text-base sm:text-[1.0625rem] font-bold text-slate-900 dark:text-[#F4F1EA] tracking-tight truncate">
+                      {isMs ? 'Ringkasan Kewangan Bulan Ini' : 'This Month Finance Summary'}
+                    </h4>
+                  </div>
+                  <p className="text-[0.8125rem] text-slate-500 dark:text-stone-400 mt-0.5">
+                    {activeMonthLabel} · {isMs ? 'Klik baris untuk buka rekod tunai' : 'Click a bar to open cashflow'}
+                  </p>
+                </div>
+                <span className="font-mono text-xs font-bold tabular-nums text-slate-600 dark:text-stone-300">
+                  {currentMonthRecs.length} {isMs ? 'catatan' : 'entries'}
+                </span>
+              </div>
+
+              <div className="p-4 sm:p-5 flex-1 flex flex-col justify-center">
+                {!hasCurrentMonthFinanceData ? (
+                  <div className="py-8 text-center space-y-2.5">
+                    <p className="text-sm font-bold text-slate-900 dark:text-[#F4F1EA]">
+                      {isMs ? 'Tiada Catatan Bulan Ini' : 'No Entries This Month'}
+                    </p>
+                    <p className="text-[0.8125rem] text-slate-600 dark:text-stone-400 max-w-xs mx-auto">
+                      {isMs
+                        ? 'Tambah jualan dan belanja bulan semasa untuk membandingkan baki untung bersih.'
+                        : 'Add sales and expenses for this month to compare net profit.'}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('cashflow')}
+                      className={`mt-1 px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer ${beliaTheme.primaryButtonClass}`}
+                    >
+                      {isMs ? 'Tambah Catatan' : 'Add Entry'}
+                    </button>
+                  </div>
+                ) : (
+                  <div className="relative h-[210px] w-full min-w-0 [&_.recharts-cartesian-axis-tick_text]:fill-slate-700 dark:[&_.recharts-cartesian-axis-tick_text]:fill-stone-200">
+                    <ResponsiveContainer width="100%" height={210} minWidth={0} initialDimension={{ width: 460, height: 210 }}>
+                      <BarChart
+                        layout="vertical"
+                        data={currentMonthFinanceBars}
+                        margin={{ top: 10, right: 86, left: 4, bottom: 10 }}
+                        onClick={() => setActiveTab('cashflow')}
+                      >
+                        <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="rgba(148, 163, 184, 0.18)" />
+                        <XAxis
+                          type="number"
+                          hide
+                          domain={[0, (dataMax: number) => Math.max(dataMax, 100)]}
+                        />
+                        <YAxis
+                          type="category"
+                          dataKey="label"
+                          width={116}
+                          axisLine={false}
+                          tickLine={false}
+                          tick={{ fontSize: 12.5, fontWeight: 600 }}
+                        />
+                        <Bar
+                          dataKey="barValue"
+                          barSize={24}
+                          radius={[0, 8, 8, 0]}
+                          minPointSize={8}
+                          className="cursor-pointer"
+                          isAnimationActive={!prefersReducedMotion}
+                          animationDuration={620}
+                        >
+                          {currentMonthFinanceBars.map((entry) => (
+                            <Cell key={entry.key} fill={entry.color} />
+                          ))}
+                          <LabelList
+                            dataKey="displayValue"
+                            position="right"
+                            className="fill-slate-900 dark:fill-[#F4F1EA] font-mono"
+                            style={{ fontSize: 12.5, fontWeight: 700 }}
+                          />
+                        </Bar>
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
 
           {/* [3] Dua Lajur Operasi: Kiri (Sewa Kiosk & Permohonan) + Kanan (Kelayakan Geran, Roadmap & Produk) */}
