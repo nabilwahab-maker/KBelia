@@ -33,6 +33,7 @@ import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { AcronymText } from './TypographyPrimitives';
 import { PortalImage } from './PortalImage';
 import { usePrefersReducedMotion } from '../hooks/useMotion';
+import { SectionMotifSvgArtwork } from './PortalSvgArtwork';
 
 interface DirectorySectionProps {
   businesses?: BusinessListing[];
@@ -200,7 +201,7 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
   return (
     <div className="w-full space-y-5">
       {/* Section Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-fluid-portal font-extrabold text-black dark:text-white tracking-tight kbelia-trim">
             {t('directory_title')}
@@ -211,6 +212,7 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
               : 'Terokai profil perniagaan usahawan belia Kelantan, produk tempatan, dan pembekal yang disahkan.'}
           </p>
         </div>
+        <SectionMotifSvgArtwork variant="communityNodes" className="w-20 h-16 shrink-0 hidden sm:block" />
       </div>
 
       {/* Animated Moving Spotlight Hero Carousel */}

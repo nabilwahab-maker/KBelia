@@ -1219,6 +1219,67 @@ html.dark .kbelia-live-dot::after {
   will-change: transform, opacity;
 }
 
+/* Multi-layered SVG Artwork Living Animations */
+@keyframes kbeliaSvgDashFlow {
+  0% {
+    stroke-dashoffset: 48;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes kbeliaSvgOrbitSlow {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes kbeliaSvgOrbitCounter {
+  0% {
+    transform: rotate(360deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes kbeliaSvgNodePulse {
+  0%, 100% {
+    transform: scale(0.92);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scale(1.16);
+    opacity: 1;
+  }
+}
+
+.animate-svg-dash {
+  animation: kbeliaSvgDashFlow 3.2s linear infinite;
+}
+
+.animate-svg-orbit-slow {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: kbeliaSvgOrbitSlow 28s linear infinite;
+}
+
+.animate-svg-orbit-counter {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: kbeliaSvgOrbitCounter 20s linear infinite;
+}
+
+.animate-svg-node-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: kbeliaSvgNodePulse 3.4s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -1244,7 +1305,11 @@ html.dark .kbelia-live-dot::after {
   .animate-float-gentle-alt,
   .animate-hero-ken-burns,
   .animate-marquee-left,
-  .animate-rope-flow {
+  .animate-rope-flow,
+  .animate-svg-dash,
+  .animate-svg-orbit-slow,
+  .animate-svg-orbit-counter,
+  .animate-svg-node-pulse {
     animation: none !important;
   }
 

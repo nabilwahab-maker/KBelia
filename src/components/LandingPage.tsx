@@ -33,6 +33,7 @@ import { KBeliaLogo } from './KBeliaLogo';
 import { AcronymText, CurlyQuoteText } from './TypographyPrimitives';
 import { ElasticCarousel, Tooltip } from './MotionPrimitives';
 import { useModalDismiss } from '../hooks/useModalDismiss';
+import { SectionMotifSvgArtwork } from './PortalSvgArtwork';
 import heroArtisanImg from '../assets/images/kbelia_hero_kiosk_artisan_1795363091257.jpg';
 import communityHubImg from '../assets/images/kbelia_community_hub_1795363091755.jpg';
 
@@ -496,7 +497,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         <div className="max-w-[1380px] w-full mx-auto px-4 sm:px-8 lg:px-12">
           <div className="flex flex-col gap-8 lg:gap-10">
             {/* Top Centered Editorial Narrative */}
-            <div className="max-w-3xl w-full mx-auto text-center space-y-5 flex flex-col items-center">
+            <div className="relative max-w-3xl w-full mx-auto text-center space-y-5 flex flex-col items-center">
+              <div className="hidden lg:block pointer-events-none absolute -left-36 top-2 opacity-80" aria-hidden="true">
+                <SectionMotifSvgArtwork variant="songketCrest" className="w-24 h-24" />
+              </div>
+              <div className="hidden lg:block pointer-events-none absolute -right-36 top-4 opacity-85" aria-hidden="true">
+                <SectionMotifSvgArtwork variant="kioskNetwork" className="w-28 h-20" />
+              </div>
               <p className={`text-xs sm:text-sm font-semibold tracking-wide ${isEditorialDark ? 'text-[#E5B85C]' : 'text-[#9A6B19]'}`}>
                 {isBM
                   ? 'Kerajaan Negeri Kelantan · Portal Rasmi Usahawan Belia'
@@ -740,9 +747,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
             {/* Left Lead Story Column (5 columns) */}
             <RevealBlock className="lg:col-span-5 space-y-6 lg:sticky lg:top-24">
-              <p className={`text-xs sm:text-sm font-semibold ${isEditorialDark ? 'text-[#E5B85C]' : 'text-[#9A6B19]'}`}>
-                {isBM ? 'Kemudahan & Sokongan Portal' : 'Portal Facilities & Support'}
-              </p>
+              <div className="flex items-center justify-between gap-4">
+                <p className={`text-xs sm:text-sm font-semibold ${isEditorialDark ? 'text-[#E5B85C]' : 'text-[#9A6B19]'}`}>
+                  {isBM ? 'Kemudahan & Sokongan Portal' : 'Portal Facilities & Support'}
+                </p>
+                <SectionMotifSvgArtwork variant="ecosystemFlow" className="w-24 h-14 shrink-0 hidden sm:block" />
+              </div>
 
               <h2 className={`font-display text-fluid-title font-bold text-balance kbelia-trim ${surfaceTextPrimary}`}>
                 {isBM
@@ -823,13 +833,16 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       <section id="kiosk" className={`py-16 sm:py-24 border-b ${hairlineBorder}`}>
         <div className="max-w-[1380px] w-full mx-auto px-4 sm:px-8 lg:px-12 space-y-10">
           <RevealBlock className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-            <div className="space-y-2 max-w-2xl">
-              <p className={`text-xs sm:text-sm font-semibold ${isEditorialDark ? 'text-[#E5B85C]' : 'text-[#9A6B19]'}`}>
-                {isBM ? 'Rangkaian Hab Jajahan' : 'District Hub Network'}
-              </p>
-              <h2 className={`font-display text-fluid-title font-bold text-balance kbelia-trim ${surfaceTextPrimary}`}>
-                {isBM ? 'Lokasi Kiosk Belia Kelantan' : 'Kelantan Youth Kiosk Locations'}
-              </h2>
+            <div className="flex items-center gap-4 max-w-2xl">
+              <SectionMotifSvgArtwork variant="kioskNetwork" className="w-20 h-16 shrink-0 hidden sm:block" />
+              <div className="space-y-2">
+                <p className={`text-xs sm:text-sm font-semibold ${isEditorialDark ? 'text-[#E5B85C]' : 'text-[#9A6B19]'}`}>
+                  {isBM ? 'Rangkaian Hab Jajahan' : 'District Hub Network'}
+                </p>
+                <h2 className={`font-display text-fluid-title font-bold text-balance kbelia-trim ${surfaceTextPrimary}`}>
+                  {isBM ? 'Lokasi Kiosk Belia Kelantan' : 'Kelantan Youth Kiosk Locations'}
+                </h2>
+              </div>
             </div>
 
             <button
@@ -1005,6 +1018,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   : 'Explore registered local youth businesses, product catalogs, and official contact channels.'}
               </p>
             </div>
+            <SectionMotifSvgArtwork variant="communityNodes" className="w-24 h-20 shrink-0 hidden md:block" />
           </RevealBlock>
 
           <RevealBlock delayMs={80} className="grid grid-cols-1 md:grid-cols-3 gap-6">

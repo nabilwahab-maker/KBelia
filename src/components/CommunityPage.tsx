@@ -43,6 +43,7 @@ import { localizeCommunityCategory } from '../utils/i18nHelpers';
 import { useFormValidation, bilingualRules } from '../hooks/useFormValidation';
 import { ErrorRetryPanel } from './ErrorRetryPanel';
 import { useModalDismiss } from '../hooks/useModalDismiss';
+import { EmptyStateSvgArtwork, SectionMotifSvgArtwork } from './PortalSvgArtwork';
 
 interface CommunityPageProps {
   posts: CommunityPost[];
@@ -535,17 +536,20 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
 
   return (
     <div className="w-full space-y-4 animate-dashboard-tab">
-      {/* Slim Header */}
+      {/* Slim Header with Community Constellation Motif */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="font-display text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight kbelia-trim">
-            {isEn ? 'Entrepreneur Community' : 'Komuniti Usahawan'}
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-zinc-300 mt-0.5 truncate">
-            {isEn
-              ? 'Submit questions, exchange business insights, and communicate with entrepreneurs, mentors, and administrators.'
-              : 'Kemukakan pertanyaan, kongsi pengalaman perniagaan, dan berhubung bersama usahawan, mentor serta pentadbir.'}
-          </p>
+        <div className="flex items-center gap-3.5 min-w-0">
+          <SectionMotifSvgArtwork variant="communityNodes" className="w-16 h-13 shrink-0 hidden sm:block" />
+          <div className="min-w-0">
+            <h1 className="font-display text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight kbelia-trim">
+              {isEn ? 'Entrepreneur Community' : 'Komuniti Usahawan'}
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-zinc-300 mt-0.5 truncate">
+              {isEn
+                ? 'Submit questions, exchange business insights, and communicate with entrepreneurs, mentors, and administrators.'
+                : 'Kemukakan pertanyaan, kongsi pengalaman perniagaan, dan berhubung bersama usahawan, mentor serta pentadbir.'}
+            </p>
+          </div>
         </div>
 
         <button
@@ -838,8 +842,11 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
           </div>
         ) : filteredPosts.length === 0 ? (
           /* Empty State */
-          <div className="p-12 text-center space-y-3">
-            <MessagesSquare className="w-10 h-10 text-slate-300 dark:text-zinc-600 mx-auto" />
+          <div className="p-10 text-center space-y-3">
+            <EmptyStateSvgArtwork
+              variant="community"
+              role={getDashboardRole(isAdmin, isMentor)}
+            />
             <h3 className="text-base font-bold text-slate-900 dark:text-white">
               {isEn ? 'No discussion topics found' : 'Tiada topik perbincangan ditemui'}
             </h3>

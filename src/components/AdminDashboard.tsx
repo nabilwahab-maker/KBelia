@@ -101,6 +101,7 @@ import { EditorialMetricStrip } from './EditorialMetricStrip';
 import { getRoleTheme } from '../utils/roleTheme';
 import { getAdminHeaderParts } from '../utils/portalLabels';
 import { RoleDonutCard } from './RoleDonutCard';
+import { DashboardHeroSvgArtwork, EmptyStateSvgArtwork } from './PortalSvgArtwork';
 import { AnimatedShimmerBar, AnimatedShimmerBarProps } from './AnimatedShimmerBar';
 import {
   BarChart,
@@ -999,7 +1000,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           const currentAdminHeader = getAdminHeaderParts(adminTab, isMs);
 
           return (
-            <div className="relative z-10">
+            <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div className="min-w-0">
                 <p className={`text-xs sm:text-[13px] font-semibold mb-1 ${adminTheme.accentTextClass}`}>
                   {isMs ? 'Seluruh Negeri Kelantan' : 'Across Kelantan'}
@@ -1019,6 +1020,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     </>
                   )}
                 </p>
+              </div>
+              <div className="hidden md:flex items-center justify-end shrink-0 -my-2">
+                <DashboardHeroSvgArtwork role="admin" className="w-[260px] lg:w-[320px] h-auto" />
               </div>
             </div>
           );
@@ -1413,6 +1417,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     ? `${globalPaidBookings.length} daripada ${allApprovedBookings.length} sewa telah dibayar`
                     : `${globalPaidBookings.length} of ${allApprovedBookings.length} rents paid`,
                   highlightTone: 'primary',
+                  visualKind: 'rent',
                   onClick: () => setAdminTab('bookings')
                 },
                 {
@@ -1423,6 +1428,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     ? `${globalPendingGrantsCount} geran & ${globalOpenTicketsCount} aduan aktif`
                     : `${globalPendingGrantsCount} grants & ${globalOpenTicketsCount} open tickets`,
                   highlightTone: 'secondary',
+                  visualKind: 'review',
                   onClick: () => setAdminTab('bookings')
                 },
                 {
@@ -1433,6 +1439,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     ? `${unapprovedBusinessesList.length} menunggu pengesahan direktori`
                     : `${unapprovedBusinessesList.length} awaiting directory approval`,
                   highlightTone: 'neutral',
+                  visualKind: 'community',
                   onClick: () => setAdminTab('businesses')
                 },
                 {
@@ -1443,6 +1450,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     ? `Daripada ${safeSlots.length} kiosk keseluruhan`
                     : `Out of ${safeSlots.length} total kiosks`,
                   highlightTone: 'neutral',
+                  visualKind: 'kiosk',
                   onClick: () => setAdminTab('slots')
                 }
               ]}
@@ -1450,14 +1458,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
             {/* Ringkasan Ekosistem: Graf Rangkaian -> Dua Lajur Operasi & Barisan Kelulusan -> Laporan Ekosistem Boleh Lipat */}
             {adminTab === 'queue' && (
-              <div key="queue-analytics" className="space-y-3.5 animate-dashboard-tab">
+              <div key="queue-analytics" className="space-y-4 animate-dashboard-tab">
                 {/* 1. Seksyen Analitik 2:1 — Graf Rangkaian Interaktif (2 Bahagian) + Donat Ruang Niaga (1 Bahagian) */}
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-3.5 items-stretch">
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
                   <div
                     style={{ '--stagger': 4 } as React.CSSProperties}
                     className={`animate-dashboard-card lg:col-span-2 h-full relative rounded-2xl border backdrop-blur-xs overflow-hidden transition-all duration-200 flex flex-col justify-between min-w-0 ${adminTheme.surfaceClass}`}
                   >
-                    <div className={`px-4 py-3.5 border-b flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${adminTheme.dividerClass}`}>
+                    <div className={`px-5 py-3.5 border-b flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${adminTheme.dividerClass}`}>
                       <div className="flex flex-wrap items-center gap-2.5">
                         <BarChart3 className={`w-5 h-5 shrink-0 ${adminTheme.accentTextClass}`} />
                         <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-[#F5F2EC] tracking-tight">
@@ -1516,9 +1524,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     </div>
 
                     <div className="p-4 sm:p-5 flex-1 flex flex-col justify-center min-w-0">
-                      <div className="relative h-[245px] sm:h-[260px] w-full min-w-0 [&_.recharts-cartesian-axis-tick_text]:fill-slate-600 dark:[&_.recharts-cartesian-axis-tick_text]:fill-stone-300">
+                      <div className="relative h-[272px] w-full min-w-0 [&_.recharts-cartesian-axis-tick_text]:fill-slate-600 dark:[&_.recharts-cartesian-axis-tick_text]:fill-stone-300">
                         <div className="absolute inset-0">
-                          <ResponsiveContainer width="100%" height="100%" minWidth={0} initialDimension={{ width: 600, height: 250 }}>
+                          <ResponsiveContainer width="100%" height={272} minWidth={0} initialDimension={{ width: 600, height: 272 }}>
                             {adminChartMode === 'districts' ? (
                               <BarChart
                                 data={displayDistrictChartData}
@@ -1647,6 +1655,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     centerValue={scopedSlots.length}
                     centerLabel={isMs ? 'Jumlah Kiosk' : 'Total Kiosks'}
                     valueUnit={isMs ? 'unit' : 'units'}
+                    emptyVariant="kiosk"
                     emptyState={{
                       title: isMs ? 'Tiada Unit Kiosk' : 'No Kiosk Units',
                       description: isMs
@@ -1660,13 +1669,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 </div>
 
                 {/* 1B. Baris Baharu Dua Lajur Seimbang: Kutipan Sewa Masuk (4 Bar) + Corong Kelulusan Semasa (4 Bar) */}
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 items-stretch">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
                   {/* Graf Baharu 1 Admin: Kutipan Sewa Masuk (4 Bulan Terkini) */}
                   <div
                     style={{ '--stagger': 5 } as React.CSSProperties}
                     className={`animate-dashboard-card min-w-0 rounded-2xl border backdrop-blur-xs overflow-hidden flex flex-col justify-between ${adminTheme.surfaceClass}`}
                   >
-                    <div className={`px-4 py-3.5 border-b flex flex-wrap items-center justify-between gap-2 ${adminTheme.dividerClass}`}>
+                    <div className={`px-5 py-3.5 border-b flex flex-wrap items-center justify-between gap-2 ${adminTheme.dividerClass}`}>
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
                           <DollarSign className={`w-4.5 h-4.5 shrink-0 ${adminTheme.accentTextClass}`} />
@@ -1691,7 +1700,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
                     <div className="p-4 sm:p-5 flex-1 flex flex-col justify-center">
                       {!hasMonthlyRentCollection ? (
-                        <div className="py-8 text-center space-y-2.5">
+                        <div className="min-h-[220px] flex flex-col items-center justify-center py-4 text-center space-y-2.5">
+                          <EmptyStateSvgArtwork variant="ledger" role="admin" />
                           <p className="text-sm font-bold text-slate-900 dark:text-[#F5F2EC]">
                             {isMs ? 'Belum Ada Kutipan Lunas' : 'No Settled Rent Yet'}
                           </p>
@@ -1709,8 +1719,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           </button>
                         </div>
                       ) : (
-                        <div className="relative h-[205px] w-full min-w-0 [&_.recharts-cartesian-axis-tick_text]:fill-slate-600 dark:[&_.recharts-cartesian-axis-tick_text]:fill-stone-300">
-                          <ResponsiveContainer width="100%" height={205} minWidth={0} initialDimension={{ width: 460, height: 205 }}>
+                        <div className="relative h-[220px] w-full min-w-0 [&_.recharts-cartesian-axis-tick_text]:fill-slate-600 dark:[&_.recharts-cartesian-axis-tick_text]:fill-stone-300">
+                          <ResponsiveContainer width="100%" height={220} minWidth={0} initialDimension={{ width: 460, height: 220 }}>
                             <BarChart
                               data={monthlyRentCollectionBars}
                               barCategoryGap="24%"
@@ -1773,7 +1783,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     style={{ '--stagger': 6 } as React.CSSProperties}
                     className={`animate-dashboard-card min-w-0 rounded-2xl border backdrop-blur-xs overflow-hidden flex flex-col justify-between ${adminTheme.surfaceClass}`}
                   >
-                    <div className={`px-4 py-3.5 border-b flex flex-wrap items-center justify-between gap-2 ${adminTheme.dividerClass}`}>
+                    <div className={`px-5 py-3.5 border-b flex flex-wrap items-center justify-between gap-2 ${adminTheme.dividerClass}`}>
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
                           <TrendingUp className={`w-4.5 h-4.5 shrink-0 ${adminTheme.accentTextClass}`} />
@@ -1796,7 +1806,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
                     <div className="p-4 sm:p-5 flex-1 flex flex-col justify-center">
                       {!hasApprovalFunnelData ? (
-                        <div className="py-8 text-center space-y-2.5">
+                        <div className="min-h-[220px] flex flex-col items-center justify-center py-4 text-center space-y-2.5">
+                          <EmptyStateSvgArtwork variant="grant" role="admin" />
                           <p className="text-sm font-bold text-slate-900 dark:text-[#F5F2EC]">
                             {isMs ? 'Belum Ada Permohonan' : 'No Applications Yet'}
                           </p>
@@ -1807,8 +1818,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           </p>
                         </div>
                       ) : (
-                        <div className="relative h-[205px] w-full min-w-0 [&_.recharts-cartesian-axis-tick_text]:fill-slate-700 dark:[&_.recharts-cartesian-axis-tick_text]:fill-stone-200">
-                          <ResponsiveContainer width="100%" height={205} minWidth={0} initialDimension={{ width: 460, height: 205 }}>
+                        <div className="relative h-[220px] w-full min-w-0 [&_.recharts-cartesian-axis-tick_text]:fill-slate-700 dark:[&_.recharts-cartesian-axis-tick_text]:fill-stone-200">
+                          <ResponsiveContainer width="100%" height={220} minWidth={0} initialDimension={{ width: 460, height: 220 }}>
                             <BarChart
                               layout="vertical"
                               data={approvalFunnelBars}

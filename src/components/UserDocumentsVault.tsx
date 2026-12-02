@@ -36,6 +36,7 @@ import {
   getWorkspaceActiveRowClass
 } from './GoogleWorkspaceSplitPane';
 import { useModalDismiss } from '../hooks/useModalDismiss';
+import { EmptyStateSvgArtwork } from './PortalSvgArtwork';
 
 interface UserDocumentsVaultProps {
   bookings: CapsuleBooking[];
@@ -750,8 +751,8 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
         mobileTitle={activeDoc?.title}
         leftContent={
           filteredCards.length === 0 ? (
-            <div className="py-12 px-4 text-center space-y-2">
-              <FolderCheck className="w-8 h-8 text-slate-400 dark:text-stone-500 mx-auto opacity-60" />
+            <div className="py-10 px-4 text-center space-y-2.5">
+              <EmptyStateSvgArtwork variant="documents" role="belia" />
               <p className="text-sm font-semibold text-slate-900 dark:text-[#F4F1EA]">
                 {isEn ? 'No documents found.' : 'Tiada dokumen ditemui.'}
               </p>

@@ -45,6 +45,7 @@ import {
   formatBusinessCategory
 } from '../types';
 import { KBeliaLogo } from './KBeliaLogo';
+import { SectionMotifSvgArtwork } from './PortalSvgArtwork';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import {
@@ -940,19 +941,22 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
         <div className="space-y-5">
           {/* Bar Tajuk Rasmi Kiosk Saya */}
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h1 className="font-display text-fluid-portal font-extrabold text-black dark:text-white tracking-tight kbelia-trim">
-                {isEn ? 'Youth Kiosks' : 'Kiosk Belia'}
-              </h1>
-              <p className="text-sm text-black/65 dark:text-white/70 mt-0.5">
-                {activeBooking
-                  ? isEn
-                    ? 'Review your active kiosk booking status and explore Kelantan district hubs.'
-                    : 'Semak status permohonan aktif anda dan teroka hab kiosk Kelantan.'
-                  : isEn
-                  ? 'Review available kiosk hubs and select a unit to submit your application.'
-                  : 'Semak lokasi hab dan pilih unit kiosk bagi mengemukakan permohonan.'}
-              </p>
+            <div className="flex items-center gap-3.5 min-w-0">
+              <SectionMotifSvgArtwork variant="kioskNetwork" className="w-16 h-12 shrink-0 hidden sm:block" />
+              <div>
+                <h1 className="font-display text-fluid-portal font-extrabold text-black dark:text-white tracking-tight kbelia-trim">
+                  {isEn ? 'Youth Kiosks' : 'Kiosk Belia'}
+                </h1>
+                <p className="text-sm text-black/65 dark:text-white/70 mt-0.5">
+                  {activeBooking
+                    ? isEn
+                      ? 'Review your active kiosk booking status and explore Kelantan district hubs.'
+                      : 'Semak status permohonan aktif anda dan teroka hab kiosk Kelantan.'
+                    : isEn
+                    ? 'Review available kiosk hubs and select a unit to submit your application.'
+                    : 'Semak lokasi hab dan pilih unit kiosk bagi mengemukakan permohonan.'}
+                </p>
+              </div>
             </div>
             {!activeBooking && (
               <button

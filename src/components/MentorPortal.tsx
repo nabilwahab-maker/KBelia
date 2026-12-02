@@ -104,6 +104,7 @@ import { EditorialMetricStrip } from './EditorialMetricStrip';
 import { getRoleTheme } from '../utils/roleTheme';
 import { getMentorHeaderParts } from '../utils/portalLabels';
 import { RoleDonutCard } from './RoleDonutCard';
+import { DashboardHeroSvgArtwork, EmptyStateSvgArtwork } from './PortalSvgArtwork';
 import { AnimatedShimmerBar, AnimatedShimmerBarProps } from './AnimatedShimmerBar';
 import { PortalImage } from './PortalImage';
 import { PaginationBar, usePagination } from './PaginationBar';
@@ -1685,7 +1686,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
           const currentMentorHeader = getMentorHeaderParts(currentSubTab, !isEn);
 
           return (
-            <div className="relative z-10">
+            <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div className="min-w-0">
                 <p className="text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
                   {!isEn ? 'Seluruh Negeri Kelantan' : 'Across Kelantan'}
@@ -1705,6 +1706,9 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                     </>
                   )}
                 </p>
+              </div>
+              <div className="hidden md:flex items-center justify-end shrink-0 -my-2">
+                <DashboardHeroSvgArtwork role="mentor" className="w-[260px] lg:w-[320px] h-auto" />
               </div>
             </div>
           );
@@ -1976,6 +1980,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                   ? `${pendingCount} menunggu maklum balas`
                   : `${pendingCount} awaiting response`,
                 highlightTone: 'primary',
+                visualKind: 'mentor',
                 onClick: () => handleSubTabChange('sessions')
               },
               {
@@ -1986,6 +1991,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                   ? `${completedCount} daripada ${activeRegistrationsCount} sesi tamat`
                   : `${completedCount} of ${activeRegistrationsCount} completed`,
                 highlightTone: 'secondary',
+                visualKind: 'sessions',
                 onClick: () => handleSubTabChange('sessions')
               },
               {
@@ -1996,6 +2002,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                   ? `${pendingGrantsForMentor.length} geran tunggu sokongan`
                   : `${pendingGrantsForMentor.length} grants awaiting review`,
                 highlightTone: 'neutral',
+                visualKind: 'grant',
                 onClick: () => handleSubTabChange('endorsements')
               },
               {
@@ -2006,21 +2013,22 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                   ? `${unfinishedActionTasksCount} tugasan susulan belum selesai`
                   : `${unfinishedActionTasksCount} follow-up tasks open`,
                 highlightTone: 'neutral',
+                visualKind: 'notes',
                 onClick: () => handleSubTabChange('logbook')
               }
             ]}
           />
 
           {/* [2] Seksyen Analitik 2:1 — Graf Taburan Negeri (2 Bahagian) + Donat Pecahan Tahap Sokongan (1 Bahagian) */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-3.5 items-stretch">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
             <div
               style={{ '--stagger': 4 } as React.CSSProperties}
-              className={`animate-dashboard-card lg:col-span-2 h-full w-full rounded-2xl backdrop-blur-xs p-4 sm:p-5 border transition-all duration-200 min-w-0 flex flex-col ${mentorTheme.surfaceClass}`}
+              className={`animate-dashboard-card lg:col-span-2 h-full w-full rounded-2xl backdrop-blur-xs border overflow-hidden transition-all duration-200 min-w-0 flex flex-col justify-between ${mentorTheme.surfaceClass}`}
             >
-              <div className={`flex flex-wrap items-center justify-between gap-2 pb-3 border-b mb-3 shrink-0 ${mentorTheme.dividerClass}`}>
+              <div className={`border-b py-3.5 px-5 flex flex-wrap items-center justify-between gap-2 shrink-0 ${mentorTheme.dividerClass}`}>
                 <div className="flex items-center gap-2">
                   <BarChart3 className={`w-5 h-5 shrink-0 ${mentorTheme.accentTextClass}`} />
-                  <h3 className="font-display text-base sm:text-lg font-bold text-slate-900 dark:text-[#F1F5F9] tracking-tight">
+                  <h3 className="font-display text-base sm:text-[1.0625rem] font-bold text-slate-900 dark:text-[#F1F5F9] tracking-tight">
                     {isEn ? 'Mentoring Progress by District' : 'Perkembangan Bimbingan Mengikut Lokasi'}
                   </h3>
                 </div>
@@ -2036,9 +2044,10 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                 </div>
               </div>
 
-              <div className="relative flex-1 min-h-[260px] w-full min-w-0 [&_.recharts-cartesian-axis-tick_text]:fill-slate-600 dark:[&_.recharts-cartesian-axis-tick_text]:fill-slate-300">
-                <div className="absolute inset-0">
-                <ResponsiveContainer width="100%" height="100%" minWidth={0} initialDimension={{ width: 640, height: 280 }}>
+              <div className="p-4 sm:p-5 flex-1 flex flex-col justify-center min-w-0">
+                <div className="relative h-[272px] w-full min-w-0 [&_.recharts-cartesian-axis-tick_text]:fill-slate-600 dark:[&_.recharts-cartesian-axis-tick_text]:fill-slate-300">
+                  <div className="absolute inset-0">
+                  <ResponsiveContainer width="100%" height={272} minWidth={0} initialDimension={{ width: 640, height: 272 }}>
                   <BarChart
                     data={mentorChartData}
                     barCategoryGap="20%"
@@ -2103,6 +2112,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                   </BarChart>
                 </ResponsiveContainer>
                 </div>
+                </div>
               </div>
             </div>
 
@@ -2115,6 +2125,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
               centerValue={centerEndorsedDisplay}
               centerLabel={isEn ? 'Support Value' : 'Nilai Sokongan'}
               valueUnit={isEn ? 'letters' : 'surat'}
+              emptyVariant="support"
               emptyState={{
                 title: isEn ? 'No Active Support' : 'Tiada Sokongan Aktif',
                 description: isEn
@@ -2157,7 +2168,8 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
 
               <div className="p-4 sm:p-5 flex-1 flex flex-col justify-center">
                 {completedCount === 0 ? (
-                  <div className="py-8 text-center space-y-2.5">
+                  <div className="min-h-[220px] flex flex-col items-center justify-center py-4 text-center space-y-2.5">
+                    <EmptyStateSvgArtwork variant="support" role="mentor" />
                     <p className="text-sm font-bold text-slate-900 dark:text-[#F1F5F9]">
                       {isEn ? 'No Completed Sessions Yet' : 'Belum Ada Sesi Selesai'}
                     </p>
@@ -2175,8 +2187,8 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                     </button>
                   </div>
                 ) : (
-                  <div className="relative h-[205px] w-full min-w-0 [&_.recharts-cartesian-axis-tick_text]:fill-slate-600 dark:[&_.recharts-cartesian-axis-tick_text]:fill-slate-300">
-                    <ResponsiveContainer width="100%" height={205} minWidth={0} initialDimension={{ width: 460, height: 205 }}>
+                  <div className="relative h-[220px] w-full min-w-0 [&_.recharts-cartesian-axis-tick_text]:fill-slate-600 dark:[&_.recharts-cartesian-axis-tick_text]:fill-slate-300">
+                    <ResponsiveContainer width="100%" height={220} minWidth={0} initialDimension={{ width: 460, height: 220 }}>
                       <BarChart
                         data={weeklyCompletedSessionBars}
                         barCategoryGap="24%"
@@ -2257,7 +2269,8 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
 
               <div className="p-4 sm:p-5 flex-1 flex flex-col justify-center">
                 {!hasMenteeAchievementData ? (
-                  <div className="py-8 text-center space-y-2.5">
+                  <div className="min-h-[220px] flex flex-col items-center justify-center py-4 text-center space-y-2.5">
+                    <EmptyStateSvgArtwork variant="support" role="mentor" />
                     <p className="text-sm font-bold text-slate-900 dark:text-[#F1F5F9]">
                       {isEn ? 'No Mentored Youth Records Yet' : 'Belum Ada Rekod Belia Bimbingan'}
                     </p>
@@ -2268,8 +2281,8 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                     </p>
                   </div>
                 ) : (
-                  <div className="relative h-[205px] w-full min-w-0 [&_.recharts-cartesian-axis-tick_text]:fill-slate-700 dark:[&_.recharts-cartesian-axis-tick_text]:fill-slate-200">
-                    <ResponsiveContainer width="100%" height={205} minWidth={0} initialDimension={{ width: 460, height: 205 }}>
+                  <div className="relative h-[220px] w-full min-w-0 [&_.recharts-cartesian-axis-tick_text]:fill-slate-700 dark:[&_.recharts-cartesian-axis-tick_text]:fill-slate-200">
+                    <ResponsiveContainer width="100%" height={220} minWidth={0} initialDimension={{ width: 460, height: 220 }}>
                       <BarChart
                         layout="vertical"
                         data={menteeAchievementBars}
@@ -5874,13 +5887,14 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                 </div>
 
                 {chartDistrictData.length === 0 ? (
-                  <div className="flex-1 min-h-[230px] flex items-center justify-center text-sm text-slate-600 dark:text-slate-400">
-                    {isEn ? 'No district data to display.' : 'Tiada data daerah untuk dipaparkan.'}
+                  <div className="h-[272px] flex flex-col items-center justify-center gap-2 text-sm text-slate-600 dark:text-slate-400">
+                    <EmptyStateSvgArtwork variant="support" role="mentor" />
+                    <span>{isEn ? 'No district data to display.' : 'Tiada data daerah untuk dipaparkan.'}</span>
                   </div>
                 ) : (
-                  <div className="relative flex-1 min-h-[230px] w-full min-w-0 [&_.recharts-cartesian-axis-tick_text]:fill-slate-600 dark:[&_.recharts-cartesian-axis-tick_text]:fill-slate-300">
+                  <div className="relative h-[272px] w-full min-w-0 [&_.recharts-cartesian-axis-tick_text]:fill-slate-600 dark:[&_.recharts-cartesian-axis-tick_text]:fill-slate-300">
                     <div className="absolute inset-0">
-                    <ResponsiveContainer width="100%" height="100%" minWidth={0} initialDimension={{ width: 600, height: 240 }}>
+                    <ResponsiveContainer width="100%" height={272} minWidth={0} initialDimension={{ width: 600, height: 272 }}>
                       <BarChart
                         data={chartDistrictData}
                         barCategoryGap="18%"

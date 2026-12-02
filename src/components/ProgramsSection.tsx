@@ -41,6 +41,7 @@ import {
   localizeProgramDisplay
 } from '../utils/i18nHelpers';
 import { useModalDismiss } from '../hooks/useModalDismiss';
+import { EmptyStateSvgArtwork, SectionMotifSvgArtwork } from './PortalSvgArtwork';
 
 interface ProgramsSectionProps {
   programs: YouthProgram[];
@@ -613,25 +614,28 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
         </div>
       )}
 
-      {/* Slim Contextual Header */}
+      {/* Slim Contextual Header with Kelantan Songket Crest Motif */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="font-display text-xl sm:text-2xl font-extrabold text-black dark:text-white tracking-tight kbelia-trim">
-            {isEn ? 'Youth Grants & Programs' : 'Geran & Program Belia'}
-          </h1>
-          <p className="text-xs sm:text-sm text-black/65 dark:text-white/70 mt-0.5 truncate">
-            <AcronymText
-              text={
-                activeSection === 'grants'
-                  ? isEn
-                    ? 'Review eligible youth grant funding schemes and monitor your active grant applications.'
-                    : 'Semak skim geran pembiayaan perniagaan belia Kelantan serta pantau status permohonan anda.'
-                  : isEn
-                  ? 'Participate in entrepreneurship workshops, trade expos, and youth incubation programs across Kelantan.'
-                  : 'Sertai bengkel kemahiran, ekspo jualan, dan program inkubasi usahawan belia di Kelantan.'
-              }
-            />
-          </p>
+        <div className="flex items-center gap-3.5 min-w-0">
+          <SectionMotifSvgArtwork variant="songketCrest" className="w-14 h-14 shrink-0 hidden sm:block" />
+          <div className="min-w-0">
+            <h1 className="font-display text-xl sm:text-2xl font-extrabold text-black dark:text-white tracking-tight kbelia-trim">
+              {isEn ? 'Youth Grants & Programs' : 'Geran & Program Belia'}
+            </h1>
+            <p className="text-xs sm:text-sm text-black/65 dark:text-white/70 mt-0.5 truncate">
+              <AcronymText
+                text={
+                  activeSection === 'grants'
+                    ? isEn
+                      ? 'Review eligible youth grant funding schemes and monitor your active grant applications.'
+                      : 'Semak skim geran pembiayaan perniagaan belia Kelantan serta pantau status permohonan anda.'
+                    : isEn
+                    ? 'Participate in entrepreneurship workshops, trade expos, and youth incubation programs across Kelantan.'
+                    : 'Sertai bengkel kemahiran, ekspo jualan, dan program inkubasi usahawan belia di Kelantan.'
+                }
+              />
+            </p>
+          </div>
         </div>
       </div>
 
@@ -921,8 +925,11 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
         />
 
         {filteredPrograms.length === 0 ? (
-          <div className="text-center py-12 px-4 space-y-2">
-            <Award className="w-10 h-10 text-black/35 dark:text-white/35 mx-auto" />
+          <div className="text-center py-10 px-4 space-y-2.5">
+            <EmptyStateSvgArtwork
+              variant="grant"
+              role={getDashboardRole(isAdmin, isMentor)}
+            />
             <p className="text-sm font-bold text-black dark:text-white">
               {searchQuery || activeFilterCount > 0
                 ? activeSection === 'grants'

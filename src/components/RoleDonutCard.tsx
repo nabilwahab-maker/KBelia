@@ -1,10 +1,11 @@
 import React from 'react';
-import { LucideIcon, PieChart as PieChartIcon } from 'lucide-react';
+import { LucideIcon } from 'lucide-react';
 import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts';
 import { usePrefersReducedMotion } from '../hooks/useMotion';
 import { DonutShimmerRing } from './AnimatedShimmerBar';
 import { DashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { useLanguage } from '../context/LanguageContext';
+import { EmptyStateSvgArtwork, EmptyStateVariant } from './PortalSvgArtwork';
 
 export interface RoleDonutSegment {
   name: string;
@@ -39,6 +40,7 @@ interface RoleDonutCardProps {
   summaryPairs?: [RoleDonutSummaryPair, RoleDonutSummaryPair];
   valueUnit?: string;
   emptyState: RoleDonutEmptyState;
+  emptyVariant?: EmptyStateVariant;
   staggerIndex?: number;
   className?: string;
 }
@@ -55,6 +57,7 @@ export const RoleDonutCard: React.FC<RoleDonutCardProps> = ({
   summaryPairs,
   valueUnit,
   emptyState,
+  emptyVariant = 'ledger',
   staggerIndex = 5,
   className = ''
 }) => {
@@ -174,10 +177,8 @@ export const RoleDonutCard: React.FC<RoleDonutCardProps> = ({
             </div>
           </>
         ) : (
-          <div className="flex-1 flex flex-col items-center justify-center text-center py-6 px-3 gap-2.5">
-            <div className={`w-10 h-10 rounded-xl border flex items-center justify-center text-slate-500 dark:text-stone-400 ${theme.surfaceMutedClass} ${theme.dividerClass}`}>
-              <PieChartIcon className="w-5 h-5" />
-            </div>
+          <div className="flex-1 flex flex-col items-center justify-center text-center py-4 px-3 gap-2.5">
+            <EmptyStateSvgArtwork variant={emptyVariant} role={role} />
             <div>
               <p className="text-sm font-bold text-slate-900 dark:text-[#F5F3EE]">{emptyState.title}</p>
               <p className="text-[0.8125rem] text-slate-600 dark:text-stone-400 mt-1 max-w-[240px] leading-relaxed">

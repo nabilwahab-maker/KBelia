@@ -78,6 +78,7 @@ import { PaginationBar, usePagination } from './PaginationBar';
 import { ReferenceTableToolbar, RowActionMenu, getSearchInputWidth } from './ReferenceTableKit';
 import { EditorialMetricStrip } from './EditorialMetricStrip';
 import { RoleDonutCard } from './RoleDonutCard';
+import { DashboardHeroSvgArtwork, EmptyStateSvgArtwork } from './PortalSvgArtwork';
 import { getRoleTheme } from '../utils/roleTheme';
 import { getMerchantHeaderParts } from '../utils/portalLabels';
 import { AnimatedShimmerBar, AnimatedShimmerBarProps } from './AnimatedShimmerBar';
@@ -700,7 +701,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
           const currentHeader = getMerchantHeaderParts(activeTab, isMs);
 
           return (
-            <div className="relative z-10">
+            <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-stone-400 mb-1.5">
                   <span className="truncate">{bizLabel}</span>
@@ -722,6 +723,9 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                     </>
                   )}
                 </p>
+              </div>
+              <div className="hidden md:flex items-center justify-end shrink-0 -my-2">
+                <DashboardHeroSvgArtwork role="belia" className="w-[260px] lg:w-[320px] h-auto" />
               </div>
             </div>
           );
@@ -1220,6 +1224,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                       ? 'Mula catat jualan harian anda'
                       : 'Start logging daily sales',
                 highlightTone: 'primary',
+                visualKind: 'sales',
                 onClick: () => setActiveTab('cashflow')
               },
               {
@@ -1234,6 +1239,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                     ? 'Pilih unit & kemukakan permohonan'
                     : 'Select unit & submit application',
                 highlightTone: 'secondary',
+                visualKind: 'kiosk',
                 onClick: () =>
                   onOpenBookingTab?.(primaryBooking || safeTickets.length > 0 ? 'manage' : 'browse')
               },
@@ -1243,6 +1249,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                 value: `RM ${totalGrantValue.toLocaleString('ms-MY')}`,
                 summary: latestGrant ? latestGrant.programTitle : (isMs ? 'Semak senarai geran belia' : 'Explore youth grant schemes'),
                 highlightTone: 'neutral',
+                visualKind: 'grant',
                 onClick: () => setActiveTab('vault')
               },
               {
@@ -1255,6 +1262,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                     ? 'Tempah sesi bersama mentor'
                     : 'Book a mentoring session',
                 highlightTone: 'neutral',
+                visualKind: 'mentor',
                 onClick: onOpenMentorshipClinic
               }
             ]}
@@ -1347,11 +1355,11 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                 </div>
               </div>
 
-              {/* Chart Content Area: Clean Chart Canvas Only */}
+              {/* Chart Content Area: Standardized 272px Canvas */}
               <div className="p-4 sm:p-5 flex-1 flex flex-col justify-center min-w-0">
-                <div className="relative h-[270px] sm:h-[290px] w-full min-w-0 [&_.recharts-cartesian-axis-tick_text]:fill-slate-600 dark:[&_.recharts-cartesian-axis-tick_text]:fill-stone-300">
+                <div className="relative h-[272px] w-full min-w-0 [&_.recharts-cartesian-axis-tick_text]:fill-slate-600 dark:[&_.recharts-cartesian-axis-tick_text]:fill-stone-300">
                   <div className="absolute inset-0">
-                    <ResponsiveContainer width="100%" height="100%" minWidth={0} initialDimension={{ width: 640, height: 280 }}>
+                    <ResponsiveContainer width="100%" height={272} minWidth={0} initialDimension={{ width: 640, height: 272 }}>
                       {chartMode === 'area' ? (
                         <AreaChart data={chartBars} margin={{ top: 22, right: 12, left: 0, bottom: 4 }}>
                           <defs>
@@ -1558,7 +1566,8 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
 
               <div className="p-4 sm:p-5 flex-1 flex flex-col justify-center">
                 {!hasMonthlyProfitRecords ? (
-                  <div className="py-8 text-center space-y-2.5">
+                  <div className="min-h-[220px] flex flex-col items-center justify-center py-4 text-center space-y-2.5">
+                    <EmptyStateSvgArtwork variant="ledger" role="belia" />
                     <p className="text-sm font-bold text-slate-900 dark:text-[#F4F1EA]">
                       {isMs ? 'Belum Ada Rekod Bulanan' : 'No Monthly Records Yet'}
                     </p>
@@ -1576,8 +1585,8 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                     </button>
                   </div>
                 ) : (
-                  <div className="relative h-[210px] w-full min-w-0 [&_.recharts-cartesian-axis-tick_text]:fill-slate-600 dark:[&_.recharts-cartesian-axis-tick_text]:fill-stone-300">
-                    <ResponsiveContainer width="100%" height={210} minWidth={0} initialDimension={{ width: 460, height: 210 }}>
+                  <div className="relative h-[220px] w-full min-w-0 [&_.recharts-cartesian-axis-tick_text]:fill-slate-600 dark:[&_.recharts-cartesian-axis-tick_text]:fill-stone-300">
+                    <ResponsiveContainer width="100%" height={220} minWidth={0} initialDimension={{ width: 460, height: 220 }}>
                       <BarChart
                         data={monthlyProfitBars}
                         barCategoryGap="24%"
@@ -1663,7 +1672,8 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
 
               <div className="p-4 sm:p-5 flex-1 flex flex-col justify-center">
                 {!hasCurrentMonthFinanceData ? (
-                  <div className="py-8 text-center space-y-2.5">
+                  <div className="min-h-[220px] flex flex-col items-center justify-center py-4 text-center space-y-2.5">
+                    <EmptyStateSvgArtwork variant="ledger" role="belia" />
                     <p className="text-sm font-bold text-slate-900 dark:text-[#F4F1EA]">
                       {isMs ? 'Tiada Catatan Bulan Ini' : 'No Entries This Month'}
                     </p>
@@ -1681,8 +1691,8 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                     </button>
                   </div>
                 ) : (
-                  <div className="relative h-[210px] w-full min-w-0 [&_.recharts-cartesian-axis-tick_text]:fill-slate-700 dark:[&_.recharts-cartesian-axis-tick_text]:fill-stone-200">
-                    <ResponsiveContainer width="100%" height={210} minWidth={0} initialDimension={{ width: 460, height: 210 }}>
+                  <div className="relative h-[220px] w-full min-w-0 [&_.recharts-cartesian-axis-tick_text]:fill-slate-700 dark:[&_.recharts-cartesian-axis-tick_text]:fill-stone-200">
+                    <ResponsiveContainer width="100%" height={220} minWidth={0} initialDimension={{ width: 460, height: 220 }}>
                       <BarChart
                         layout="vertical"
                         data={currentMonthFinanceBars}

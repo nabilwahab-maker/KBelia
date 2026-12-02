@@ -4,6 +4,11 @@ import { useAnimatedMetric } from '../hooks/useMotion';
 import { DashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { AcronymText } from './TypographyPrimitives';
 import { useLanguage } from '../context/LanguageContext';
+import {
+  MetricMicroSvg,
+  MetricVisualKind,
+  inferMetricVisualKind
+} from './PortalSvgArtwork';
 
 export interface EditorialMetricItem {
   id: string;
@@ -11,6 +16,7 @@ export interface EditorialMetricItem {
   value: string | number;
   summary: string;
   highlightTone?: 'primary' | 'secondary' | 'neutral';
+  visualKind?: MetricVisualKind;
   onClick?: () => void;
 }
 
@@ -26,6 +32,7 @@ const MetricCell: React.FC<{
 }> = ({ item, role, index }) => {
   const theme = getRoleTheme(role);
   const animatedValue = useAnimatedMetric(item.value);
+  const visualKind = item.visualKind ?? inferMetricVisualKind(item.id);
 
   const valueColorClass =
     item.highlightTone === 'primary'
@@ -59,10 +66,17 @@ const MetricCell: React.FC<{
         )}
       </div>
 
-      <div
-        className={`font-display text-2xl sm:text-[1.75rem] font-bold tracking-tight tabular-nums leading-none break-words kbelia-trim ${valueColorClass}`}
-      >
-        {animatedValue}
+      <div className="flex items-center justify-between gap-3">
+        <div
+          className={`font-display text-2xl sm:text-[1.75rem] font-bold tracking-tight tabular-nums leading-none break-words min-w-0 kbelia-trim ${valueColorClass}`}
+        >
+          {animatedValue}
+        </div>
+        <MetricMicroSvg
+          kind={visualKind}
+          role={role}
+          className="transition-transform duration-200 group-hover:scale-105"
+        />
       </div>
 
       <p className="text-[0.8125rem] text-slate-500 dark:text-stone-400 leading-snug kbelia-clamp-2 kbelia-prose">
