@@ -167,7 +167,7 @@ export const UMKHomeFeed: React.FC<UMKHomeFeedProps> = ({
             {t('home_subtitle')}
           </p>
         </div>
-        <SectionMotifSvgArtwork variant="kioskNetwork" className="w-24 h-16 shrink-0 hidden sm:block" />
+        <SectionMotifSvgArtwork variant="layarKolek" className="w-24 h-16 shrink-0 hidden sm:block" />
       </div>
 
       {/* 2. KAUNTER PERKHIDMATAN PANTAS 1-KLIK */}

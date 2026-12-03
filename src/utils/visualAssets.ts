@@ -1,7 +1,14 @@
 import { B2BListing, BusinessListing, CapsuleBooking, CapsuleSlot, PortalMediaItem, YouthProgram } from '../types';
-import kioskAgrotekImg from '../assets/images/kiosk_agrotek_jeli_1794628835515.jpg';
-import kioskKrafBatikImg from '../assets/images/kiosk_kraf_batik_tumpat_1794628835744.jpg';
-import kioskKulinariImg from '../assets/images/kiosk_kulinari_pasirmas_1794628835967.jpg';
+import kioskKosongRetailFnbImg from '../assets/images/kiosk_kosong_retail_fnb_1796297004629.jpg';
+import kioskKosongServisInfoImg from '../assets/images/kiosk_kosong_servis_info_1796297005198.jpg';
+import kioskKosongPameranPopupImg from '../assets/images/kiosk_kosong_pameran_popup_1796297006399.jpg';
+import kioskKosongAgroSegarImg from '../assets/images/kiosk_kosong_agro_segar_1796297007220.jpg';
+import avatarBeliaAisyahImg from '../assets/images/avatar_belia_aisyah_pastel_1796297148278.jpg';
+import avatarBeliaFaizulImg from '../assets/images/avatar_belia_faizul_pastel_1796297149214.jpg';
+import avatarBeliaDanielImg from '../assets/images/avatar_belia_daniel_pastel_1796297150011.jpg';
+import avatarBeliaMeiImg from '../assets/images/avatar_belia_mei_pastel_1796297150388.jpg';
+import avatarMentorHarunImg from '../assets/images/avatar_mentor_harun_pastel_1796297150485.jpg';
+import avatarMentorSalmaImg from '../assets/images/avatar_mentor_salma_pastel_1796297151157.jpg';
 import programGeranInkubasiImg from '../assets/images/program_geran_inkubasi_1794628836100.jpg';
 import acaraKarnivalBeliaImg from '../assets/images/acara_karnival_belia_1794628836704.jpg';
 import ruangNiagaBannerImg from '../assets/images/ruang_niaga_banner_1794660276016.jpg';
@@ -11,17 +18,29 @@ import b2bBatikSeragamImg from '../assets/images/b2b_batik_seragam_1794660276746
 import kopiNissemHidupImg from '../assets/images/kopi_nissem_hidup_1796218439377.jpg';
 import batikCantingHidupImg from '../assets/images/batik_canting_hidup_1796218439400.jpg';
 import maduKelulutHidupImg from '../assets/images/madu_kelulut_hidup_1796218441057.jpg';
-import kioskKapsulHidupImg from '../assets/images/kiosk_kapsul_hidup_1796218442316.jpg';
 import mentorKlinikHidupImg from '../assets/images/mentor_klinik_hidup_1796218442784.jpg';
 import previewPortalHidupImg from '../assets/images/preview_portal_hidup_1796218442852.jpg';
 
-export const DEFAULT_KIOSK_IMAGE = '/assets/generated/kiosk_modular_kbelia.jpg';
-export const STUDIO_KIOSK_IMAGE = '/assets/generated/kiosk_modular_kbelia_1793924253417.jpg';
+export const DEFAULT_KIOSK_IMAGE = kioskKosongRetailFnbImg;
+export const STUDIO_KIOSK_IMAGE = kioskKosongServisInfoImg;
+
+// Clean empty category aliases kept exported for existing callers
+export const kioskAgrotekImg = kioskKosongAgroSegarImg;
+export const kioskKrafBatikImg = kioskKosongPameranPopupImg;
+export const kioskKulinariImg = kioskKosongRetailFnbImg;
+export const kioskKapsulHidupImg = kioskKosongRetailFnbImg;
 
 export {
-  kioskAgrotekImg,
-  kioskKrafBatikImg,
-  kioskKulinariImg,
+  kioskKosongRetailFnbImg,
+  kioskKosongServisInfoImg,
+  kioskKosongPameranPopupImg,
+  kioskKosongAgroSegarImg,
+  avatarBeliaAisyahImg,
+  avatarBeliaFaizulImg,
+  avatarBeliaDanielImg,
+  avatarBeliaMeiImg,
+  avatarMentorHarunImg,
+  avatarMentorSalmaImg,
   programGeranInkubasiImg,
   acaraKarnivalBeliaImg,
   ruangNiagaBannerImg,
@@ -31,10 +50,205 @@ export {
   kopiNissemHidupImg,
   batikCantingHidupImg,
   maduKelulutHidupImg,
-  kioskKapsulHidupImg,
   mentorKlinikHidupImg,
   previewPortalHidupImg
 };
+
+const PASTEL_STUDIO_BACKDROPS = [
+  '#F4ECE1',
+  '#DDE7DC',
+  '#DDE5ED',
+  '#EFE3CE',
+  '#E8E3DC',
+  '#DFEAE8',
+  '#EFE2E0',
+  '#E2E9DF',
+  '#E7E5F0',
+  '#F0E9D8',
+  '#DDE8EC',
+  '#ECE5DA',
+  '#E3E7EE',
+  '#EFE6DC'
+];
+
+const SHIRT_PALETTES = [
+  '#23395B',
+  '#355E4B',
+  '#4A5568',
+  '#5B4B49',
+  '#2C5282',
+  '#6B4F4B',
+  '#3B4D61',
+  '#4F6352',
+  '#5E4B56',
+  '#3A506B',
+  '#625849',
+  '#2E4756'
+];
+
+const HIJAB_PALETTES = [
+  '#7D938A',
+  '#D8CBB8',
+  '#8EA1B2',
+  '#B69C8E',
+  '#6F8496',
+  '#9AA89B',
+  '#C4B3A4',
+  '#8C7E8B',
+  '#A59482',
+  '#758A83'
+];
+
+const SKIN_TONES = [
+  '#F1C7A8',
+  '#E6B490',
+  '#DAA17B',
+  '#F5D2B8',
+  '#CE936D'
+];
+
+const HAIR_TONES = [
+  '#1F242B',
+  '#2D2926',
+  '#36312E',
+  '#242B35',
+  '#464A52'
+];
+
+function stableHash(seed: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < seed.length; i += 1) {
+    h ^= seed.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function inferFemaleFromName(name?: string): boolean {
+  return /\b(binti|bt|siti|nur|nurul|syafiqah|aminah|izzah|farah|aisyah|puan|cik|aina|nadia|hajar|wani|farisha|anis|nadhirah|balqis|husna|sofia|syahirah|hazirah|mardiah|norazila|rosmawati|fazlin|iman|khadijah|mariam|afiqah|izyan|zulaikha|huda|mei|chloe|jessica)\b/i.test(
+    name || ''
+  );
+}
+
+function inferMuslimFemaleFromName(name?: string): boolean {
+  return /\b(binti|bt|siti|nur|nurul|syafiqah|aminah|izzah|farah|aisyah|aina|nadia|hajar|wani|farisha|anis|nadhirah|balqis|husna|sofia|syahirah|hazirah|mardiah|norazila|rosmawati|fazlin|iman|khadijah|mariam|afiqah|izyan|zulaikha|huda)\b/i.test(
+    name || ''
+  );
+}
+
+/**
+ * Generates a lightweight, uncluttered flat single-color pastel studio portrait
+ * SVG data URL so every demo profile displays a visually distinct, simple avatar.
+ */
+export function createUniqueMinimalPortraitDataUrl(options: {
+  id?: string;
+  fullName?: string;
+  gender?: 'M' | 'F';
+  role?: 'user' | 'mentor' | 'admin';
+}): string {
+  const key = `${options.id || 'kbelia'}::${options.fullName || 'Ahli KBelia'}::${options.role || 'user'}`;
+  const h1 = stableHash(key);
+  const h2 = stableHash(`${key}#alt`);
+  const h3 = stableHash(`${key}#detail`);
+
+  const bg = PASTEL_STUDIO_BACKDROPS[h1 % PASTEL_STUDIO_BACKDROPS.length];
+  const shirt = SHIRT_PALETTES[h2 % SHIRT_PALETTES.length];
+  const skin = SKIN_TONES[h3 % SKIN_TONES.length];
+  const hair = HAIR_TONES[(h1 >> 4) % HAIR_TONES.length];
+  const hijab = HIJAB_PALETTES[(h2 >> 3) % HIJAB_PALETTES.length];
+
+  const isFemale = options.gender ? options.gender === 'F' : inferFemaleFromName(options.fullName);
+  const usesHijab = isFemale && (inferMuslimFemaleFromName(options.fullName) || (h3 % 3 !== 0));
+  const hasGlasses = options.role === 'mentor' ? h1 % 2 === 0 : h1 % 7 === 0;
+  const hasBeard = !isFemale && (options.role === 'mentor' ? h2 % 2 === 0 : h2 % 4 === 0);
+
+  const headX = 128;
+  const headY = 104;
+  const rx = 34 + (h3 % 4);
+  const ry = 41 + (h2 % 4);
+
+  const hairLayer = usesHijab
+    ? `<path d="M74 128 C74 68 182 68 182 128 L187 190 C187 204 168 214 128 214 C88 214 69 204 69 190 Z" fill="${hijab}" />
+       <ellipse cx="${headX}" cy="${headY + 2}" rx="${rx}" ry="${ry}" fill="${skin}" />
+       <path d="M84 152 Q128 192 172 152 L176 196 Q128 216 80 196 Z" fill="${hijab}" opacity="0.92" />`
+    : isFemale
+      ? (() => {
+          const style = h1 % 3;
+          const backHair =
+            style === 0
+              ? `<path d="M82 108 C82 54 174 54 174 108 L178 168 C178 176 164 178 156 172 L100 172 C92 178 78 176 78 168 Z" fill="${hair}" />`
+              : style === 1
+                ? `<circle cx="128" cy="70" r="22" fill="${hair}" /><ellipse cx="${headX}" cy="98" rx="${rx + 7}" ry="${ry + 6}" fill="${hair}" />`
+                : `<path d="M84 108 C84 56 172 56 172 108 L168 150 L88 150 Z" fill="${hair}" />`;
+          const bangs =
+            style === 2
+              ? `<path d="M90 92 Q118 62 164 88 Q144 74 126 78 Q106 82 90 92 Z" fill="${hair}" />`
+              : `<path d="M91 90 Q128 60 165 90 Q146 72 128 76 Q110 72 91 90 Z" fill="${hair}" />`;
+          return `${backHair}<ellipse cx="${headX}" cy="${headY}" rx="${rx}" ry="${ry}" fill="${skin}" />${bangs}`;
+        })()
+      : (() => {
+          const style = h1 % 4;
+          const topHair =
+            style === 0
+              ? `<path d="M88 98 C88 54 168 54 168 98 C156 76 100 76 88 98 Z" fill="${hair}" />`
+              : style === 1
+                ? `<path d="M86 102 C86 52 170 50 170 98 C160 68 134 62 114 70 C98 76 90 88 86 102 Z" fill="${hair}" />`
+                : style === 2
+                  ? `<path d="M88 96 C90 50 166 50 168 96 C158 82 142 74 128 76 C114 74 98 82 88 96 Z" fill="${hair}" />`
+                  : `<path d="M89 100 C89 58 167 58 167 100 C150 74 106 74 89 100 Z" fill="${hair}" />`;
+          return `<ellipse cx="${headX}" cy="${headY}" rx="${rx}" ry="${ry}" fill="${skin}" />${topHair}`;
+        })();
+
+  const glassesLayer = hasGlasses
+    ? `<g stroke="#2C333E" stroke-width="2.4" fill="none" opacity="0.82">
+         <rect x="99" y="94" width="23" height="15" rx="4" />
+         <rect x="134" y="94" width="23" height="15" rx="4" />
+         <line x1="122" y1="101" x2="134" y2="101" />
+       </g>`
+    : '';
+
+  const beardLayer = hasBeard
+    ? `<path d="M98 118 Q128 148 158 118 Q154 142 128 146 Q102 142 98 118 Z" fill="${hair}" opacity="0.28" />`
+    : '';
+
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+    <rect width="256" height="256" fill="${bg}" />
+    <path d="M44 256 C48 198 82 176 128 176 C174 176 208 198 212 256 Z" fill="${shirt}" />
+    <rect x="113" y="140" width="30" height="40" rx="12" fill="${skin}" />
+    ${hairLayer}
+    <circle cx="113" cy="102" r="3.1" fill="#23262B" />
+    <circle cx="143" cy="102" r="3.1" fill="#23262B" />
+    <path d="M117 123 Q128 131 139 123" stroke="#7E4F3D" stroke-width="2.6" stroke-linecap="round" fill="none" />
+    ${beardLayer}
+    ${glassesLayer}
+  </svg>`;
+
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg.replace(/\s+/g, ' ').trim())}`;
+}
+
+export const FLAGSHIP_AVATAR_BY_ID: Record<string, string> = {
+  'demo-tenant-1': avatarBeliaFaizulImg,
+  'demo-tenant-2': avatarBeliaAisyahImg,
+  'demo-tenant-3': avatarBeliaDanielImg,
+  'belia-04': avatarBeliaMeiImg,
+  'mentor-1': avatarMentorHarunImg,
+  'user-mentor-1': avatarMentorHarunImg,
+  'mentor-2': avatarMentorSalmaImg,
+  'user-mentor-2': avatarMentorSalmaImg
+};
+
+export function getUniqueDemoAvatarUrl(info: {
+  id?: string;
+  fullName?: string;
+  gender?: 'M' | 'F';
+  role?: 'user' | 'mentor' | 'admin';
+}): string {
+  const cleanId = (info.id || '').trim();
+  if (cleanId && FLAGSHIP_AVATAR_BY_ID[cleanId]) {
+    return FLAGSHIP_AVATAR_BY_ID[cleanId];
+  }
+  return createUniqueMinimalPortraitDataUrl(info);
+}
 
 export interface MediaCatalogEntry {
   id: string;
@@ -71,12 +285,51 @@ export const PORTAL_MEDIA_CATALOG: MediaCatalogEntry[] = [
     aliases: ['/assets/generated/madu_kelulut_rimba.jpg']
   },
   {
-    id: 'media-kiosk-kapsul-hidup',
-    title: 'Kapsul Niaga Belia Bachok (CAP-BCH-01)',
-    detailCaption: 'Unit kiosk modular sebenar 10x10 kaki beroperasi aktif bersama usahawan belia · RM150/bln',
+    id: 'media-kiosk-retail-fnb',
+    title: 'Kiosk Kosong Jenis Retail & F&B',
+    detailCaption: 'Unit kiosk kosong kemasan kayu & tingkap servis untuk perniagaan makanan, minuman dan runcit',
     category: 'kiosk',
-    sourceUrl: kioskKapsulHidupImg,
-    aliases: [DEFAULT_KIOSK_IMAGE]
+    sourceUrl: kioskKosongRetailFnbImg,
+    aliases: [
+      'media-kiosk-kapsul-hidup',
+      'media-kiosk-kulinari-pm',
+      '/assets/generated/kiosk_modular_kbelia.jpg',
+      '/src/assets/images/kiosk_kapsul_hidup_1796218442316.jpg',
+      '/src/assets/images/kiosk_kulinari_pasirmas_1794628835967.jpg'
+    ]
+  },
+  {
+    id: 'media-kiosk-servis-info',
+    title: 'Kiosk Kosong Jenis Information Services & Digital',
+    detailCaption: 'Pod kaca & aluminium kosong moden untuk pusat maklumat, studio digital dan konsultasi belia',
+    category: 'kiosk',
+    sourceUrl: kioskKosongServisInfoImg,
+    aliases: [
+      'media-kiosk-studio-kb',
+      '/assets/generated/kiosk_modular_kbelia_1793924253417.jpg'
+    ]
+  },
+  {
+    id: 'media-kiosk-pameran-popup',
+    title: 'Kiosk Kosong Jenis Pop-up Exhibition & Kraf',
+    detailCaption: 'Pavilion pameran kaca gelangsar kosong untuk galeri kraf, tekstil dan acara pop-up belia',
+    category: 'kiosk',
+    sourceUrl: kioskKosongPameranPopupImg,
+    aliases: [
+      'media-kiosk-kraf-tumpat',
+      '/src/assets/images/kiosk_kraf_batik_tumpat_1794628835744.jpg'
+    ]
+  },
+  {
+    id: 'media-kiosk-agro-segar',
+    title: 'Kiosk Kosong Jenis Agro & Produk Segar',
+    detailCaption: 'Unit kiosk kosong berbingkai hijau sage & kayu untuk jualan agrotek serta hasil tempatan',
+    category: 'kiosk',
+    sourceUrl: kioskKosongAgroSegarImg,
+    aliases: [
+      'media-kiosk-agrotek-jeli',
+      '/src/assets/images/kiosk_agrotek_jeli_1794628835515.jpg'
+    ]
   },
   {
     id: 'media-mentor-klinik-hidup',
@@ -84,34 +337,6 @@ export const PORTAL_MEDIA_CATALOG: MediaCatalogEntry[] = [
     detailCaption: 'Sesi semakan buku tunai, pembungkusan produk dan permohonan geran bersama mentor',
     category: 'mentor',
     sourceUrl: mentorKlinikHidupImg
-  },
-  {
-    id: 'media-kiosk-studio-kb',
-    title: 'Kapsul Niaga Digital & Studio Kota Bharu',
-    detailCaption: 'Unit kapsul media dan studio kandungan kreatif belia di Kota Bharu Sentral',
-    category: 'kiosk',
-    sourceUrl: STUDIO_KIOSK_IMAGE
-  },
-  {
-    id: 'media-kiosk-agrotek-jeli',
-    title: 'Kapsul Agrotek & Produk Lokal Jeli',
-    detailCaption: 'Tapak kiosk agroteknologi lengkap chiller simpanan di Hab Usahawan Jeli',
-    category: 'kiosk',
-    sourceUrl: kioskAgrotekImg
-  },
-  {
-    id: 'media-kiosk-kraf-tumpat',
-    title: 'Kapsul Kraf & Batik Tumpat',
-    detailCaption: 'Tapak pameran dan jualan kraf tangan belia di Pantai Sri Tujoh, Tumpat',
-    category: 'kiosk',
-    sourceUrl: kioskKrafBatikImg
-  },
-  {
-    id: 'media-kiosk-kulinari-pm',
-    title: 'Kapsul Kulinari Pasir Mas',
-    detailCaption: 'Unit kiosk makanan dan minuman sedia operasi di Hub Niaga Pasir Mas',
-    category: 'kiosk',
-    sourceUrl: kioskKulinariImg
   },
   {
     id: 'media-produk-akok',
@@ -191,46 +416,52 @@ export const PORTAL_MEDIA_CATALOG: MediaCatalogEntry[] = [
     sourceUrl: b2bBatikSeragamImg
   },
   {
-    id: 'media-avatar-belia-lelaki-1',
-    title: 'Profil Usahawan Belia Lelaki',
-    detailCaption: 'Foto profil usahawan muda Kelantan',
+    id: 'media-avatar-belia-faizul',
+    title: 'Potret Demo Usahawan Ahmad Faizul',
+    detailCaption: 'Potret studio ringkas berlatar satu warna hijau sage lembut',
     category: 'avatar',
-    sourceUrl: '/assets/generated/avatar_youth_male_1793924250192.jpg'
+    sourceUrl: avatarBeliaFaizulImg,
+    aliases: ['/assets/generated/avatar_youth_male_1793924250192.jpg']
   },
   {
-    id: 'media-avatar-belia-wanita-1',
-    title: 'Profil Usahawan Belia Wanita',
-    detailCaption: 'Foto profil usahawanita muda Kelantan',
+    id: 'media-avatar-belia-aisyah',
+    title: 'Potret Demo Usahawan Nur Syafiqah',
+    detailCaption: 'Potret studio ringkas berlatar satu warna gading lembut',
     category: 'avatar',
-    sourceUrl: '/assets/generated/avatar_youth_female_1793924250745.jpg'
+    sourceUrl: avatarBeliaAisyahImg,
+    aliases: ['/assets/generated/avatar_youth_female_1793924250745.jpg']
   },
   {
-    id: 'media-avatar-belia-lelaki-2',
-    title: 'Usahawan Belia Kiosk Lelaki',
-    detailCaption: 'Potret usahawan belia di premis perniagaan',
+    id: 'media-avatar-belia-daniel',
+    title: 'Potret Demo Usahawan Muhammad Harith',
+    detailCaption: 'Potret studio ringkas berlatar satu warna biru kelabu lembut',
     category: 'avatar',
-    sourceUrl: '/assets/generated/usahawan_belia_lelaki.jpg'
+    sourceUrl: avatarBeliaDanielImg,
+    aliases: ['/assets/generated/usahawan_belia_lelaki.jpg']
   },
   {
-    id: 'media-avatar-belia-wanita-2',
-    title: 'Usahawan Belia Kiosk Wanita',
-    detailCaption: 'Potret usahawanita belia di premis perniagaan',
+    id: 'media-avatar-belia-mei',
+    title: 'Potret Demo Usahawan Siti Aishah',
+    detailCaption: 'Potret studio ringkas berlatar satu warna batu lembut',
     category: 'avatar',
-    sourceUrl: '/assets/generated/usahawan_belia_wanita.jpg'
+    sourceUrl: avatarBeliaMeiImg,
+    aliases: ['/assets/generated/usahawan_belia_wanita.jpg']
   },
   {
-    id: 'media-avatar-mentor-1',
-    title: 'Panel Mentor Keusahawanan KBelia',
-    detailCaption: 'Foto rasmi panel pembimbing keusahawanan belia',
+    id: 'media-avatar-mentor-harun',
+    title: 'Potret Demo Mentor Prof. Madya Dr. Wan Azhar',
+    detailCaption: 'Potret studio mentor berlatar satu warna kelabu lembut',
     category: 'avatar',
-    sourceUrl: '/assets/generated/avatar_mentor_umk_1793924250411.jpg'
+    sourceUrl: avatarMentorHarunImg,
+    aliases: ['/assets/generated/avatar_mentor_umk_1793924250411.jpg']
   },
   {
-    id: 'media-avatar-admin-1',
-    title: 'Pentadbir Utama Portal KBelia',
-    detailCaption: 'Foto rasmi pegawai pentadbir ekosistem usahawan belia',
+    id: 'media-avatar-mentor-salma',
+    title: 'Potret Demo Mentor Puan Siti Aminah',
+    detailCaption: 'Potret studio mentor berlatar satu warna pasir lembut',
     category: 'avatar',
-    sourceUrl: '/assets/generated/avatar_admin_kelantan_1793924251898.jpg'
+    sourceUrl: avatarMentorSalmaImg,
+    aliases: ['/assets/generated/avatar_admin_kelantan_1793924251898.jpg']
   }
 ];
 
@@ -243,6 +474,31 @@ for (const entry of PORTAL_MEDIA_CATALOG) {
     sourceToMediaIdMap.set(alias, entry.id);
   });
 }
+
+const LEGACY_KIOSK_IMAGE_KEYWORDS = [
+  'kiosk_kapsul_hidup',
+  'kiosk_agrotek_jeli',
+  'kiosk_kraf_batik_tumpat',
+  'kiosk_kulinari_pasirmas',
+  'kiosk_modular_kbelia',
+  'madu_kelulut_rimba',
+  'wau_bulan_kelantan',
+  'keropok_lekor_kelantan'
+];
+
+const LEGACY_AVATAR_IMAGE_KEYWORDS = [
+  'avatar_youth_male_1793924250192',
+  'avatar_youth_female_1793924250745',
+  'usahawan_belia_lelaki',
+  'usahawan_belia_wanita',
+  'avatar_mentor_umk_1793924250411',
+  'avatar_admin_kelantan_1793924251898'
+];
+
+export const isLegacyAvatarUrl = (url?: string): boolean => {
+  if (!url) return false;
+  return LEGACY_AVATAR_IMAGE_KEYWORDS.some((key) => url.includes(key));
+};
 
 const hydratedDataUrlByMediaId = new Map<string, string>();
 const hydratedMetaByMediaId = new Map<string, PortalMediaItem>();
@@ -277,7 +533,27 @@ export function getHydratedPortalMediaList(): PortalMediaItem[] {
 export function getMediaIdForUrl(url?: string): string | null {
   if (!url) return null;
   if (url.startsWith('media:')) return url.slice('media:'.length);
-  return sourceToMediaIdMap.get(url) || null;
+  const direct = sourceToMediaIdMap.get(url);
+  if (direct) return direct;
+  if (url.includes('kiosk_kapsul_hidup') || url.includes('kiosk_kulinari_pasirmas') || url.includes('kiosk_modular_kbelia.jpg')) {
+    return 'media-kiosk-retail-fnb';
+  }
+  if (url.includes('kiosk_modular_kbelia_1793924253417')) {
+    return 'media-kiosk-servis-info';
+  }
+  if (url.includes('kiosk_kraf_batik_tumpat')) {
+    return 'media-kiosk-pameran-popup';
+  }
+  if (url.includes('kiosk_agrotek_jeli')) {
+    return 'media-kiosk-agro-segar';
+  }
+  if (url.includes('avatar_youth_male_1793924250192')) return 'media-avatar-belia-faizul';
+  if (url.includes('avatar_youth_female_1793924250745')) return 'media-avatar-belia-aisyah';
+  if (url.includes('usahawan_belia_lelaki')) return 'media-avatar-belia-daniel';
+  if (url.includes('usahawan_belia_wanita')) return 'media-avatar-belia-mei';
+  if (url.includes('avatar_mentor_umk_1793924250411')) return 'media-avatar-mentor-harun';
+  if (url.includes('avatar_admin_kelantan_1793924251898')) return 'media-avatar-mentor-salma';
+  return null;
 }
 
 export function resolveMediaUrl(url?: string): string {
@@ -293,14 +569,9 @@ export function resolveMediaUrl(url?: string): string {
   return url;
 }
 
-const LEGACY_NON_KIOSK_IMAGES = [
-  'wau_bulan_kelantan',
-  'keropok_lekor_kelantan'
-];
-
 export const isLegacyProductSlotImage = (url?: string): boolean => {
   if (!url) return true;
-  return LEGACY_NON_KIOSK_IMAGES.some((key) => url.includes(key));
+  return LEGACY_KIOSK_IMAGE_KEYWORDS.some((key) => url.includes(key));
 };
 
 export const inferKioskImageByContext = (context: {
@@ -312,26 +583,74 @@ export const inferKioskImageByContext = (context: {
 }): string => {
   const combined = `${context.slotId || ''} ${context.slotCode || ''} ${context.slotName || ''} ${context.district || ''} ${context.businessCategory || ''}`.toLowerCase();
 
-  if (combined.includes('bch-01') || combined.includes('umk-01')) {
-    return resolveMediaUrl(kioskKapsulHidupImg);
+  if (
+    combined.includes('kb-02') ||
+    combined.includes('bch-02') ||
+    combined.includes('pp-02') ||
+    combined.includes('info') ||
+    combined.includes('servis') ||
+    combined.includes('service') ||
+    combined.includes('digital') ||
+    combined.includes('teknologi') ||
+    combined.includes('konsultasi') ||
+    combined.includes('studio') ||
+    combined.includes('kreatif')
+  ) {
+    return resolveMediaUrl(kioskKosongServisInfoImg);
   }
-  if (combined.includes('jeli') || combined.includes('agro') || combined.includes('pertanian')) {
-    return resolveMediaUrl(kioskAgrotekImg);
+  if (
+    combined.includes('kb-01') ||
+    combined.includes('tumpat') ||
+    combined.includes('tmp') ||
+    combined.includes('tm-01') ||
+    combined.includes('mcg-01') ||
+    combined.includes('pameran') ||
+    combined.includes('popup') ||
+    combined.includes('pop-up') ||
+    combined.includes('exhibition') ||
+    combined.includes('kraf') ||
+    combined.includes('batik') ||
+    combined.includes('fesyen') ||
+    combined.includes('galeri')
+  ) {
+    return resolveMediaUrl(kioskKosongPameranPopupImg);
   }
-  if (combined.includes('tumpat') || combined.includes('tmp') || combined.includes('kraf') || combined.includes('batik') || combined.includes('fesyen')) {
-    return resolveMediaUrl(kioskKrafBatikImg);
+  if (
+    combined.includes('jeli') ||
+    combined.includes('gm-01') ||
+    combined.includes('gua musang') ||
+    combined.includes('agro') ||
+    combined.includes('pertanian') ||
+    combined.includes('segar')
+  ) {
+    return resolveMediaUrl(kioskKosongAgroSegarImg);
   }
-  if (combined.includes('pasir mas') || combined.includes('pm-01') || combined.includes('tradisi') || combined.includes('kulinari') || combined.includes('makanan')) {
-    return resolveMediaUrl(kioskKulinariImg);
+  if (
+    combined.includes('bch-03') ||
+    combined.includes('pantai irama') ||
+    combined.includes('bch-01') ||
+    combined.includes('umk-01') ||
+    combined.includes('retail') ||
+    combined.includes('runcit') ||
+    combined.includes('f&b') ||
+    combined.includes('kafe') ||
+    combined.includes('kopi') ||
+    combined.includes('kulinari') ||
+    combined.includes('dapur') ||
+    combined.includes('makanan') ||
+    combined.includes('pasir mas') ||
+    combined.includes('pm-01') ||
+    combined.includes('pm-02') ||
+    combined.includes('pp-01') ||
+    combined.includes('kk-01')
+  ) {
+    return resolveMediaUrl(kioskKosongRetailFnbImg);
   }
-  if (combined.includes('kreatif') || combined.includes('digital') || combined.includes('studio') || combined.includes('kb-02')) {
-    return resolveMediaUrl(STUDIO_KIOSK_IMAGE);
-  }
-  return resolveMediaUrl(kioskKapsulHidupImg);
+  return resolveMediaUrl(kioskKosongRetailFnbImg);
 };
 
 export const resolveSlotImage = (slot?: Partial<CapsuleSlot> | null): string => {
-  if (!slot) return resolveMediaUrl(kioskKapsulHidupImg);
+  if (!slot) return resolveMediaUrl(kioskKosongRetailFnbImg);
   if (slot.imageUrl && !isLegacyProductSlotImage(slot.imageUrl)) {
     return resolveMediaUrl(slot.imageUrl);
   }
@@ -339,7 +658,8 @@ export const resolveSlotImage = (slot?: Partial<CapsuleSlot> | null): string => 
     slotId: slot.id,
     slotCode: slot.code,
     slotName: slot.name,
-    district: slot.district
+    district: slot.district,
+    businessCategory: slot.currentTenantBusinessName
   });
 };
 
@@ -398,24 +718,6 @@ export const resolveB2BImage = (item: Partial<B2BListing>): string => {
   return resolveMediaUrl(item.type === 'supply' ? b2bSambalPesImg : ruangNiagaBannerImg);
 };
 
-const FEMALE_AVATARS = [
-  '/assets/generated/usahawan_belia_wanita.jpg',
-  '/assets/generated/avatar_youth_female_1793924250745.jpg'
-];
-
-const MALE_AVATARS = [
-  '/assets/generated/usahawan_belia_lelaki.jpg',
-  '/assets/generated/avatar_youth_male_1793924250192.jpg'
-];
-
-const hashTextIndex = (text: string, modulo: number): number => {
-  let sum = 0;
-  for (let i = 0; i < text.length; i += 1) {
-    sum = (sum + text.charCodeAt(i)) % 997;
-  }
-  return modulo > 0 ? sum % modulo : 0;
-};
-
 export const resolveMenteeVisuals = (
   info: {
     applicantId?: string;
@@ -435,23 +737,24 @@ export const resolveMenteeVisuals = (
     return false;
   });
 
-  const isFemale = /\b(binti|bt|siti|nur|nurul|syafiqah|aminah|izzah|farah|aisyah|puan|cik|aina|nadia|hajar|wani|farisha|anis|nadhirah|balqis|husna|sofia|syahirah|hazirah|mardiah)\b/i.test(
-    info.entrepreneurName || ''
-  );
-  const avatarPool = isFemale ? FEMALE_AVATARS : MALE_AVATARS;
-  const fallbackAvatar = avatarPool[hashTextIndex(nameNorm || bizNorm || 'kbelia', avatarPool.length)];
-
+  const isFemale = inferFemaleFromName(info.entrepreneurName);
+  const candidateLogo = matchedBiz?.logoUrl?.trim();
   const rawAvatar =
-    matchedBiz?.logoUrl && matchedBiz.logoUrl.trim().length > 0
-      ? matchedBiz.logoUrl.trim()
-      : fallbackAvatar;
+    candidateLogo && !isLegacyAvatarUrl(candidateLogo)
+      ? candidateLogo
+      : getUniqueDemoAvatarUrl({
+          id: info.applicantId || matchedBiz?.ownerId || nameNorm || bizNorm,
+          fullName: info.entrepreneurName || matchedBiz?.ownerName,
+          gender: isFemale ? 'F' : 'M',
+          role: 'user'
+        });
 
   let rawBusiness =
     matchedBiz?.bannerUrl && matchedBiz.bannerUrl.trim().length > 0
       ? matchedBiz.bannerUrl.trim()
       : '';
 
-  if (!rawBusiness) {
+  if (!rawBusiness || isLegacyProductSlotImage(rawBusiness)) {
     const combined = `${info.businessName || ''} ${info.category || ''} ${matchedBiz?.category || ''}`.toLowerCase();
     if (combined.includes('sambal') || combined.includes('pes') || combined.includes('masak')) {
       rawBusiness = b2bSambalPesImg;
@@ -478,7 +781,7 @@ export const resolveMenteeVisuals = (
       combined.includes('digital') ||
       combined.includes('perisian')
     ) {
-      rawBusiness = STUDIO_KIOSK_IMAGE;
+      rawBusiness = kioskKosongServisInfoImg;
     } else if (
       combined.includes('agro') ||
       combined.includes('kelulut') ||

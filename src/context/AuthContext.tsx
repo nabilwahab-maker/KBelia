@@ -25,6 +25,7 @@ import { INITIAL_MENTOR_PROFILES } from '../data/mentorData';
 import { showToast } from '../components/ToastNotification';
 import { hashPortalPassword } from '../utils/securityUtils';
 import { getMentorCredentialHash, loadLocalPortalUsers } from '../services/dataService';
+import { getUniqueDemoAvatarUrl, isLegacyAvatarUrl } from '../utils/visualAssets';
 
 export interface AuthUser {
   uid: string;
@@ -157,6 +158,17 @@ const DEMO_MENTOR_PINS: Record<string, string> = {
   'mentor-4': '7390'
 };
 
+function resolveFreshAvatarUrl(
+  candidateUrl: string | null | undefined,
+  info: { id?: string; fullName?: string; role?: 'user' | 'mentor' | 'admin' }
+): string {
+  const clean = (candidateUrl || '').trim();
+  if (clean && !isLegacyAvatarUrl(clean)) {
+    return clean;
+  }
+  return getUniqueDemoAvatarUrl(info);
+}
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
@@ -276,13 +288,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         } else {
           const parsed = JSON.parse(activeSessionStr);
           if (parsed.user && parsed.profile) {
-            const normalizedUser =
-              parsed.user.uid?.startsWith('demo-tenant-') && parsed.profile.fullName
-                ? { ...parsed.user, displayName: parsed.profile.fullName }
-                : parsed.user;
+            const freshAvatar = resolveFreshAvatarUrl(parsed.profile.avatarUrl || parsed.user.photoURL, {
+              id: parsed.profile.mentorId || parsed.profile.userId || parsed.user.uid,
+              fullName: parsed.profile.fullName || parsed.user.displayName,
+              role: parsed.profile.role
+            });
+            const normalizedProfile: UserProfile =
+              parsed.profile.avatarUrl === freshAvatar ? parsed.profile : { ...parsed.profile, avatarUrl: freshAvatar };
+            const normalizedUser: AuthUser = {
+              ...parsed.user,
+              ...(parsed.user.uid?.startsWith('demo-tenant-') && normalizedProfile.fullName
+                ? { displayName: normalizedProfile.fullName }
+                : {}),
+              photoURL: freshAvatar
+            };
             setUser(normalizedUser);
-            setUserProfile(parsed.profile);
-            saveSession(normalizedUser, parsed.profile);
+            setUserProfile(normalizedProfile);
+            saveSession(normalizedUser, normalizedProfile);
           }
         }
       } else {
@@ -358,8 +380,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             if (saved && lastAct && Date.now() - parseInt(lastAct, 10) <= HARD_TIMEOUT_MS) {
               const parsed = JSON.parse(saved);
               if (parsed.user && parsed.profile && parsed.user.isDemo) {
-                setUser(parsed.user);
-                setUserProfile(parsed.profile);
+                const freshAvatar = resolveFreshAvatarUrl(parsed.profile.avatarUrl || parsed.user.photoURL, {
+                  id: parsed.profile.mentorId || parsed.profile.userId || parsed.user.uid,
+                  fullName: parsed.profile.fullName || parsed.user.displayName,
+                  role: parsed.profile.role
+                });
+                const nextProfile = { ...parsed.profile, avatarUrl: freshAvatar };
+                const nextUser = { ...parsed.user, photoURL: freshAvatar };
+                setUser(nextUser);
+                setUserProfile(nextProfile);
                 lastActivityRef.current = parseInt(lastAct, 10);
                 setLoading(false);
                 return;
@@ -407,7 +436,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               fullName: currentUser.displayName || 'Belia Kelantan',
               email: currentUser.email || '',
               role: isUserAdmin ? 'admin' : 'user',
-              avatarUrl: currentUser.photoURL || '/assets/generated/avatar_youth_male_1793924250192.jpg',
+              avatarUrl: resolveFreshAvatarUrl(currentUser.photoURL, {
+                id: currentUser.uid,
+                fullName: currentUser.displayName || 'Belia Kelantan',
+                role: isUserAdmin ? 'admin' : 'user'
+              }),
               district: 'Kota Bharu',
               createdAt: new Date().toISOString()
             };
@@ -423,7 +456,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             fullName: currentUser.displayName || 'Belia Kelantan',
             email: currentUser.email || '',
             role: isUserAdmin ? 'admin' : 'user',
-            avatarUrl: currentUser.photoURL || '/assets/generated/avatar_youth_male_1793924250192.jpg',
+            avatarUrl: resolveFreshAvatarUrl(currentUser.photoURL, {
+              id: currentUser.uid,
+              fullName: currentUser.displayName || 'Belia Kelantan',
+              role: isUserAdmin ? 'admin' : 'user'
+            }),
             district: 'Kota Bharu',
             createdAt: new Date().toISOString()
           };
@@ -455,8 +492,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           if (saved && lastAct && Date.now() - parseInt(lastAct, 10) <= HARD_TIMEOUT_MS) {
             const parsed = JSON.parse(saved);
             if (parsed.user && parsed.profile && parsed.user.isDemo) {
-              setUser(parsed.user);
-              setUserProfile(parsed.profile);
+              const freshAvatar = resolveFreshAvatarUrl(parsed.profile.avatarUrl || parsed.user.photoURL, {
+                id: parsed.profile.mentorId || parsed.profile.userId || parsed.user.uid,
+                fullName: parsed.profile.fullName || parsed.user.displayName,
+                role: parsed.profile.role
+              });
+              setUser({ ...parsed.user, photoURL: freshAvatar });
+              setUserProfile({ ...parsed.profile, avatarUrl: freshAvatar });
               lastActivityRef.current = parseInt(lastAct, 10);
               setLoading(false);
               void ensureDemoFirebaseAuth();
@@ -502,7 +544,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         fullName: loggedUser.displayName || 'Belia Kelantan',
         email: loggedUser.email || '',
         role: isUserAdmin ? 'admin' : 'user',
-        avatarUrl: loggedUser.photoURL || '/assets/generated/avatar_youth_male_1793924250192.jpg',
+        avatarUrl: resolveFreshAvatarUrl(loggedUser.photoURL, {
+          id: loggedUser.uid,
+          fullName: loggedUser.displayName || 'Belia Kelantan',
+          role: isUserAdmin ? 'admin' : 'user'
+        }),
         district: 'Kota Bharu',
         createdAt: new Date().toISOString()
       };
@@ -599,8 +645,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const resolvedMentorName = matchedMentor?.name || matchedMentorUser?.fullName || 'Mentor KBelia';
         const resolvedMentorEmail = matchedMentor?.email || matchedMentorUser?.email || cleanEmail;
         const resolvedMentorPhone = matchedMentor?.phone || matchedMentorUser?.phone || '';
-        const resolvedMentorAvatar =
-          matchedMentor?.avatarUrl || matchedMentorUser?.avatarUrl || '/assets/generated/avatar_mentor_umk_1793924250411.jpg';
+        const resolvedMentorAvatar = resolveFreshAvatarUrl(
+          matchedMentor?.avatarUrl || matchedMentorUser?.avatarUrl,
+          { id: resolvedMentorId, fullName: resolvedMentorName, role: 'mentor' }
+        );
 
         const storedHash =
           getMentorCredentialHash(resolvedMentorId, cleanEmail) || matchedMentorUser?.passwordHash || null;
@@ -701,7 +749,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             email: fbUser.email || cleanEmail,
             role: 'admin',
             district: 'Kota Bharu',
-            avatarUrl: fbUser.photoURL || '/assets/generated/avatar_admin_kelantan_1793924251898.jpg',
+            avatarUrl: resolveFreshAvatarUrl(fbUser.photoURL, {
+              id: fbUser.uid,
+              fullName: fbUser.displayName || 'Pentadbir Sistem KBelia',
+              role: 'admin'
+            }),
             createdAt: new Date().toISOString()
           };
           setUser(authUserData);
@@ -738,7 +790,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               email: cleanEmail,
               role: 'user',
               district: 'Kota Bharu',
-              avatarUrl: fbUser.photoURL || '/assets/generated/avatar_youth_male_1793924250192.jpg',
+              avatarUrl: resolveFreshAvatarUrl(fbUser.photoURL, {
+                id: fbUser.uid,
+                fullName: fbUser.displayName || cleanEmail.split('@')[0],
+                role: 'user'
+              }),
               createdAt: new Date().toISOString()
             };
 
@@ -785,7 +841,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           uid: matchedLocalUser.userId,
           displayName: matchedLocalUser.fullName,
           email: cleanEmail,
-          photoURL: matchedLocalUser.avatarUrl || '/assets/generated/avatar_youth_male_1793924250192.jpg',
+          photoURL: resolveFreshAvatarUrl(matchedLocalUser.avatarUrl, {
+            id: matchedLocalUser.userId,
+            fullName: matchedLocalUser.fullName,
+            role: 'user'
+          }),
           isDemo: true
         };
 
@@ -850,7 +910,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           uid: fbUser.uid,
           displayName: name.trim(),
           email: cleanEmail,
-          photoURL: '/assets/generated/avatar_youth_male_1793924250192.jpg',
+          photoURL: getUniqueDemoAvatarUrl({ id: fbUser.uid, fullName: name.trim(), role: 'user' }),
           isDemo: false
         };
 
@@ -881,7 +941,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         // If Email/Password provider is not enabled in Firebase Console, fall back to salted SHA-256 local sandbox registry
         const userId = `registered-${Date.now()}`;
         const passwordHash = await hashSecret(rawPassword);
-        const avatarUrl = '/assets/generated/avatar_youth_male_1793924250192.jpg';
+        const avatarUrl = getUniqueDemoAvatarUrl({ id: userId, fullName: name.trim(), role: 'user' });
 
         const authUserData: AuthUser = {
           uid: userId,
@@ -952,11 +1012,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     let profile: UserProfile;
 
     if (type === 'admin') {
+      const avatar = getUniqueDemoAvatarUrl({
+        id: 'admin-nabil-01',
+        fullName: 'Nabil Wahab (Pentadbir KBelia)',
+        role: 'admin'
+      });
       authUser = {
         uid: 'admin-nabil-01',
         displayName: 'Nabil Wahab (Demo Pentadbir)',
         email: ADMIN_EMAIL,
-        photoURL: '/assets/generated/avatar_admin_kelantan_1793924251898.jpg',
+        photoURL: avatar,
         isDemo: true
       };
       profile = {
@@ -966,16 +1031,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         role: 'admin',
         phone: '+60199001122',
         district: 'Kota Bharu',
-        avatarUrl: '/assets/generated/avatar_admin_kelantan_1793924251898.jpg',
+        avatarUrl: avatar,
         createdAt: new Date().toISOString(),
         ...customData
       };
     } else if (type === 'admin_sec') {
+      const avatar = getUniqueDemoAvatarUrl({
+        id: 'admin-urusetia-02',
+        fullName: 'Pegawai Admin KBelia Kelantan',
+        role: 'admin'
+      });
       authUser = {
         uid: 'admin-urusetia-02',
         displayName: 'Admin KBelia Kelantan (Demo)',
         email: 'urusetia@kbelia.kelantan.gov.my',
-        photoURL: '/assets/generated/avatar_admin_kelantan_1793924251898.jpg',
+        photoURL: avatar,
         isDemo: true
       };
       profile = {
@@ -985,16 +1055,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         role: 'admin',
         phone: '+6097481000',
         district: 'Kota Bharu',
-        avatarUrl: '/assets/generated/avatar_admin_kelantan_1793924251898.jpg',
+        avatarUrl: avatar,
         createdAt: new Date().toISOString(),
         ...customData
       };
     } else if (type === 'merchant_faizul') {
+      const avatar = getUniqueDemoAvatarUrl({
+        id: 'demo-tenant-1',
+        fullName: 'Ahmad Faizul Bin Razak',
+        role: 'user'
+      });
       authUser = {
         uid: 'demo-tenant-1',
         displayName: 'Ahmad Faizul Bin Razak',
         email: 'faizul.artisan@gmail.com',
-        photoURL: '/assets/generated/avatar_youth_male_1793924250192.jpg',
+        photoURL: avatar,
         isDemo: true
       };
       profile = {
@@ -1006,17 +1081,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         district: 'Bachok',
         businessName: 'D’Kelate Artisan Coffee & Pastry',
         ssmNumber: '202303123456 (TR0234123-X)',
-        avatarUrl: '/assets/generated/avatar_youth_male_1793924250192.jpg',
+        avatarUrl: avatar,
         createdAt: new Date().toISOString(),
         ...customData
       };
     } else if (type === 'merchant_syafiqah') {
-      // Fixed UID alignment: demo-tenant-2 matches biz-02 (Batik Belia Kontemporari)
+      const avatar = getUniqueDemoAvatarUrl({
+        id: 'demo-tenant-2',
+        fullName: 'Nur Syafiqah Binti Zakaria',
+        role: 'user'
+      });
       authUser = {
         uid: 'demo-tenant-2',
         displayName: 'Nur Syafiqah Binti Zakaria',
         email: 'syafiqah.batik@gmail.com',
-        photoURL: '/assets/generated/avatar_youth_female_1793924250745.jpg',
+        photoURL: avatar,
         isDemo: true
       };
       profile = {
@@ -1028,17 +1107,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         district: 'Kota Bharu',
         businessName: 'Batik Belia Kontemporari',
         ssmNumber: '202403987654 (KT0192837-W)',
-        avatarUrl: '/assets/generated/avatar_youth_female_1793924250745.jpg',
+        avatarUrl: avatar,
         createdAt: new Date().toISOString(),
         ...customData
       };
     } else if (type === 'merchant_harith') {
-      // Fixed UID alignment: demo-tenant-3 matches biz-03 (Studio Belia Multimedia Kota Bharu)
+      const avatar = getUniqueDemoAvatarUrl({
+        id: 'demo-tenant-3',
+        fullName: 'Muhammad Harith Bin Yusoff',
+        role: 'user'
+      });
       authUser = {
         uid: 'demo-tenant-3',
         displayName: 'Muhammad Harith Bin Yusoff',
         email: 'harith.multimedia@gmail.com',
-        photoURL: '/assets/generated/avatar_youth_male_1793924250192.jpg',
+        photoURL: avatar,
         isDemo: true
       };
       profile = {
@@ -1050,16 +1133,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         district: 'Kota Bharu',
         businessName: 'Studio Belia Multimedia Kota Bharu',
         ssmNumber: '202403445566 (KT0298112-D)',
-        avatarUrl: '/assets/generated/avatar_youth_male_1793924250192.jpg',
+        avatarUrl: avatar,
         createdAt: new Date().toISOString(),
         ...customData
       };
     } else if (type === 'mentor_wanazhar') {
+      const avatar = getUniqueDemoAvatarUrl({
+        id: 'mentor-1',
+        fullName: 'Prof. Madya Dr. Wan Azhar',
+        role: 'mentor'
+      });
       authUser = {
         uid: 'user-mentor-1',
         displayName: 'Prof. Madya Dr. Wan Azhar',
         email: 'wanazhar@kbelia.my',
-        photoURL: '/assets/generated/avatar_mentor_umk_1793924250411.jpg',
+        photoURL: avatar,
         isDemo: true
       };
       profile = {
@@ -1070,16 +1158,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         mentorId: 'mentor-1',
         phone: '60199887711',
         district: 'Kota Bharu',
-        avatarUrl: '/assets/generated/avatar_mentor_umk_1793924250411.jpg',
+        avatarUrl: avatar,
         createdAt: new Date().toISOString(),
         ...customData
       };
     } else if (type === 'mentor_sitiaminah') {
+      const avatar = getUniqueDemoAvatarUrl({
+        id: 'mentor-2',
+        fullName: 'Puan Siti Aminah Binti Yusof',
+        role: 'mentor'
+      });
       authUser = {
         uid: 'user-mentor-2',
         displayName: 'Puan Siti Aminah Binti Yusof',
         email: 'sitiaminah.mentor@kbelia.my',
-        photoURL: '/assets/generated/usahawan_belia_wanita.jpg',
+        photoURL: avatar,
         isDemo: true
       };
       profile = {
@@ -1090,16 +1183,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         mentorId: 'mentor-2',
         phone: '60129876543',
         district: 'Kota Bharu',
-        avatarUrl: '/assets/generated/usahawan_belia_wanita.jpg',
+        avatarUrl: avatar,
         createdAt: new Date().toISOString(),
         ...customData
       };
     } else if (type === 'mentor_khairul') {
+      const avatar = getUniqueDemoAvatarUrl({
+        id: 'mentor-3',
+        fullName: 'En. Khairul Hafiz Bin Razali, CA',
+        role: 'mentor'
+      });
       authUser = {
         uid: 'user-mentor-3',
         displayName: 'En. Khairul Hafiz Bin Razali, CA',
         email: 'khairul.audit@kbelia.my',
-        photoURL: '/assets/generated/avatar_admin_kelantan_1793924251898.jpg',
+        photoURL: avatar,
         isDemo: true
       };
       profile = {
@@ -1110,16 +1208,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         mentorId: 'mentor-3',
         phone: '60139123456',
         district: 'Kota Bharu',
-        avatarUrl: '/assets/generated/avatar_admin_kelantan_1793924251898.jpg',
+        avatarUrl: avatar,
         createdAt: new Date().toISOString(),
         ...customData
       };
     } else if (type === 'mentor_norazila') {
+      const avatar = getUniqueDemoAvatarUrl({
+        id: 'mentor-4',
+        fullName: 'Ts. Dr. Norazila Binti Mat Deris',
+        role: 'mentor'
+      });
       authUser = {
         uid: 'user-mentor-4',
         displayName: 'Ts. Dr. Norazila Binti Mat Deris',
         email: 'norazila.mentor@kbelia.my',
-        photoURL: '/assets/generated/avatar_youth_female_1793924250745.jpg',
+        photoURL: avatar,
         isDemo: true
       };
       profile = {
@@ -1130,17 +1233,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         mentorId: 'mentor-4',
         phone: '60145556677',
         district: 'Jeli',
-        avatarUrl: '/assets/generated/avatar_youth_female_1793924250745.jpg',
+        avatarUrl: avatar,
         createdAt: new Date().toISOString(),
         ...customData
       };
     } else {
       const demoId = `demo-belia-${Date.now()}`;
+      const avatar = getUniqueDemoAvatarUrl({
+        id: demoId,
+        fullName: 'Usahawan Belia Kelantan',
+        role: 'user'
+      });
       authUser = {
         uid: demoId,
         displayName: 'Usahawan Belia Kelantan (Demo)',
         email: 'belia.kelantan@niaga.my',
-        photoURL: '/assets/generated/avatar_youth_male_1793924250192.jpg',
+        photoURL: avatar,
         isDemo: true
       };
       profile = {
@@ -1150,7 +1258,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         role: 'user',
         phone: '+60190000000',
         district: 'Kota Bharu',
-        avatarUrl: '/assets/generated/avatar_youth_male_1793924250192.jpg',
+        avatarUrl: avatar,
         createdAt: new Date().toISOString(),
         ...customData
       };
@@ -1175,11 +1283,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           const syncSnap = await getDoc(doc(db, 'demo_sync', `user_account__${profile.userId}`)).catch(() => null);
           const remotePayload = syncSnap?.exists() ? (syncSnap.data()?.payload as Partial<UserProfile> | undefined) : undefined;
           if (remotePayload && userRef.current?.uid === authUser.uid) {
-            const hydratedProfile: UserProfile = { ...profile, ...remotePayload };
+            const hydratedAvatar = resolveFreshAvatarUrl(remotePayload.avatarUrl || profile.avatarUrl, {
+              id: profile.mentorId || profile.userId,
+              fullName: remotePayload.fullName || profile.fullName,
+              role: profile.role
+            });
+            const hydratedProfile: UserProfile = {
+              ...profile,
+              ...remotePayload,
+              avatarUrl: hydratedAvatar
+            };
             const hydratedAuth: AuthUser = {
               ...authUser,
               displayName: hydratedProfile.fullName || authUser.displayName,
-              photoURL: hydratedProfile.avatarUrl || authUser.photoURL
+              photoURL: hydratedAvatar
             };
             setUserProfile(hydratedProfile);
             setUser(hydratedAuth);

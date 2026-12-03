@@ -37,6 +37,7 @@ import {
   WorkspaceHeaderCard,
   getWorkspaceActiveRowClass
 } from './GoogleWorkspaceSplitPane';
+import { RowActionMenu } from './ReferenceTableKit';
 
 const adminTheme = getRoleTheme('admin');
 
@@ -826,46 +827,41 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
                     </>
                   }
                   actions={
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => handleQuickTogglePin(selectedNews)}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${adminTheme.secondaryButtonClass}`}
-                      >
-                        {selectedNews.isPinned ? <PinOff className="w-3.5 h-3.5" /> : <Pin className="w-3.5 h-3.5" />}
-                        <span>{selectedNews.isPinned ? 'Nyahpin' : 'Pin Utama'}</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleQuickToggleStatus(selectedNews)}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${adminTheme.secondaryButtonClass}`}
-                      >
-                        {selectedNews.status === 'published' ? <FileEdit className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                        <span>{selectedNews.status === 'published' ? 'Jadikan Draf' : 'Siarkan'}</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleOpenEdit(selectedNews)}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer ${adminTheme.primaryButtonClass}`}
-                      >
-                        <Edit3 className="w-3.5 h-3.5" />
-                        <span>Edit</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          confirmDelete({
-                            itemName: selectedNews.title,
-                            itemType: 'Berita Portal',
-                            onConfirm: () => handleDelete(selectedNews.id)
-                          })
+                    <RowActionMenu
+                      buttonClassName={adminTheme.iconButtonClass}
+                      menuWidthClass="w-52"
+                      ariaLabel={`Tindakan untuk ${selectedNews.title}`}
+                      items={[
+                        {
+                          label: 'Edit Berita',
+                          icon: <Edit3 className="w-3.5 h-3.5" />,
+                          tone: 'accent',
+                          onClick: () => handleOpenEdit(selectedNews)
+                        },
+                        {
+                          label: selectedNews.isPinned ? 'Nyahpin Berita' : 'Pin Berita Utama',
+                          icon: selectedNews.isPinned ? <PinOff className="w-3.5 h-3.5" /> : <Pin className="w-3.5 h-3.5" />,
+                          onClick: () => handleQuickTogglePin(selectedNews)
+                        },
+                        {
+                          label: selectedNews.status === 'published' ? 'Jadikan Draf' : 'Siarkan Berita',
+                          icon: selectedNews.status === 'published' ? <FileEdit className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />,
+                          onClick: () => handleQuickToggleStatus(selectedNews)
+                        },
+                        {
+                          label: 'Padam Berita',
+                          icon: <Trash2 className="w-3.5 h-3.5" />,
+                          tone: 'danger',
+                          dividerBefore: true,
+                          onClick: () =>
+                            confirmDelete({
+                              itemName: selectedNews.title,
+                              itemType: 'Berita Portal',
+                              onConfirm: () => handleDelete(selectedNews.id)
+                            })
                         }
-                        className={`px-3 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${adminTheme.dangerOutlineButtonClass}`}
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                        <span>Padam</span>
-                      </button>
-                    </>
+                      ]}
+                    />
                   }
                 />
 

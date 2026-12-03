@@ -25,7 +25,7 @@ interface UseScrollRevealOptions {
 export function useScrollReveal<T extends HTMLElement = HTMLDivElement>(
   options: UseScrollRevealOptions = {}
 ) {
-  const { threshold = 0.1, rootMargin = '0px 0px -24px 0px' } = options;
+  const { threshold = 0.05, rootMargin = '80px 0px 80px 0px' } = options;
   const prefersReducedMotion = usePrefersReducedMotion();
   const ref = useRef<T | null>(null);
   const [isVisible, setIsVisible] = useState<boolean>(prefersReducedMotion);
@@ -38,6 +38,12 @@ export function useScrollReveal<T extends HTMLElement = HTMLDivElement>(
 
     const node = ref.current;
     if (!node || typeof IntersectionObserver === 'undefined') {
+      setIsVisible(true);
+      return;
+    }
+
+    const rect = node.getBoundingClientRect();
+    if (rect.top <= window.innerHeight * 1.15) {
       setIsVisible(true);
       return;
     }
@@ -55,7 +61,15 @@ export function useScrollReveal<T extends HTMLElement = HTMLDivElement>(
     );
 
     observer.observe(node);
-    return () => observer.disconnect();
+    const safetyTimer = window.setTimeout(() => {
+      setIsVisible(true);
+      observer.disconnect();
+    }, 900);
+
+    return () => {
+      window.clearTimeout(safetyTimer);
+      observer.disconnect();
+    };
   }, [prefersReducedMotion, threshold, rootMargin]);
 
   return { ref, isVisible };

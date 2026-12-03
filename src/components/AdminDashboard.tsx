@@ -122,7 +122,14 @@ import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useConfirmDelete } from '../context/ConfirmDeleteContext';
 import { PortalImage } from './PortalImage';
-import { resolveBookingKioskImage, resolveSlotImage, resolveProgramImage } from '../utils/visualAssets';
+import {
+  DEFAULT_KIOSK_IMAGE,
+  getUniqueDemoAvatarUrl,
+  isLegacyAvatarUrl,
+  resolveBookingKioskImage,
+  resolveSlotImage,
+  resolveProgramImage
+} from '../utils/visualAssets';
 import { PaginationBar, usePagination } from './PaginationBar';
 import {
   DEFAULT_SORT_VALUE,
@@ -143,6 +150,7 @@ import {
   WorkspaceHeaderCard,
   getWorkspaceActiveRowClass
 } from './GoogleWorkspaceSplitPane';
+import { RowActionMenu, RowActionItem } from './ReferenceTableKit';
 
 interface AdminDashboardProps {
   slots: CapsuleSlot[];
@@ -405,7 +413,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [slotMonthlyRate, setSlotMonthlyRate] = useState('150');
   const [slotStatus, setSlotStatus] = useState<SlotStatus>('available');
   const [slotAmenities, setSlotAmenities] = useState('Palam Elektrik 13A, WiFi 500Mbps, Rak Paparan Bertingkat');
-  const [slotImageUrl, setSlotImageUrl] = useState('/assets/generated/kiosk_modular_kbelia.jpg');
+  const [slotImageUrl, setSlotImageUrl] = useState(DEFAULT_KIOSK_IMAGE);
 
   // Program form state
   const [showProgramForm, setShowProgramForm] = useState(false);
@@ -2548,61 +2556,57 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         </>
                       }
                       actions={
-                        <>
-                          <button
-                            type="button"
-                            disabled={loading || selectedBooking.status === 'approved'}
-                            onClick={() => handleApproveBooking(selectedBooking)}
-                            className={`px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-45 ${adminTheme.primaryButtonClass}`}
-                          >
-                            <CheckCircle2 className="w-3.5 h-3.5" />
-                            <span>Lulus</span>
-                          </button>
-                          <button
-                            type="button"
-                            disabled={loading || selectedBooking.status === 'rejected'}
-                            onClick={() => handleRejectBooking(selectedBooking)}
-                            className={`px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-45 ${adminTheme.dangerOutlineButtonClass}`}
-                          >
-                            <XCircle className="w-3.5 h-3.5" />
-                            <span>Tolak</span>
-                          </button>
-                          {selectedBooking.status !== 'pending' && (
-                            <button
-                              type="button"
-                              disabled={loading}
-                              onClick={() => handleDirectAdminBookingStatus(selectedBooking, 'pending')}
-                              className={`px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer disabled:opacity-45 ${adminTheme.secondaryButtonClass}`}
-                            >
-                              Set Menunggu
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setIsCreatingBooking(false);
-                              setEditingBooking(selectedBooking);
-                            }}
-                            className={`px-3 py-1.5 rounded-xl text-xs font-semibold border inline-flex items-center gap-1.5 cursor-pointer ${adminTheme.secondaryButtonClass}`}
-                          >
-                            <Edit3 className="w-3.5 h-3.5" />
-                            <span>Sunting</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              confirmDelete({
-                                itemName: `${selectedBooking.businessName} (${selectedBooking.slotCode})`,
-                                itemType: 'Permohonan Sewaan Kiosk',
-                                onConfirm: () => handleDeleteAdminBooking(selectedBooking)
-                              })
+                        <RowActionMenu
+                          buttonClassName={adminTheme.iconButtonClass}
+                          menuWidthClass="w-52"
+                          ariaLabel={`Tindakan untuk ${selectedBooking.businessName}`}
+                          items={[
+                            {
+                              label: 'Luluskan Permohonan',
+                              icon: <CheckCircle2 className="w-3.5 h-3.5" />,
+                              tone: 'accent',
+                              disabled: loading || selectedBooking.status === 'approved',
+                              onClick: () => handleApproveBooking(selectedBooking)
+                            },
+                            {
+                              label: 'Tolak Permohonan',
+                              icon: <XCircle className="w-3.5 h-3.5" />,
+                              tone: 'danger',
+                              disabled: loading || selectedBooking.status === 'rejected',
+                              onClick: () => handleRejectBooking(selectedBooking)
+                            },
+                            ...(selectedBooking.status !== 'pending'
+                              ? [
+                                  {
+                                    label: 'Set Menunggu',
+                                    icon: <Clock className="w-3.5 h-3.5" />,
+                                    disabled: loading,
+                                    onClick: () => handleDirectAdminBookingStatus(selectedBooking, 'pending')
+                                  }
+                                ]
+                              : []),
+                            {
+                              label: 'Sunting Rekod',
+                              icon: <Edit3 className="w-3.5 h-3.5" />,
+                              onClick: () => {
+                                setIsCreatingBooking(false);
+                                setEditingBooking(selectedBooking);
+                              }
+                            },
+                            {
+                              label: 'Padam Rekod',
+                              icon: <Trash2 className="w-3.5 h-3.5" />,
+                              tone: 'danger',
+                              dividerBefore: true,
+                              onClick: () =>
+                                confirmDelete({
+                                  itemName: `${selectedBooking.businessName} (${selectedBooking.slotCode})`,
+                                  itemType: 'Permohonan Sewaan Kiosk',
+                                  onConfirm: () => handleDeleteAdminBooking(selectedBooking)
+                                })
                             }
-                            className={`px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer ${adminTheme.dangerOutlineButtonClass}`}
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                            <span>Padam</span>
-                          </button>
-                        </>
+                          ] as RowActionItem[]}
+                        />
                       }
                     />
 
@@ -2944,57 +2948,49 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             </>
                           }
                           actions={
-                            <>
-                              <button
-                                type="button"
-                                onClick={() => setManagingProductsBusiness(selectedBusiness)}
-                                className={`px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer ${adminTheme.primaryButtonClass}`}
-                              >
-                                <Store className="w-3.5 h-3.5" />
-                                <span>Urus Produk ({selectedBizProductCount})</span>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleToggleFeatured(selectedBusiness)}
-                                className={`px-3 py-1.5 rounded-xl text-xs font-semibold border inline-flex items-center gap-1.5 cursor-pointer ${adminTheme.secondaryButtonClass}`}
-                              >
-                                <Star className="w-3.5 h-3.5" />
-                                <span>{selectedBusiness.isFeatured ? 'Buang Pilihan' : 'Jadikan Pilihan'}</span>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleToggleApprovedBusiness(selectedBusiness)}
-                                className={`px-3 py-1.5 rounded-xl text-xs font-semibold border inline-flex items-center gap-1.5 cursor-pointer ${adminTheme.secondaryButtonClass}`}
-                              >
-                                {selectedBusiness.isApproved ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                                <span>{selectedBusiness.isApproved ? 'Sembunyikan' : 'Aktifkan'}</span>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setIsCreatingBusiness(false);
-                                  setEditingBusiness(selectedBusiness);
-                                }}
-                                className={`px-3 py-1.5 rounded-xl text-xs font-semibold border inline-flex items-center gap-1.5 cursor-pointer ${adminTheme.secondaryButtonClass}`}
-                              >
-                                <Edit3 className="w-3.5 h-3.5" />
-                                <span>Sunting</span>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  confirmDelete({
-                                    itemName: selectedBusiness.businessName,
-                                    itemType: 'Senarai Perniagaan',
-                                    onConfirm: () => handleDeleteBusiness(selectedBusiness.id, selectedBusiness.businessName)
-                                  })
+                            <RowActionMenu
+                              buttonClassName={adminTheme.iconButtonClass}
+                              menuWidthClass="w-56"
+                              ariaLabel={`Tindakan untuk ${selectedBusiness.businessName}`}
+                              items={[
+                                {
+                                  label: `Urus Produk (${selectedBizProductCount})`,
+                                  icon: <Store className="w-3.5 h-3.5" />,
+                                  tone: 'accent',
+                                  onClick: () => setManagingProductsBusiness(selectedBusiness)
+                                },
+                                {
+                                  label: selectedBusiness.isFeatured ? 'Buang Pilihan Utama' : 'Jadikan Pilihan Utama',
+                                  icon: <Star className="w-3.5 h-3.5" />,
+                                  onClick: () => handleToggleFeatured(selectedBusiness)
+                                },
+                                {
+                                  label: selectedBusiness.isApproved ? 'Sembunyikan Direktori' : 'Aktifkan Direktori',
+                                  icon: selectedBusiness.isApproved ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />,
+                                  onClick: () => handleToggleApprovedBusiness(selectedBusiness)
+                                },
+                                {
+                                  label: 'Sunting Perniagaan',
+                                  icon: <Edit3 className="w-3.5 h-3.5" />,
+                                  onClick: () => {
+                                    setIsCreatingBusiness(false);
+                                    setEditingBusiness(selectedBusiness);
+                                  }
+                                },
+                                {
+                                  label: 'Padam Perniagaan',
+                                  icon: <Trash2 className="w-3.5 h-3.5" />,
+                                  tone: 'danger',
+                                  dividerBefore: true,
+                                  onClick: () =>
+                                    confirmDelete({
+                                      itemName: selectedBusiness.businessName,
+                                      itemType: 'Senarai Perniagaan',
+                                      onConfirm: () => handleDeleteBusiness(selectedBusiness.id, selectedBusiness.businessName)
+                                    })
                                 }
-                                className={`px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer ${adminTheme.dangerOutlineButtonClass}`}
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                                <span>Padam</span>
-                              </button>
-                            </>
+                              ]}
+                            />
                           }
                         />
 
@@ -3489,62 +3485,56 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         </>
                       }
                       actions={
-                        <>
-                          <button
-                            type="button"
-                            disabled={selectedSlot.status === 'available'}
-                            onClick={() => handleDirectSlotStatusChange(selectedSlot, 'available')}
-                            className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer disabled:opacity-40 ${adminTheme.secondaryButtonClass}`}
-                          >
-                            Set Tersedia
-                          </button>
-                          <button
-                            type="button"
-                            disabled={selectedSlot.status === 'occupied'}
-                            onClick={() => handleDirectSlotStatusChange(selectedSlot, 'occupied')}
-                            className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer disabled:opacity-40 ${adminTheme.secondaryButtonClass}`}
-                          >
-                            Set Beroperasi
-                          </button>
-                          <button
-                            type="button"
-                            disabled={selectedSlot.status === 'reserved'}
-                            onClick={() => handleDirectSlotStatusChange(selectedSlot, 'reserved')}
-                            className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer disabled:opacity-40 ${adminTheme.secondaryButtonClass}`}
-                          >
-                            Set Ditempah
-                          </button>
-                          <button
-                            type="button"
-                            disabled={selectedSlot.status === 'maintenance'}
-                            onClick={() => handleDirectSlotStatusChange(selectedSlot, 'maintenance')}
-                            className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer disabled:opacity-40 ${adminTheme.secondaryButtonClass}`}
-                          >
-                            Set Selenggara
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setEditingSlot(selectedSlot)}
-                            className={`px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer ${adminTheme.primaryButtonClass}`}
-                          >
-                            <Edit3 className="w-3.5 h-3.5" />
-                            <span>Edit Slot Kapsul</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              confirmDelete({
-                                itemName: `${selectedSlot.code} · ${selectedSlot.name}`,
-                                itemType: 'Slot Kiosk',
-                                onConfirm: () => handleDeleteSlot(selectedSlot.id)
-                              })
+                        <RowActionMenu
+                          buttonClassName={adminTheme.iconButtonClass}
+                          menuWidthClass="w-52"
+                          ariaLabel={`Tindakan untuk ${selectedSlot.code}`}
+                          items={[
+                            {
+                              label: 'Edit Slot Kapsul',
+                              icon: <Edit3 className="w-3.5 h-3.5" />,
+                              tone: 'accent',
+                              onClick: () => setEditingSlot(selectedSlot)
+                            },
+                            {
+                              label: 'Set Tersedia',
+                              icon: <CheckCircle2 className="w-3.5 h-3.5" />,
+                              disabled: selectedSlot.status === 'available',
+                              dividerBefore: true,
+                              onClick: () => handleDirectSlotStatusChange(selectedSlot, 'available')
+                            },
+                            {
+                              label: 'Set Beroperasi',
+                              icon: <Store className="w-3.5 h-3.5" />,
+                              disabled: selectedSlot.status === 'occupied',
+                              onClick: () => handleDirectSlotStatusChange(selectedSlot, 'occupied')
+                            },
+                            {
+                              label: 'Set Ditempah',
+                              icon: <Clock className="w-3.5 h-3.5" />,
+                              disabled: selectedSlot.status === 'reserved',
+                              onClick: () => handleDirectSlotStatusChange(selectedSlot, 'reserved')
+                            },
+                            {
+                              label: 'Set Selenggara',
+                              icon: <Wrench className="w-3.5 h-3.5" />,
+                              disabled: selectedSlot.status === 'maintenance',
+                              onClick: () => handleDirectSlotStatusChange(selectedSlot, 'maintenance')
+                            },
+                            {
+                              label: 'Padam Slot',
+                              icon: <Trash2 className="w-3.5 h-3.5" />,
+                              tone: 'danger',
+                              dividerBefore: true,
+                              onClick: () =>
+                                confirmDelete({
+                                  itemName: `${selectedSlot.code} · ${selectedSlot.name}`,
+                                  itemType: 'Slot Kiosk',
+                                  onConfirm: () => handleDeleteSlot(selectedSlot.id)
+                                })
                             }
-                            className={`px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer ${adminTheme.dangerOutlineButtonClass}`}
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                            <span>Padam Slot</span>
-                          </button>
-                        </>
+                          ]}
+                        />
                       }
                     />
 
@@ -3914,30 +3904,31 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         </>
                       }
                       actions={
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => setEditingProgram(selectedProgram)}
-                            className={`px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer ${adminTheme.primaryButtonClass}`}
-                          >
-                            <Edit3 className="w-3.5 h-3.5" />
-                            <span>Sunting</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              confirmDelete({
-                                itemName: selectedProgram.title,
-                                itemType: 'Program & Geran',
-                                onConfirm: () => handleDeleteProg(selectedProgram.id)
-                              })
+                        <RowActionMenu
+                          buttonClassName={adminTheme.iconButtonClass}
+                          menuWidthClass="w-48"
+                          ariaLabel={`Tindakan untuk ${selectedProgram.title}`}
+                          items={[
+                            {
+                              label: 'Sunting Program',
+                              icon: <Edit3 className="w-3.5 h-3.5" />,
+                              tone: 'accent',
+                              onClick: () => setEditingProgram(selectedProgram)
+                            },
+                            {
+                              label: 'Padam Program',
+                              icon: <Trash2 className="w-3.5 h-3.5" />,
+                              tone: 'danger',
+                              dividerBefore: true,
+                              onClick: () =>
+                                confirmDelete({
+                                  itemName: selectedProgram.title,
+                                  itemType: 'Program & Geran',
+                                  onConfirm: () => handleDeleteProg(selectedProgram.id)
+                                })
                             }
-                            className={`px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer ${adminTheme.dangerOutlineButtonClass}`}
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                            <span>Padam</span>
-                          </button>
-                        </>
+                          ]}
+                        />
                       }
                     />
 
@@ -4119,7 +4110,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       }`}
                     >
                       <img
-                        src={m.avatarUrl || '/assets/generated/avatar_mentor_umk_1793924250411.jpg'}
+                        src={
+                          m.avatarUrl && !isLegacyAvatarUrl(m.avatarUrl)
+                            ? m.avatarUrl
+                            : getUniqueDemoAvatarUrl({ id: m.id, fullName: m.name, role: 'mentor' })
+                        }
                         alt={m.name}
                         width={48}
                         height={48}
@@ -4164,7 +4159,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             role="admin"
                             media={
                               <img
-                                src={selectedMentorItem.avatarUrl || '/assets/generated/avatar_mentor_umk_1793924250411.jpg'}
+                                src={
+                                  selectedMentorItem.avatarUrl && !isLegacyAvatarUrl(selectedMentorItem.avatarUrl)
+                                    ? selectedMentorItem.avatarUrl
+                                    : getUniqueDemoAvatarUrl({
+                                        id: selectedMentorItem.id,
+                                        fullName: selectedMentorItem.name,
+                                        role: 'mentor'
+                                      })
+                                }
                                 alt={selectedMentorItem.name}
                                 width={56}
                                 height={56}
@@ -4181,33 +4184,34 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             subtitle={selectedMentorItem.title}
                             meta={<span>{selectedMentorItem.agency}</span>}
                             actions={
-                              <>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setIsCreatingMentor(false);
-                                    setSelectedMentorForEdit(selectedMentorItem);
-                                  }}
-                                  className={`px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer ${adminTheme.primaryButtonClass}`}
-                                >
-                                  <Edit3 className="w-3.5 h-3.5" />
-                                  <span>Sunting</span>
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    confirmDelete({
-                                      itemName: selectedMentorItem.name,
-                                      itemType: 'Profil Mentor',
-                                      onConfirm: () => handleDeleteMentor(selectedMentorItem)
-                                    })
+                              <RowActionMenu
+                                buttonClassName={adminTheme.iconButtonClass}
+                                menuWidthClass="w-48"
+                                ariaLabel={`Tindakan untuk ${selectedMentorItem.name}`}
+                                items={[
+                                  {
+                                    label: 'Sunting Profil',
+                                    icon: <Edit3 className="w-3.5 h-3.5" />,
+                                    tone: 'accent',
+                                    onClick: () => {
+                                      setIsCreatingMentor(false);
+                                      setSelectedMentorForEdit(selectedMentorItem);
+                                    }
+                                  },
+                                  {
+                                    label: 'Padam Profil',
+                                    icon: <Trash2 className="w-3.5 h-3.5" />,
+                                    tone: 'danger',
+                                    dividerBefore: true,
+                                    onClick: () =>
+                                      confirmDelete({
+                                        itemName: selectedMentorItem.name,
+                                        itemType: 'Profil Mentor',
+                                        onConfirm: () => handleDeleteMentor(selectedMentorItem)
+                                      })
                                   }
-                                  className={`px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer ${adminTheme.dangerOutlineButtonClass}`}
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                  <span>Padam</span>
-                                </button>
-                              </>
+                                ]}
+                              />
                             }
                           />
 
@@ -4470,65 +4474,59 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           </>
                         }
                         actions={
-                          <>
-                            <button
-                              type="button"
-                              disabled={selectedMentorship.status === 'pending'}
-                              onClick={() => handleDirectMentorshipStatus(selectedMentorship, 'pending')}
-                              className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer disabled:opacity-40 ${adminTheme.secondaryButtonClass}`}
-                            >
-                              Set Menunggu
-                            </button>
-                            <button
-                              type="button"
-                              disabled={selectedMentorship.status === 'confirmed'}
-                              onClick={() => handleDirectMentorshipStatus(selectedMentorship, 'confirmed')}
-                              className={`px-2.5 py-1.5 rounded-xl text-xs font-bold cursor-pointer disabled:opacity-40 ${adminTheme.primaryButtonClass}`}
-                            >
-                              Set Disahkan
-                            </button>
-                            <button
-                              type="button"
-                              disabled={selectedMentorship.status === 'completed'}
-                              onClick={() => handleDirectMentorshipStatus(selectedMentorship, 'completed')}
-                              className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer disabled:opacity-40 ${adminTheme.secondaryButtonClass}`}
-                            >
-                              Set Selesai
-                            </button>
-                            <button
-                              type="button"
-                              disabled={selectedMentorship.status === 'cancelled'}
-                              onClick={() => handleDirectMentorshipStatus(selectedMentorship, 'cancelled')}
-                              className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer disabled:opacity-40 ${adminTheme.secondaryButtonClass}`}
-                            >
-                              Set Dibatalkan
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setIsCreatingMentorship(false);
-                                setEditingMentorship(selectedMentorship);
-                              }}
-                              className={`px-3 py-1.5 rounded-xl text-xs font-semibold border inline-flex items-center gap-1.5 cursor-pointer ${adminTheme.secondaryButtonClass}`}
-                            >
-                              <Edit3 className="w-3.5 h-3.5" />
-                              <span>Edit Sesi Bimbingan</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                confirmDelete({
-                                  itemName: `${selectedMentorship.entrepreneurName} (${selectedMentorship.topic})`,
-                                  itemType: 'Sesi Bimbingan Mentor',
-                                  onConfirm: () => handleDeleteMentorship(selectedMentorship)
-                                })
+                          <RowActionMenu
+                            buttonClassName={adminTheme.iconButtonClass}
+                            menuWidthClass="w-52"
+                            ariaLabel={`Tindakan untuk ${selectedMentorship.entrepreneurName}`}
+                            items={[
+                              {
+                                label: 'Edit Sesi Bimbingan',
+                                icon: <Edit3 className="w-3.5 h-3.5" />,
+                                tone: 'accent',
+                                onClick: () => {
+                                  setIsCreatingMentorship(false);
+                                  setEditingMentorship(selectedMentorship);
+                                }
+                              },
+                              {
+                                label: 'Set Disahkan',
+                                icon: <CheckCircle2 className="w-3.5 h-3.5" />,
+                                disabled: selectedMentorship.status === 'confirmed',
+                                dividerBefore: true,
+                                onClick: () => handleDirectMentorshipStatus(selectedMentorship, 'confirmed')
+                              },
+                              {
+                                label: 'Set Selesai',
+                                icon: <Award className="w-3.5 h-3.5" />,
+                                disabled: selectedMentorship.status === 'completed',
+                                onClick: () => handleDirectMentorshipStatus(selectedMentorship, 'completed')
+                              },
+                              {
+                                label: 'Set Menunggu',
+                                icon: <Clock className="w-3.5 h-3.5" />,
+                                disabled: selectedMentorship.status === 'pending',
+                                onClick: () => handleDirectMentorshipStatus(selectedMentorship, 'pending')
+                              },
+                              {
+                                label: 'Set Dibatalkan',
+                                icon: <XCircle className="w-3.5 h-3.5" />,
+                                disabled: selectedMentorship.status === 'cancelled',
+                                onClick: () => handleDirectMentorshipStatus(selectedMentorship, 'cancelled')
+                              },
+                              {
+                                label: 'Padam Sesi',
+                                icon: <Trash2 className="w-3.5 h-3.5" />,
+                                tone: 'danger',
+                                dividerBefore: true,
+                                onClick: () =>
+                                  confirmDelete({
+                                    itemName: `${selectedMentorship.entrepreneurName} (${selectedMentorship.topic})`,
+                                    itemType: 'Sesi Bimbingan Mentor',
+                                    onConfirm: () => handleDeleteMentorship(selectedMentorship)
+                                  })
                               }
-                              className={`px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer ${adminTheme.dangerOutlineButtonClass}`}
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                              <span>Padam Sesi</span>
-                            </button>
-                          </>
+                            ]}
+                          />
                         }
                       />
 

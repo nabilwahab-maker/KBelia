@@ -7,6 +7,7 @@ import { getRoleTheme } from '../utils/roleTheme';
 import { useLanguage } from '../context/LanguageContext';
 import { useFormValidation } from '../hooks/useFormValidation';
 import { ErrorRetryPanel } from './ErrorRetryPanel';
+import { DEFAULT_KIOSK_IMAGE, inferKioskImageByContext } from '../utils/visualAssets';
 
 const adminTheme = getRoleTheme('admin');
 
@@ -48,7 +49,7 @@ export const EditSlotModal: React.FC<EditSlotModalProps> = ({
   const [status, setStatus] = useState<SlotStatus>('available');
   const [currentTenantBusinessName, setCurrentTenantBusinessName] = useState('');
   const [amenities, setAmenities] = useState('');
-  const [imageUrl, setImageUrl] = useState('/assets/generated/kiosk_modular_kbelia.jpg');
+  const [imageUrl, setImageUrl] = useState(DEFAULT_KIOSK_IMAGE);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -90,7 +91,16 @@ export const EditSlotModal: React.FC<EditSlotModalProps> = ({
       setStatus(slot.status || 'available');
       setCurrentTenantBusinessName(slot.currentTenantBusinessName || '');
       setAmenities(Array.isArray(slot.amenities) ? slot.amenities.join(', ') : '');
-      setImageUrl(slot.imageUrl || '/assets/generated/kiosk_modular_kbelia.jpg');
+      setImageUrl(
+        slot.imageUrl ||
+          inferKioskImageByContext({
+            slotId: slot.id,
+            slotCode: slot.code,
+            slotName: slot.name,
+            district: slot.district,
+            businessCategory: slot.currentTenantBusinessName
+          })
+      );
       setError(null);
       setIsSaving(false);
       slotValidation.resetValidation();
@@ -147,7 +157,15 @@ export const EditSlotModal: React.FC<EditSlotModalProps> = ({
         currentTenantBusinessName: status === 'available' ? '' : currentTenantBusinessName.trim(),
         currentTenantId: status === 'available' ? '' : (slot.currentTenantId || ''),
         amenities: amenitiesList.length > 0 ? amenitiesList : ['Elektrik', 'WiFi'],
-        imageUrl: imageUrl.trim() || '/assets/generated/kiosk_modular_kbelia.jpg',
+        imageUrl:
+          imageUrl.trim() ||
+          inferKioskImageByContext({
+            slotId: slot.id,
+            slotCode: trimmedCode,
+            slotName: trimmedName,
+            district,
+            businessCategory: currentTenantBusinessName.trim()
+          }),
         createdAt: slot.createdAt
       });
       onSaved(updated);

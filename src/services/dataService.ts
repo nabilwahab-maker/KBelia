@@ -61,6 +61,12 @@ import {
   LIFELIKE_PROGRAM_REGISTRATIONS,
   LIFELIKE_YOUTH_EVENTS
 } from '../data/lifelikeSeedDataset';
+import {
+  DEFAULT_KIOSK_IMAGE,
+  getUniqueDemoAvatarUrl,
+  inferKioskImageByContext,
+  isLegacyAvatarUrl
+} from '../utils/visualAssets';
 
 const CACHE_KEYS = {
   BUSINESSES: 'kbelia_businesses_cache',
@@ -186,6 +192,54 @@ export function upgradeLocalImageCache() {
       }
       localStorage.setItem('kbelia_capsule_general_v1', 'true');
     }
+
+    const cleanMediaMig = localStorage.getItem('kbelia_clean_kiosk_avatars_v3');
+    if (!cleanMediaMig) {
+      localStorage.removeItem(CACHE_KEYS.BUSINESSES);
+      localStorage.removeItem(CACHE_KEYS.SLOTS);
+      localStorage.removeItem(CACHE_KEYS.PROGRAMS);
+      localStorage.removeItem('kbelia_demo_slots');
+      localStorage.removeItem('kbelia_demo_businesses');
+      localStorage.removeItem('kbelia_mentor_profiles');
+      localStorage.removeItem('kbelia_portal_users_v1');
+      localStorage.removeItem('kbelia_demo_bookings');
+      localStorage.removeItem('kbelia_demo_maintenance_tickets');
+      localStorage.removeItem('kbelia_demo_news_v1');
+      localStorage.removeItem('kbelia_b2b_listings');
+      localStorage.removeItem('kbelia_youth_events_v1');
+      localStorage.removeItem('kbelia_demo_fb_seeded_v2');
+      localStorage.removeItem('kbelia_seeded_v32');
+
+      try {
+        const regRaw = localStorage.getItem('kbelia_registered_users_v2');
+        if (regRaw) {
+          const regList = JSON.parse(regRaw);
+          if (Array.isArray(regList)) {
+            localStorage.setItem(
+              'kbelia_registered_users_v2',
+              JSON.stringify(
+                regList.map((u: any) =>
+                  u && (!u.avatarUrl || isLegacyAvatarUrl(u.avatarUrl))
+                    ? {
+                        ...u,
+                        avatarUrl: getUniqueDemoAvatarUrl({
+                          id: u.userId,
+                          fullName: u.fullName,
+                          role: u.role || 'user'
+                        })
+                      }
+                    : u
+                )
+              )
+            );
+          }
+        }
+      } catch {
+        // ignore
+      }
+
+      localStorage.setItem('kbelia_clean_kiosk_avatars_v3', 'true');
+    }
   } catch (e) {
     console.warn('Cache upgrade notice:', e);
   }
@@ -237,10 +291,10 @@ async function setDocWithUpdatedAtFallback(
 }
 
 // --- SEED INITIAL DATA (Full Firebase Ecosystem + Compressed Media) ---
-export async function seedInitialData(): Promise<boolean> {
+export async function seedInitialData(forceRefresh = true): Promise<boolean> {
   try {
     const mod = await import('./firebaseMediaAndSeedService');
-    const result = await mod.seedAllFirebaseDemoData();
+    const result = await mod.seedAllFirebaseDemoData({ forceRefresh });
     return result.ok;
   } catch (error) {
     console.error('Error seeding initial data:', error);
@@ -575,7 +629,14 @@ export async function saveBusinessListing(
     whatsapp: business.whatsapp || '',
     instagram: business.instagram || '',
     tiktok: business.tiktok || '',
-    logoUrl: business.logoUrl || '/assets/generated/product_kelantan_delights_1793924253401.jpg',
+    logoUrl:
+      business.logoUrl && !isLegacyAvatarUrl(business.logoUrl)
+        ? business.logoUrl
+        : getUniqueDemoAvatarUrl({
+            id: business.ownerId || id,
+            fullName: business.ownerName || business.businessName || 'Usahawan Belia',
+            role: 'user'
+          }),
     bannerUrl: business.bannerUrl || '/assets/generated/banner_kelantan_landmark_1793924253242.jpg',
     isApproved: business.isApproved ?? true,
     isFeatured: business.isFeatured ?? false,
@@ -714,7 +775,16 @@ export async function saveCapsuleSlot(slot: Partial<CapsuleSlot> & { code: strin
     amenities: slot.amenities || ['Palam Elektrik', 'WiFi 500Mbps', 'Rak Display'],
     currentTenantBusinessName: slot.currentTenantBusinessName || '',
     currentTenantId: slot.currentTenantId || '',
-    imageUrl: slot.imageUrl || '/assets/generated/kiosk_modular_kbelia.jpg',
+    imageUrl:
+      slot.imageUrl ||
+      inferKioskImageByContext({
+        slotId: id,
+        slotCode: slot.code,
+        slotName: slot.name,
+        district: slot.district,
+        businessCategory: slot.currentTenantBusinessName
+      }) ||
+      DEFAULT_KIOSK_IMAGE,
     createdAt: slot.createdAt || now,
     updatedAt: now
   };
@@ -2594,7 +2664,14 @@ function loadRegisteredAccountsAsProfiles(): UserProfile[] {
       phone: u.phone || '',
       district: u.district || 'Kota Bharu',
       businessName: u.businessName || '',
-      avatarUrl: u.avatarUrl || '/assets/generated/avatar_youth_male_1793924250192.jpg',
+      avatarUrl:
+        u.avatarUrl && !isLegacyAvatarUrl(u.avatarUrl)
+          ? u.avatarUrl
+          : getUniqueDemoAvatarUrl({
+              id: u.userId,
+              fullName: u.fullName || 'Pengguna Berdaftar',
+              role: (u.role || 'user') as UserProfile['role']
+            }),
       createdAt: u.createdAt,
       updatedAt: u.updatedAt || u.createdAt
     }));
@@ -2745,7 +2822,14 @@ export async function savePortalUserRecord(
     district: (profile.district || 'Kota Bharu').trim().slice(0, 50),
     businessName: (profile.businessName || '').trim().slice(0, 150),
     ssmNumber: (profile.ssmNumber || '').trim().slice(0, 50),
-    avatarUrl: profile.avatarUrl || '/assets/generated/avatar_youth_male_1793924250192.jpg',
+    avatarUrl:
+      profile.avatarUrl && !isLegacyAvatarUrl(profile.avatarUrl)
+        ? profile.avatarUrl
+        : getUniqueDemoAvatarUrl({
+            id: profile.mentorId || userId,
+            fullName: profile.fullName,
+            role: profile.role || 'user'
+          }),
     createdAt: profile.createdAt || now,
     updatedAt: now
   };

@@ -33,7 +33,8 @@ import {
 import { emitAdminOrMentorNotification } from '../services/notificationStore';
 import { showToast } from './ToastNotification';
 import { useAuth } from '../context/AuthContext';
-import { ReferenceTableToolbar } from './ReferenceTableKit';
+import { useConfirmDelete } from '../context/ConfirmDeleteContext';
+import { ReferenceTableToolbar, RowActionMenu, RowActionItem } from './ReferenceTableKit';
 import { PaginationBar, usePagination } from './PaginationBar';
 import { ToolbarSortOption } from '../utils/sortUtils';
 import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
@@ -72,6 +73,7 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
       ? 'Youth Entrepreneur'
       : 'Usahawan Belia';
   const { user, userProfile, isAdmin, isMentor } = useAuth();
+  const { confirmDelete } = useConfirmDelete();
   const dashboardRole = getDashboardRole(isAdmin, isMentor);
   const roleTheme = getRoleTheme(dashboardRole);
   const currentUserId = user?.uid || (isAdmin ? 'admin' : isMentor ? userProfile?.mentorId || 'mentor' : 'guest');
@@ -106,7 +108,6 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
   const [replyDraft, setReplyDraft] = useState('');
   const [isSubmittingReply, setIsSubmittingReply] = useState(false);
   const [replySubmitError, setReplySubmitError] = useState<string | null>(null);
-  const [confirmDeletePostId, setConfirmDeletePostId] = useState<string | null>(null);
   const [confirmDeleteReplyId, setConfirmDeleteReplyId] = useState<string | null>(null);
   const [editingReplyId, setEditingReplyId] = useState<string | null>(null);
   const [editReplyDraft, setEditReplyDraft] = useState('');
@@ -140,7 +141,6 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
   );
   const threadModalDismiss = useModalDismiss(Boolean(selectedPost), () => {
     setSelectedPostId(null);
-    setConfirmDeletePostId(null);
     setConfirmDeleteReplyId(null);
   });
 
@@ -394,7 +394,6 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
     try {
       await deleteCommunityPostRecord(postId);
       showToast(isEn ? 'Discussion topic deleted.' : 'Topik perbincangan telah dipadam.', 'info');
-      setConfirmDeletePostId(null);
       if (selectedPostId === postId) {
         setSelectedPostId(null);
       }
@@ -541,7 +540,7 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
       {/* Slim Header with Community Constellation Motif */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3.5 min-w-0">
-          <SectionMotifSvgArtwork variant="communityNodes" className="w-16 h-13 shrink-0 hidden sm:block" />
+          <SectionMotifSvgArtwork variant="komunitiKelarai" className="w-20 h-14 shrink-0 hidden sm:block" />
           <CardHeaderSvgEmblem kind="communityImpact" role={dashboardRole} className="w-10 h-10 sm:hidden" />
           <div className="min-w-0">
             <h1 className="font-display text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight kbelia-trim">
@@ -1301,72 +1300,57 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
                   </button>
 
                   {(isAdmin || selectedPost.authorId === currentUserId) && (
-                    <div className="flex flex-wrap items-center gap-2">
-                      {isAdmin && (
-                        <button
-                          type="button"
-                          onClick={(e) => handleAdminPinToggle(e, selectedPost)}
-                          className={`${roleTheme.compactSecondaryButtonClass} px-3 py-1.5 text-sm`}
-                        >
-                          <Pin className="w-3.5 h-3.5" />
-                          <span>{selectedPost.isPinned ? (isEn ? 'Unpin' : 'Nyahpin') : 'Pin'}</span>
-                        </button>
-                      )}
-
-                      <button
-                        type="button"
-                        onClick={(e) => handleTogglePostStatus(e, selectedPost)}
-                        className={`${roleTheme.compactSecondaryButtonClass} px-3 py-1.5 text-sm`}
-                      >
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                        <span>
-                          {selectedPost.status === 'resolved'
-                            ? isEn
-                              ? 'Reopen'
-                              : 'Buka Semula'
-                            : isEn
-                            ? 'Answered'
-                            : 'Terjawab'}
-                        </span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => openEditModal(selectedPost)}
-                        className={`${roleTheme.compactSecondaryButtonClass} px-3 py-1.5 text-sm`}
-                      >
-                        <Edit3 className="w-3.5 h-3.5" />
-                        <span>{isEn ? 'Edit' : 'Sunting'}</span>
-                      </button>
-
-                      {confirmDeletePostId === selectedPost.id ? (
-                        <div className="inline-flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => handleDeletePost(selectedPost.id)}
-                            className={`${roleTheme.dangerButtonClass} px-3 py-1.5 text-[0.8125rem]`}
-                          >
-                            {isEn ? 'Delete' : 'Padam'}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setConfirmDeletePostId(null)}
-                            className={`${roleTheme.compactSecondaryButtonClass} px-3 py-1.5 text-[0.8125rem]`}
-                          >
-                            {isEn ? 'Cancel' : 'Batal'}
-                          </button>
-                        </div>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => setConfirmDeletePostId(selectedPost.id)}
-                          className={`${roleTheme.dangerOutlineButtonClass} px-3 py-1.5 text-sm`}
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                          <span>{isEn ? 'Delete' : 'Padam'}</span>
-                        </button>
-                      )}
-                    </div>
+                    <RowActionMenu
+                      buttonClassName={roleTheme.iconButtonClass}
+                      menuWidthClass="w-52"
+                      ariaLabel={isEn ? 'Topic actions' : 'Tindakan topik'}
+                      items={[
+                        ...(isAdmin
+                          ? [
+                              {
+                                label: selectedPost.isPinned
+                                  ? isEn
+                                    ? 'Unpin Topic'
+                                    : 'Nyahpin Topik'
+                                  : isEn
+                                  ? 'Pin Topic'
+                                  : 'Pin Topik',
+                                icon: <Pin className="w-3.5 h-3.5" />,
+                                onClick: () => handleAdminPinToggle({ stopPropagation: () => {} } as React.MouseEvent, selectedPost)
+                              }
+                            ]
+                          : []),
+                        {
+                          label:
+                            selectedPost.status === 'resolved'
+                              ? isEn
+                                ? 'Reopen Topic'
+                                : 'Buka Semula'
+                              : isEn
+                              ? 'Mark Answered'
+                              : 'Tandakan Terjawab',
+                          icon: <CheckCircle2 className="w-3.5 h-3.5" />,
+                          onClick: () => handleTogglePostStatus({ stopPropagation: () => {} } as React.MouseEvent, selectedPost)
+                        },
+                        {
+                          label: isEn ? 'Edit Topic' : 'Sunting Topik',
+                          icon: <Edit3 className="w-3.5 h-3.5" />,
+                          onClick: () => openEditModal(selectedPost)
+                        },
+                        {
+                          label: isEn ? 'Delete Topic' : 'Padam Topik',
+                          icon: <Trash2 className="w-3.5 h-3.5" />,
+                          tone: 'danger',
+                          dividerBefore: true,
+                          onClick: () =>
+                            confirmDelete({
+                              itemName: selectedPost.title,
+                              itemType: isEn ? 'Discussion Topic' : 'Topik Perbincangan',
+                              onConfirm: () => handleDeletePost(selectedPost.id)
+                            })
+                        }
+                      ] as RowActionItem[]}
+                    />
                   )}
                 </div>
               </div>

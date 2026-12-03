@@ -44,6 +44,7 @@ import {
 import { AcronymText, MiddleTruncate, TabLabel } from './TypographyPrimitives';
 import { Tooltip } from './MotionPrimitives';
 import { useModalDismiss } from '../hooks/useModalDismiss';
+import { getUniqueDemoAvatarUrl, isLegacyAvatarUrl } from '../utils/visualAssets';
 
 export type UMKTab = 
   | 'home' 
@@ -236,11 +237,15 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
     : userProfile?.role === 'mentor'
       ? t('role_mentor')
       : t('role_youth');
-  const avatarSrc = userProfile?.avatarUrl || user?.photoURL || (isAdmin 
-    ? '/assets/generated/avatar_admin_kelantan_1793924251898.jpg' 
-    : userProfile?.role === 'mentor' 
-      ? '/assets/generated/avatar_mentor_umk_1793924250411.jpg' 
-      : '/assets/generated/avatar_youth_male_1793924250192.jpg');
+  const rawAvatarSrc = userProfile?.avatarUrl || user?.photoURL || '';
+  const avatarSrc =
+    rawAvatarSrc && !isLegacyAvatarUrl(rawAvatarSrc)
+      ? rawAvatarSrc
+      : getUniqueDemoAvatarUrl({
+          id: userProfile?.userId || user?.uid || displayName,
+          fullName: displayName,
+          role: isAdmin ? 'admin' : userProfile?.role === 'mentor' ? 'mentor' : 'user'
+        });
 
   useEffect(() => {
     setAvatarImgError(false);

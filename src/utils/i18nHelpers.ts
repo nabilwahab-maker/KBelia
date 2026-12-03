@@ -248,12 +248,24 @@ const SLOT_HUB_EN_MAP: Record<string, string> = {
 };
 
 const SLOT_NAME_EN_MAP: Record<string, string> = {
-  'cap-umk-01': 'Bachok Youth Kiosk 01',
-  'cap-kb-01': 'Kota Bharu Youth Kiosk 01',
-  'cap-jeli-01': 'Jeli Youth Kiosk 01',
-  'cap-tumpat-01': 'Tumpat Youth Kiosk 01',
-  'cap-kb-02': 'Kota Bharu Youth Kiosk 02',
-  'cap-pm-01': 'Pasir Mas Youth Kiosk 01'
+  'cap-umk-01': 'Bachok Cafe Kiosk 01',
+  'cap-kb-01': 'Sentral Exhibition Kiosk 01',
+  'cap-jeli-01': 'Jeli Agro Kiosk 01',
+  'cap-tumpat-01': 'Tumpat Exhibition Kiosk 01',
+  'cap-kb-02': 'Sentral Digital Kiosk 02',
+  'cap-pm-01': 'Pasir Mas Culinary Kiosk 01',
+  'cap-kb-03': 'Kerian Culinary Kiosk 03',
+  'cap-kb-04': 'Kerian Kitchen Kiosk 04',
+  'cap-bch-02': 'Bachok Service Kiosk 02',
+  'cap-bch-03': 'Pantai Irama Kiosk 03',
+  'cap-pp-01': 'Tok Bali Retail Kiosk 01',
+  'cap-pp-02': 'Pasir Puteh Info Kiosk 02',
+  'cap-tm-01': 'Tanah Merah Exhibition Kiosk 01',
+  'cap-mcg-01': 'Machang Exhibition Kiosk 01',
+  'cap-kk-01': 'Kuala Krai Cafe Kiosk 01',
+  'cap-gm-01': 'Gua Musang Agro Kiosk 01',
+  'cap-pm-02': 'Pasir Mas Retail Kiosk 02',
+  'cap-tumpat-02': 'Wakaf Bharu Craft Kiosk 02'
 };
 
 export function localizeSlotDisplay(slot: CapsuleSlot, lang: SupportedLanguage = 'ms'): CapsuleSlot {

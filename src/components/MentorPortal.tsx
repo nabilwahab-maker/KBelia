@@ -12,7 +12,6 @@ import {
   Phone, 
   Mail, 
   Building2, 
-  ExternalLink, 
   ChevronRight, 
   AlertCircle,
   FileText,
@@ -109,7 +108,7 @@ import { LivingNumber } from './LivingNumber';
 import { AnimatedShimmerBar, AnimatedShimmerBarProps } from './AnimatedShimmerBar';
 import { PortalImage } from './PortalImage';
 import { PaginationBar, usePagination } from './PaginationBar';
-import { ReferenceTableToolbar, RowActionMenu } from './ReferenceTableKit';
+import { ReferenceTableToolbar, RowActionMenu, RowActionItem } from './ReferenceTableKit';
 import { WorkspaceHeaderCard } from './GoogleWorkspaceSplitPane';
 import { resolveMenteeVisuals } from '../utils/visualAssets';
 import {
@@ -2576,45 +2575,48 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                           </div>
                         </div>
 
-                        <div className="shrink-0 flex flex-wrap items-center gap-1.5">
-                          {reg.meetingLink && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                if (typeof navigator !== 'undefined' && navigator.clipboard) {
-                                  void navigator.clipboard.writeText(reg.meetingLink || '');
-                                }
-                                showToast(isEn ? 'Google Meet link copied!' : 'Pautan Google Meet disalin!');
-                              }}
-                              title={isEn ? 'Copy Meet Link' : 'Salin Pautan Meet'}
-                              className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1 cursor-pointer ${mentorTheme.secondaryButtonClass}`}
-                            >
-                              <Copy className="w-3.5 h-3.5" />
-                              <span>{isEn ? 'Copy Link' : 'Salin Pautan'}</span>
-                            </button>
-                          )}
-
-                          {reg.status === 'pending' ? (
-                            <button
-                              type="button"
-                              onClick={() => handleStatusChange(reg, 'confirmed')}
-                              className={`px-3 py-1.5 rounded-xl text-xs font-semibold shadow-2xs cursor-pointer ${mentorTheme.primaryButtonClass}`}
-                            >
-                              {isEn ? 'Confirm' : 'Sahkan'}
-                            </button>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                handleStatusChange(reg, 'completed');
-                                openCreateLogForMentee(reg.entrepreneurName, reg.businessName);
-                              }}
-                              className={`px-3 py-1.5 rounded-xl text-xs font-semibold shadow-2xs inline-flex items-center gap-1 cursor-pointer ${mentorTheme.primaryButtonClass}`}
-                            >
-                              <Check className="w-3.5 h-3.5" />
-                              <span>{isEn ? 'Complete & Log' : 'Selesai & Log'}</span>
-                            </button>
-                          )}
+                        <div className="shrink-0 flex items-center">
+                          <RowActionMenu
+                            buttonClassName={mentorTheme.iconButtonClass}
+                            menuWidthClass="w-52"
+                            ariaLabel={`${isEn ? 'Actions for' : 'Tindakan untuk'} ${reg.entrepreneurName}`}
+                            items={[
+                              ...(reg.status === 'pending'
+                                ? [
+                                    {
+                                      label: isEn ? 'Confirm Session' : 'Sahkan Sesi',
+                                      icon: <Calendar className="w-3.5 h-3.5" />,
+                                      tone: 'accent' as const,
+                                      onClick: () => handleStatusChange(reg, 'confirmed')
+                                    }
+                                  ]
+                                : [
+                                    {
+                                      label: isEn ? 'Complete & Log' : 'Selesai & Log',
+                                      icon: <Check className="w-3.5 h-3.5" />,
+                                      tone: 'accent' as const,
+                                      onClick: () => {
+                                        handleStatusChange(reg, 'completed');
+                                        openCreateLogForMentee(reg.entrepreneurName, reg.businessName);
+                                      }
+                                    }
+                                  ]),
+                              ...(reg.meetingLink
+                                ? [
+                                    {
+                                      label: isEn ? 'Copy Meet Link' : 'Salin Pautan Meet',
+                                      icon: <Copy className="w-3.5 h-3.5" />,
+                                      onClick: () => {
+                                        if (typeof navigator !== 'undefined' && navigator.clipboard) {
+                                          void navigator.clipboard.writeText(reg.meetingLink || '');
+                                        }
+                                        showToast(isEn ? 'Google Meet link copied!' : 'Pautan Google Meet disalin!');
+                                      }
+                                    }
+                                  ]
+                                : [])
+                            ]}
+                          />
                         </div>
                       </div>
                     );
@@ -3327,22 +3329,101 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                         </div>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-2 shrink-0">
-                        {activeCleanPhone && (
-                          <a
-                            href={`https://wa.me/${activeCleanPhone}?text=${encodeURIComponent(
-                              isEn
-                                ? `Hi ${activeSession.entrepreneurName}, I am your mentor from KBelia Entrepreneur Hub.`
-                                : `Salam ${activeSession.entrepreneurName}, saya mentor anda dari Hab Usahawan KBelia.`
-                            )}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className={`px-3.5 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 ${mentorTheme.secondaryButtonClass}`}
-                          >
-                            <MessageCircle className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                            <span>WhatsApp</span>
-                          </a>
-                        )}
+                      <div className="flex items-center shrink-0">
+                        <RowActionMenu
+                          buttonClassName={mentorTheme.iconButtonClass}
+                          menuWidthClass="w-60"
+                          ariaLabel={isEn ? `Actions for ${activeSession.entrepreneurName}` : `Tindakan untuk ${activeSession.entrepreneurName}`}
+                          items={[
+                            ...(activeSession.status === 'pending'
+                              ? [
+                                  {
+                                    label: isEn ? 'Confirm Session' : 'Sahkan Sesi',
+                                    icon: <Calendar className="w-3.5 h-3.5" />,
+                                    tone: 'accent' as const,
+                                    onClick: () => handleStatusChange(activeSession, 'confirmed')
+                                  }
+                                ]
+                              : activeSession.status === 'confirmed'
+                              ? [
+                                  {
+                                    label: isEn ? 'Mark Completed' : 'Tandakan Selesai',
+                                    icon: <CheckCircle2 className="w-3.5 h-3.5" />,
+                                    tone: 'accent' as const,
+                                    onClick: () => handleStatusChange(activeSession, 'completed')
+                                  }
+                                ]
+                              : []),
+                            {
+                              label: activeSession.mentorActionPlan
+                                ? isEn
+                                  ? 'Update Notes'
+                                  : 'Kemaskini Nota'
+                                : isEn
+                                ? 'Add Notes'
+                                : 'Tambah Nota',
+                              icon: <Edit3 className="w-3.5 h-3.5" />,
+                              onClick: () => handleOpenNotesModal(activeSession)
+                            },
+                            {
+                              label: isEn ? 'Write Session Note' : 'Tulis Rekod Sesi',
+                              icon: <FileText className="w-3.5 h-3.5" />,
+                              onClick: () =>
+                                openCreateLogForMentee(activeSession.entrepreneurName, activeSession.businessName)
+                            },
+                            {
+                              label: isEn ? 'Grant Support' : 'Sokongan Geran',
+                              icon: <Award className="w-3.5 h-3.5" />,
+                              onClick: () => {
+                                setNewEndorsementMenteeName(activeSession.entrepreneurName);
+                                setNewEndorsementBusinessName(activeSession.businessName);
+                                setNewEndorsementDistrict(activeSession.district);
+                                setIsNewEndorsementModalOpen(true);
+                              }
+                            },
+                            ...(activeSession.meetingLink
+                              ? [
+                                  {
+                                    label: isEn ? 'Open Google Meet' : 'Buka Google Meet',
+                                    icon: <Video className="w-3.5 h-3.5" />,
+                                    dividerBefore: true,
+                                    onClick: () => {
+                                      if (typeof window !== 'undefined') {
+                                        window.open(activeSession.meetingLink, '_blank', 'noopener,noreferrer');
+                                      }
+                                    }
+                                  },
+                                  {
+                                    label: isEn ? 'Copy Meet Link' : 'Salin Pautan Meet',
+                                    icon: <Copy className="w-3.5 h-3.5" />,
+                                    onClick: () => {
+                                      navigator.clipboard?.writeText(activeSession.meetingLink || '');
+                                      showToast(isEn ? 'Google Meet link copied.' : 'Pautan Google Meet disalin.');
+                                    }
+                                  }
+                                ]
+                              : []),
+                            ...(activeCleanPhone
+                              ? [
+                                  {
+                                    label: isEn ? 'WhatsApp Entrepreneur' : 'WhatsApp Usahawan',
+                                    icon: <MessageCircle className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />,
+                                    dividerBefore: !activeSession.meetingLink,
+                                    onClick: () => {
+                                      const url = `https://wa.me/${activeCleanPhone}?text=${encodeURIComponent(
+                                        isEn
+                                          ? `Hi ${activeSession.entrepreneurName}, I am your mentor from KBelia Entrepreneur Hub.`
+                                          : `Salam ${activeSession.entrepreneurName}, saya mentor anda dari Hab Usahawan KBelia.`
+                                      )}`;
+                                      if (typeof window !== 'undefined') {
+                                        window.open(url, '_blank', 'noopener,noreferrer');
+                                      }
+                                    }
+                                  }
+                                ]
+                              : [])
+                          ] as RowActionItem[]}
+                        />
                       </div>
                     </div>
 
@@ -3379,8 +3460,8 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
 
                       {/* Google Meet Link Action Strip */}
                       {activeSession.meetingLink && (
-                        <div className={`p-3.5 rounded-xl border flex flex-wrap items-center justify-between gap-3 ${mentorTheme.surfaceMutedClass} ${mentorTheme.dividerClass}`}>
-                          <div className="min-w-0">
+                        <div className={`p-3.5 rounded-xl border flex items-center justify-between gap-3 ${mentorTheme.surfaceMutedClass} ${mentorTheme.dividerClass}`}>
+                          <div className="min-w-0 flex-1">
                             <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 block">
                               {isEn ? 'Google Meet Video Call Link' : 'Pautan Panggilan Video Google Meet'}
                             </span>
@@ -3388,29 +3469,31 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                               {activeSession.meetingLink}
                             </span>
                           </div>
-                          <div className="flex items-center gap-2 shrink-0">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                navigator.clipboard?.writeText(activeSession.meetingLink || '');
-                                showToast(isEn ? 'Google Meet link copied.' : 'Pautan Google Meet disalin.');
-                              }}
-                              className={`px-3 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 ${mentorTheme.secondaryButtonClass}`}
-                            >
-                              <Copy className="w-3.5 h-3.5" />
-                              <span>{isEn ? 'Copy' : 'Salin'}</span>
-                            </button>
-                            <a
-                              href={activeSession.meetingLink}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className={`px-3.5 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 ${mentorTheme.primaryButtonClass}`}
-                            >
-                              <Video className="w-3.5 h-3.5" />
-                              <span>{isEn ? 'Open Meet' : 'Buka Meet'}</span>
-                              <ExternalLink className="w-3 h-3" />
-                            </a>
-                          </div>
+                          <RowActionMenu
+                            buttonClassName={mentorTheme.iconButtonClass}
+                            menuWidthClass="w-52"
+                            ariaLabel={isEn ? 'Google Meet link actions' : 'Tindakan pautan Google Meet'}
+                            items={[
+                              {
+                                label: isEn ? 'Open Google Meet' : 'Buka Meet',
+                                icon: <Video className="w-3.5 h-3.5" />,
+                                tone: 'accent',
+                                onClick: () => {
+                                  if (typeof window !== 'undefined') {
+                                    window.open(activeSession.meetingLink, '_blank', 'noopener,noreferrer');
+                                  }
+                                }
+                              },
+                              {
+                                label: isEn ? 'Copy Meet Link' : 'Salin Pautan',
+                                icon: <Copy className="w-3.5 h-3.5" />,
+                                onClick: () => {
+                                  navigator.clipboard?.writeText(activeSession.meetingLink || '');
+                                  showToast(isEn ? 'Google Meet link copied.' : 'Pautan Google Meet disalin.');
+                                }
+                              }
+                            ]}
+                          />
                         </div>
                       )}
 
@@ -3466,74 +3549,6 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                             {isEn ? 'No action plan notes recorded for this session yet.' : 'Belum ada nota pelan tindakan direkodkan bagi sesi ini.'}
                           </p>
                         )}
-                      </div>
-
-                      {/* Primary Action Footer */}
-                      <div className={`pt-4 border-t flex flex-wrap items-center justify-between gap-2.5 ${mentorTheme.dividerClass}`}>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              openCreateLogForMentee(activeSession.entrepreneurName, activeSession.businessName)
-                            }
-                            className={`px-3.5 py-2 text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 ${mentorTheme.secondaryButtonClass}`}
-                          >
-                            <FileText className="w-3.5 h-3.5" />
-                            <span>{isEn ? 'Write Session Note' : 'Tulis Rekod Sesi'}</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setNewEndorsementMenteeName(activeSession.entrepreneurName);
-                              setNewEndorsementBusinessName(activeSession.businessName);
-                              setNewEndorsementDistrict(activeSession.district);
-                              setIsNewEndorsementModalOpen(true);
-                            }}
-                            className={`px-3.5 py-2 text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 ${mentorTheme.secondaryButtonClass}`}
-                          >
-                            <Award className={`w-3.5 h-3.5 ${mentorTheme.accentStrongTextClass}`} />
-                            <span>{isEn ? 'Grant Support' : 'Sokongan Geran'}</span>
-                          </button>
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-2">
-                          {activeSession.status === 'pending' && (
-                            <button
-                              type="button"
-                              onClick={() => handleStatusChange(activeSession, 'confirmed')}
-                              className={`px-4 py-2 text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 ${mentorTheme.primaryButtonClass}`}
-                            >
-                              <Calendar className="w-3.5 h-3.5" />
-                              <span>{isEn ? 'Confirm Session' : 'Sahkan Sesi'}</span>
-                            </button>
-                          )}
-                          {activeSession.status === 'confirmed' && (
-                            <button
-                              type="button"
-                              onClick={() => handleStatusChange(activeSession, 'completed')}
-                              className={`px-4 py-2 text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 ${mentorTheme.primaryButtonClass}`}
-                            >
-                              <CheckCircle2 className="w-3.5 h-3.5" />
-                              <span>{isEn ? 'Mark Completed' : 'Tandakan Selesai'}</span>
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => handleOpenNotesModal(activeSession)}
-                            className={`px-3.5 py-2 text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 ${mentorTheme.secondaryButtonClass}`}
-                          >
-                            <Edit3 className="w-3.5 h-3.5" />
-                            <span>
-                              {activeSession.mentorActionPlan
-                                ? isEn
-                                  ? 'Update Notes'
-                                  : 'Kemaskini Nota'
-                                : isEn
-                                ? 'Add Notes'
-                                : 'Tambah Nota'}
-                            </span>
-                          </button>
-                        </div>
                       </div>
                     </div>
                   </div>
@@ -4241,77 +4256,79 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                           )}
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-2 shrink-0">
-                          {isEndorsed ? (
-                            <>
-                              {matchedEndorsement && (
-                                <button
-                                  type="button"
-                                  onClick={() => setSelectedEndorsementForView(matchedEndorsement)}
-                                  className={`px-3.5 py-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${mentorTheme.secondaryButtonClass}`}
-                                >
-                                  <Eye className="w-3.5 h-3.5" />
-                                  <span>{isEn ? 'View Letter' : 'Lihat Surat'}</span>
-                                </button>
-                              )}
-                              <button
-                                type="button"
-                                onClick={async () => {
-                                  const letterPayload: GrantEndorsementLetter = matchedEndorsement || {
-                                    id: grant.endorsementId || `end-${grant.id}`,
-                                    endorsementCode: grant.endorsementCode || `PERAKUAN-${grant.id.slice(0, 8).toUpperCase()}`,
-                                    grantApplicationId: grant.id,
-                                    mentorId: grant.endorsedByMentorId || currentMentor.id,
-                                    mentorName: grant.endorsedByMentorName || currentMentor.name,
-                                    mentorAgency: currentMentor.agency,
-                                    mentorDesignation: currentMentor.title,
-                                    menteeId: grant.applicantId,
-                                    menteeName: grant.applicantName,
-                                    menteePhone: grant.applicantPhone,
-                                    businessName: grant.businessName,
-                                    businessCategory: grant.businessCategory,
-                                    district: (grant.district as KelantanDistrict) || 'Kota Bharu',
-                                    recommendedAmount: grant.grantAmount || grant.amount || 'RM3,000',
-                                    grantProgramTitle: grant.programTitle,
-                                    justification: grant.mentorSupportNotes || grant.fundPurpose || 'Permohonan geran disokong oleh panel mentor KBelia.',
-                                    businessReadinessRemark: 'Disemak dan diperakui oleh Mentor Bertauliah KBelia.',
-                                    issuedAt: (grant.mentorEndorsedAt || grant.updatedAt || new Date().toISOString()).split('T')[0],
-                                    status: 'active'
-                                  };
-                                  const html = generateMentorEndorsementOfficialHtml(letterPayload);
-                                  const ok = await downloadHtmlAsPdf(html, `Surat_Sokongan_Geran_${letterPayload.endorsementCode}`);
-                                  if (ok) {
-                                    triggerToast(
-                                      isEn
-                                        ? 'Grant Endorsement Letter downloaded as PDF.'
-                                        : 'Surat Sokongan Geran berjaya dimuat turun sebagai PDF.',
-                                      'success'
-                                    );
-                                  } else {
-                                    triggerToast(
-                                      isEn
-                                        ? 'Failed to generate Grant Endorsement PDF.'
-                                        : 'Gagal menjana PDF Surat Sokongan Geran.',
-                                      'error'
-                                    );
-                                  }
-                                }}
-                                className={`px-3.5 py-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${mentorTheme.primaryButtonClass}`}
-                              >
-                                <Download className="w-3.5 h-3.5" />
-                                <span>{isEn ? 'Download Endorsement (PDF)' : 'Muat Turun Surat Sokongan (PDF)'}</span>
-                              </button>
-                            </>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => openEndorseGrantModal(grant)}
-                              className={`px-4 py-2 text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer ${mentorTheme.primaryButtonClass}`}
-                            >
-                              <Award className="w-4 h-4" />
-                              <span>{isEn ? 'Confirm Endorsement & Generate' : 'Sahkan Sokongan & Jana Surat'}</span>
-                            </button>
-                          )}
+                        <div className="flex items-center shrink-0">
+                          <RowActionMenu
+                            buttonClassName={mentorTheme.iconButtonClass}
+                            menuWidthClass="w-60"
+                            ariaLabel={isEn ? `Actions for ${grant.applicantName}` : `Tindakan untuk ${grant.applicantName}`}
+                            items={
+                              isEndorsed
+                                ? ([
+                                    ...(matchedEndorsement
+                                      ? [
+                                          {
+                                            label: isEn ? 'View Letter' : 'Lihat Surat',
+                                            icon: <Eye className="w-3.5 h-3.5" />,
+                                            onClick: () => setSelectedEndorsementForView(matchedEndorsement)
+                                          }
+                                        ]
+                                      : []),
+                                    {
+                                      label: isEn ? 'Download Endorsement (PDF)' : 'Muat Turun Surat Sokongan (PDF)',
+                                      icon: <Download className="w-3.5 h-3.5" />,
+                                      tone: 'accent',
+                                      onClick: async () => {
+                                        const letterPayload: GrantEndorsementLetter = matchedEndorsement || {
+                                          id: grant.endorsementId || `end-${grant.id}`,
+                                          endorsementCode: grant.endorsementCode || `PERAKUAN-${grant.id.slice(0, 8).toUpperCase()}`,
+                                          grantApplicationId: grant.id,
+                                          mentorId: grant.endorsedByMentorId || currentMentor.id,
+                                          mentorName: grant.endorsedByMentorName || currentMentor.name,
+                                          mentorAgency: currentMentor.agency,
+                                          mentorDesignation: currentMentor.title,
+                                          menteeId: grant.applicantId,
+                                          menteeName: grant.applicantName,
+                                          menteePhone: grant.applicantPhone,
+                                          businessName: grant.businessName,
+                                          businessCategory: grant.businessCategory,
+                                          district: (grant.district as KelantanDistrict) || 'Kota Bharu',
+                                          recommendedAmount: grant.grantAmount || grant.amount || 'RM3,000',
+                                          grantProgramTitle: grant.programTitle,
+                                          justification: grant.mentorSupportNotes || grant.fundPurpose || 'Permohonan geran disokong oleh panel mentor KBelia.',
+                                          businessReadinessRemark: 'Disemak dan diperakui oleh Mentor Bertauliah KBelia.',
+                                          issuedAt: (grant.mentorEndorsedAt || grant.updatedAt || new Date().toISOString()).split('T')[0],
+                                          status: 'active'
+                                        };
+                                        const html = generateMentorEndorsementOfficialHtml(letterPayload);
+                                        const ok = await downloadHtmlAsPdf(html, `Surat_Sokongan_Geran_${letterPayload.endorsementCode}`);
+                                        if (ok) {
+                                          triggerToast(
+                                            isEn
+                                              ? 'Grant Endorsement Letter downloaded as PDF.'
+                                              : 'Surat Sokongan Geran berjaya dimuat turun sebagai PDF.',
+                                            'success'
+                                          );
+                                        } else {
+                                          triggerToast(
+                                            isEn
+                                              ? 'Failed to generate Grant Endorsement PDF.'
+                                              : 'Gagal menjana PDF Surat Sokongan Geran.',
+                                            'error'
+                                          );
+                                        }
+                                      }
+                                    }
+                                  ] as RowActionItem[])
+                                : [
+                                    {
+                                      label: isEn ? 'Confirm Endorsement & Generate' : 'Sahkan Sokongan & Jana Surat',
+                                      icon: <Award className="w-3.5 h-3.5" />,
+                                      tone: 'accent',
+                                      onClick: () => openEndorseGrantModal(grant)
+                                    }
+                                  ]
+                            }
+                          />
                         </div>
                       </div>
                     );
@@ -5328,76 +5345,73 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                             </div>
                           </div>
 
-                          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                const html = generateMentorLogbookOfficialHtml({
-                                  log: activeLog,
-                                  mentorName: currentMentor.name,
-                                  mentorAgency: currentMentor.agency,
-                                  mentorDesignation: currentMentor.title
-                                });
-                                void openAndPrintDocument(
-                                  html,
-                                  `Rekod_Sesi_${activeLog.menteeName.replace(/\s+/g, '_')}`
-                                );
-                              }}
-                              className={`px-3 py-1.5 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap ${mentorTheme.secondaryButtonClass}`}
-                            >
-                              <Printer className="w-3.5 h-3.5" />
-                              <span>{isEn ? 'Print' : 'Cetak'}</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={async () => {
-                                const html = generateMentorLogbookOfficialHtml({
-                                  log: activeLog,
-                                  mentorName: currentMentor.name,
-                                  mentorAgency: currentMentor.agency,
-                                  mentorDesignation: currentMentor.title
-                                });
-                                const ok = await downloadHtmlAsPdf(
-                                  html,
-                                  `Rekod_Sesi_${activeLog.menteeName.replace(/\s+/g, '_')}`
-                                );
-                                if (ok) {
-                                  triggerToast(
-                                    isEn
-                                      ? 'Coaching session log downloaded as PDF.'
-                                      : 'Rekod sesi bimbingan berjaya dimuat turun sebagai PDF.',
-                                    'success'
-                                  );
-                                } else {
-                                  triggerToast(
-                                    isEn
-                                      ? 'Failed to generate session log PDF.'
-                                      : 'Gagal menjana PDF rekod sesi.',
-                                    'error'
-                                  );
+                          <div className="flex items-center shrink-0">
+                            <RowActionMenu
+                              buttonClassName={mentorTheme.iconButtonClass}
+                              menuWidthClass="w-52"
+                              ariaLabel={isEn ? 'Session log actions' : 'Tindakan rekod sesi'}
+                              items={[
+                                {
+                                  label: isEn ? 'Print Record' : 'Cetak Rekod',
+                                  icon: <Printer className="w-3.5 h-3.5" />,
+                                  onClick: () => {
+                                    const html = generateMentorLogbookOfficialHtml({
+                                      log: activeLog,
+                                      mentorName: currentMentor.name,
+                                      mentorAgency: currentMentor.agency,
+                                      mentorDesignation: currentMentor.title
+                                    });
+                                    void openAndPrintDocument(
+                                      html,
+                                      `Rekod_Sesi_${activeLog.menteeName.replace(/\s+/g, '_')}`
+                                    );
+                                  }
+                                },
+                                {
+                                  label: isEn ? 'Download PDF' : 'Muat Turun PDF',
+                                  icon: <Download className="w-3.5 h-3.5" />,
+                                  onClick: async () => {
+                                    const html = generateMentorLogbookOfficialHtml({
+                                      log: activeLog,
+                                      mentorName: currentMentor.name,
+                                      mentorAgency: currentMentor.agency,
+                                      mentorDesignation: currentMentor.title
+                                    });
+                                    const ok = await downloadHtmlAsPdf(
+                                      html,
+                                      `Rekod_Sesi_${activeLog.menteeName.replace(/\s+/g, '_')}`
+                                    );
+                                    if (ok) {
+                                      triggerToast(
+                                        isEn
+                                          ? 'Coaching session log downloaded as PDF.'
+                                          : 'Rekod sesi bimbingan berjaya dimuat turun sebagai PDF.',
+                                        'success'
+                                      );
+                                    } else {
+                                      triggerToast(
+                                        isEn
+                                          ? 'Failed to generate session log PDF.'
+                                          : 'Gagal menjana PDF rekod sesi.',
+                                        'error'
+                                      );
+                                    }
+                                  }
+                                },
+                                {
+                                  label: isEn ? 'Edit Record' : 'Sunting Rekod',
+                                  icon: <Edit3 className="w-3.5 h-3.5" />,
+                                  onClick: () => openEditLogModal(activeLog)
+                                },
+                                {
+                                  label: isEn ? 'Delete Record' : 'Padam Rekod',
+                                  icon: <Trash2 className="w-3.5 h-3.5" />,
+                                  tone: 'danger',
+                                  dividerBefore: true,
+                                  onClick: () => handleDeleteLogEntry(activeLog)
                                 }
-                              }}
-                              className={`px-3 py-1.5 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap ${mentorTheme.secondaryButtonClass}`}
-                            >
-                              <Download className="w-3.5 h-3.5" />
-                              <span>PDF</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => openEditLogModal(activeLog)}
-                              className={`px-3 py-1.5 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap ${mentorTheme.secondaryButtonClass}`}
-                            >
-                              <Edit3 className="w-3.5 h-3.5" />
-                              <span>{isEn ? 'Edit' : 'Sunting'}</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteLogEntry(activeLog)}
-                              className={`px-3 py-1.5 text-xs inline-flex items-center gap-1 cursor-pointer whitespace-nowrap ${mentorTheme.dangerOutlineButtonClass}`}
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                              <span>{isEn ? 'Delete' : 'Padam'}</span>
-                            </button>
+                              ]}
+                            />
                           </div>
                         </div>
 
@@ -5568,22 +5582,25 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                                       >
                                         {isEn ? 'Due:' : 'Sasaran:'} {task.dueDate}
                                       </span>
-                                      <button
-                                        type="button"
-                                        onClick={() => handleStartInlineTaskEdit(activeLog.id, task)}
-                                        aria-label={isEn ? `Edit task ${task.task}` : `Sunting tugasan ${task.task}`}
-                                        className={`kbelia-hit-target p-1.5 rounded-xl text-slate-500 dark:text-slate-400 transition-colors cursor-pointer ${mentorTheme.rowHoverClass}`}
-                                      >
-                                        <Edit3 className="w-3.5 h-3.5" />
-                                      </button>
-                                      <button
-                                        type="button"
-                                        onClick={() => handleDeleteInlineTask(activeLog.id, task.id)}
-                                        aria-label={isEn ? `Delete task ${task.task}` : `Padam tugasan ${task.task}`}
-                                        className="kbelia-hit-target p-1.5 rounded-xl text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors cursor-pointer"
-                                      >
-                                        <Trash2 className="w-3.5 h-3.5" />
-                                      </button>
+                                      <RowActionMenu
+                                        buttonClassName={mentorTheme.iconButtonClass}
+                                        menuWidthClass="w-44"
+                                        ariaLabel={isEn ? `Actions for task ${task.task}` : `Tindakan untuk tugasan ${task.task}`}
+                                        items={[
+                                          {
+                                            label: isEn ? 'Edit Task' : 'Sunting Tugasan',
+                                            icon: <Edit3 className="w-3.5 h-3.5" />,
+                                            onClick: () => handleStartInlineTaskEdit(activeLog.id, task)
+                                          },
+                                          {
+                                            label: isEn ? 'Delete Task' : 'Padam Tugasan',
+                                            icon: <Trash2 className="w-3.5 h-3.5" />,
+                                            tone: 'danger',
+                                            dividerBefore: true,
+                                            onClick: () => handleDeleteInlineTask(activeLog.id, task.id)
+                                          }
+                                        ]}
+                                      />
                                     </div>
                                   </div>
                                 );
@@ -5775,69 +5792,72 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => {
-                    try {
-                      exportMentorReportToExcel({
-                        mentorName: currentMentor.name,
-                        mentorAgency: currentMentor.agency,
-                        totalMentees: menteeDirectory.length,
-                        completedSessions: completedSessionsCount,
-                        totalLogs: mentorLogs.length,
-                        totalEndorsements: activeEndorsementCount,
-                        districtRows,
-                        sectorRows
-                      });
-                      triggerToast(
-                        isEn ? 'Excel report (.xlsx) downloaded.' : 'Laporan Excel (.xlsx) berjaya dimuat turun.',
-                        'success'
-                      );
-                    } catch {
-                      triggerToast(
-                        isEn ? 'Failed to generate Excel report.' : 'Gagal menjana fail Excel laporan.',
-                        'error'
-                      );
+              <div className="flex items-center shrink-0">
+                <RowActionMenu
+                  buttonClassName={mentorTheme.iconButtonClass}
+                  menuWidthClass="w-56"
+                  ariaLabel={isEn ? 'Advisory report export actions' : 'Tindakan eksport laporan bimbingan'}
+                  items={[
+                    {
+                      label: isEn ? 'Export Excel (.xlsx)' : 'Eksport Excel (.xlsx)',
+                      icon: <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />,
+                      onClick: () => {
+                        try {
+                          exportMentorReportToExcel({
+                            mentorName: currentMentor.name,
+                            mentorAgency: currentMentor.agency,
+                            totalMentees: menteeDirectory.length,
+                            completedSessions: completedSessionsCount,
+                            totalLogs: mentorLogs.length,
+                            totalEndorsements: activeEndorsementCount,
+                            districtRows,
+                            sectorRows
+                          });
+                          triggerToast(
+                            isEn ? 'Excel report (.xlsx) downloaded.' : 'Laporan Excel (.xlsx) berjaya dimuat turun.',
+                            'success'
+                          );
+                        } catch {
+                          triggerToast(
+                            isEn ? 'Failed to generate Excel report.' : 'Gagal menjana fail Excel laporan.',
+                            'error'
+                          );
+                        }
+                      }
+                    },
+                    {
+                      label: isEn ? 'Print Report' : 'Cetak Laporan',
+                      icon: <Printer className="w-3.5 h-3.5" />,
+                      onClick: () =>
+                        openAndPrintDocument(
+                          buildSummaryReportHtml(),
+                          isEn ? 'KBelia Mentor Summary Report' : 'Laporan Ringkas Mentor KBelia'
+                        )
+                    },
+                    {
+                      label: isEn ? 'Download PDF' : 'Muat Turun PDF',
+                      icon: <Download className="w-3.5 h-3.5" />,
+                      tone: 'accent',
+                      onClick: async () => {
+                        try {
+                          await downloadHtmlAsPdf(
+                            buildSummaryReportHtml(),
+                            `Laporan_Mentor_${currentMentor.name.replace(/\s+/g, '_')}`
+                          );
+                          triggerToast(
+                            isEn ? 'PDF report downloaded.' : 'Laporan PDF berjaya dimuat turun.',
+                            'success'
+                          );
+                        } catch {
+                          triggerToast(
+                            isEn ? 'Failed to generate PDF report.' : 'Gagal menjana PDF laporan.',
+                            'error'
+                          );
+                        }
+                      }
                     }
-                  }}
-                  className={`px-4 py-2 text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${mentorTheme.secondaryButtonClass}`}
-                >
-                  <FileSpreadsheet className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                  <span>{isEn ? 'Export Excel (.xlsx)' : 'Eksport Excel (.xlsx)'}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => openAndPrintDocument(buildSummaryReportHtml(), isEn ? 'KBelia Mentor Summary Report' : 'Laporan Ringkas Mentor KBelia')}
-                  className={`px-4 py-2 text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${mentorTheme.secondaryButtonClass}`}
-                >
-                  <Printer className="w-4 h-4" />
-                  <span>{isEn ? 'Print Report' : 'Cetak Laporan'}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    try {
-                      await downloadHtmlAsPdf(
-                        buildSummaryReportHtml(),
-                        `Laporan_Mentor_${currentMentor.name.replace(/\s+/g, '_')}`
-                      );
-                      triggerToast(
-                        isEn ? 'PDF report downloaded.' : 'Laporan PDF berjaya dimuat turun.',
-                        'success'
-                      );
-                    } catch {
-                      triggerToast(
-                        isEn ? 'Failed to generate PDF report.' : 'Gagal menjana PDF laporan.',
-                        'error'
-                      );
-                    }
-                  }}
-                  className={`px-4 py-2 text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${mentorTheme.primaryButtonClass}`}
-                >
-                  <Download className="w-4 h-4" />
-                  <span>{isEn ? 'Download PDF' : 'Muat Turun PDF'}</span>
-                </button>
+                  ]}
+                />
               </div>
             </div>
 

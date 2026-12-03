@@ -25,7 +25,13 @@ export type SectionMotifVariant =
   | 'songketCrest'
   | 'kioskNetwork'
   | 'ecosystemFlow'
-  | 'communityNodes';
+  | 'communityNodes'
+  | 'batikCanting'
+  | 'gerbangKiosk'
+  | 'wauBulan'
+  | 'bungaTanjung'
+  | 'komunitiKelarai'
+  | 'layarKolek';
 
 const ROLE_PALETTES: Record<
   DashboardRole,
@@ -637,7 +643,131 @@ export const EmptyStateSvgArtwork: React.FC<{
 };
 
 /* ============================================================================
- * 4. SITE-WIDE SECTION MOTIF SVG ARTWORK
+ * 3b. HERO LUXURY SILK AURORA & PERIMETER SONGKET HALO (CLEAR CENTER ZONE)
+ * ============================================================================ */
+export const HeroLuxuryWaveBackdrop: React.FC<{
+  isDark: boolean;
+  className?: string;
+}> = ({ isDark, className = '' }) => {
+  const uid = useId().replace(/:/g, '');
+  const reduced = usePrefersReducedMotion();
+
+  const emeraldMistA = isDark ? 'rgba(16, 185, 129, 0.24)' : 'rgba(11, 110, 82, 0.14)';
+  const emeraldMistB = isDark ? 'rgba(5, 150, 105, 0.16)' : 'rgba(16, 118, 86, 0.08)';
+  const goldMistA = isDark ? 'rgba(229, 184, 92, 0.22)' : 'rgba(201, 141, 38, 0.15)';
+  const goldMistB = isDark ? 'rgba(243, 206, 122, 0.12)' : 'rgba(180, 123, 25, 0.08)';
+  const accentGold = isDark ? '#F5D37E' : '#B47B1E';
+  const accentEmerald = isDark ? '#34D399' : '#0B6E52';
+
+  return (
+    <div
+      aria-hidden="true"
+      className={`pointer-events-none absolute inset-x-0 top-0 h-[440px] sm:h-[500px] overflow-hidden select-none ${className}`}
+    >
+      {/* Left Perimeter Silk Aurora Glow (never obscures center text) */}
+      <div
+        className={`absolute -top-28 -left-[12%] sm:-left-[6%] w-[460px] sm:w-[560px] h-[320px] rounded-full blur-3xl ${
+          reduced ? '' : 'animate-hero-aurora-left'
+        }`}
+        style={{
+          background: `radial-gradient(ellipse at 35% 40%, ${emeraldMistA} 0%, ${emeraldMistB} 46%, transparent 74%)`
+        }}
+      />
+
+      {/* Right Perimeter Songket Gold Aurora Glow */}
+      <div
+        className={`absolute -top-24 -right-[12%] sm:-right-[5%] w-[440px] sm:w-[540px] h-[300px] rounded-full blur-3xl ${
+          reduced ? '' : 'animate-hero-aurora-right'
+        }`}
+        style={{
+          background: `radial-gradient(ellipse at 65% 40%, ${goldMistA} 0%, ${goldMistB} 46%, transparent 74%)`
+        }}
+      />
+
+      {/* Soft Upper Horizon Rim Wash (Masked clear in center reading corridor) */}
+      <div
+        className={`absolute inset-x-0 top-0 h-[210px] ${
+          reduced ? '' : 'animate-hero-perimeter-breath'
+        }`}
+        style={{
+          background: isDark
+            ? 'radial-gradient(ellipse 68% 75% at 50% -15%, rgba(229, 184, 92, 0.12) 0%, rgba(16, 185, 129, 0.08) 42%, transparent 78%)'
+            : 'radial-gradient(ellipse 68% 75% at 50% -15%, rgba(201, 141, 38, 0.11) 0%, rgba(11, 110, 82, 0.06) 42%, transparent 78%)'
+        }}
+      />
+
+      {/* Outer Far-Left Margin Architectural Corner Accent (Desktop only, outside text column) */}
+      <svg
+        viewBox="0 0 180 180"
+        fill="none"
+        className={`hidden xl:block absolute top-6 left-4 w-36 h-36 opacity-55 ${
+          reduced ? '' : 'animate-hero-perimeter-breath'
+        }`}
+      >
+        <defs>
+          <radialGradient id={`corner-l-${uid}`} cx="0%" cy="0%" r="100%">
+            <stop offset="0%" stopColor={accentEmerald} stopOpacity="0.28" />
+            <stop offset="100%" stopColor={accentEmerald} stopOpacity="0" />
+          </radialGradient>
+        </defs>
+        <circle cx="24" cy="24" r="68" fill={`url(#corner-l-${uid})`} />
+        <path
+          d="M12 46L46 12M12 68L68 12"
+          stroke={accentEmerald}
+          strokeOpacity="0.24"
+          strokeWidth="1"
+          strokeLinecap="round"
+        />
+        <rect
+          x="22"
+          y="22"
+          width="10"
+          height="10"
+          transform="rotate(45 27 27)"
+          fill={accentGold}
+          fillOpacity="0.32"
+        />
+      </svg>
+
+      {/* Outer Far-Right Margin Architectural Corner Accent (Desktop only, outside text column) */}
+      <svg
+        viewBox="0 0 180 180"
+        fill="none"
+        className={`hidden xl:block absolute top-6 right-4 w-36 h-36 opacity-55 ${
+          reduced ? '' : 'animate-hero-perimeter-breath'
+        }`}
+        style={{ animationDelay: '-4s' }}
+      >
+        <defs>
+          <radialGradient id={`corner-r-${uid}`} cx="100%" cy="0%" r="100%">
+            <stop offset="0%" stopColor={accentGold} stopOpacity="0.28" />
+            <stop offset="100%" stopColor={accentGold} stopOpacity="0" />
+          </radialGradient>
+        </defs>
+        <circle cx="156" cy="24" r="68" fill={`url(#corner-r-${uid})`} />
+        <path
+          d="M168 46L134 12M168 68L112 12"
+          stroke={accentGold}
+          strokeOpacity="0.26"
+          strokeWidth="1"
+          strokeLinecap="round"
+        />
+        <rect
+          x="148"
+          y="22"
+          width="10"
+          height="10"
+          transform="rotate(45 153 27)"
+          fill={accentEmerald}
+          fillOpacity="0.32"
+        />
+      </svg>
+    </div>
+  );
+};
+
+/* ============================================================================
+ * 4. SITE-WIDE SECTION MOTIF SVG ARTWORK (UNIQUE KELANTAN HERITAGE PER SECTOR)
  * ============================================================================ */
 export const SectionMotifSvgArtwork: React.FC<{
   variant: SectionMotifVariant;
@@ -646,69 +776,296 @@ export const SectionMotifSvgArtwork: React.FC<{
   const uid = useId().replace(/:/g, '');
   const reduced = usePrefersReducedMotion();
 
-  if (variant === 'songketCrest') {
+  // 1. Inisiatif / Facilities: Batik Canting & Pucuk Rebung Organic Scroll
+  if (variant === 'batikCanting' || variant === 'ecosystemFlow') {
     return (
-      <svg viewBox="0 0 120 120" fill="none" aria-hidden="true" className={`select-none ${className}`}>
+      <svg viewBox="0 0 148 92" fill="none" aria-hidden="true" className={`select-none ${className}`}>
         <defs>
-          <linearGradient id={`crest-em-${uid}`} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#059669" />
-            <stop offset="100%" stopColor="#065F46" />
+          <linearGradient id={`canting-em-${uid}`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#0B6E52" />
+            <stop offset="100%" stopColor="#34D399" />
           </linearGradient>
-          <linearGradient id={`crest-gd-${uid}`} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#FBBF24" />
-            <stop offset="100%" stopColor="#B45309" />
+          <linearGradient id={`canting-gd-${uid}`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#E5B85C" />
+            <stop offset="100%" stopColor="#B47B1E" />
           </linearGradient>
         </defs>
-        <g transform="translate(60, 60)" className={reduced ? '' : 'animate-svg-orbit-slow'}>
-          <polygon points="0,-52 15,-36 37,-37 36,-15 52,0 36,15 37,37 15,36 0,52 -15,36 -37,37 -36,15 -52,0 -36,-15 -37,-37 -15,-36" fill={`url(#crest-em-${uid})`} fillOpacity="0.14" stroke={`url(#crest-gd-${uid})`} strokeWidth="1.6" />
+        {/* Pucuk Rebung & Flowing Batik Wax Trail */}
+        <path
+          d="M14 70 C36 70, 44 48, 66 54 C84 59, 90 76, 114 66 C128 60, 134 46, 136 32"
+          stroke={`url(#canting-em-${uid})`}
+          strokeWidth="2.2"
+          strokeLinecap="round"
+        />
+        <path
+          d="M14 70 C36 70, 44 48, 66 54 C84 59, 90 76, 114 66"
+          stroke={`url(#canting-gd-${uid})`}
+          strokeWidth="1.8"
+          strokeDasharray="7 9"
+          strokeLinecap="round"
+          className={reduced ? '' : 'animate-svg-dash'}
+        />
+        {/* Batik leaf curls */}
+        <path
+          d="M36 62 C30 46, 44 34, 54 44 C60 50, 52 60, 44 56"
+          stroke={`url(#canting-em-${uid})`}
+          strokeWidth="1.9"
+          strokeLinecap="round"
+        />
+        <path
+          d="M78 56 C74 38, 92 28, 102 40 C108 48, 96 58, 88 52"
+          stroke={`url(#canting-gd-${uid})`}
+          strokeWidth="1.9"
+          strokeLinecap="round"
+        />
+        {/* Sculpted Canting Nib Reservoir */}
+        <g transform="translate(84, 14) rotate(-26)" className={reduced ? '' : 'animate-float-gentle'}>
+          <path
+            d="M8 22 C8 12, 16 6, 26 8 L38 11 L34 25 L20 26 C12 26, 8 25, 8 22 Z"
+            fill={`url(#canting-gd-${uid})`}
+            fillOpacity="0.22"
+            stroke={`url(#canting-gd-${uid})`}
+            strokeWidth="1.8"
+            strokeLinejoin="round"
+          />
+          <path d="M8 22 L0 26 L7 25" stroke={`url(#canting-gd-${uid})`} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M36 16 L54 19" stroke={`url(#canting-em-${uid})`} strokeWidth="2.4" strokeLinecap="round" />
         </g>
-        <g transform="translate(60, 60)" className={reduced ? '' : 'animate-svg-orbit-counter'}>
-          <polygon points="0,-34 24,-24 34,0 24,24 0,34 -24,24 -34,0 -24,-24" fill={`url(#crest-em-${uid})`} fillOpacity="0.22" stroke="#10B981" strokeWidth="1.5" />
+        <circle cx="14" cy="70" r="3.4" fill="#34D399" className={reduced ? '' : 'animate-svg-node-pulse'} />
+      </svg>
+    );
+  }
+
+  // 2. Kiosk Belia: Traditional Kelantan Curved Pavilion Roofline & Kekisi Arch
+  if (variant === 'gerbangKiosk' || variant === 'kioskNetwork') {
+    return (
+      <svg viewBox="0 0 148 104" fill="none" aria-hidden="true" className={`select-none ${className}`}>
+        <defs>
+          <linearGradient id={`gerbang-em-${uid}`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#10B981" />
+            <stop offset="100%" stopColor="#065F46" />
+          </linearGradient>
+          <linearGradient id={`gerbang-gd-${uid}`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#F3CE7A" />
+            <stop offset="100%" stopColor="#B47B1E" />
+          </linearGradient>
+        </defs>
+        {/* Curved Kelantan Timber Eaves Roofline */}
+        <path
+          d="M16 42 C40 38, 56 26, 74 12 C92 26, 108 38, 132 42 C112 46, 98 44, 74 34 C50 44, 36 46, 16 42 Z"
+          fill={`url(#gerbang-em-${uid})`}
+          fillOpacity="0.2"
+          stroke={`url(#gerbang-gd-${uid})`}
+          strokeWidth="1.9"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M28 45 C50 41, 62 32, 74 22 C86 32, 98 41, 120 45"
+          stroke={`url(#gerbang-em-${uid})`}
+          strokeWidth="1.8"
+          strokeLinecap="round"
+        />
+        {/* Graceful Archway & Kekisi Lattice Side Bays */}
+        <path
+          d="M34 46 V86 M114 46 V86 M22 86 H126"
+          stroke={`url(#gerbang-em-${uid})`}
+          strokeWidth="2"
+          strokeLinecap="round"
+        />
+        <path
+          d="M52 86 V64 C52 51, 96 51, 96 64 V86"
+          fill={`url(#gerbang-gd-${uid})`}
+          fillOpacity="0.12"
+          stroke={`url(#gerbang-gd-${uid})`}
+          strokeWidth="2"
+        />
+        {/* Delicate Kekisi Lattice Cross Lines */}
+        <path
+          d="M34 56 L52 70 M52 56 L34 70 M96 56 L114 70 M114 56 L96 70"
+          stroke={`url(#gerbang-em-${uid})`}
+          strokeOpacity="0.55"
+          strokeWidth="1.4"
+          strokeLinecap="round"
+        />
+        {/* Puncak Finial Spark */}
+        <path d="M74 6 V12" stroke={`url(#gerbang-gd-${uid})`} strokeWidth="2" strokeLinecap="round" />
+        <circle cx="74" cy="68" r="3" fill="#E5B85C" className={reduced ? '' : 'animate-svg-node-pulse'} />
+      </svg>
+    );
+  }
+
+  // 3. Direktori Usahawan: Iconic Kelantan Wau Bulan Crescent & Wing Filigree
+  if (variant === 'wauBulan') {
+    return (
+      <svg viewBox="0 0 144 112" fill="none" aria-hidden="true" className={`select-none ${className}`}>
+        <defs>
+          <linearGradient id={`wau-em-${uid}`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#34D399" />
+            <stop offset="100%" stopColor="#0B6E52" />
+          </linearGradient>
+          <linearGradient id={`wau-gd-${uid}`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#F3CE7A" />
+            <stop offset="100%" stopColor="#B47B1E" />
+          </linearGradient>
+        </defs>
+        <g className={reduced ? '' : 'animate-float-gentle'}>
+          {/* Central Spine & Crown */}
+          <path d="M72 10 V76" stroke={`url(#wau-gd-${uid})`} strokeWidth="2" strokeLinecap="round" />
+          <path d="M68 20 L72 10 L76 20" stroke={`url(#wau-gd-${uid})`} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+          {/* Sculpted Wau Wings */}
+          <path
+            d="M72 26 C52 24, 30 32, 16 44 C32 54, 52 56, 72 52 C92 56, 112 54, 128 44 C114 32, 92 24, 72 26 Z"
+            fill={`url(#wau-em-${uid})`}
+            fillOpacity="0.16"
+            stroke={`url(#wau-em-${uid})`}
+            strokeWidth="1.9"
+            strokeLinejoin="round"
+          />
+          {/* Inner Wing Sobek Filigree Curves */}
+          <path
+            d="M32 43 C44 37, 56 39, 64 43 M112 43 C100 37, 88 39, 80 43"
+            stroke={`url(#wau-gd-${uid})`}
+            strokeWidth="1.5"
+            strokeLinecap="round"
+          />
+          {/* Crescent Moon Tail (Bulan) */}
+          <path
+            d="M42 64 C32 82, 46 98, 72 98 C98 98, 112 82, 102 64 C94 78, 84 82, 72 82 C60 82, 50 78, 42 64 Z"
+            fill={`url(#wau-gd-${uid})`}
+            fillOpacity="0.2"
+            stroke={`url(#wau-gd-${uid})`}
+            strokeWidth="1.9"
+            strokeLinejoin="round"
+          />
+          <circle cx="72" cy="64" r="3.4" fill="#E5B85C" className={reduced ? '' : 'animate-svg-node-pulse'} />
         </g>
-        <polygon points="60,38 78,60 60,82 42,60" fill={`url(#crest-gd-${uid})`} fillOpacity="0.92" />
-        <circle cx="60" cy="60" r="6" fill="#FFFFFF" />
       </svg>
     );
   }
 
-  if (variant === 'kioskNetwork') {
+  // 4. CTA & Pendaftaran: Unboxed Open-Petal Bunga Tanjung & Songket Heritage Medallion
+  if (variant === 'bungaTanjung') {
     return (
-      <svg viewBox="0 0 140 100" fill="none" aria-hidden="true" className={`select-none ${className}`}>
-        <polygon points="70,88 128,58 70,28 12,58" fill="#059669" fillOpacity="0.08" stroke="#059669" strokeOpacity="0.28" />
-        <path d="M70 54 L28 54 M70 54 L112 54 M70 54 L70 22 M70 54 L70 80" stroke="#D97706" strokeWidth="1.8" strokeDasharray="6 6" className={reduced ? '' : 'animate-svg-dash'} />
-        <circle cx="28" cy="54" r="6" fill="#059669" />
-        <circle cx="112" cy="54" r="6" fill="#059669" />
-        <circle cx="70" cy="22" r="6" fill="#D97706" />
-        <circle cx="70" cy="80" r="6" fill="#D97706" />
-        <polygon points="70,66 88,58 70,48 52,58" fill="#D97706" />
-        <polygon points="70,56 88,48 70,38 52,48" fill="#059669" />
-        <circle cx="70" cy="48" r="4" fill="#FEF3C7" className={reduced ? '' : 'animate-svg-node-pulse'} />
+      <svg viewBox="0 0 88 88" fill="none" aria-hidden="true" className={`select-none ${className}`}>
+        <defs>
+          <linearGradient id={`tanjung-gd-${uid}`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#F3CE7A" />
+            <stop offset="100%" stopColor="#B47B1E" />
+          </linearGradient>
+          <linearGradient id={`tanjung-em-${uid}`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#34D399" />
+            <stop offset="100%" stopColor="#0B6E52" />
+          </linearGradient>
+        </defs>
+        <g transform="translate(44, 44)" className={reduced ? '' : 'animate-svg-orbit-slow'}>
+          {[0, 45, 90, 135, 180, 225, 270, 315].map((deg) => (
+            <path
+              key={deg}
+              transform={`rotate(${deg})`}
+              d="M0 -10 C6 -20, 7 -30, 0 -36 C-7 -30, -6 -20, 0 -10 Z"
+              fill={deg % 90 === 0 ? `url(#tanjung-gd-${uid})` : `url(#tanjung-em-${uid})`}
+              fillOpacity="0.2"
+              stroke={deg % 90 === 0 ? `url(#tanjung-gd-${uid})` : `url(#tanjung-em-${uid})`}
+              strokeWidth="1.6"
+              strokeLinejoin="round"
+            />
+          ))}
+        </g>
+        <circle cx="44" cy="44" r="9.5" stroke={`url(#tanjung-gd-${uid})`} strokeWidth="1.6" fill={`url(#tanjung-em-${uid})`} fillOpacity="0.22" />
+        <circle cx="44" cy="44" r="3.8" fill="#E5B85C" className={reduced ? '' : 'animate-svg-node-pulse'} />
       </svg>
     );
   }
 
-  if (variant === 'ecosystemFlow') {
+  // 5. Komuniti: Interlocking Kelarai Woven Dialogue Ribbons
+  if (variant === 'komunitiKelarai' || variant === 'communityNodes') {
     return (
-      <svg viewBox="0 0 140 80" fill="none" aria-hidden="true" className={`select-none ${className}`}>
-        <path d="M12 56 C42 56, 48 24, 78 24 C104 24, 110 48, 130 22" stroke="#059669" strokeOpacity="0.3" strokeWidth="3" strokeLinecap="round" />
-        <path d="M12 56 C42 56, 48 24, 78 24 C104 24, 110 48, 130 22" stroke="#D97706" strokeWidth="2.4" strokeDasharray="8 10" strokeLinecap="round" className={reduced ? '' : 'animate-svg-dash'} />
-        <circle cx="16" cy="56" r="5" fill="#059669" />
-        <circle cx="76" cy="24" r="5.5" fill="#D97706" className={reduced ? '' : 'animate-svg-node-pulse'} />
-        <circle cx="128" cy="22" r="5" fill="#059669" />
+      <svg viewBox="0 0 136 96" fill="none" aria-hidden="true" className={`select-none ${className}`}>
+        <path
+          d="M22 48 C22 28, 42 18, 62 28 C78 36, 78 60, 62 68 C42 78, 22 68, 22 48 Z"
+          fill="#0B6E52"
+          fillOpacity="0.14"
+          stroke="#10B981"
+          strokeWidth="1.9"
+        />
+        <path
+          d="M114 48 C114 28, 94 18, 74 28 C58 36, 58 60, 74 68 C94 78, 114 68, 114 48 Z"
+          fill="#D97706"
+          fillOpacity="0.14"
+          stroke="#E5B85C"
+          strokeWidth="1.9"
+        />
+        <path
+          d="M44 48 C54 38, 82 38, 92 48 C82 58, 54 58, 44 48 Z"
+          stroke="#34D399"
+          strokeWidth="1.6"
+          strokeDasharray="4 4"
+          className={reduced ? '' : 'animate-svg-dash'}
+        />
+        <circle cx="68" cy="48" r="4" fill="#E5B85C" className={reduced ? '' : 'animate-svg-node-pulse'} />
       </svg>
     );
   }
 
-  // communityNodes
+  // 6. UMKHomeFeed: Kelantan Coastal Perahu Kolek Sail & Gentle Wave
+  if (variant === 'layarKolek') {
+    return (
+      <svg viewBox="0 0 140 92" fill="none" aria-hidden="true" className={`select-none ${className}`}>
+        <path
+          d="M20 68 C44 60, 68 74, 92 66 C108 61, 120 66, 128 68"
+          stroke="#10B981"
+          strokeWidth="2"
+          strokeLinecap="round"
+        />
+        <path
+          d="M26 58 C56 64, 90 64, 116 54 C108 64, 96 68, 70 68 C46 68, 34 64, 26 58 Z"
+          fill="#D97706"
+          fillOpacity="0.22"
+          stroke="#E5B85C"
+          strokeWidth="1.8"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M66 56 C62 38, 66 22, 74 12 C84 26, 94 40, 102 52 C88 54, 76 55, 66 56 Z"
+          fill="#059669"
+          fillOpacity="0.2"
+          stroke="#34D399"
+          strokeWidth="1.8"
+          strokeLinejoin="round"
+        />
+        <circle cx="74" cy="12" r="2.6" fill="#E5B85C" className={reduced ? '' : 'animate-svg-node-pulse'} />
+      </svg>
+    );
+  }
+
+  // 7. ProgramsSection: Songket Bunga Bintang 8-Kelopak
   return (
-    <svg viewBox="0 0 120 96" fill="none" aria-hidden="true" className={`select-none ${className}`}>
-      <circle cx="60" cy="48" r="34" stroke="#2563EB" strokeOpacity="0.22" strokeWidth="1.5" strokeDasharray="5 5" className={reduced ? '' : 'animate-svg-orbit-slow'} />
-      <line x1="28" y1="62" x2="60" y2="30" stroke="#0D9488" strokeWidth="1.8" strokeDasharray="5 6" className={reduced ? '' : 'animate-svg-dash'} />
-      <line x1="60" y1="30" x2="92" y2="60" stroke="#2563EB" strokeWidth="1.8" strokeDasharray="5 6" className={reduced ? '' : 'animate-svg-dash'} />
-      <line x1="28" y1="62" x2="92" y2="60" stroke="#D97706" strokeWidth="1.5" strokeOpacity="0.5" />
-      <circle cx="60" cy="30" r="8" fill="#2563EB" />
-      <circle cx="28" cy="62" r="7" fill="#0D9488" />
-      <circle cx="92" cy="60" r="7" fill="#D97706" className={reduced ? '' : 'animate-svg-node-pulse'} />
+    <svg viewBox="0 0 120 120" fill="none" aria-hidden="true" className={`select-none ${className}`}>
+      <defs>
+        <linearGradient id={`crest-em-${uid}`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#059669" />
+          <stop offset="100%" stopColor="#065F46" />
+        </linearGradient>
+        <linearGradient id={`crest-gd-${uid}`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#FBBF24" />
+          <stop offset="100%" stopColor="#B45309" />
+        </linearGradient>
+      </defs>
+      <g transform="translate(60, 60)" className={reduced ? '' : 'animate-svg-orbit-slow'}>
+        <path
+          d="M0 -48 Q12 -20 34 -34 Q20 -12 48 0 Q20 12 34 34 Q12 20 0 48 Q-12 20 -34 34 Q-20 12 -48 0 Q-20 -12 -34 -34 Q-12 -20 0 -48 Z"
+          fill={`url(#crest-em-${uid})`}
+          fillOpacity="0.16"
+          stroke={`url(#crest-gd-${uid})`}
+          strokeWidth="1.7"
+          strokeLinejoin="round"
+        />
+      </g>
+      <g transform="translate(60, 60)" className={reduced ? '' : 'animate-svg-orbit-counter'}>
+        <circle cx="0" cy="0" r="22" stroke="#10B981" strokeOpacity="0.55" strokeWidth="1.5" strokeDasharray="5 4" />
+      </g>
+      <circle cx="60" cy="60" r="9" fill={`url(#crest-gd-${uid})`} fillOpacity="0.9" />
+      <circle cx="60" cy="60" r="3.5" fill="#FAF8F3" />
     </svg>
   );
 };

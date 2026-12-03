@@ -38,6 +38,7 @@ import {
   WorkspaceHeaderCard,
   getWorkspaceActiveRowClass
 } from './GoogleWorkspaceSplitPane';
+import { RowActionMenu } from './ReferenceTableKit';
 
 interface KioskCashflowTrackerProps {
   kioskName?: string;
@@ -613,30 +614,30 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
               </div>
             )}
 
-            <button
-              type="button"
-              data-selection-scope="cashflow-sales"
-              onClick={handleExportSales}
-              className={`min-h-[38px] px-3.5 py-2 rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer transition-colors ${beliaTheme.secondaryButtonClass}`}
-            >
-              <Download className="w-4 h-4 shrink-0" />
-              <span>
-                {selectedIds.length > 0
-                  ? `${isEn ? 'Export' : 'Eksport'} (${selectedIds.length})`
-                  : isEn
-                  ? 'Export'
-                  : 'Eksport'}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setShowAddForm((prev) => !prev)}
-              className={`min-h-[38px] px-3.5 py-2 rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-all ${beliaTheme.primaryButtonClass}`}
-            >
-              <Plus className="w-4 h-4 shrink-0" />
-              <span>{showAddForm ? (isEn ? 'Close' : 'Tutup') : isEn ? 'Add' : 'Tambah'}</span>
-            </button>
+            <RowActionMenu
+              buttonClassName={beliaTheme.iconButtonClass}
+              menuWidthClass="w-52"
+              selectionScope="cashflow-sales"
+              ariaLabel={isEn ? 'Cashflow actions' : 'Tindakan aliran tunai'}
+              items={[
+                {
+                  label: showAddForm
+                    ? (isEn ? 'Close Entry Form' : 'Tutup Borang Rekod')
+                    : (isEn ? 'Add Sales Record' : 'Tambah Rekod Jualan'),
+                  icon: showAddForm ? <X className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />,
+                  tone: 'accent',
+                  onClick: () => setShowAddForm((prev) => !prev)
+                },
+                {
+                  label:
+                    selectedIds.length > 0
+                      ? `${isEn ? 'Export Excel' : 'Eksport Excel'} (${selectedIds.length})`
+                      : (isEn ? 'Export Excel' : 'Eksport Excel'),
+                  icon: <Download className="w-3.5 h-3.5" />,
+                  onClick: handleExportSales
+                }
+              ]}
+            />
           </>
         }
         filterCount={activeFilterCount}
@@ -946,30 +947,30 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
                     </>
                   }
                   actions={
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => setEditingRecord(activeSale)}
-                        className={`px-3.5 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 ${beliaTheme.secondaryButtonClass}`}
-                      >
-                        <Pencil className="w-3.5 h-3.5" />
-                        <span>{isEn ? 'Edit' : 'Sunting'}</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          confirmDelete({
-                            itemName: `${activeSale.date} - RM ${totalSale.toFixed(2)}`,
-                            itemType: isEn ? 'Daily Sales Record' : 'Rekod Jualan Harian',
-                            onConfirm: () => handleDeleteRecord(activeSale.id)
-                          })
+                    <RowActionMenu
+                      buttonClassName={beliaTheme.iconButtonClass}
+                      menuWidthClass="w-48"
+                      ariaLabel={isEn ? 'Sales record actions' : 'Tindakan rekod jualan'}
+                      items={[
+                        {
+                          label: isEn ? 'Edit Record' : 'Sunting Rekod',
+                          icon: <Pencil className="w-3.5 h-3.5" />,
+                          onClick: () => setEditingRecord(activeSale)
+                        },
+                        {
+                          label: isEn ? 'Delete Record' : 'Padam Rekod',
+                          icon: <Trash2 className="w-3.5 h-3.5" />,
+                          tone: 'danger',
+                          dividerBefore: true,
+                          onClick: () =>
+                            confirmDelete({
+                              itemName: `${activeSale.date} - RM ${totalSale.toFixed(2)}`,
+                              itemType: isEn ? 'Daily Sales Record' : 'Rekod Jualan Harian',
+                              onConfirm: () => handleDeleteRecord(activeSale.id)
+                            })
                         }
-                        className={`px-3.5 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 ${beliaTheme.dangerOutlineButtonClass}`}
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                        <span>{isEn ? 'Delete' : 'Padam'}</span>
-                      </button>
-                    </>
+                      ]}
+                    />
                   }
                 />
 

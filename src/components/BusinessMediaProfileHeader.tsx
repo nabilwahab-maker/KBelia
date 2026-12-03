@@ -212,7 +212,7 @@ export const BusinessMediaProfileHeader: React.FC<BusinessMediaProfileHeaderProp
         }}
         className={`relative w-full h-44 sm:h-52 rounded-2xl overflow-hidden transition-all cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
           hasValidBanner
-            ? 'border border-slate-200 dark:border-zinc-700 bg-slate-900 group'
+            ? 'border border-slate-200 dark:border-zinc-700 bg-slate-100 dark:bg-zinc-900 group'
             : isBannerDragging
               ? 'border-2 border-dashed border-emerald-600 bg-emerald-50/70 dark:bg-emerald-950/50 flex flex-col items-center justify-center text-center px-4'
               : 'border-2 border-dashed border-slate-300 dark:border-zinc-700 bg-slate-50/80 dark:bg-zinc-900/60 hover:border-emerald-600/60 hover:bg-slate-100/70 dark:hover:bg-zinc-800/70 flex flex-col items-center justify-center text-center px-4'

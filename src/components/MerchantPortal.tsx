@@ -120,6 +120,7 @@ import {
   WorkspaceHeaderCard,
   getWorkspaceActiveRowClass
 } from './GoogleWorkspaceSplitPane';
+import { getUniqueDemoAvatarUrl, isLegacyAvatarUrl } from '../utils/visualAssets';
 
 const DEFAULT_PRODUCT_IMAGE = '/assets/generated/product_kelantan_delights_1793924253401.jpg';
 
@@ -269,7 +270,15 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
   const [whatsapp, setWhatsapp] = useState(myBusiness?.whatsapp || userProfile?.phone || '');
   const [instagram, setInstagram] = useState(myBusiness?.instagram || '');
   const [tiktok, setTiktok] = useState(myBusiness?.tiktok || '');
-  const [logoUrl, setLogoUrl] = useState(myBusiness?.logoUrl || '/assets/generated/avatar_youth_male_1793924250192.jpg');
+  const [logoUrl, setLogoUrl] = useState(
+    myBusiness?.logoUrl && !isLegacyAvatarUrl(myBusiness.logoUrl)
+      ? myBusiness.logoUrl
+      : getUniqueDemoAvatarUrl({
+          id: user?.uid || myBusiness?.ownerId || 'merchant',
+          fullName: userProfile?.fullName || myBusiness?.ownerName || 'Usahawan Belia',
+          role: 'user'
+        })
+  );
   const [bannerUrl, setBannerUrl] = useState(myBusiness?.bannerUrl || '/assets/generated/banner_kelantan_landmark_1793924253242.jpg');
 
   // Sync state if myBusiness changes
@@ -284,7 +293,15 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
       setWhatsapp(myBusiness.whatsapp || '');
       setInstagram(myBusiness.instagram || '');
       setTiktok(myBusiness.tiktok || '');
-      setLogoUrl(myBusiness.logoUrl || '');
+      setLogoUrl(
+        myBusiness.logoUrl && !isLegacyAvatarUrl(myBusiness.logoUrl)
+          ? myBusiness.logoUrl
+          : getUniqueDemoAvatarUrl({
+              id: user?.uid || myBusiness.ownerId || myBusiness.id,
+              fullName: myBusiness.ownerName || userProfile?.fullName || myBusiness.businessName,
+              role: 'user'
+            })
+      );
       setBannerUrl(myBusiness.bannerUrl || '');
     }
   }, [myBusiness]);
@@ -2676,30 +2693,30 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                         </div>
                       )}
 
-                      <button
-                        type="button"
-                        data-selection-scope="merchant-products"
-                        onClick={handleExportProducts}
-                        className={`min-h-[38px] px-3.5 py-2 rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer transition-colors ${beliaTheme.secondaryButtonClass}`}
-                      >
-                        <Download className="w-4 h-4 shrink-0" />
-                        <span>
-                          {selectedProductIds.length > 0
-                            ? `${isMs ? 'Eksport' : 'Export'} (${selectedProductIds.length})`
-                            : isMs
-                            ? 'Eksport'
-                            : 'Export'}
-                        </span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => setShowAddProduct(!showAddProduct)}
-                        className={`min-h-[38px] px-3.5 py-2 rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 ${beliaTheme.primaryButtonClass}`}
-                      >
-                        <Plus className="w-4 h-4 shrink-0" />
-                        <span>{showAddProduct ? (isMs ? 'Tutup' : 'Close') : isMs ? 'Tambah' : 'Add'}</span>
-                      </button>
+                      <RowActionMenu
+                        buttonClassName={beliaTheme.iconButtonClass}
+                        menuWidthClass="w-52"
+                        selectionScope="merchant-products"
+                        ariaLabel={isMs ? 'Tindakan katalog produk' : 'Product catalog actions'}
+                        items={[
+                          {
+                            label: showAddProduct
+                              ? (isMs ? 'Tutup Borang Produk' : 'Close Product Form')
+                              : (isMs ? 'Tambah Produk' : 'Add Product'),
+                            icon: showAddProduct ? <X className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />,
+                            tone: 'accent',
+                            onClick: () => setShowAddProduct(!showAddProduct)
+                          },
+                          {
+                            label:
+                              selectedProductIds.length > 0
+                                ? `${isMs ? 'Eksport Excel' : 'Export Excel'} (${selectedProductIds.length})`
+                                : (isMs ? 'Eksport Excel' : 'Export Excel'),
+                            icon: <Download className="w-3.5 h-3.5" />,
+                            onClick: handleExportProducts
+                          }
+                        ]}
+                      />
                     </>
                   }
                   filterCount={activeFilterCount}
@@ -3008,64 +3025,59 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                               </>
                             }
                             actions={
-                              <>
-                                <button
-                                  type="button"
-                                  onClick={() => setEditingProduct(activeProduct)}
-                                  className={`px-3 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 ${beliaTheme.secondaryButtonClass}`}
-                                >
-                                  <Pencil className="w-3.5 h-3.5" />
-                                  <span>{isMs ? 'Sunting' : 'Edit'}</span>
-                                </button>
-                                <button
-                                  type="button"
-                                  disabled={duplicatingProdId === activeProduct.id}
-                                  onClick={() => handleDuplicateProduct(activeProduct)}
-                                  className={`px-3 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-50 ${beliaTheme.secondaryButtonClass}`}
-                                >
-                                  <Copy className="w-3.5 h-3.5" />
-                                  <span>
-                                    {duplicatingProdId === activeProduct.id
+                              <RowActionMenu
+                                buttonClassName={beliaTheme.iconButtonClass}
+                                menuWidthClass="w-56"
+                                ariaLabel={isMs ? `Tindakan untuk ${dispActiveProduct.name}` : `Actions for ${dispActiveProduct.name}`}
+                                items={[
+                                  {
+                                    label: isMs ? 'Sunting Produk' : 'Edit Product',
+                                    icon: <Pencil className="w-3.5 h-3.5" />,
+                                    onClick: () => setEditingProduct(activeProduct)
+                                  },
+                                  {
+                                    label:
+                                      duplicatingProdId === activeProduct.id
+                                        ? isMs
+                                          ? 'Menduplikasi...'
+                                          : 'Duplicating...'
+                                        : isMs
+                                        ? 'Duplikasi Produk'
+                                        : 'Duplicate Product',
+                                    icon: <Copy className="w-3.5 h-3.5" />,
+                                    disabled: duplicatingProdId === activeProduct.id,
+                                    onClick: () => handleDuplicateProduct(activeProduct)
+                                  },
+                                  {
+                                    label: isAvailable
                                       ? isMs
-                                        ? 'Menduplikasi...'
-                                        : 'Duplicating...'
-                                      : isMs
-                                      ? 'Duplikasi'
-                                      : 'Duplicate'}
-                                  </span>
-                                </button>
-                                <button
-                                  type="button"
-                                  disabled={togglingStockId === activeProduct.id}
-                                  onClick={() => handleToggleProductStock(activeProduct)}
-                                  className={`px-3 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-50 ${beliaTheme.secondaryButtonClass}`}
-                                >
-                                  {isAvailable ? <XCircle className="w-3.5 h-3.5" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
-                                  <span>
-                                    {isAvailable
-                                      ? isMs
-                                        ? 'Habis Stok'
+                                        ? 'Tandakan Habis Stok'
                                         : 'Mark Out of Stock'
                                       : isMs
-                                      ? 'Stok Ada'
-                                      : 'Mark In Stock'}
-                                  </span>
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    confirmDelete({
-                                      itemName: dispActiveProduct.name,
-                                      itemType: isMs ? 'Produk Katalog' : 'Catalog Product',
-                                      onConfirm: () => handleDeleteProd(activeProduct.id)
-                                    })
+                                      ? 'Tandakan Stok Ada'
+                                      : 'Mark In Stock',
+                                    icon: isAvailable ? (
+                                      <XCircle className="w-3.5 h-3.5" />
+                                    ) : (
+                                      <CheckCircle2 className="w-3.5 h-3.5" />
+                                    ),
+                                    disabled: togglingStockId === activeProduct.id,
+                                    onClick: () => handleToggleProductStock(activeProduct)
+                                  },
+                                  {
+                                    label: isMs ? 'Padam Produk' : 'Delete Product',
+                                    icon: <Trash2 className="w-3.5 h-3.5" />,
+                                    tone: 'danger',
+                                    dividerBefore: true,
+                                    onClick: () =>
+                                      confirmDelete({
+                                        itemName: dispActiveProduct.name,
+                                        itemType: isMs ? 'Produk Katalog' : 'Catalog Product',
+                                        onConfirm: () => handleDeleteProd(activeProduct.id)
+                                      })
                                   }
-                                  className={`px-3 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 ${beliaTheme.dangerOutlineButtonClass}`}
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                  <span>{isMs ? 'Padam' : 'Delete'}</span>
-                                </button>
-                              </>
+                                ]}
+                              />
                             }
                           />
 

@@ -42,6 +42,7 @@ import {
   WorkspaceHeaderCard,
   getWorkspaceActiveRowClass
 } from './GoogleWorkspaceSplitPane';
+import { RowActionMenu } from './ReferenceTableKit';
 
 const adminTheme = getRoleTheme('admin');
 
@@ -759,24 +760,26 @@ export const AdminB2BManager: React.FC = () => {
                     </>
                   }
                   actions={
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => handleOpenEdit(selectedListing)}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer ${adminTheme.primaryButtonClass}`}
-                      >
-                        <Edit3 className="w-3.5 h-3.5" />
-                        <span>Edit Iklan</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDelete(selectedListing)}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${adminTheme.dangerOutlineButtonClass}`}
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                        <span>Padam Iklan</span>
-                      </button>
-                    </>
+                    <RowActionMenu
+                      buttonClassName={adminTheme.iconButtonClass}
+                      menuWidthClass="w-48"
+                      ariaLabel={`Tindakan untuk ${selectedListing.title}`}
+                      items={[
+                        {
+                          label: 'Edit Iklan',
+                          icon: <Edit3 className="w-3.5 h-3.5" />,
+                          tone: 'accent',
+                          onClick: () => handleOpenEdit(selectedListing)
+                        },
+                        {
+                          label: 'Padam Iklan',
+                          icon: <Trash2 className="w-3.5 h-3.5" />,
+                          tone: 'danger',
+                          dividerBefore: true,
+                          onClick: () => handleDelete(selectedListing)
+                        }
+                      ]}
+                    />
                   }
                 />
 

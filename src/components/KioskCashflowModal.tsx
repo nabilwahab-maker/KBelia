@@ -36,6 +36,7 @@ import { TabLabel } from './TypographyPrimitives';
 import { useLanguage } from '../context/LanguageContext';
 import { ErrorRetryPanel } from './ErrorRetryPanel';
 import { useModalDismiss } from '../hooks/useModalDismiss';
+import { RowActionMenu } from './ReferenceTableKit';
 
 interface KioskCashflowModalProps {
   isOpen: boolean;
@@ -506,31 +507,36 @@ export const KioskCashflowModal: React.FC<KioskCashflowModalProps> = ({
                       ? `Sales Transaction History (${salesRecords.length} Days Recorded)`
                       : `Sejarah Transaksi Jualan (${salesRecords.length} Hari Direkod)`}
                   </h4>
-                  <div className="flex items-center gap-2 print:hidden">
-                    <button
-                      type="button"
-                      onClick={handlePrint}
-                      className={roleTheme.compactSecondaryButtonClass}
-                    >
-                      <Printer className="w-3.5 h-3.5" /> {isEn ? 'Print' : 'Cetak'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void handleDownloadPdf()}
-                      disabled={isDownloadingPdf}
-                      className={roleTheme.compactSecondaryButtonClass}
-                    >
-                      {isDownloadingPdf ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
-                      <span>
-                        {isDownloadingPdf
-                          ? isEn
-                            ? 'Generating...'
-                            : 'Menjana...'
-                          : isEn
-                          ? 'Download PDF'
-                          : 'Muat Turun PDF'}
-                      </span>
-                    </button>
+                  <div className="print:hidden">
+                    <RowActionMenu
+                      buttonClassName={roleTheme.iconButtonClass}
+                      menuWidthClass="w-52"
+                      ariaLabel={isEn ? 'Ledger export actions' : 'Tindakan eksport lejar'}
+                      items={[
+                        {
+                          label: isEn ? 'Print Statement' : 'Cetak Penyata',
+                          icon: <Printer className="w-3.5 h-3.5" />,
+                          onClick: handlePrint
+                        },
+                        {
+                          label: isDownloadingPdf
+                            ? isEn
+                              ? 'Generating PDF...'
+                              : 'Menjana PDF...'
+                            : isEn
+                            ? 'Download PDF'
+                            : 'Muat Turun PDF',
+                          icon: isDownloadingPdf ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <Download className="w-3.5 h-3.5" />
+                          ),
+                          tone: 'accent',
+                          disabled: isDownloadingPdf,
+                          onClick: () => void handleDownloadPdf()
+                        }
+                      ]}
+                    />
                   </div>
                 </div>
 
@@ -566,32 +572,30 @@ export const KioskCashflowModal: React.FC<KioskCashflowModalProps> = ({
                               <td className="py-2.5 px-3 tabular-nums font-mono font-bold text-black dark:text-white">RM {dailyNet.toFixed(2)}</td>
                               <td className="py-2.5 px-3 text-[0.875rem] text-black/70 dark:text-white/75 max-w-[160px] truncate">{r.notes}</td>
                               <td className="py-2.5 px-3 text-right print:hidden">
-                                <div className="inline-flex items-center justify-end gap-2 shrink-0">
-                                  <button
-                                    type="button"
-                                    onClick={() => setEditingRecord(r)}
-                                    className={roleTheme.compactSecondaryButtonClass}
-                                    title={isEn ? 'Edit record' : 'Sunting rekod'}
-                                  >
-                                    <Edit3 className="w-3.5 h-3.5 shrink-0" />
-                                    <span>{isEn ? 'Edit' : 'Sunting'}</span>
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      confirmDelete({
-                                        itemName: `${r.date} - RM ${(r.cashSales + r.qrSales).toFixed(2)}`,
-                                        itemType: isEn ? 'Daily Sales Record' : 'Rekod Jualan Harian',
-                                        onConfirm: () => handleDelete(r.id)
-                                      })
+                                <RowActionMenu
+                                  buttonClassName={roleTheme.iconButtonClass}
+                                  menuWidthClass="w-44"
+                                  ariaLabel={isEn ? `Actions for ${r.date}` : `Tindakan untuk ${r.date}`}
+                                  items={[
+                                    {
+                                      label: isEn ? 'Edit Record' : 'Sunting Rekod',
+                                      icon: <Edit3 className="w-3.5 h-3.5" />,
+                                      onClick: () => setEditingRecord(r)
+                                    },
+                                    {
+                                      label: isEn ? 'Delete Record' : 'Padam Rekod',
+                                      icon: <Trash2 className="w-3.5 h-3.5" />,
+                                      tone: 'danger',
+                                      dividerBefore: true,
+                                      onClick: () =>
+                                        confirmDelete({
+                                          itemName: `${r.date} - RM ${(r.cashSales + r.qrSales).toFixed(2)}`,
+                                          itemType: isEn ? 'Daily Sales Record' : 'Rekod Jualan Harian',
+                                          onConfirm: () => handleDelete(r.id)
+                                        })
                                     }
-                                    className={`px-2.5 py-1.5 text-[0.8125rem] ${roleTheme.dangerOutlineButtonClass}`}
-                                    title={isEn ? 'Delete record' : 'Padam rekod'}
-                                  >
-                                    <Trash2 className="w-3.5 h-3.5 shrink-0" />
-                                    <span>{isEn ? 'Delete' : 'Padam'}</span>
-                                  </button>
-                                </div>
+                                  ]}
+                                />
                               </td>
                             </tr>
                           );

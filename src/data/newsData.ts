@@ -1,7 +1,9 @@
 import { NewsCategory, PortalNews } from '../types';
 import {
   batikCantingHidupImg,
-  kioskKapsulHidupImg,
+  kioskKosongPameranPopupImg,
+  kioskKosongRetailFnbImg,
+  kioskKosongServisInfoImg,
   kopiNissemHidupImg,
   maduKelulutHidupImg
 } from '../utils/visualAssets';
@@ -16,8 +18,9 @@ export const NEWS_CATEGORIES: NewsCategory[] = [
 ];
 
 export const NEWS_IMAGE_PRESETS: { label: string; url: string }[] = [
-  { label: 'Hab Kiosk Belia Bachok', url: kioskKapsulHidupImg },
-  { label: 'Smart Pod Niaga Kelantan', url: '/assets/generated/kiosk_modular_kbelia_1793924253417.jpg' },
+  { label: 'Kiosk Retail & F&B (Kosong)', url: kioskKosongRetailFnbImg },
+  { label: 'Kiosk Servis & Digital (Kosong)', url: kioskKosongServisInfoImg },
+  { label: 'Kiosk Pameran Pop-up (Kosong)', url: kioskKosongPameranPopupImg },
   { label: 'Mercu Tanda Kelantan', url: '/assets/generated/banner_kelantan_landmark_1793924253242.jpg' },
   { label: 'Batik & Kraf Belia', url: batikCantingHidupImg },
   { label: 'Produk Kopi & Pastri Lokal', url: kopiNissemHidupImg },

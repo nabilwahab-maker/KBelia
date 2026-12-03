@@ -61,8 +61,9 @@ export interface SeedResult {
   error?: string;
 }
 
-const DEMO_FIREBASE_SEED_FLAG = 'kbelia_demo_fb_seeded_v2';
-const PROD_FIREBASE_SEED_FLAG = 'kbelia_seeded_v32';
+const DEMO_FIREBASE_SEED_FLAG = 'kbelia_demo_fb_seeded_v3';
+const PROD_FIREBASE_SEED_FLAG = 'kbelia_seeded_v33';
+const MEDIA_SYNC_REVISION = '2026-12-03-empty-kiosk-pastel-v1';
 const MAX_BATCH_OPS = 260;
 
 const ALLOWED_USER_FIELDS: (keyof UserProfile)[] = [
@@ -390,6 +391,7 @@ function buildMediaPackSyncOps(
       payload: {
         id: syncId,
         kind: 'portal_media_pack',
+        revision: MEDIA_SYNC_REVISION,
         packIndex,
         items: chunk,
         updatedAt: now
@@ -399,6 +401,26 @@ function buildMediaPackSyncOps(
     };
     ops.push({ collectionName: 'demo_sync', docId: syncId, data: docData, merge: true });
   }
+
+  ops.push({
+    collectionName: 'demo_sync',
+    docId: 'settings__media_revision',
+    data: {
+      id: 'settings__media_revision',
+      entityType: 'settings',
+      actorId,
+      scope: 'demo',
+      payload: {
+        id: 'settings__media_revision',
+        kind: 'media_revision',
+        revision: MEDIA_SYNC_REVISION,
+        updatedAt: now
+      },
+      deleted: false,
+      updatedAt: now
+    },
+    merge: true
+  });
 
   return ops;
 }
@@ -646,13 +668,20 @@ export async function ensureDemoFirebaseSeeded(): Promise<boolean> {
         }
       }
 
-      const [userMarker, mediaPackMarker, mediaDedicatedMarker] = await Promise.all([
+      const [userMarker, mediaPackMarker, mediaRevisionMarker] = await Promise.all([
         getDoc(doc(db, 'demo_sync', 'user_account__belia-50')).catch(() => null),
         getDoc(doc(db, 'demo_sync', 'settings__media_pack_0')).catch(() => null),
-        getDoc(doc(db, 'demo_sync', 'media__media-kopi-nissem-hidup')).catch(() => null)
+        getDoc(doc(db, 'demo_sync', 'settings__media_revision')).catch(() => null)
       ]);
 
-      if (userMarker?.exists() && (mediaPackMarker?.exists() || mediaDedicatedMarker?.exists())) {
+      const packRevision = mediaPackMarker?.exists() ? mediaPackMarker.data()?.payload?.revision : undefined;
+      const revMarkerVal = mediaRevisionMarker?.exists() ? mediaRevisionMarker.data()?.payload?.revision : undefined;
+
+      if (
+        userMarker?.exists() &&
+        revMarkerVal === MEDIA_SYNC_REVISION &&
+        packRevision === MEDIA_SYNC_REVISION
+      ) {
         try {
           localStorage.setItem(DEMO_FIREBASE_SEED_FLAG, 'true');
         } catch {
@@ -661,7 +690,7 @@ export async function ensureDemoFirebaseSeeded(): Promise<boolean> {
         return true;
       }
 
-      const result = await seedAllFirebaseDemoData();
+      const result = await seedAllFirebaseDemoData({ forceRefresh: true });
       return result.ok;
     } catch (err) {
       console.debug('ensureDemoFirebaseSeeded notice:', err);

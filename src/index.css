@@ -247,22 +247,22 @@ button:active:not(:disabled):not(.no-scale-press) {
 
 .text-fluid-hero {
   font-size: var(--text-fluid-hero);
-  line-height: 1.14;
+  line-height: 1.24;
 }
 
 .text-fluid-title {
   font-size: var(--text-fluid-title);
-  line-height: 1.24;
+  line-height: 1.28;
 }
 
 .text-fluid-portal {
   font-size: var(--text-fluid-portal);
-  line-height: 1.25;
+  line-height: 1.3;
 }
 
 .text-fluid-card {
   font-size: var(--text-fluid-card);
-  line-height: 1.32;
+  line-height: 1.38;
 }
 
 .text-fluid-lead {
@@ -402,14 +402,13 @@ button:active:not(:disabled):not(.no-scale-press) {
   overflow-wrap: break-word;
 }
 
-/* 10. Card Titles: capped cleanly at 2 lines */
+/* 10. Card Titles: capped cleanly without negative margins that cause multi-line overlap */
 .kbelia-clamp-1 {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 1;
   overflow: hidden;
-  padding-bottom: 0.14em;
-  margin-bottom: -0.14em;
+  padding-bottom: 0.08em;
 }
 
 .kbelia-clamp-2 {
@@ -417,16 +416,14 @@ button:active:not(:disabled):not(.no-scale-press) {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
-  padding-bottom: 0.14em;
-  margin-bottom: -0.14em;
+  padding-bottom: 0.08em;
 }
 
 .truncate,
 .line-clamp-1,
 .line-clamp-2,
 .line-clamp-3 {
-  padding-bottom: 0.12em;
-  margin-bottom: -0.12em;
+  padding-bottom: 0.06em;
 }
 
 /* Signature Landing Canvas: Soft Warm Obsidian-Charcoal + Blended Emerald & Songket Gold */
@@ -1296,6 +1293,55 @@ html.dark .kbelia-live-dot::after {
   animation: kbeliaSvgNodePulse 4.6s ease-in-out infinite;
 }
 
+/* Luxury Hero Silk Aurora & Perimeter Halo (Non-Interfering Center Reading Zone) */
+@keyframes kbeliaHeroAuroraLeft {
+  0%, 100% {
+    transform: translate3d(-12px, -8px, 0) scale(0.96);
+    opacity: 0.72;
+  }
+  50% {
+    transform: translate3d(26px, 14px, 0) scale(1.08);
+    opacity: 1;
+  }
+}
+
+@keyframes kbeliaHeroAuroraRight {
+  0%, 100% {
+    transform: translate3d(14px, 6px, 0) scale(1.04);
+    opacity: 0.76;
+  }
+  50% {
+    transform: translate3d(-24px, -12px, 0) scale(0.95);
+    opacity: 1;
+  }
+}
+
+@keyframes kbeliaHeroPerimeterBreath {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(0.98);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translate3d(0, -6px, 0) scale(1.04);
+    opacity: 0.9;
+  }
+}
+
+.animate-hero-aurora-left {
+  animation: kbeliaHeroAuroraLeft 9s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-hero-aurora-right {
+  animation: kbeliaHeroAuroraRight 11s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-hero-perimeter-breath {
+  animation: kbeliaHeroPerimeterBreath 8s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -1326,6 +1372,9 @@ html.dark .kbelia-live-dot::after {
   .animate-svg-orbit-slow,
   .animate-svg-orbit-counter,
   .animate-svg-node-pulse,
+  .animate-hero-aurora-left,
+  .animate-hero-aurora-right,
+  .animate-hero-perimeter-breath,
   .kbelia-living-num-subtle {
     animation: none !important;
   }

@@ -107,9 +107,13 @@ interface ShowcasePalette {
   innerRingClass: string;
   emblemCardClass: string;
   toggleHoverClass: string;
+  backdropBgClass: string;
+  mottoTextClass: string;
+  emblemShadowClass: string;
+  toggleBtnClass: string;
 }
 
-const SHOWCASE_PALETTES: Record<DashboardRole, ShowcasePalette> = {
+const SHOWCASE_PALETTES_DARK: Record<DashboardRole, ShowcasePalette> = {
   belia: {
     backdropGradient:
       'radial-gradient(circle at 24% 38%, rgba(16, 185, 129, 0.20) 0%, transparent 50%), radial-gradient(circle at 76% 62%, rgba(229, 184, 92, 0.16) 0%, transparent 52%), linear-gradient(160deg, #08110E 0%, #0E1A16 55%, #091310 100%)',
@@ -133,6 +137,10 @@ const SHOWCASE_PALETTES: Record<DashboardRole, ShowcasePalette> = {
     innerRingClass: 'border-emerald-300/20 border-t-emerald-400/75',
     emblemCardClass: 'bg-[#0D1713]/85 border-emerald-500/30',
     toggleHoverClass: 'hover:border-emerald-400/50 focus-visible:ring-emerald-400/40',
+    backdropBgClass: 'bg-[#0A110E] text-white',
+    mottoTextClass: 'text-slate-200/90',
+    emblemShadowClass: 'shadow-xl shadow-black/50',
+    toggleBtnClass: 'bg-white/10 hover:bg-white/18 text-white border-white/20 shadow-black/40',
   },
   mentor: {
     backdropGradient:
@@ -157,6 +165,10 @@ const SHOWCASE_PALETTES: Record<DashboardRole, ShowcasePalette> = {
     innerRingClass: 'border-blue-300/20 border-t-blue-400/80',
     emblemCardClass: 'bg-[#0B1322]/85 border-blue-400/30',
     toggleHoverClass: 'hover:border-blue-400/50 focus-visible:ring-blue-400/40',
+    backdropBgClass: 'bg-[#070E1A] text-white',
+    mottoTextClass: 'text-slate-200/90',
+    emblemShadowClass: 'shadow-xl shadow-black/50',
+    toggleBtnClass: 'bg-white/10 hover:bg-white/18 text-white border-white/20 shadow-black/40',
   },
   admin: {
     backdropGradient:
@@ -181,6 +193,97 @@ const SHOWCASE_PALETTES: Record<DashboardRole, ShowcasePalette> = {
     innerRingClass: 'border-[#E49A61]/20 border-t-[#D98A4E]/80',
     emblemCardClass: 'bg-[#18130F]/85 border-[#D98A4E]/30',
     toggleHoverClass: 'hover:border-[#D98A4E]/50 focus-visible:ring-[#D98A4E]/40',
+    backdropBgClass: 'bg-[#130F0C] text-white',
+    mottoTextClass: 'text-stone-200/90',
+    emblemShadowClass: 'shadow-xl shadow-black/50',
+    toggleBtnClass: 'bg-white/10 hover:bg-white/18 text-white border-white/20 shadow-black/40',
+  },
+};
+
+const SHOWCASE_PALETTES_LIGHT: Record<DashboardRole, ShowcasePalette> = {
+  belia: {
+    backdropGradient:
+      'radial-gradient(circle at 22% 32%, rgba(11, 110, 82, 0.14) 0%, transparent 54%), radial-gradient(circle at 80% 70%, rgba(180, 123, 30, 0.14) 0%, transparent 56%), linear-gradient(160deg, #F6F3EB 0%, #EDF3EF 55%, #F4EFE2 100%)',
+    borderClass: 'border-[#DDD5C0]',
+    gridStroke: 'rgba(11, 110, 82, 0.10)',
+    gridDot: 'rgba(180, 123, 30, 0.28)',
+    beamGradient:
+      'linear-gradient(90deg, transparent 0%, rgba(11, 110, 82, 0.06) 35%, rgba(200, 146, 46, 0.14) 50%, rgba(11, 110, 82, 0.06) 65%, transparent 100%)',
+    tileSurfaceClass:
+      'bg-white/75 border-[#0B6E52]/20 shadow-[0_8px_24px_rgba(11,110,82,0.08)]',
+    tileSecondaryClass:
+      'bg-[#F5EBD6]/75 border-[#B47B1E]/25 shadow-[0_8px_22px_rgba(180,123,30,0.08)]',
+    tileInnerBorderClass: 'border-[#0B6E52]/30',
+    nodeDotClass: 'bg-[#B47B1E]',
+    nodeBarClass: 'bg-[#0B6E52]/35',
+    crosshairClass: 'border-[#0B6E52]/55 bg-[#B47B1E]/25',
+    haloGradientClass:
+      'bg-gradient-to-tr from-emerald-500/18 via-emerald-300/14 to-amber-400/20',
+    outerRingClass: 'border-[#B47B1E]/45',
+    orbitDotClass: 'bg-[#B47B1E] shadow-[0_0_8px_rgba(180,123,30,0.55)]',
+    innerRingClass: 'border-[#0B6E52]/20 border-t-[#0B6E52]/75',
+    emblemCardClass: 'bg-white/92 border-[#0B6E52]/22',
+    toggleHoverClass: 'hover:border-[#0B6E52]/45 focus-visible:ring-[#0B6E52]/35',
+    backdropBgClass: 'bg-[#F5F2EA] text-[#16221D]',
+    mottoTextClass: 'text-[#33443C]',
+    emblemShadowClass: 'shadow-lg shadow-emerald-950/10',
+    toggleBtnClass: 'bg-white/90 hover:bg-white text-[#16221D] border-[#0B6E52]/22 shadow-emerald-950/10',
+  },
+  mentor: {
+    backdropGradient:
+      'radial-gradient(circle at 22% 32%, rgba(29, 78, 216, 0.12) 0%, transparent 54%), radial-gradient(circle at 80% 70%, rgba(13, 148, 136, 0.13) 0%, transparent 56%), linear-gradient(160deg, #F3F6FB 0%, #EBF1FA 55%, #EDF6F5 100%)',
+    borderClass: 'border-[#D4DCE8]',
+    gridStroke: 'rgba(29, 78, 216, 0.09)',
+    gridDot: 'rgba(13, 148, 136, 0.26)',
+    beamGradient:
+      'linear-gradient(90deg, transparent 0%, rgba(29, 78, 216, 0.06) 35%, rgba(13, 148, 136, 0.13) 50%, rgba(29, 78, 216, 0.06) 65%, transparent 100%)',
+    tileSurfaceClass:
+      'bg-white/80 border-blue-600/20 shadow-[0_8px_24px_rgba(29,78,216,0.08)]',
+    tileSecondaryClass:
+      'bg-teal-50/80 border-teal-600/20 shadow-[0_8px_22px_rgba(13,148,136,0.08)]',
+    tileInnerBorderClass: 'border-blue-500/30',
+    nodeDotClass: 'bg-teal-600',
+    nodeBarClass: 'bg-blue-600/35',
+    crosshairClass: 'border-blue-600/50 bg-teal-500/25',
+    haloGradientClass:
+      'bg-gradient-to-tr from-blue-400/18 via-sky-300/14 to-teal-400/20',
+    outerRingClass: 'border-blue-600/35',
+    orbitDotClass: 'bg-teal-600 shadow-[0_0_8px_rgba(13,148,136,0.5)]',
+    innerRingClass: 'border-blue-400/25 border-t-blue-600/75',
+    emblemCardClass: 'bg-white/92 border-blue-600/20',
+    toggleHoverClass: 'hover:border-blue-600/45 focus-visible:ring-blue-600/35',
+    backdropBgClass: 'bg-[#F3F6FB] text-[#161E29]',
+    mottoTextClass: 'text-[#334155]',
+    emblemShadowClass: 'shadow-lg shadow-blue-950/10',
+    toggleBtnClass: 'bg-white/90 hover:bg-white text-[#161E29] border-blue-600/20 shadow-blue-950/10',
+  },
+  admin: {
+    backdropGradient:
+      'radial-gradient(circle at 22% 32%, rgba(154, 86, 40, 0.13) 0%, transparent 54%), radial-gradient(circle at 80% 70%, rgba(100, 122, 104, 0.13) 0%, transparent 56%), linear-gradient(160deg, #F8F4EE 0%, #F2ECE3 55%, #EFF1EC 100%)',
+    borderClass: 'border-[#E3DDD2]',
+    gridStroke: 'rgba(154, 86, 40, 0.09)',
+    gridDot: 'rgba(154, 86, 40, 0.25)',
+    beamGradient:
+      'linear-gradient(90deg, transparent 0%, rgba(154, 86, 40, 0.06) 35%, rgba(194, 109, 46, 0.13) 50%, rgba(154, 86, 40, 0.06) 65%, transparent 100%)',
+    tileSurfaceClass:
+      'bg-white/80 border-[#9A5628]/20 shadow-[0_8px_24px_rgba(154,86,40,0.08)]',
+    tileSecondaryClass:
+      'bg-[#F4EDE5]/80 border-[#647A68]/25 shadow-[0_8px_22px_rgba(100,122,104,0.08)]',
+    tileInnerBorderClass: 'border-[#9A5628]/30',
+    nodeDotClass: 'bg-[#9A5628]',
+    nodeBarClass: 'bg-[#9A5628]/35',
+    crosshairClass: 'border-[#9A5628]/55 bg-[#647A68]/25',
+    haloGradientClass:
+      'bg-gradient-to-tr from-[#D98A4E]/20 via-amber-300/14 to-[#647A68]/18',
+    outerRingClass: 'border-[#9A5628]/40',
+    orbitDotClass: 'bg-[#9A5628] shadow-[0_0_8px_rgba(154,86,40,0.5)]',
+    innerRingClass: 'border-[#D98A4E]/25 border-t-[#9A5628]/80',
+    emblemCardClass: 'bg-white/92 border-[#9A5628]/22',
+    toggleHoverClass: 'hover:border-[#9A5628]/45 focus-visible:ring-[#9A5628]/35',
+    backdropBgClass: 'bg-[#F8F4EE] text-[#231F1C]',
+    mottoTextClass: 'text-[#443C36]',
+    emblemShadowClass: 'shadow-lg shadow-stone-900/10',
+    toggleBtnClass: 'bg-white/90 hover:bg-white text-[#231F1C] border-[#9A5628]/22 shadow-stone-900/10',
   },
 };
 
@@ -190,12 +293,13 @@ export const AuthShowcasePanel: React.FC<AuthShowcasePanelProps> = ({
   toggleTheme,
   isEn,
 }) => {
-  const palette = SHOWCASE_PALETTES[role] || SHOWCASE_PALETTES.belia;
+  const paletteSet = theme === 'dark' ? SHOWCASE_PALETTES_DARK : SHOWCASE_PALETTES_LIGHT;
+  const palette = paletteSet[role] || paletteSet.belia;
   const patternId = `auth-grid-${React.useId().replace(/:/g, '')}`;
 
   return (
     <div
-      className={`hidden lg:flex flex-col items-center justify-center p-8 xl:p-12 relative overflow-hidden bg-[#0A110E] text-white select-none lg:col-span-5 xl:col-span-4 order-2 lg:order-1 border-r transition-colors duration-500 ease-out ${palette.borderClass}`}
+      className={`hidden lg:flex flex-col items-center justify-center p-8 xl:p-12 relative overflow-hidden select-none lg:col-span-5 xl:col-span-4 order-2 lg:order-1 border-r transition-colors duration-500 ease-out ${palette.backdropBgClass} ${palette.borderClass}`}
       style={{ backgroundImage: palette.backdropGradient }}
     >
       {/* ANIMATED ARCHITECTURAL GRID, GENTLE BEAM & FLOATING GLASS GEOMETRY */}
@@ -239,7 +343,7 @@ export const AuthShowcasePanel: React.FC<AuthShowcasePanelProps> = ({
           }}
         />
 
-        {/* Floating Translucent Dark-Glass Geometric Shapes & Wireframes */}
+        {/* Floating Translucent Glass Geometric Shapes & Wireframes */}
         <div
           className={`absolute top-[14%] left-[12%] w-16 h-16 rounded-2xl backdrop-blur-md border animate-login-float-a flex items-center justify-center transition-colors duration-500 ease-out ${palette.tileSurfaceClass}`}
         >
@@ -299,14 +403,14 @@ export const AuthShowcasePanel: React.FC<AuthShowcasePanelProps> = ({
 
           {/* Brand Mark Lockup */}
           <div
-            className={`relative flex items-center px-5 py-3.5 rounded-2xl backdrop-blur-md border shadow-xl shadow-black/50 transition-colors duration-500 ease-out ${palette.emblemCardClass}`}
+            className={`relative flex items-center px-5 py-3.5 rounded-2xl backdrop-blur-md border transition-colors duration-500 ease-out ${palette.emblemShadowClass} ${palette.emblemCardClass}`}
           >
-            <KBeliaLogo size="lg" tone="onDark" />
+            <KBeliaLogo size="lg" tone={theme === 'dark' ? 'onDark' : 'onLight'} />
           </div>
         </div>
 
         {/* SUBTITLE MOTTO */}
-        <p className="text-[0.9375rem] xl:text-sm text-slate-200/90 font-normal leading-relaxed max-w-xs">
+        <p className={`text-[0.9375rem] xl:text-sm font-medium leading-relaxed max-w-xs ${palette.mottoTextClass}`}>
           {isEn
             ? 'Official Kelantan Youth Kiosk & Entrepreneurship Portal'
             : 'Portal Rasmi Kiosk & Keusahawanan Belia Kelantan'}
@@ -331,12 +435,12 @@ export const AuthShowcasePanel: React.FC<AuthShowcasePanelProps> = ({
           type="button"
           onClick={toggleTheme}
           aria-label={isEn ? 'Toggle Light or Dark Mode' : 'Tukar Mod Cerah atau Gelap'}
-          className={`w-11 h-11 rounded-full bg-white/10 hover:bg-white/18 text-white border border-white/20 flex items-center justify-center shadow-lg shadow-black/40 backdrop-blur-md transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 ${palette.toggleHoverClass}`}
+          className={`w-11 h-11 rounded-full border flex items-center justify-center shadow-lg backdrop-blur-md transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 ${palette.toggleBtnClass} ${palette.toggleHoverClass}`}
         >
           {theme === 'dark' ? (
             <Sun className="w-5 h-5 text-amber-300" />
           ) : (
-            <Moon className="w-5 h-5 text-slate-100" />
+            <Moon className="w-5 h-5 text-current" />
           )}
         </button>
       </Tooltip>

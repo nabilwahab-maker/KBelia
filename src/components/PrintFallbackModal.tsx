@@ -158,16 +158,16 @@ export const PrintFallbackModal: React.FC = () => {
         className="w-full max-w-4xl h-[92vh] bg-white dark:bg-slate-900 rounded-2xl border border-slate-300 dark:border-slate-700 shadow-2xl overflow-hidden flex flex-col"
       >
         {/* Top Action Bar */}
-        <div className="px-4 sm:px-6 py-3.5 bg-[#0F172A] text-white flex flex-wrap items-center justify-between gap-3 shrink-0 border-b border-slate-700">
+        <div className="px-4 sm:px-6 py-3.5 bg-[#FAF8F3] dark:bg-[#0F172A] text-[#16221D] dark:text-white flex flex-wrap items-center justify-between gap-3 shrink-0 border-b border-[#E2DCCB] dark:border-slate-700">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-400/40 flex items-center justify-center text-amber-300 shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/35 dark:border-amber-400/40 flex items-center justify-center text-amber-700 dark:text-amber-300 shrink-0">
               <ShieldCheck className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <h3 className="text-sm sm:text-base font-bold text-white truncate">
+              <h3 className="text-sm sm:text-base font-bold text-[#16221D] dark:text-white truncate">
                 {isEn ? 'Print Preview & Official A4 Document' : 'Pratonton Cetakan & Dokumen Rasmi A4'}
               </h3>
-              <p className="text-xs text-slate-300 truncate">
+              <p className="text-xs text-[#4F5A55] dark:text-slate-300 truncate">
                 {payload.documentTitle} · {isEn ? 'Print-Ready & PDF Format' : 'Format Sedia Cetak & PDF'}
               </p>
             </div>
@@ -177,7 +177,7 @@ export const PrintFallbackModal: React.FC = () => {
             <button
               type="button"
               onClick={handleRetryPrint}
-              className="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/20 inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+              className="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white hover:bg-slate-100 dark:bg-white/10 dark:hover:bg-white/20 text-[#16221D] dark:text-white border border-slate-300 dark:border-white/20 inline-flex items-center gap-1.5 cursor-pointer transition-colors"
             >
               <Printer className="w-4 h-4" />
               <span>{isEn ? 'Print Now' : 'Cetak Terus'}</span>
@@ -187,7 +187,7 @@ export const PrintFallbackModal: React.FC = () => {
               type="button"
               onClick={() => void handleDownloadPdf()}
               disabled={isDownloadingPdf}
-              className="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 inline-flex items-center gap-1.5 cursor-pointer transition-colors disabled:opacity-70"
+              className="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-[#0B6E52] hover:bg-[#085640] text-white dark:bg-amber-500 dark:hover:bg-amber-400 dark:text-slate-950 inline-flex items-center gap-1.5 cursor-pointer transition-colors disabled:opacity-70"
             >
               {isDownloadingPdf ? (
                 <>
@@ -210,7 +210,7 @@ export const PrintFallbackModal: React.FC = () => {
             <button
               type="button"
               onClick={handleDownloadHtml}
-              className="px-3 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/20 text-slate-200 border border-white/15 hidden sm:inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+              className="px-3 py-2 rounded-xl text-xs font-semibold bg-white hover:bg-slate-100 dark:bg-white/10 dark:hover:bg-white/20 text-[#16221D] dark:text-slate-200 border border-slate-300 dark:border-white/15 hidden sm:inline-flex items-center gap-1.5 cursor-pointer transition-colors"
               title={isEn ? 'Save standalone HTML file for printing' : 'Simpan fail HTML berdiri sendiri untuk cetakan'}
             >
               <FileCode2 className="w-3.5 h-3.5" />
@@ -221,7 +221,7 @@ export const PrintFallbackModal: React.FC = () => {
               type="button"
               onClick={() => setPayload(null)}
               aria-label={isEn ? 'Close Preview' : 'Tutup Pratonton'}
-              className="p-2 rounded-xl text-slate-300 hover:text-white hover:bg-white/10 cursor-pointer transition-colors"
+              className="p-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-200/70 dark:text-slate-300 dark:hover:text-white dark:hover:bg-white/10 cursor-pointer transition-colors"
             >
               <X className="w-5 h-5" />
             </button>

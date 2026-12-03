@@ -26,6 +26,7 @@ import {
 import { useFormValidation, bilingualRules } from '../hooks/useFormValidation';
 import { ErrorRetryPanel } from './ErrorRetryPanel';
 import { useModalDismiss } from '../hooks/useModalDismiss';
+import { getUniqueDemoAvatarUrl, isLegacyAvatarUrl } from '../utils/visualAssets';
 
 interface MentorProfileEditModalProps {
   isOpen: boolean;
@@ -48,7 +49,15 @@ export const MentorProfileEditModal: React.FC<MentorProfileEditModalProps> = ({
   const [agency, setAgency] = useState(mentor?.agency || 'Hab Usahawan KBelia (Mentor Dalaman)');
   const [phone, setPhone] = useState(mentor?.phone || '');
   const [email, setEmail] = useState(mentor?.email || '');
-  const [avatarUrl, setAvatarUrl] = useState(mentor?.avatarUrl || '/assets/generated/avatar_mentor_umk_1793924250411.jpg');
+  const [avatarUrl, setAvatarUrl] = useState(
+    mentor?.avatarUrl && !isLegacyAvatarUrl(mentor.avatarUrl)
+      ? mentor.avatarUrl
+      : getUniqueDemoAvatarUrl({
+          id: mentor?.id || 'mentor-new',
+          fullName: mentor?.name || 'Mentor KBelia',
+          role: 'mentor'
+        })
+  );
   const [availableDays, setAvailableDays] = useState(mentor?.availableDays || '');
   const [bio, setBio] = useState(mentor?.bio || '');
   const [expertise, setExpertise] = useState<string[]>(mentor?.expertise || []);
@@ -102,7 +111,15 @@ export const MentorProfileEditModal: React.FC<MentorProfileEditModalProps> = ({
       setAgency(mentor?.agency || 'Hab Usahawan KBelia (Mentor Dalaman)');
       setPhone(mentor?.phone || '');
       setEmail(mentor?.email || '');
-      setAvatarUrl(mentor?.avatarUrl || '/assets/generated/avatar_mentor_umk_1793924250411.jpg');
+      setAvatarUrl(
+        mentor?.avatarUrl && !isLegacyAvatarUrl(mentor.avatarUrl)
+          ? mentor.avatarUrl
+          : getUniqueDemoAvatarUrl({
+              id: mentor?.id || 'mentor-new',
+              fullName: mentor?.name || 'Mentor KBelia',
+              role: 'mentor'
+            })
+      );
       setAvailableDays(mentor?.availableDays || '');
       setBio(mentor?.bio || '');
       setExpertise(mentor?.expertise || []);
@@ -165,7 +182,14 @@ export const MentorProfileEditModal: React.FC<MentorProfileEditModalProps> = ({
       agency: agency.trim(),
       phone: phone.trim(),
       email: cleanEmail,
-      avatarUrl: avatarUrl.trim() || mentor?.avatarUrl || '/assets/generated/avatar_mentor_umk_1793924250411.jpg',
+      avatarUrl:
+        (avatarUrl.trim() && !isLegacyAvatarUrl(avatarUrl.trim()) ? avatarUrl.trim() : '') ||
+        (mentor?.avatarUrl && !isLegacyAvatarUrl(mentor.avatarUrl) ? mentor.avatarUrl : '') ||
+        getUniqueDemoAvatarUrl({
+          id: mentorId,
+          fullName: name.trim(),
+          role: 'mentor'
+        }),
       availableDays: availableDays.trim(),
       bio: bio.trim(),
       expertise: expertise.length > 0 ? expertise : ['Bimbingan Keusahawanan', 'Pemasaran'],

@@ -37,6 +37,8 @@ import {
   getWorkspaceActiveRowClass
 } from './GoogleWorkspaceSplitPane';
 import { useModalDismiss } from '../hooks/useModalDismiss';
+import { getUniqueDemoAvatarUrl, isLegacyAvatarUrl } from '../utils/visualAssets';
+import { RowActionMenu } from './ReferenceTableKit';
 
 const adminTheme = getRoleTheme('admin');
 
@@ -274,9 +276,13 @@ export const AdminUsersManager: React.FC<AdminUsersManagerProps> = ({ onRefresh 
           mentorId: resolvedMentorId,
           passwordHash,
           avatarUrl:
-            effectiveRole === 'mentor'
-              ? '/assets/generated/avatar_mentor_umk_1793924250411.jpg'
-              : '/assets/generated/avatar_youth_male_1793924250192.jpg',
+            editingUser?.avatarUrl && !isLegacyAvatarUrl(editingUser.avatarUrl)
+              ? editingUser.avatarUrl
+              : getUniqueDemoAvatarUrl({
+                  id: resolvedUserId,
+                  fullName: fullName.trim(),
+                  role: effectiveRole
+                }),
           createdAt: editingUser?.createdAt || nowIso
         });
         if (effectiveRole === 'mentor' && resolvedMentorId) {
@@ -291,7 +297,11 @@ export const AdminUsersManager: React.FC<AdminUsersManagerProps> = ({ onRefresh 
           title: designation.trim() || 'Mentor Keusahawanan Belia KBelia',
           agency: institution.trim() || 'Hab Usahawan KBelia (Mentor Dalaman)',
           expertise: ['Bimbingan Keusahawanan', 'Pengurusan Perniagaan'],
-          avatarUrl: '/assets/generated/avatar_mentor_umk_1793924250411.jpg',
+          avatarUrl: getUniqueDemoAvatarUrl({
+            id: resolvedMentorId,
+            fullName: fullName.trim(),
+            role: 'mentor'
+          }),
           email: cleanEmail,
           phone: phone.trim() || '60190000000',
           bio: 'Mentor bertauliah yang didaftarkan oleh Pentadbir Portal KBelia.',
@@ -488,7 +498,11 @@ export const AdminUsersManager: React.FC<AdminUsersManagerProps> = ({ onRefresh 
                 }`}
               >
                 <img
-                  src={u.avatarUrl || '/assets/generated/avatar_youth_male_1793924250192.jpg'}
+                  src={
+                    u.avatarUrl && !isLegacyAvatarUrl(u.avatarUrl)
+                      ? u.avatarUrl
+                      : getUniqueDemoAvatarUrl({ id: u.userId, fullName: u.fullName, role: u.role })
+                  }
                   alt={u.fullName}
                   width={44}
                   height={44}
@@ -535,7 +549,15 @@ export const AdminUsersManager: React.FC<AdminUsersManagerProps> = ({ onRefresh 
                   role="admin"
                   media={
                     <img
-                      src={selectedUser.avatarUrl || '/assets/generated/avatar_youth_male_1793924250192.jpg'}
+                      src={
+                        selectedUser.avatarUrl && !isLegacyAvatarUrl(selectedUser.avatarUrl)
+                          ? selectedUser.avatarUrl
+                          : getUniqueDemoAvatarUrl({
+                              id: selectedUser.userId,
+                              fullName: selectedUser.fullName,
+                              role: selectedUser.role
+                            })
+                      }
                       alt={selectedUser.fullName}
                       width={56}
                       height={56}
@@ -558,32 +580,33 @@ export const AdminUsersManager: React.FC<AdminUsersManagerProps> = ({ onRefresh 
                   subtitle={getUserOrgLabel(selectedUser)}
                   meta={<span>{selectedUser.email}</span>}
                   actions={
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => openEditModal(selectedUser)}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer ${adminTheme.primaryButtonClass}`}
-                      >
-                        <Edit3 className="w-3.5 h-3.5" />
-                        <span>Edit Profil</span>
-                      </button>
-                      <button
-                        type="button"
-                        disabled={isCurrentActiveUser(selectedUser)}
-                        onClick={() =>
-                          confirmDelete({
-                            itemName: `${selectedUser.fullName} (${selectedUser.email})`,
-                            itemType: 'Akaun Pengguna',
-                            description: 'Akaun yang dipadam akan dikeluarkan daripada senarai pengguna aktif portal.',
-                            onConfirm: () => handleDeleteUser(selectedUser)
-                          })
+                    <RowActionMenu
+                      buttonClassName={adminTheme.iconButtonClass}
+                      menuWidthClass="w-52"
+                      ariaLabel={`Tindakan untuk ${selectedUser.fullName}`}
+                      items={[
+                        {
+                          label: 'Edit Profil',
+                          icon: <Edit3 className="w-3.5 h-3.5" />,
+                          tone: 'accent',
+                          onClick: () => openEditModal(selectedUser)
+                        },
+                        {
+                          label: 'Padam Akaun',
+                          icon: <Trash2 className="w-3.5 h-3.5" />,
+                          tone: 'danger',
+                          dividerBefore: true,
+                          disabled: isCurrentActiveUser(selectedUser),
+                          onClick: () =>
+                            confirmDelete({
+                              itemName: `${selectedUser.fullName} (${selectedUser.email})`,
+                              itemType: 'Akaun Pengguna',
+                              description: 'Akaun yang dipadam akan dikeluarkan daripada senarai pengguna aktif portal.',
+                              onConfirm: () => handleDeleteUser(selectedUser)
+                            })
                         }
-                        className={`px-3 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${adminTheme.dangerOutlineButtonClass}`}
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                        <span>Padam Akaun</span>
-                      </button>
-                    </>
+                      ]}
+                    />
                   }
                 />
 

@@ -24,15 +24,12 @@ import {
   QrCode,
   X,
   Receipt,
-  ChevronLeft,
   ChevronRight,
   ChevronDown,
   ChevronUp,
-  MoreHorizontal,
   Search,
   SlidersHorizontal,
   ArrowUpDown,
-  Edit3,
   CreditCard
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
@@ -74,11 +71,7 @@ import { PortalImage } from './PortalImage';
 import {
   resolveSlotImage,
   resolveBookingKioskImage,
-  DEFAULT_KIOSK_IMAGE,
-  STUDIO_KIOSK_IMAGE,
-  kioskAgrotekImg,
-  kioskKrafBatikImg,
-  kioskKulinariImg
+  DEFAULT_KIOSK_IMAGE
 } from '../utils/visualAssets';
 import { CapsuleGrid } from './CapsuleGrid';
 import { ModernDatePicker } from './ModernDateTimePicker';
@@ -100,7 +93,7 @@ import {
 } from '../utils/securityUtils';
 import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { AcronymText, FileNameDisplay } from './TypographyPrimitives';
-import { DirectionalStepPanel, ElasticCarousel, Tooltip } from './MotionPrimitives';
+import { DirectionalStepPanel, Tooltip } from './MotionPrimitives';
 import { useModalDismiss } from '../hooks/useModalDismiss';
 
 export type KioskPageView = 'browse' | 'book' | 'manage';
@@ -276,10 +269,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
   const [complaintSuccess, setComplaintSuccess] = useState<string | null>(null);
 
   // Manage View ('Kiosk Saya') UI states
-  const [carouselIdx, setCarouselIdx] = useState(0);
   const [openAccordion, setOpenAccordion] = useState<'about' | 'faq' | null>(null);
-  const [isHeaderMenuOpen, setIsHeaderMenuOpen] = useState(false);
-  const [isQuickActionsOpen, setIsQuickActionsOpen] = useState(false);
 
   const { handleBackdropClick: handleReceiptBackdropClick } = useModalDismiss(
     Boolean(selectedReceiptBooking),
@@ -289,10 +279,6 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
     Boolean(maintenanceComplaintBooking && user),
     () => setMaintenanceComplaintBooking(null),
     submittingComplaint
-  );
-  const { handleBackdropClick: handleQuickActionsBackdropClick } = useModalDismiss(
-    Boolean(isQuickActionsOpen && activeBooking),
-    () => setIsQuickActionsOpen(false)
   );
   const { handleBackdropClick: handlePaymentBackdropClick } = useModalDismiss(
     Boolean(paymentModalBooking),
@@ -306,27 +292,18 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
   const [isFilterPopoverOpen, setIsFilterPopoverOpen] = useState(false);
   const [expandedRecordIds, setExpandedRecordIds] = useState<string[]>([]);
 
-  const headerMenuRef = useRef<HTMLDivElement>(null);
   const filterPopoverRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    setCarouselIdx(0);
-  }, [activeBooking?.id]);
-
-  useEffect(() => {
-    if (!isHeaderMenuOpen && !isFilterPopoverOpen) return;
+    if (!isFilterPopoverOpen) return;
     const handlePointerDown = (e: MouseEvent) => {
       const target = e.target as Node;
-      if (isHeaderMenuOpen && headerMenuRef.current && !headerMenuRef.current.contains(target)) {
-        setIsHeaderMenuOpen(false);
-      }
       if (isFilterPopoverOpen && filterPopoverRef.current && !filterPopoverRef.current.contains(target)) {
         setIsFilterPopoverOpen(false);
       }
     };
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setIsHeaderMenuOpen(false);
         setIsFilterPopoverOpen(false);
       }
     };
@@ -336,7 +313,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
       document.removeEventListener('mousedown', handlePointerDown);
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isHeaderMenuOpen, isFilterPopoverOpen]);
+  }, [isFilterPopoverOpen]);
 
   const userTickets = useMemo(() => {
     if (!user) return [];
@@ -361,21 +338,14 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
     );
   }, [activeBooking, safeAllSlots]);
 
-  const galleryImages = useMemo(() => {
-    const primaryImg = activeBooking
-      ? resolveBookingKioskImage(activeBooking, safeAllSlots)
-      : safeAllSlots[0]
-      ? resolveSlotImage(safeAllSlots[0])
-      : DEFAULT_KIOSK_IMAGE;
-    const pool = [
-      primaryImg,
-      DEFAULT_KIOSK_IMAGE,
-      STUDIO_KIOSK_IMAGE,
-      kioskKulinariImg,
-      kioskKrafBatikImg,
-      kioskAgrotekImg
-    ];
-    return Array.from(new Set(pool)).slice(0, 4);
+  const kioskPhotoSrc = useMemo(() => {
+    if (activeBooking) {
+      return resolveBookingKioskImage(activeBooking, safeAllSlots);
+    }
+    if (safeAllSlots[0]) {
+      return resolveSlotImage(safeAllSlots[0]);
+    }
+    return DEFAULT_KIOSK_IMAGE;
   }, [activeBooking, safeAllSlots]);
 
   const openTicketsCount = useMemo(
@@ -943,7 +913,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
           {/* Bar Tajuk Rasmi Kiosk Saya */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3.5 min-w-0">
-              <SectionMotifSvgArtwork variant="kioskNetwork" className="w-16 h-12 shrink-0 hidden sm:block" />
+              <SectionMotifSvgArtwork variant="gerbangKiosk" className="w-18 h-13 shrink-0 hidden sm:block" />
               <div>
                 <h1 className="font-display text-fluid-portal font-extrabold text-black dark:text-white tracking-tight kbelia-trim">
                   {isEn ? 'Youth Kiosks' : 'Kiosk Belia'}
@@ -1125,38 +1095,36 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                     </div>
                   </div>
 
-                  <div className="flex sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-stretch gap-2 shrink-0 lg:min-w-[164px]">
-                    {!activePaid && (
-                      <button
-                        type="button"
-                        onClick={() => setPaymentModalBooking(activeBooking)}
-                        className={`px-4 py-2.5 text-sm inline-flex items-center justify-center gap-1.5 whitespace-nowrap ${roleTheme.primaryButtonClass}`}
-                      >
-                        <CreditCard className="w-4 h-4" />
-                        <span>{isEn ? 'Pay Now' : 'Bayar Sekarang'}</span>
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsConfirmingCancel(false);
-                        onChangeView('manage');
-                      }}
-                      className={`px-4 py-2.5 text-sm inline-flex items-center justify-center gap-1.5 whitespace-nowrap ${
-                        activePaid ? roleTheme.primaryButtonClass : roleTheme.secondaryButtonClass
-                      }`}
-                    >
-                      <span>{isEn ? 'Manage Kiosk' : 'Urus Kiosk'}</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedReceiptBooking(activeBooking)}
-                      className={`px-4 py-2 text-sm inline-flex items-center justify-center gap-1.5 whitespace-nowrap ${roleTheme.secondaryButtonClass}`}
-                    >
-                      <Receipt className="w-4 h-4" />
-                      <span>{isEn ? 'Receipt' : 'Resit'}</span>
-                    </button>
+                  <div className="flex items-center justify-end shrink-0">
+                    <RowActionMenu
+                      ariaLabel={isEn ? 'Booked kiosk actions' : 'Tindakan kiosk ditempah'}
+                      buttonClassName={roleTheme.iconButtonClass}
+                      items={[
+                        ...(!activePaid
+                          ? [
+                              {
+                                label: isEn ? 'Pay Now' : 'Bayar Sekarang',
+                                icon: <CreditCard className="w-4 h-4" />,
+                                tone: 'accent' as const,
+                                onClick: () => setPaymentModalBooking(activeBooking)
+                              }
+                            ]
+                          : []),
+                        {
+                          label: isEn ? 'Manage Kiosk' : 'Urus Kiosk',
+                          icon: <ArrowRight className="w-4 h-4" />,
+                          onClick: () => {
+                            setIsConfirmingCancel(false);
+                            onChangeView('manage');
+                          }
+                        },
+                        {
+                          label: isEn ? 'Payment Receipt' : 'Resit Bayaran',
+                          icon: <Receipt className="w-4 h-4" />,
+                          onClick: () => setSelectedReceiptBooking(activeBooking)
+                        }
+                      ]}
+                    />
                   </div>
                 </div>
               </section>
@@ -2118,15 +2086,93 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
           }
         }
 
-        const safeCarouselIdx = Math.min(carouselIdx, Math.max(0, galleryImages.length - 1));
-        const activePhotoSrc = galleryImages[safeCarouselIdx] || DEFAULT_KIOSK_IMAGE;
-
         const unitAmenities =
           activeBookingSlot?.amenities && activeBookingSlot.amenities.length > 0
             ? activeBookingSlot.amenities
             : ['Palam Elektrik 13A', 'WiFi 500Mbps', 'CCTV 24 Jam'];
 
         const localizedActiveSlot = activeBookingSlot ? localizeSlotDisplay(activeBookingSlot, language) : null;
+
+        const headerActionItems: RowActionItem[] = [
+          ...(activeBooking && !isBookingPaid(activeBooking)
+            ? [
+                {
+                  label: isEn ? 'Pay Outstanding' : 'Bayar Tertunggak',
+                  icon: <CreditCard className="w-4 h-4" />,
+                  tone: 'accent' as const,
+                  onClick: () => setPaymentModalBooking(activeBooking)
+                }
+              ]
+            : []),
+          ...(activeBooking?.status === 'approved' && onViewOfferLetter
+            ? [
+                {
+                  label: isEn ? 'Offer Letter' : 'Surat Tawaran',
+                  icon: <FileText className="w-4 h-4" />,
+                  onClick: () => onViewOfferLetter(activeBooking)
+                }
+              ]
+            : []),
+          ...(activeBooking?.status === 'approved' && onOpenTenancyAgreement
+            ? [
+                {
+                  label: isEn ? 'Tenancy Agreement' : 'Perjanjian Sewa',
+                  icon: <PenTool className="w-4 h-4" />,
+                  onClick: () => onOpenTenancyAgreement(activeBooking)
+                }
+              ]
+            : []),
+          ...(activeBooking
+            ? [
+                {
+                  label: isEn ? 'Payment Receipt' : 'Resit Bayaran',
+                  icon: <Receipt className="w-4 h-4" />,
+                  onClick: () => setSelectedReceiptBooking(activeBooking)
+                }
+              ]
+            : []),
+          ...(activeBooking?.status === 'approved' && onOpenVerification
+            ? [
+                {
+                  label: isEn ? 'Verify QR' : 'Sahkan QR',
+                  icon: <QrCode className="w-4 h-4" />,
+                  onClick: () => onOpenVerification(`KBN-${activeBooking.slotCode}`)
+                }
+              ]
+            : []),
+          {
+            label: isEn ? 'Submit Report' : 'Buat Aduan',
+            icon: <Wrench className="w-4 h-4" />,
+            onClick: () => openComplaintDialog(activeBooking)
+          },
+          ...(!activeBooking
+            ? [
+                {
+                  label: isEn ? 'Apply for Kiosk' : 'Mohon Kiosk',
+                  icon: <Store className="w-4 h-4" />,
+                  tone: 'accent' as const,
+                  disabled: availableSlots.length === 0 || isMaintenanceMode,
+                  onClick: () => onChangeView('book')
+                }
+              ]
+            : []),
+          {
+            label: isEn ? 'Kiosk Map' : 'Peta Kiosk',
+            icon: <MapPin className="w-4 h-4" />,
+            onClick: () => onChangeView('browse')
+          },
+          ...(activeBooking
+            ? [
+                {
+                  label: isEn ? 'Cancel Booking' : 'Batalkan Tempahan',
+                  icon: <XCircle className="w-4 h-4" />,
+                  tone: 'danger' as const,
+                  dividerBefore: true,
+                  onClick: () => setIsConfirmingCancel(true)
+                }
+              ]
+            : [])
+        ];
 
         return (
           <div className="space-y-4 animate-dashboard-tab">
@@ -2154,150 +2200,13 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
-                {activeBooking ? (
-                  <button
-                    type="button"
-                    onClick={() => setIsQuickActionsOpen(true)}
-                    className={`px-4 py-2.5 text-sm inline-flex items-center gap-2 whitespace-nowrap ${roleTheme.primaryButtonClass}`}
-                  >
-                    <Edit3 className="w-4 h-4" />
-                    <span>{isEn ? 'Actions' : 'Tindakan'}</span>
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    disabled={availableSlots.length === 0 || isMaintenanceMode}
-                    onClick={() => onChangeView('book')}
-                    className={`px-4 py-2.5 text-sm inline-flex items-center gap-2 whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed ${roleTheme.primaryButtonClass}`}
-                  >
-                    <Store className="w-4 h-4" />
-                    <span>{isEn ? 'Apply' : 'Mohon'}</span>
-                  </button>
-                )}
-
-                <div className="relative" ref={headerMenuRef}>
-                  <button
-                    type="button"
-                    aria-label={isEn ? 'Kiosk actions menu' : 'Menu tindakan kiosk'}
-                    aria-expanded={isHeaderMenuOpen}
-                    onClick={() => setIsHeaderMenuOpen((prev) => !prev)}
-                    className={roleTheme.iconButtonClass}
-                  >
-                    <MoreHorizontal className="w-4 h-4" />
-                  </button>
-
-                  {isHeaderMenuOpen && (
-                    <div className="animate-popover-enter absolute right-0 mt-2 w-56 rounded-xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 shadow-xl py-1.5 z-40 text-left">
-                      {activeBooking && !isBookingPaid(activeBooking) && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setIsHeaderMenuOpen(false);
-                            setPaymentModalBooking(activeBooking);
-                          }}
-                          className="w-full px-3.5 py-2 text-sm font-bold text-blue-700 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/50 flex items-center gap-2.5 cursor-pointer"
-                        >
-                          <CreditCard className="w-4 h-4" />
-                          <span>{isEn ? 'Pay Outstanding' : 'Bayar Tertunggak'}</span>
-                        </button>
-                      )}
-                      {activeBooking?.status === 'approved' && onViewOfferLetter && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setIsHeaderMenuOpen(false);
-                            onViewOfferLetter(activeBooking);
-                          }}
-                          className="w-full px-3.5 py-2 text-sm font-medium text-black dark:text-white hover:bg-slate-50 dark:hover:bg-zinc-800 flex items-center gap-2.5 cursor-pointer"
-                        >
-                          <FileText className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                          <span>{isEn ? 'Offer Letter' : 'Surat Tawaran'}</span>
-                        </button>
-                      )}
-                      {activeBooking?.status === 'approved' && onOpenTenancyAgreement && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setIsHeaderMenuOpen(false);
-                            onOpenTenancyAgreement(activeBooking);
-                          }}
-                          className="w-full px-3.5 py-2 text-sm font-medium text-black dark:text-white hover:bg-slate-50 dark:hover:bg-zinc-800 flex items-center gap-2.5 cursor-pointer"
-                        >
-                          <PenTool className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                          <span>{isEn ? 'Tenancy Agreement' : 'Perjanjian Sewa'}</span>
-                        </button>
-                      )}
-                      {activeBooking && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setIsHeaderMenuOpen(false);
-                            setSelectedReceiptBooking(activeBooking);
-                          }}
-                          className="w-full px-3.5 py-2 text-sm font-medium text-black dark:text-white hover:bg-slate-50 dark:hover:bg-zinc-800 flex items-center gap-2.5 cursor-pointer"
-                        >
-                          <Receipt className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                          <span>{isEn ? 'Payment Receipt' : 'Resit Bayaran'}</span>
-                        </button>
-                      )}
-                      {activeBooking?.status === 'approved' && onOpenVerification && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setIsHeaderMenuOpen(false);
-                            onOpenVerification(`KBN-${activeBooking.slotCode}`);
-                          }}
-                          className="w-full px-3.5 py-2 text-sm font-medium text-black dark:text-white hover:bg-slate-50 dark:hover:bg-zinc-800 flex items-center gap-2.5 cursor-pointer"
-                        >
-                          <QrCode className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                          <span>{isEn ? 'Verify QR' : 'Sahkan QR'}</span>
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsHeaderMenuOpen(false);
-                          openComplaintDialog(activeBooking);
-                        }}
-                        className="w-full px-3.5 py-2 text-sm font-medium text-black dark:text-white hover:bg-slate-50 dark:hover:bg-zinc-800 flex items-center gap-2.5 cursor-pointer"
-                      >
-                        <Wrench className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                        <span>{isEn ? 'Submit Report' : 'Buat Aduan'}</span>
-                      </button>
-                      {!activeBooking && (
-                        <button
-                          type="button"
-                          disabled={availableSlots.length === 0 || isMaintenanceMode}
-                          onClick={() => {
-                            setIsHeaderMenuOpen(false);
-                            onChangeView('book');
-                          }}
-                          className="w-full px-3.5 py-2 text-sm font-medium text-black dark:text-white hover:bg-slate-50 dark:hover:bg-zinc-800 disabled:opacity-45 disabled:cursor-not-allowed flex items-center gap-2.5 cursor-pointer"
-                        >
-                          <Store className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                          <span>{isEn ? 'Apply for Kiosk' : 'Mohon Kiosk'}</span>
-                        </button>
-                      )}
-                      {activeBooking && (
-                        <>
-                          <div className="my-1 border-t border-slate-200 dark:border-zinc-700" />
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setIsHeaderMenuOpen(false);
-                              setIsConfirmingCancel(true);
-                            }}
-                            className="w-full px-3.5 py-2 text-sm font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 flex items-center gap-2.5 cursor-pointer"
-                          >
-                            <XCircle className="w-4 h-4" />
-                            <span>{isEn ? 'Cancel Booking' : 'Batalkan Tempahan'}</span>
-                          </button>
-                        </>
-                      )}
-                    </div>
-                  )}
-                </div>
+              <div className="flex items-center self-start sm:self-auto shrink-0">
+                <RowActionMenu
+                  ariaLabel={isEn ? 'Kiosk actions menu' : 'Menu tindakan kiosk'}
+                  buttonClassName={roleTheme.iconButtonClass}
+                  menuWidthClass="w-56"
+                  items={headerActionItems}
+                />
               </div>
             </div>
 
@@ -2338,77 +2247,23 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
 
             {/* BARIS 2: HERO DUA LAJUR */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-              {/* Lajur Kiri: Karusel Foto + Akordion */}
+              {/* Lajur Kiri: Gambar Tunggal Kiosk + Akordion */}
               <div className="lg:col-span-6 flex flex-col gap-3">
                 <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200 dark:border-zinc-700 p-2 shadow-2xs">
                   <div className="relative aspect-[16/10] w-full rounded-xl overflow-hidden bg-slate-100 dark:bg-zinc-800">
-                    <ElasticCarousel
-                      currentIndex={safeCarouselIdx}
-                      totalSlides={galleryImages.length}
-                      onIndexChange={setCarouselIdx}
-                      className="w-full h-full"
-                    >
-                      <div
-                        className="flex h-full w-full transition-transform duration-500 ease-out will-change-transform"
-                        style={{ transform: `translate3d(-${safeCarouselIdx * 100}%, 0, 0)` }}
-                      >
-                        {galleryImages.map((imgSrc, idx) => (
-                          <div key={`${imgSrc}-${idx}`} className="w-full h-full shrink-0">
-                            <PortalImage
-                              src={imgSrc}
-                              alt={
-                                activeBooking
-                                  ? `${localizedActiveSlot?.name || activeBooking.slotName} (${idx + 1})`
-                                  : isEn
-                                  ? `Kelantan Youth Kiosk (${idx + 1})`
-                                  : `Kiosk Belia Kelantan (${idx + 1})`
-                              }
-                              fallbackType="kiosk"
-                              fallbackLabel={activeBooking?.slotCode || 'KBN'}
-                              className="w-full h-full object-cover"
-                            />
-                          </div>
-                        ))}
-                      </div>
-                    </ElasticCarousel>
-
-                    {galleryImages.length > 1 && (
-                      <>
-                        <button
-                          type="button"
-                          aria-label={isEn ? 'Previous photo' : 'Gambar sebelum'}
-                          onClick={() =>
-                            setCarouselIdx((prev) => (prev - 1 + galleryImages.length) % galleryImages.length)
-                          }
-                          className="w-9 h-9 rounded-full bg-white/95 dark:bg-zinc-900/90 text-black dark:text-white border border-slate-200/70 dark:border-zinc-700 shadow-md inline-flex items-center justify-center absolute left-3 top-1/2 -translate-y-1/2 hover:scale-105 transition-transform cursor-pointer z-10"
-                        >
-                          <ChevronLeft className="w-4 h-4" />
-                        </button>
-                        <button
-                          type="button"
-                          aria-label={isEn ? 'Next photo' : 'Gambar seterusnya'}
-                          onClick={() => setCarouselIdx((prev) => (prev + 1) % galleryImages.length)}
-                          className="w-9 h-9 rounded-full bg-white/95 dark:bg-zinc-900/90 text-black dark:text-white border border-slate-200/70 dark:border-zinc-700 shadow-md inline-flex items-center justify-center absolute right-3 top-1/2 -translate-y-1/2 hover:scale-105 transition-transform cursor-pointer z-10"
-                        >
-                          <ChevronRight className="w-4 h-4" />
-                        </button>
-                        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/30 backdrop-blur-xs z-10">
-                          {galleryImages.map((_, idx) => (
-                            <button
-                              key={idx}
-                              type="button"
-                              aria-label={isEn ? `Photo ${idx + 1}` : `Gambar ${idx + 1}`}
-                              onClick={() => setCarouselIdx(idx)}
-                              className={`h-2 rounded-full transition-all cursor-pointer ${
-                                idx === safeCarouselIdx
-                                  ? 'w-5 bg-blue-500'
-                                  : 'w-2 bg-white/75 hover:bg-white'
-                              }`}
-                            />
-                          ))}
-                        </div>
-                      </>
-                    )}
+                    <PortalImage
+                      src={kioskPhotoSrc}
+                      alt={
+                        activeBooking
+                          ? `${localizedActiveSlot?.name || activeBooking.slotName}`
+                          : isEn
+                          ? 'Kelantan Youth Kiosk'
+                          : 'Kiosk Belia Kelantan'
+                      }
+                      fallbackType="kiosk"
+                      fallbackLabel={activeBooking?.slotCode || 'KBN'}
+                      className="w-full h-full object-cover"
+                    />
                   </div>
                 </div>
 
@@ -2495,8 +2350,8 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                         </p>
                         <p className="text-black/75 dark:text-white/75 text-xs mt-0.5">
                           {isEn
-                            ? 'Click Actions or the three-dot menu and choose Submit Report.'
-                            : 'Tekan Kemaskini Info atau menu titik tiga dan pilih Buat Aduan.'}
+                            ? 'Open the top-right three-dot menu and choose Submit Report.'
+                            : 'Buka menu titik tiga di kanan atas dan pilih Buat Aduan.'}
                         </p>
                       </div>
                       <div>
@@ -3698,178 +3553,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
       )}
 
       {/* ================================================================= */}
-      {/* MODAL 3: TINDAKAN PANTAS KIOSK (KEMASKINI INFO)                   */}
-      {/* ================================================================= */}
-      {isQuickActionsOpen && activeBooking && (
-        <div
-          onClick={handleQuickActionsBackdropClick}
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 animate-in fade-in"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md bg-white dark:bg-zinc-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-zinc-700 overflow-hidden text-black dark:text-white"
-          >
-            <div className="px-5 py-4 border-b border-slate-200 dark:border-zinc-700 flex items-center justify-between">
-              <div>
-                <h4 className="font-extrabold text-base text-black dark:text-white">
-                  {isEn ? 'Kiosk Updates & Documents' : 'Kemaskini & Dokumen Kiosk'}
-                </h4>
-                <p className="text-xs text-black/65 dark:text-white/70 mt-0.5">
-                  {activeBooking.slotCode} · {activeBooking.businessName}
-                </p>
-              </div>
-              <button
-                type="button"
-                aria-label={isEn ? 'Close' : 'Tutup'}
-                onClick={() => setIsQuickActionsOpen(false)}
-                className={roleTheme.iconButtonClass}
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="p-5 space-y-2.5 text-sm">
-              {!isBookingPaid(activeBooking) && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsQuickActionsOpen(false);
-                    setPaymentModalBooking(activeBooking);
-                  }}
-                  className="w-full px-4 py-3 rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50/80 dark:bg-blue-950/40 hover:border-blue-400 flex items-center justify-between font-bold text-blue-800 dark:text-blue-300 transition-colors cursor-pointer"
-                >
-                  <span className="flex items-center gap-2.5">
-                    <CreditCard className="w-4 h-4" />
-                    <span>{isEn ? 'Pay Outstanding Commitment' : 'Bayar Komitmen Tertunggak'}</span>
-                  </span>
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-              )}
-
-              {activeBooking.status === 'approved' && onViewOfferLetter && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsQuickActionsOpen(false);
-                    onViewOfferLetter(activeBooking);
-                  }}
-                  className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50/70 dark:bg-zinc-950 hover:border-slate-400 flex items-center justify-between font-semibold text-black dark:text-white transition-colors cursor-pointer"
-                >
-                  <span className="flex items-center gap-2.5">
-                    <FileText className={`w-4 h-4 ${roleTheme.accentTextClass}`} />
-                    <span>{isEn ? 'Offer Letter' : 'Surat Tawaran'}</span>
-                  </span>
-                  <ChevronRight className="w-4 h-4 text-black/45 dark:text-white/50" />
-                </button>
-              )}
-
-              {activeBooking.status === 'approved' && onOpenTenancyAgreement && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsQuickActionsOpen(false);
-                    onOpenTenancyAgreement(activeBooking);
-                  }}
-                  className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50/70 dark:bg-zinc-950 hover:border-slate-400 flex items-center justify-between font-semibold text-black dark:text-white transition-colors cursor-pointer"
-                >
-                  <span className="flex items-center gap-2.5">
-                    <PenTool className={`w-4 h-4 ${roleTheme.accentTextClass}`} />
-                    <span>{isEn ? 'Tenancy Agreement' : 'Perjanjian Sewa'}</span>
-                  </span>
-                  <ChevronRight className="w-4 h-4 text-black/45 dark:text-white/50" />
-                </button>
-              )}
-
-              <button
-                type="button"
-                onClick={() => {
-                  setIsQuickActionsOpen(false);
-                  setSelectedReceiptBooking(activeBooking);
-                }}
-                className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50/70 dark:bg-zinc-950 hover:border-slate-400 flex items-center justify-between font-semibold text-black dark:text-white transition-colors cursor-pointer"
-              >
-                <span className="flex items-center gap-2.5">
-                  <Receipt className={`w-4 h-4 ${roleTheme.accentTextClass}`} />
-                  <span>{isEn ? 'Payment Receipt' : 'Resit Bayaran'}</span>
-                </span>
-                <ChevronRight className="w-4 h-4 text-black/45 dark:text-white/50" />
-              </button>
-
-              {activeBooking.status === 'approved' && onOpenVerification && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsQuickActionsOpen(false);
-                    onOpenVerification(`KBN-${activeBooking.slotCode}`);
-                  }}
-                  className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50/70 dark:bg-zinc-950 hover:border-slate-400 flex items-center justify-between font-semibold text-black dark:text-white transition-colors cursor-pointer"
-                >
-                  <span className="flex items-center gap-2.5">
-                    <QrCode className={`w-4 h-4 ${roleTheme.accentTextClass}`} />
-                    <span>{isEn ? 'Verify QR' : 'Sahkan QR'}</span>
-                  </span>
-                  <ChevronRight className="w-4 h-4 text-black/45 dark:text-white/50" />
-                </button>
-              )}
-
-              <button
-                type="button"
-                onClick={() => {
-                  setIsQuickActionsOpen(false);
-                  openComplaintDialog(activeBooking);
-                }}
-                className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50/70 dark:bg-zinc-950 hover:border-slate-400 flex items-center justify-between font-semibold text-black dark:text-white transition-colors cursor-pointer"
-              >
-                <span className="flex items-center gap-2.5">
-                  <Wrench className={`w-4 h-4 ${roleTheme.accentTextClass}`} />
-                  <span>{isEn ? 'Submit Report' : 'Buat Aduan'}</span>
-                </span>
-                <ChevronRight className="w-4 h-4 text-black/45 dark:text-white/50" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setIsQuickActionsOpen(false);
-                  onChangeView('browse');
-                }}
-                className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50/70 dark:bg-zinc-950 hover:border-slate-400 flex items-center justify-between font-semibold text-black dark:text-white transition-colors cursor-pointer"
-              >
-                <span className="flex items-center gap-2.5">
-                  <MapPin className={`w-4 h-4 ${roleTheme.accentTextClass}`} />
-                  <span>{isEn ? 'Kiosk Map' : 'Peta Kiosk'}</span>
-                </span>
-                <ChevronRight className="w-4 h-4 text-black/45 dark:text-white/50" />
-              </button>
-
-              <div className="pt-2 border-t border-slate-200 dark:border-zinc-700 flex items-center justify-between gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsQuickActionsOpen(false);
-                    setIsConfirmingCancel(true);
-                  }}
-                  className={`${roleTheme.dangerOutlineButtonClass} px-3.5 py-2 text-xs`}
-                >
-                  {isEn ? 'Cancel Booking' : 'Batal Tempahan'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setIsQuickActionsOpen(false)}
-                  className={`px-4 py-2 text-sm ${roleTheme.secondaryButtonClass}`}
-                >
-                  {isEn ? 'Close' : 'Tutup'}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ================================================================= */}
-      {/* MODAL 4: PEMBAYARAN ATAS TALIAN TERTUNGGAK (BAYAR SEKARANG)       */}
+      {/* MODAL 3: PEMBAYARAN ATAS TALIAN TERTUNGGAK (BAYAR SEKARANG)       */}
       {/* ================================================================= */}
       {paymentModalBooking && (
         <div

@@ -37,6 +37,7 @@ import {
 } from './GoogleWorkspaceSplitPane';
 import { useModalDismiss } from '../hooks/useModalDismiss';
 import { EmptyStateSvgArtwork } from './PortalSvgArtwork';
+import { RowActionMenu, RowActionItem } from './ReferenceTableKit';
 
 interface UserDocumentsVaultProps {
   bookings: CapsuleBooking[];
@@ -868,57 +869,55 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
                   </>
                 }
                 actions={
-                  activeDoc.locked ? (
-                    <button
-                      type="button"
-                      disabled
-                      className="px-3.5 py-1.5 text-xs font-semibold rounded-xl inline-flex items-center gap-1.5 bg-slate-100 dark:bg-zinc-800 text-slate-400 dark:text-stone-500 border border-slate-200 dark:border-zinc-700 opacity-70 cursor-not-allowed"
-                    >
-                      <span>{activeDoc.primaryLabel}</span>
-                    </button>
-                  ) : (
-                    <>
-                      <button
-                        type="button"
-                        onClick={activeDoc.onPrimary}
-                        disabled={busyId === activeDoc.id}
-                        className={`px-3.5 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 ${beliaTheme.primaryButtonClass}`}
-                      >
-                        {busyId === activeDoc.id ? (
-                          <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
-                        ) : (
-                          renderPrimaryIcon(activeDoc.primaryIcon)
-                        )}
-                        <span>
-                          {busyId === activeDoc.id
-                            ? isEn
-                              ? 'Opening...'
-                              : 'Membuka...'
-                            : activeDoc.primaryLabel}
-                        </span>
-                      </button>
-
-                      {activeDoc.secondaryActions?.map((action) => (
-                        <button
-                          key={action.id}
-                          type="button"
-                          onClick={action.onClick}
-                          disabled={busyId === action.id}
-                          title={action.label}
-                          className={`px-3 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 ${beliaTheme.secondaryButtonClass}`}
-                        >
-                          {busyId === action.id ? (
-                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                          ) : action.icon === 'download' ? (
-                            <Download className="w-3.5 h-3.5" />
-                          ) : (
-                            <QrCode className="w-3.5 h-3.5" />
-                          )}
-                          <span>{action.shortLabel}</span>
-                        </button>
-                      ))}
-                    </>
-                  )
+                  <RowActionMenu
+                    buttonClassName={beliaTheme.iconButtonClass}
+                    menuWidthClass="w-56"
+                    ariaLabel={isEn ? `Actions for ${activeDoc.title}` : `Tindakan untuk ${activeDoc.title}`}
+                    items={
+                      activeDoc.locked
+                        ? [
+                            {
+                              label: activeDoc.primaryLabel,
+                              disabled: true,
+                              onClick: () => {}
+                            }
+                          ]
+                        : ([
+                            {
+                              label:
+                                busyId === activeDoc.id
+                                  ? isEn
+                                    ? 'Opening...'
+                                    : 'Membuka...'
+                                  : activeDoc.primaryLabel,
+                              icon:
+                                busyId === activeDoc.id ? (
+                                  <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                                ) : (
+                                  renderPrimaryIcon(activeDoc.primaryIcon)
+                                ),
+                              tone: 'accent',
+                              disabled: busyId === activeDoc.id,
+                              onClick: activeDoc.onPrimary || (() => {})
+                            },
+                            ...(activeDoc.secondaryActions || []).map(
+                              (action): RowActionItem => ({
+                                label: action.label,
+                                icon:
+                                  busyId === action.id ? (
+                                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                  ) : action.icon === 'download' ? (
+                                    <Download className="w-3.5 h-3.5" />
+                                  ) : (
+                                    <QrCode className="w-3.5 h-3.5" />
+                                  ),
+                                disabled: busyId === action.id,
+                                onClick: action.onClick
+                              })
+                            )
+                          ] as RowActionItem[])
+                    }
+                  />
                 }
               />
 

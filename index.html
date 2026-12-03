@@ -5,7 +5,7 @@
       (function() {
         try {
           var savedTheme = localStorage.getItem('kbelia_theme_mode');
-          var theme = (savedTheme === 'light' || savedTheme === 'dark') ? savedTheme : 'dark';
+          var theme = (savedTheme === 'light' || savedTheme === 'dark') ? savedTheme : 'light';
           var root = document.documentElement;
           if (theme === 'dark') {
             root.classList.add('dark');
@@ -14,10 +14,11 @@
             root.classList.remove('dark');
             root.style.colorScheme = 'light';
           }
-          var savedTone = localStorage.getItem('kbelia_landing_tone');
-          root.setAttribute('data-landing-tone', (savedTone === 'light' || savedTone === 'dark') ? savedTone : 'dark');
+          root.setAttribute('data-landing-tone', theme);
         } catch (_) {
-          document.documentElement.classList.add('dark');
+          document.documentElement.classList.remove('dark');
+          document.documentElement.style.colorScheme = 'light';
+          document.documentElement.setAttribute('data-landing-tone', 'light');
         }
       })();
     </script>

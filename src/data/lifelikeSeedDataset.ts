@@ -30,15 +30,15 @@ import {
   b2bKopiSangaiImg,
   b2bSambalPesImg,
   batikCantingHidupImg,
-  kioskAgrotekImg,
-  kioskKapsulHidupImg,
-  kioskKrafBatikImg,
-  kioskKulinariImg,
+  getUniqueDemoAvatarUrl,
+  kioskKosongAgroSegarImg,
+  kioskKosongPameranPopupImg,
+  kioskKosongRetailFnbImg,
+  kioskKosongServisInfoImg,
   kopiNissemHidupImg,
   maduKelulutHidupImg,
   programGeranInkubasiImg,
-  ruangNiagaBannerImg,
-  STUDIO_KIOSK_IMAGE
+  ruangNiagaBannerImg
 } from '../utils/visualAssets';
 
 // ============================================================================
@@ -93,7 +93,7 @@ const RAW_BELIA_BLUEPRINTS: RawBeliaBlueprint[] = [
     capsuleSlotId: 'cap-umk-01',
     isFeatured: true,
     bannerUrl: kopiNissemHidupImg,
-    logoUrl: '/assets/generated/usahawan_belia_lelaki.jpg',
+    logoUrl: getUniqueDemoAvatarUrl({ id: 'demo-tenant-1', fullName: 'Ahmad Faizul Bin Razak', gender: 'M', role: 'user' }),
     products: [
       {
         name: 'Kopi Nissem Latte D’Kelate (Iced)',
@@ -139,7 +139,7 @@ const RAW_BELIA_BLUEPRINTS: RawBeliaBlueprint[] = [
     capsuleSlotId: 'cap-kb-01',
     isFeatured: true,
     bannerUrl: batikCantingHidupImg,
-    logoUrl: '/assets/generated/usahawan_belia_wanita.jpg',
+    logoUrl: getUniqueDemoAvatarUrl({ id: 'demo-tenant-2', fullName: 'Nur Syafiqah Binti Zakaria', gender: 'F', role: 'user' }),
     products: [
       {
         name: 'Kain Pasang Batik Canting Sutera Eksklusif',
@@ -177,8 +177,8 @@ const RAW_BELIA_BLUEPRINTS: RawBeliaBlueprint[] = [
     bankAcc: '03018022994411',
     capsuleSlotId: 'cap-kb-02',
     isFeatured: true,
-    bannerUrl: STUDIO_KIOSK_IMAGE,
-    logoUrl: '/assets/generated/avatar_youth_male_1793924250192.jpg',
+    bannerUrl: kioskKosongServisInfoImg,
+    logoUrl: getUniqueDemoAvatarUrl({ id: 'demo-tenant-3', fullName: 'Muhammad Harith Bin Yusoff', gender: 'M', role: 'user' }),
     products: [
       {
         name: 'Pakej Fotografi Produk & Video Promosi Media Sosial',
@@ -210,7 +210,7 @@ const RAW_BELIA_BLUEPRINTS: RawBeliaBlueprint[] = [
     capsuleSlotId: 'cap-kb-03',
     isFeatured: true,
     bannerUrl: b2bSambalPesImg,
-    logoUrl: '/assets/generated/avatar_youth_female_1793924250745.jpg',
+    logoUrl: getUniqueDemoAvatarUrl({ id: 'belia-04', fullName: 'Siti Aishah Binti Che Hassan', gender: 'F', role: 'user' }),
     products: [
       {
         name: 'Sambal Bilis Rangup Tok Abah (Botol 220g)',
@@ -249,7 +249,7 @@ const RAW_BELIA_BLUEPRINTS: RawBeliaBlueprint[] = [
     capsuleSlotId: 'cap-jeli-01',
     isFeatured: true,
     bannerUrl: maduKelulutHidupImg,
-    logoUrl: '/assets/generated/avatar_youth_male_1793924250192.jpg',
+    logoUrl: getUniqueDemoAvatarUrl({ id: 'belia-05', fullName: 'Wan Muhammad Danial Bin Wan Jusoh', gender: 'M', role: 'user' }),
     products: [
       {
         name: 'Madu Kelulut Rimba Pergau Asli (350g)',
@@ -281,7 +281,7 @@ const RAW_BELIA_BLUEPRINTS: RawBeliaBlueprint[] = [
     capsuleSlotId: 'cap-kb-04',
     isFeatured: false,
     bannerUrl: '/assets/generated/product_kelantan_delights_1793924253401.jpg',
-    logoUrl: '/assets/generated/usahawan_belia_wanita.jpg',
+    logoUrl: getUniqueDemoAvatarUrl({ id: 'belia-06', fullName: 'Nurul Hidayah Binti Mohd Nor', gender: 'F', role: 'user' }),
     products: [
       {
         name: 'Set Nasi Kerabu Ayam Percik Madu & Solok Lada',
@@ -312,15 +312,15 @@ const RAW_BELIA_BLUEPRINTS: RawBeliaBlueprint[] = [
     bankAcc: '761122334455',
     capsuleSlotId: 'cap-bch-02',
     isFeatured: false,
-    bannerUrl: STUDIO_KIOSK_IMAGE,
-    logoUrl: '/assets/generated/avatar_youth_male_1793924250192.jpg',
+    bannerUrl: kioskKosongServisInfoImg,
+    logoUrl: getUniqueDemoAvatarUrl({ id: 'belia-07', fullName: 'Muhammad Farhan Bin Zulkifli', gender: 'M', role: 'user' }),
     products: [
       {
         name: 'Pakej Langganan POS Kiosk & Resit Digital (Tahunan)',
         price: 240.0,
         category: 'Perisian & Sistem',
         description: 'Sistem rekod jualan harian, pengurusan stok dan laporan untung rugi automatik untuk kiosk.',
-        imageUrl: STUDIO_KIOSK_IMAGE
+        imageUrl: kioskKosongServisInfoImg
       }
     ]
   },
@@ -344,8 +344,8 @@ const RAW_BELIA_BLUEPRINTS: RawBeliaBlueprint[] = [
     bankAcc: '110234889911',
     capsuleSlotId: 'cap-pm-01',
     isFeatured: true,
-    bannerUrl: kioskKrafBatikImg,
-    logoUrl: '/assets/generated/avatar_youth_female_1793924250745.jpg',
+    bannerUrl: batikCantingHidupImg,
+    logoUrl: getUniqueDemoAvatarUrl({ id: 'belia-08', fullName: 'Nurul Izzah Binti Razak', gender: 'F', role: 'user' }),
     products: [
       {
         name: 'Sampin Songket Tenun Asli Motif Bunga Tabur',
@@ -377,7 +377,7 @@ const RAW_BELIA_BLUEPRINTS: RawBeliaBlueprint[] = [
     capsuleSlotId: 'cap-pp-01',
     isFeatured: false,
     bannerUrl: '/assets/generated/keropok_lekor_kelantan.jpg',
-    logoUrl: '/assets/generated/usahawan_belia_lelaki.jpg',
+    logoUrl: getUniqueDemoAvatarUrl({ id: 'belia-09', fullName: 'Ahmad Amirul Bin Che Mat', gender: 'M', role: 'user' }),
     products: [
       {
         name: 'Keropok Lekor Vacuum Isi Ikan Penuh (1kg)',
@@ -409,7 +409,7 @@ const RAW_BELIA_BLUEPRINTS: RawBeliaBlueprint[] = [
     capsuleSlotId: 'cap-tumpat-01',
     isFeatured: true,
     bannerUrl: b2bSambalPesImg,
-    logoUrl: '/assets/generated/usahawan_belia_wanita.jpg',
+    logoUrl: getUniqueDemoAvatarUrl({ id: 'belia-10', fullName: 'Tengku Nor Azlina Binti Tengku Mansor', gender: 'F', role: 'user' }),
     products: [
       {
         name: 'Serunding Daging Kampung Laut Asli (500g)',
@@ -440,7 +440,7 @@ const RAW_BELIA_BLUEPRINTS: RawBeliaBlueprint[] = [
     bankAcc: '763344556677',
     isFeatured: false,
     bannerUrl: kopiNissemHidupImg,
-    logoUrl: '/assets/generated/avatar_youth_male_1793924250192.jpg',
+    logoUrl: getUniqueDemoAvatarUrl({ id: 'belia-11', fullName: 'Wan Mohd Hafiz Bin Wan Ramli', gender: 'M', role: 'user' }),
     products: [
       {
         name: 'Cold Brew Kopi Kampung Gula Melaka (Botol 250ml)',
@@ -472,7 +472,7 @@ const RAW_BELIA_BLUEPRINTS: RawBeliaBlueprint[] = [
     capsuleSlotId: 'cap-tm-01',
     isFeatured: false,
     bannerUrl: batikCantingHidupImg,
-    logoUrl: '/assets/generated/avatar_youth_female_1793924250745.jpg',
+    logoUrl: getUniqueDemoAvatarUrl({ id: 'belia-12', fullName: 'Che Nurul Syahirah Binti Che Azmi', gender: 'F', role: 'user' }),
     products: [
       {
         name: 'Tudung Bawal Sulam Manik Kelantan (Bidang 48)',
@@ -503,7 +503,7 @@ const RAW_BELIA_BLUEPRINTS: RawBeliaBlueprint[] = [
     bankAcc: '203011998877',
     isFeatured: false,
     bannerUrl: b2bBatikSeragamImg,
-    logoUrl: '/assets/generated/usahawan_belia_lelaki.jpg',
+    logoUrl: getUniqueDemoAvatarUrl({ id: 'belia-13', fullName: 'Nik Muhammad Irfan Bin Nik Lah', gender: 'M', role: 'user' }),
     products: [
       {
         name: 'Pek 500 Keping Pelekat Botol Kalis Minyak (Mirrorkote)',
@@ -535,7 +535,7 @@ const RAW_BELIA_BLUEPRINTS: RawBeliaBlueprint[] = [
     capsuleSlotId: 'cap-mcg-01',
     isFeatured: false,
     bannerUrl: b2bBatikSeragamImg,
-    logoUrl: '/assets/generated/avatar_youth_male_1793924250192.jpg',
+    logoUrl: getUniqueDemoAvatarUrl({ id: 'belia-14', fullName: 'Muhammad Syafiq Bin Rosli', gender: 'M', role: 'user' }),
     products: [
       {
         name: 'Apron Kanvas Kalis Air Bersulam Nama Kiosk',
@@ -565,15 +565,15 @@ const RAW_BELIA_BLUEPRINTS: RawBeliaBlueprint[] = [
     bankName: 'Agrobank',
     bankAcc: '200112233445',
     isFeatured: false,
-    bannerUrl: kioskAgrotekImg,
-    logoUrl: '/assets/generated/usahawan_belia_wanita.jpg',
+    bannerUrl: kioskKosongAgroSegarImg,
+    logoUrl: getUniqueDemoAvatarUrl({ id: 'belia-15', fullName: 'Siti Hajar Binti Abdullah', gender: 'F', role: 'user' }),
     products: [
       {
         name: 'Cili Merah Kulai Segar Gred A (Pek 1kg)',
         price: 14.0,
         category: 'Hasil Pertanian',
         description: 'Petikan segar waktu pagi bebas racun kimia berlebihan, sesuai untuk pemborong sambal.',
-        imageUrl: kioskAgrotekImg
+        imageUrl: maduKelulutHidupImg
       }
     ]
   }
@@ -631,7 +631,7 @@ const EXTRA_BELIA_PROFILES_DATA: {
 const EXTRA_BANNER_BY_CATEGORY: Record<BusinessCategory, string> = {
   'Makanan & Minuman (F&B)': '/assets/generated/product_kelantan_delights_1793924253401.jpg',
   'Fesyen, Batik & Kraf Kelantan': batikCantingHidupImg,
-  'Teknologi & Servis Digital': STUDIO_KIOSK_IMAGE,
+  'Teknologi & Servis Digital': kioskKosongServisInfoImg,
   'Pertanian & Agrotek': maduKelulutHidupImg,
   'Kecantikan & Kesihatan': '/assets/generated/banner_kelantan_landmark_1793924253242.jpg',
   'Runcit & Gaya Hidup': b2bBatikSeragamImg
@@ -649,14 +649,12 @@ const ALL_BELIA_BLUEPRINTS: RawBeliaBlueprint[] = [
         : item.cat === 'Makanan & Minuman (F&B)' && idx % 3 === 1
         ? '/assets/generated/akok_kelantan_tradisi.jpg'
         : EXTRA_BANNER_BY_CATEGORY[item.cat];
-    const logo =
-      item.gender === 'F'
-        ? idx % 2 === 0
-          ? '/assets/generated/usahawan_belia_wanita.jpg'
-          : '/assets/generated/avatar_youth_female_1793924250745.jpg'
-        : idx % 2 === 0
-        ? '/assets/generated/usahawan_belia_lelaki.jpg'
-        : '/assets/generated/avatar_youth_male_1793924250192.jpg';
+    const logo = getUniqueDemoAvatarUrl({
+      id: uid,
+      fullName: item.name,
+      gender: item.gender,
+      role: 'user'
+    });
 
     return {
       uid,
@@ -735,7 +733,7 @@ export const LIFELIKE_MENTOR_PROFILES: MentorProfile[] = [
       'Strategi Penjenamaan & Jualan Dalam Talian',
       'Pengembangan Perniagaan Belia'
     ],
-    avatarUrl: '/assets/generated/avatar_mentor_umk_1793924250411.jpg',
+    avatarUrl: getUniqueDemoAvatarUrl({ id: 'mentor-1', fullName: 'Prof. Madya Dr. Wan Azhar', gender: 'M', role: 'mentor' }),
     email: 'wanazhar@kbelia.my',
     phone: '60199887711',
     bio: 'Berpengalaman lebih 15 tahun membimbing usahawan belia di Pantai Timur mencapai jualan 6 angka melalui saluran digital dan pengurusan hab keusahawanan.',
@@ -757,7 +755,7 @@ export const LIFELIKE_MENTOR_PROFILES: MentorProfile[] = [
       'Kawalan Kualiti Produk & Rantaian Bekalan',
       'Keusahawanan Wanita & Kraf Warisan'
     ],
-    avatarUrl: '/assets/generated/usahawan_belia_wanita.jpg',
+    avatarUrl: getUniqueDemoAvatarUrl({ id: 'mentor-2', fullName: 'Puan Siti Aminah Binti Yusof', gender: 'F', role: 'mentor' }),
     email: 'sitiaminah.mentor@kbelia.my',
     phone: '60129876543',
     bio: 'Pemenang Anugerah Usahawanita Inovatif Kelantan yang telah membantu mengeksport produk kraf tempatan ke 8 negara.',
@@ -778,7 +776,7 @@ export const LIFELIKE_MENTOR_PROFILES: MentorProfile[] = [
       'Permohonan Pembiayaan Mikro & Geran Digital',
       'Pengurusan Cukai & Aliran Tunai'
     ],
-    avatarUrl: '/assets/generated/avatar_admin_kelantan_1793924251898.jpg',
+    avatarUrl: getUniqueDemoAvatarUrl({ id: 'mentor-3', fullName: 'En. Khairul Hafiz Bin Razali, CA', gender: 'M', role: 'mentor' }),
     email: 'khairul.audit@kbelia.my',
     phone: '60139123456',
     bio: 'Akauntan bertauliah membantu usahawan mikro menyediakan rekod tunai dan kertas kerja pembiayaan mikro serta geran perniagaan.',
@@ -799,7 +797,7 @@ export const LIFELIKE_MENTOR_PROFILES: MentorProfile[] = [
       'Pensijilan Halal & Piawaian Keselamatan Makanan',
       'Rantaian Bekalan Agrotek Kelantan'
     ],
-    avatarUrl: '/assets/generated/avatar_youth_female_1793924250745.jpg',
+    avatarUrl: getUniqueDemoAvatarUrl({ id: 'mentor-4', fullName: 'Ts. Dr. Norazila Binti Mat Deris', gender: 'F', role: 'mentor' }),
     email: 'norazila.mentor@kbelia.my',
     phone: '60145556677',
     bio: 'Pakar pensijilan keselamatan makanan dan pembangunan produk asas tani membantu usahawan mikro luar bandar menembusi pasaran pasar raya.',
@@ -816,7 +814,7 @@ export const LIFELIKE_MENTOR_PROFILES: MentorProfile[] = [
     title: 'Penasihat Operasi Runcit & Pengurusan Kiosk Daerah',
     agency: 'Sekretariat Perdagangan & Runcit Kelantan',
     expertise: ['Pengurusan Stok & Margin Kiosk', 'Susun Atur Premis Fizikal', 'Khidmat Pelanggan Runcit'],
-    avatarUrl: '/assets/generated/usahawan_belia_lelaki.jpg',
+    avatarUrl: getUniqueDemoAvatarUrl({ id: 'mentor-5', fullName: 'Haji Zulkarnain Bin Che Musa', gender: 'M', role: 'mentor' }),
     email: 'zulkarnain.runcit@kbelia.my',
     phone: '60199123344',
     bio: 'Pengarah operasi rangkaian kedai runcit tempatan dengan kepakaran menyusun sistem inventori dan penetapan harga produk F&B.',
@@ -830,7 +828,7 @@ export const LIFELIKE_MENTOR_PROFILES: MentorProfile[] = [
     title: 'Pakar Penjenamaan, Pembungkusan & Psikologi Pembeli',
     agency: 'Inkubator Kreatif Pantai Timur',
     expertise: ['Penjenamaan Visual & Reka Bentuk Label', 'Penceritaan Jenama Warisan', 'Katalog E-Dagang'],
-    avatarUrl: '/assets/generated/avatar_youth_female_1793924250745.jpg',
+    avatarUrl: getUniqueDemoAvatarUrl({ id: 'mentor-6', fullName: 'Dr. Farah Wahida Binti Nik Ismail', gender: 'F', role: 'mentor' }),
     email: 'farah.jenama@kbelia.my',
     phone: '60179221188',
     bio: 'Membantu lebih 70 usahawan makanan dan kosmetik menaik taraf label produk daripada bungkusan asas kepada produk sedia rak pasar raya.',
@@ -844,7 +842,7 @@ export const LIFELIKE_MENTOR_PROFILES: MentorProfile[] = [
     title: 'Jurulatih Kandungan Video Pendek & TikTok Shop',
     agency: 'Komuniti Media Kreatif Kota Bharu',
     expertise: ['Produksi Video Reels & TikTok', 'Skrip Jualan Siaran Langsung', 'Iklan Berbayar Sasaran Tempatan'],
-    avatarUrl: '/assets/generated/avatar_youth_male_1793924250192.jpg',
+    avatarUrl: getUniqueDemoAvatarUrl({ id: 'mentor-7', fullName: 'En. Mohd Shahril Bin Mat Zin', gender: 'M', role: 'mentor' }),
     email: 'shahril.media@kbelia.my',
     phone: '60139004411',
     bio: 'Melatih usahawan muda menghasilkan video jualan dengan telefon pintar sahaja bagi menarik pelanggan sekitar hab daerah.',
@@ -858,7 +856,7 @@ export const LIFELIKE_MENTOR_PROFILES: MentorProfile[] = [
     title: 'Pakar Pensijilan Halal JAKIM & Piawaian MeSTI',
     agency: 'Unit Pembangunan Kualiti Halal Kelantan',
     expertise: ['Dokumentasi Pensijilan Halal Mikro', 'Pematuhan Dapur & Kebersihan MeSTI', 'Rekod Bahan Mentah'],
-    avatarUrl: '/assets/generated/usahawan_belia_wanita.jpg',
+    avatarUrl: getUniqueDemoAvatarUrl({ id: 'mentor-8', fullName: 'Puan Hajah Rosmawati Binti Daud', gender: 'F', role: 'mentor' }),
     email: 'rosmawati.halal@kbelia.my',
     phone: '60199812233',
     bio: 'Berpengalaman membimbing usahawan F&B melengkapkan fail permohonan MeSTI dan pensijilan Halal dalam tempoh kurang 90 hari.',
@@ -872,7 +870,7 @@ export const LIFELIKE_MENTOR_PROFILES: MentorProfile[] = [
     title: 'Penasihat Agrotek Pintar & Automasi Kebun Komuniti',
     agency: 'Kluster Agropreneur Belia Gua Musang & Kuala Krai',
     expertise: ['Sistem Fertigasi & IoT Pertanian', 'Kos Pengeluaran Hasil Tani', 'Logistik Rantaian Sejuk'],
-    avatarUrl: '/assets/generated/avatar_mentor_umk_1793924250411.jpg',
+    avatarUrl: getUniqueDemoAvatarUrl({ id: 'mentor-9', fullName: 'Ir. Ts. Ahmad Syauqi Bin Che Harun', gender: 'M', role: 'mentor' }),
     email: 'syauqi.agro@kbelia.my',
     phone: '60148009922',
     bio: 'Jurutera pertanian membantu belia luar bandar membina sistem fertigasi kos efektif serta memasarkan hasil tani terus kepada pemborong.',
@@ -886,7 +884,7 @@ export const LIFELIKE_MENTOR_PROFILES: MentorProfile[] = [
     title: 'Perunding Kontrak B2B, Koperasi & Pembiayaan Tekun',
     agency: 'Rangkaian Koperasi Usahawan Muda Kelantan',
     expertise: ['Rundingan Bekalan Borong B2B', 'Kertas Kerja Pinjaman Mikro', 'Pengurusan Risiko Kontrak'],
-    avatarUrl: '/assets/generated/avatar_admin_kelantan_1793924251898.jpg',
+    avatarUrl: getUniqueDemoAvatarUrl({ id: 'mentor-10', fullName: 'En. Nik Mohd Ridzuan Bin Nik Hassan', gender: 'M', role: 'mentor' }),
     email: 'ridzuan.b2b@kbelia.my',
     phone: '60129773300',
     bio: 'Membimbing usahawan peringkat pertumbuhan memasuki rantaian bekalan koperasi, hotel dan pasar mini di seluruh Pantai Timur.',
@@ -921,7 +919,7 @@ export const LIFELIKE_ADMIN_USERS: UserProfile[] = [
     phone: '+60199001122',
     district: 'Kota Bharu',
     designation: 'Pentadbir Utama Portal',
-    avatarUrl: '/assets/generated/avatar_admin_kelantan_1793924251898.jpg',
+    avatarUrl: getUniqueDemoAvatarUrl({ id: 'admin-nabil-01', fullName: 'Nabil Wahab (Pentadbir KBelia)', gender: 'M', role: 'admin' }),
     createdAt: '2026-03-01T08:00:00.000Z',
     updatedAt: '2026-11-15T09:00:00.000Z'
   },
@@ -933,7 +931,7 @@ export const LIFELIKE_ADMIN_USERS: UserProfile[] = [
     phone: '+6097481000',
     district: 'Kota Bharu',
     designation: 'Pegawai Penyelaras Negeri',
-    avatarUrl: '/assets/generated/avatar_admin_kelantan_1793924251898.jpg',
+    avatarUrl: getUniqueDemoAvatarUrl({ id: 'admin-urusetia-02', fullName: 'Pegawai Admin KBelia Kelantan', gender: 'F', role: 'admin' }),
     createdAt: '2026-03-01T08:00:00.000Z',
     updatedAt: '2026-11-15T09:00:00.000Z'
   }
@@ -1029,7 +1027,7 @@ export const LIFELIKE_CAPSULE_SLOTS: CapsuleSlot[] = [
   {
     id: 'cap-umk-01',
     code: 'CAP-BCH-01',
-    name: 'Kapsul Niaga Belia Bachok 01',
+    name: 'Kiosk Kafe Bachok 01',
     hubLocation: 'Hab Usahawan Bachok (Zon Keusahawanan)',
     district: 'Bachok',
     size: '10ft x 10ft Kapsul Standard',
@@ -1039,14 +1037,14 @@ export const LIFELIKE_CAPSULE_SLOTS: CapsuleSlot[] = [
     amenities: ['Palam Elektrik 13A', 'Bekalan Air Bersih', 'WiFi 500Mbps', 'Rak Paparan Kaca', 'Sistem POS Berpusat'],
     currentTenantBusinessName: 'D’Kelate Artisan Coffee & Pastry',
     currentTenantId: 'demo-tenant-1',
-    imageUrl: kioskKapsulHidupImg,
+    imageUrl: kioskKosongRetailFnbImg,
     createdAt: '2026-03-01T08:00:00.000Z',
     updatedAt: '2026-11-15T09:00:00.000Z'
   },
   {
     id: 'cap-kb-01',
     code: 'CAP-KB-01',
-    name: 'Kapsul Niaga Belia Kota Bharu 01',
+    name: 'Kiosk Pameran Sentral 01',
     hubLocation: 'Pusat Transformasi Belia Kota Bharu (Kota Bharu Sentral)',
     district: 'Kota Bharu',
     size: '12ft x 10ft Kapsul Standard',
@@ -1056,14 +1054,14 @@ export const LIFELIKE_CAPSULE_SLOTS: CapsuleSlot[] = [
     amenities: ['Penyaman Udara Terkawal', 'Paparan Skrin Digital LED', 'High-Speed WiFi', 'Ruang Kaunter Bersepadu', 'CCTV 24 Jam'],
     currentTenantBusinessName: 'Batik Belia Kontemporari',
     currentTenantId: 'demo-tenant-2',
-    imageUrl: kioskKapsulHidupImg,
+    imageUrl: kioskKosongPameranPopupImg,
     createdAt: '2026-03-01T08:00:00.000Z',
     updatedAt: '2026-11-15T09:00:00.000Z'
   },
   {
     id: 'cap-jeli-01',
     code: 'CAP-JELI-01',
-    name: 'Kapsul Niaga Belia Jeli 01',
+    name: 'Kiosk Agro Jeli 01',
     hubLocation: 'Hab Usahawan Jeli (Zon Komuniti)',
     district: 'Jeli',
     size: '10ft x 10ft Kapsul Standard',
@@ -1071,14 +1069,14 @@ export const LIFELIKE_CAPSULE_SLOTS: CapsuleSlot[] = [
     dailyRate: 14,
     status: 'available',
     amenities: ['Chiller & Ruang Simpanan Sejuk', 'Palam Kuasa 13A', 'WiFi Komuniti', 'Rak Paparan Buluh Moden', 'Bantuan Logistik'],
-    imageUrl: kioskAgrotekImg,
+    imageUrl: kioskKosongAgroSegarImg,
     createdAt: '2026-03-01T08:00:00.000Z',
     updatedAt: '2026-11-15T09:00:00.000Z'
   },
   {
     id: 'cap-tumpat-01',
     code: 'CAP-TMP-01',
-    name: 'Kapsul Niaga Belia Tumpat 01',
+    name: 'Kiosk Pameran Tumpat 01',
     hubLocation: 'Hub Kraf & Budaya Tumpat (Pantai Sri Tujoh)',
     district: 'Tumpat',
     size: '10ft x 10ft Kapsul Standard',
@@ -1086,14 +1084,14 @@ export const LIFELIKE_CAPSULE_SLOTS: CapsuleSlot[] = [
     dailyRate: 15,
     status: 'available',
     amenities: ['Rak Pameran Seni Kraf', 'Lampu Spotlight Galeri', 'Palam Elektrik 13A', 'WiFi Komuniti', 'Kunci Pintar'],
-    imageUrl: kioskKrafBatikImg,
+    imageUrl: kioskKosongPameranPopupImg,
     createdAt: '2026-03-01T08:00:00.000Z',
     updatedAt: '2026-11-15T09:00:00.000Z'
   },
   {
     id: 'cap-kb-02',
     code: 'CAP-KB-02',
-    name: 'Kapsul Niaga Belia Kota Bharu 02',
+    name: 'Kiosk Digital Sentral 02',
     hubLocation: 'Pusat Transformasi Belia Kota Bharu (Kota Bharu Sentral)',
     district: 'Kota Bharu',
     size: '10ft x 10ft Kapsul Standard',
@@ -1103,14 +1101,14 @@ export const LIFELIKE_CAPSULE_SLOTS: CapsuleSlot[] = [
     amenities: ['Dinding Akustik Mini Studio', 'Lampu Studio LED', 'High-Speed WiFi 1Gbps', 'Penyaman Udara', 'CCTV 24 Jam'],
     currentTenantBusinessName: 'Studio Belia Multimedia Kota Bharu',
     currentTenantId: 'demo-tenant-3',
-    imageUrl: STUDIO_KIOSK_IMAGE,
+    imageUrl: kioskKosongServisInfoImg,
     createdAt: '2026-03-01T08:00:00.000Z',
     updatedAt: '2026-11-15T09:00:00.000Z'
   },
   {
     id: 'cap-pm-01',
     code: 'CAP-PM-01',
-    name: 'Kapsul Niaga Belia Pasir Mas 01',
+    name: 'Kiosk Kulinari Pasir Mas 01',
     hubLocation: 'Hub Niaga Belia Bandar Pasir Mas',
     district: 'Pasir Mas',
     size: '10ft x 8ft Kapsul Standard',
@@ -1118,14 +1116,14 @@ export const LIFELIKE_CAPSULE_SLOTS: CapsuleSlot[] = [
     dailyRate: 14,
     status: 'available',
     amenities: ['Saluran Air & Sinki Keluli', 'Palam Kuasa Heavy Duty', 'Kaunter Servis Hadapan', 'Ekzos Pengudaraan'],
-    imageUrl: kioskKulinariImg,
+    imageUrl: kioskKosongRetailFnbImg,
     createdAt: '2026-03-01T08:00:00.000Z',
     updatedAt: '2026-11-15T09:00:00.000Z'
   },
   {
     id: 'cap-kb-03',
     code: 'CAP-KB-03',
-    name: 'Kapsul Niaga Belia Kota Bharu 03',
+    name: 'Kiosk Kulinari Kerian 03',
     hubLocation: 'Laman Niaga Kubang Kerian, Kota Bharu',
     district: 'Kota Bharu',
     size: '10ft x 10ft Kapsul Standard',
@@ -1135,14 +1133,14 @@ export const LIFELIKE_CAPSULE_SLOTS: CapsuleSlot[] = [
     amenities: ['Palam Kuasa 13A', 'WiFi 500Mbps', 'Kaunter Servis Hadapan', 'Ekzos Pengudaraan'],
     currentTenantBusinessName: 'Sambal Tok Abah Original',
     currentTenantId: 'belia-04',
-    imageUrl: kioskKulinariImg,
+    imageUrl: kioskKosongRetailFnbImg,
     createdAt: '2026-03-05T08:00:00.000Z',
     updatedAt: '2026-11-15T09:00:00.000Z'
   },
   {
     id: 'cap-kb-04',
     code: 'CAP-KB-04',
-    name: 'Kapsul Niaga Belia Kota Bharu 04',
+    name: 'Kiosk Dapur Kerian 04',
     hubLocation: 'Laman Niaga Kubang Kerian, Kota Bharu',
     district: 'Kota Bharu',
     size: '10ft x 10ft Kapsul Standard',
@@ -1152,14 +1150,14 @@ export const LIFELIKE_CAPSULE_SLOTS: CapsuleSlot[] = [
     amenities: ['Sinki Keluli Tahan Karat', 'Chiller Mini', 'WiFi 500Mbps'],
     currentTenantBusinessName: 'Dapur Bunga Telang Kubang Kerian',
     currentTenantId: 'belia-06',
-    imageUrl: kioskKulinariImg,
+    imageUrl: kioskKosongRetailFnbImg,
     createdAt: '2026-03-06T08:00:00.000Z',
     updatedAt: '2026-11-15T09:00:00.000Z'
   },
   {
     id: 'cap-bch-02',
     code: 'CAP-BCH-02',
-    name: 'Kapsul Niaga Belia Bachok 02',
+    name: 'Kiosk Servis Bachok 02',
     hubLocation: 'Hab Usahawan Bachok (Zon Pantai Irama)',
     district: 'Bachok',
     size: '10ft x 10ft Kapsul Standard',
@@ -1169,14 +1167,14 @@ export const LIFELIKE_CAPSULE_SLOTS: CapsuleSlot[] = [
     amenities: ['WiFi 500Mbps', 'Penyaman Udara', 'Meja Konsultasi'],
     currentTenantBusinessName: 'Kelantan Tech Solution',
     currentTenantId: 'belia-07',
-    imageUrl: STUDIO_KIOSK_IMAGE,
+    imageUrl: kioskKosongServisInfoImg,
     createdAt: '2026-03-07T08:00:00.000Z',
     updatedAt: '2026-11-15T09:00:00.000Z'
   },
   {
     id: 'cap-bch-03',
     code: 'CAP-BCH-03',
-    name: 'Kapsul Niaga Belia Bachok 03',
+    name: 'Kiosk Pantai Irama 03',
     hubLocation: 'Hab Usahawan Bachok (Zon Pantai Irama)',
     district: 'Bachok',
     size: '10ft x 10ft Kapsul Standard',
@@ -1184,14 +1182,14 @@ export const LIFELIKE_CAPSULE_SLOTS: CapsuleSlot[] = [
     dailyRate: 15,
     status: 'available',
     amenities: ['Palam Kuasa 13A', 'Bekalan Air Bersih', 'Awning Teduh'],
-    imageUrl: kioskKapsulHidupImg,
+    imageUrl: kioskKosongRetailFnbImg,
     createdAt: '2026-03-08T08:00:00.000Z',
     updatedAt: '2026-11-15T09:00:00.000Z'
   },
   {
     id: 'cap-pp-01',
     code: 'CAP-PP-01',
-    name: 'Kapsul Niaga Belia Pasir Puteh 01',
+    name: 'Kiosk Runcit Tok Bali 01',
     hubLocation: 'Medan Niaga Tok Bali, Pasir Puteh',
     district: 'Pasir Puteh',
     size: '10ft x 10ft Kapsul Standard',
@@ -1201,14 +1199,14 @@ export const LIFELIKE_CAPSULE_SLOTS: CapsuleSlot[] = [
     amenities: ['Peti Sejuk Beku', 'Palam Kuasa Heavy Duty', 'Kaunter Keluli'],
     currentTenantBusinessName: 'Lekor Crisp Tok Bali',
     currentTenantId: 'belia-09',
-    imageUrl: kioskKulinariImg,
+    imageUrl: kioskKosongRetailFnbImg,
     createdAt: '2026-03-09T08:00:00.000Z',
     updatedAt: '2026-11-15T09:00:00.000Z'
   },
   {
     id: 'cap-pp-02',
     code: 'CAP-PP-02',
-    name: 'Kapsul Niaga Belia Pasir Puteh 02',
+    name: 'Kiosk Info Pasir Puteh 02',
     hubLocation: 'Dataran Sentral Pasir Puteh',
     district: 'Pasir Puteh',
     size: '10ft x 8ft Kapsul Standard',
@@ -1216,14 +1214,14 @@ export const LIFELIKE_CAPSULE_SLOTS: CapsuleSlot[] = [
     dailyRate: 14,
     status: 'available',
     amenities: ['WiFi Komuniti', 'Lampu LED', 'Kunci Pintar'],
-    imageUrl: kioskKapsulHidupImg,
+    imageUrl: kioskKosongServisInfoImg,
     createdAt: '2026-03-10T08:00:00.000Z',
     updatedAt: '2026-11-15T09:00:00.000Z'
   },
   {
     id: 'cap-tm-01',
     code: 'CAP-TM-01',
-    name: 'Kapsul Niaga Belia Tanah Merah 01',
+    name: 'Kiosk Pameran Tanah Merah 01',
     hubLocation: 'Hab Usahawan Bandar Tanah Merah',
     district: 'Tanah Merah',
     size: '10ft x 10ft Kapsul Standard',
@@ -1233,14 +1231,14 @@ export const LIFELIKE_CAPSULE_SLOTS: CapsuleSlot[] = [
     amenities: ['Rak Pameran Produk', 'Penyaman Udara', 'WiFi Komuniti'],
     currentTenantBusinessName: 'Anggun Bawal Cotton Tanah Merah',
     currentTenantId: 'belia-12',
-    imageUrl: kioskKrafBatikImg,
+    imageUrl: kioskKosongPameranPopupImg,
     createdAt: '2026-03-11T08:00:00.000Z',
     updatedAt: '2026-11-15T09:00:00.000Z'
   },
   {
     id: 'cap-mcg-01',
     code: 'CAP-MCG-01',
-    name: 'Kapsul Niaga Belia Machang 01',
+    name: 'Kiosk Pameran Machang 01',
     hubLocation: 'Laman Niaga Bandar Machang',
     district: 'Machang',
     size: '10ft x 10ft Kapsul Standard',
@@ -1250,14 +1248,14 @@ export const LIFELIKE_CAPSULE_SLOTS: CapsuleSlot[] = [
     amenities: ['Palam Kuasa 13A', 'Rak Paparan Kaca', 'WiFi Komuniti'],
     currentTenantBusinessName: 'Machang Custom Stitch & Uniform',
     currentTenantId: 'belia-14',
-    imageUrl: kioskKrafBatikImg,
+    imageUrl: kioskKosongPameranPopupImg,
     createdAt: '2026-03-12T08:00:00.000Z',
     updatedAt: '2026-11-15T09:00:00.000Z'
   },
   {
     id: 'cap-kk-01',
     code: 'CAP-KK-01',
-    name: 'Kapsul Niaga Belia Kuala Krai 01',
+    name: 'Kiosk Kafe Kuala Krai 01',
     hubLocation: 'Pusat Niaga Belia Kuala Krai',
     district: 'Kuala Krai',
     size: '10ft x 10ft Kapsul Standard',
@@ -1265,14 +1263,14 @@ export const LIFELIKE_CAPSULE_SLOTS: CapsuleSlot[] = [
     dailyRate: 12,
     status: 'available',
     amenities: ['Chiller Minuman', 'Bekalan Air Bersih', 'Palam Kuasa 13A'],
-    imageUrl: kioskKulinariImg,
+    imageUrl: kioskKosongRetailFnbImg,
     createdAt: '2026-03-13T08:00:00.000Z',
     updatedAt: '2026-11-15T09:00:00.000Z'
   },
   {
     id: 'cap-gm-01',
     code: 'CAP-GM-01',
-    name: 'Kapsul Niaga Belia Gua Musang 01',
+    name: 'Kiosk Agro Gua Musang 01',
     hubLocation: 'Hab Agro & Belia Bandar Baru Gua Musang',
     district: 'Gua Musang',
     size: '10ft x 10ft Kapsul Standard',
@@ -1280,14 +1278,14 @@ export const LIFELIKE_CAPSULE_SLOTS: CapsuleSlot[] = [
     dailyRate: 12,
     status: 'available',
     amenities: ['Rak Sayuran Segar', 'Penghawa Dingin', 'WiFi Komuniti'],
-    imageUrl: kioskAgrotekImg,
+    imageUrl: kioskKosongAgroSegarImg,
     createdAt: '2026-03-14T08:00:00.000Z',
     updatedAt: '2026-11-15T09:00:00.000Z'
   },
   {
     id: 'cap-pm-02',
     code: 'CAP-PM-02',
-    name: 'Kapsul Niaga Belia Pasir Mas 02',
+    name: 'Kiosk Runcit Pasir Mas 02',
     hubLocation: 'Hub Niaga Belia Bandar Pasir Mas',
     district: 'Pasir Mas',
     size: '10ft x 10ft Kapsul Standard',
@@ -1295,14 +1293,14 @@ export const LIFELIKE_CAPSULE_SLOTS: CapsuleSlot[] = [
     dailyRate: 14,
     status: 'maintenance',
     amenities: ['Sinki Keluli', 'Palam Kuasa 13A', 'Penyedut Asap'],
-    imageUrl: kioskKapsulHidupImg,
+    imageUrl: kioskKosongRetailFnbImg,
     createdAt: '2026-03-15T08:00:00.000Z',
     updatedAt: '2026-11-15T09:00:00.000Z'
   },
   {
     id: 'cap-tumpat-02',
     code: 'CAP-TMP-02',
-    name: 'Kapsul Niaga Belia Tumpat 02',
+    name: 'Kiosk Kraf Wakaf Bharu 02',
     hubLocation: 'Pekan Wakaf Bharu, Tumpat',
     district: 'Tumpat',
     size: '10ft x 10ft Kapsul Standard',
@@ -1310,7 +1308,7 @@ export const LIFELIKE_CAPSULE_SLOTS: CapsuleSlot[] = [
     dailyRate: 14,
     status: 'available',
     amenities: ['Lampu Spotlight', 'Palam Kuasa 13A', 'Kaunter Servis Hadapan'],
-    imageUrl: kioskKrafBatikImg,
+    imageUrl: kioskKosongPameranPopupImg,
     createdAt: '2026-03-16T08:00:00.000Z',
     updatedAt: '2026-11-15T09:00:00.000Z'
   }
@@ -1325,7 +1323,7 @@ export const LIFELIKE_CAPSULE_BOOKINGS: CapsuleBooking[] = [
     id: 'book-01',
     slotId: 'cap-umk-01',
     slotCode: 'CAP-BCH-01',
-    slotName: 'Kapsul Niaga Belia Bachok 01',
+    slotName: 'Kiosk Kafe Bachok 01',
     hubLocation: 'Hab Usahawan Bachok (Zon Keusahawanan)',
     applicantId: 'demo-tenant-1',
     applicantName: 'Ahmad Faizul Bin Razak',
@@ -1355,7 +1353,7 @@ export const LIFELIKE_CAPSULE_BOOKINGS: CapsuleBooking[] = [
     id: 'book-02',
     slotId: 'cap-kb-01',
     slotCode: 'CAP-KB-01',
-    slotName: 'Kapsul Niaga Belia Kota Bharu 01',
+    slotName: 'Kiosk Pameran Sentral 01',
     hubLocation: 'Pusat Transformasi Belia Kota Bharu (Kota Bharu Sentral)',
     applicantId: 'demo-tenant-2',
     applicantName: 'Nur Syafiqah Binti Zakaria',
@@ -1385,7 +1383,7 @@ export const LIFELIKE_CAPSULE_BOOKINGS: CapsuleBooking[] = [
     id: 'book-03',
     slotId: 'cap-kb-02',
     slotCode: 'CAP-KB-02',
-    slotName: 'Kapsul Niaga Belia Kota Bharu 02',
+    slotName: 'Kiosk Digital Sentral 02',
     hubLocation: 'Pusat Transformasi Belia Kota Bharu (Kota Bharu Sentral)',
     applicantId: 'demo-tenant-3',
     applicantName: 'Muhammad Harith Bin Yusoff',
@@ -1631,7 +1629,7 @@ export const LIFELIKE_PROGRAMS: YouthProgram[] = [
     organizer: 'Kluster Agrotek KBelia Kelantan',
     grantAmount: 'Kit Fertigasi RM4,000',
     registrationLink: '#',
-    imageUrl: kioskAgrotekImg,
+    imageUrl: kioskKosongAgroSegarImg,
     isFeatured: false,
     createdAt: '2026-04-18T08:00:00.000Z',
     updatedAt: '2026-11-15T09:00:00.000Z'
@@ -1763,7 +1761,7 @@ export const LIFELIKE_MAINTENANCE_TICKETS: MaintenanceTicket[] = [
     id: 'tkt-01',
     ownerId: 'demo-tenant-1',
     slotCode: 'CAP-BCH-01',
-    kioskName: 'Kapsul Niaga Belia Bachok 01',
+    kioskName: 'Kiosk Kafe Bachok 01',
     reporterName: 'Ahmad Faizul Bin Razak',
     reporterPhone: '+601123456789',
     issueCategory: 'Elektrik & Suis',
@@ -1777,7 +1775,7 @@ export const LIFELIKE_MAINTENANCE_TICKETS: MaintenanceTicket[] = [
     id: 'tkt-02',
     ownerId: 'demo-tenant-1',
     slotCode: 'CAP-BCH-01',
-    kioskName: 'Kapsul Niaga Belia Bachok 01',
+    kioskName: 'Kiosk Kafe Bachok 01',
     reporterName: 'Ahmad Faizul Bin Razak',
     reporterPhone: '+601123456789',
     issueCategory: 'Paip & Air',
@@ -1791,7 +1789,7 @@ export const LIFELIKE_MAINTENANCE_TICKETS: MaintenanceTicket[] = [
     id: 'tkt-03',
     ownerId: 'demo-tenant-2',
     slotCode: 'CAP-KB-01',
-    kioskName: 'Kapsul Niaga Belia Kota Bharu 01',
+    kioskName: 'Kiosk Pameran Sentral 01',
     reporterName: 'Nur Syafiqah Binti Zakaria',
     reporterPhone: '+60198765432',
     issueCategory: 'Pintu & Kunci',
@@ -1805,7 +1803,7 @@ export const LIFELIKE_MAINTENANCE_TICKETS: MaintenanceTicket[] = [
     id: 'tkt-04',
     ownerId: 'demo-tenant-3',
     slotCode: 'CAP-KB-02',
-    kioskName: 'Kapsul Niaga Belia Kota Bharu 02',
+    kioskName: 'Kiosk Digital Sentral 02',
     reporterName: 'Muhammad Harith Bin Yusoff',
     reporterPhone: '+60139988776',
     issueCategory: 'Lain-lain',
@@ -1819,7 +1817,7 @@ export const LIFELIKE_MAINTENANCE_TICKETS: MaintenanceTicket[] = [
     id: 'tkt-05',
     ownerId: 'belia-04',
     slotCode: 'CAP-KB-03',
-    kioskName: 'Kapsul Niaga Belia Kota Bharu 03',
+    kioskName: 'Kiosk Kulinari Kerian 03',
     reporterName: 'Siti Aishah Binti Che Hassan',
     reporterPhone: '+60145123890',
     issueCategory: 'Struktur & Bumbung',
@@ -1833,7 +1831,7 @@ export const LIFELIKE_MAINTENANCE_TICKETS: MaintenanceTicket[] = [
     id: 'tkt-06',
     ownerId: 'belia-09',
     slotCode: 'CAP-PP-01',
-    kioskName: 'Kapsul Niaga Belia Pasir Puteh 01',
+    kioskName: 'Kiosk Runcit Tok Bali 01',
     reporterName: 'Ahmad Amirul Bin Che Mat',
     reporterPhone: '+60129112340',
     issueCategory: 'Elektrik & Suis',
@@ -1847,7 +1845,7 @@ export const LIFELIKE_MAINTENANCE_TICKETS: MaintenanceTicket[] = [
     id: 'tkt-07',
     ownerId: 'belia-12',
     slotCode: 'CAP-TM-01',
-    kioskName: 'Kapsul Niaga Belia Tanah Merah 01',
+    kioskName: 'Kiosk Pameran Tanah Merah 01',
     reporterName: 'Che Nurul Syahirah Binti Che Azmi',
     reporterPhone: '+601129908877',
     issueCategory: 'Pintu & Kunci',
@@ -1861,7 +1859,7 @@ export const LIFELIKE_MAINTENANCE_TICKETS: MaintenanceTicket[] = [
     id: 'tkt-08',
     ownerId: 'belia-07',
     slotCode: 'CAP-BCH-02',
-    kioskName: 'Kapsul Niaga Belia Bachok 02',
+    kioskName: 'Kiosk Servis Bachok 02',
     reporterName: 'Muhammad Farhan Bin Zulkifli',
     reporterPhone: '+60198761234',
     issueCategory: 'Lain-lain',
@@ -2149,7 +2147,7 @@ export const LIFELIKE_B2B_LISTINGS: B2BListing[] = [
     title: 'Bekalan Cili Kulai Segar 80kg Seminggu Untuk Pengeluar Sambal',
     description: 'Cili merah segar terus dari kebun fertigasi Machang untuk pengeluar sos dan pes masakan sekitar Kelantan.',
     whatsapp: '60169234561',
-    imageUrl: kioskAgrotekImg,
+    imageUrl: kioskKosongAgroSegarImg,
     date: '6 hari lepas',
     updatedAt: '2026-11-09T08:00:00.000Z'
   },
@@ -2163,7 +2161,7 @@ export const LIFELIKE_B2B_LISTINGS: B2BListing[] = [
     title: 'Pakej Video Reels & Foto Katalog Usahawan Daerah',
     description: 'Sesi rakaman produk beramai-ramai di Hab Usahawan dengan kos perkongsian studio yang sangat berpatutan.',
     whatsapp: '60139988776',
-    imageUrl: STUDIO_KIOSK_IMAGE,
+    imageUrl: kioskKosongServisInfoImg,
     date: '1 minggu lepas',
     updatedAt: '2026-11-08T08:00:00.000Z'
   },
@@ -2236,7 +2234,7 @@ export const LIFELIKE_PORTAL_NEWS: PortalNews[] = [
     summary: 'Hab Usahawan KBelia melancarkan pengambilan baharu tapak kiosk modular di 10 daerah Kelantan untuk usahawan muda berumur 18 hingga 35 tahun.',
     content: 'Pentadbir Pembangunan Usahawan Belia Kelantan (KBelia) mengumumkan pembukaan permohonan tapak Kiosk Belia Sesi 2026.\n\nInisiatif ini menawarkan subsidi sewaan sehingga 50% bagi tempoh enam bulan pertama bagi membantu usahawan muda memulakan operasi fizikal tanpa beban kos permulaan tinggi.',
     category: 'Pengumuman',
-    imageUrl: kioskKapsulHidupImg,
+    imageUrl: kioskKosongRetailFnbImg,
     status: 'published',
     isPinned: true,
     authorId: 'admin-nabil-01',
@@ -2281,7 +2279,7 @@ export const LIFELIKE_PORTAL_NEWS: PortalNews[] = [
     summary: 'Penambahbaikan infrastruktur digital di seluruh hab daerah memudahkan penyewa merekod jualan harian serta menerima bayaran tanpa tunai.',
     content: 'Pasukan teknikal telah melengkapkan penaiktarafan rangkaian di hab utama supaya peniaga boleh menggunakan Buku Tunai dan DuitNow QR tanpa gangguan.',
     category: 'Kapsul Niaga',
-    imageUrl: STUDIO_KIOSK_IMAGE,
+    imageUrl: kioskKosongServisInfoImg,
     status: 'published',
     isPinned: false,
     authorId: 'admin-nabil-01',
@@ -2679,7 +2677,7 @@ export const LIFELIKE_YOUTH_EVENTS: YouthEvent[] = [
     fee: 'Percuma',
     description: 'Sesi praktikal penyediaan akaun kedai TikTok, pengiraan kos penghantaran dan suntingan video ringkas.',
     whatsappContact: '60139988776',
-    imageUrl: STUDIO_KIOSK_IMAGE,
+    imageUrl: kioskKosongServisInfoImg,
     createdAt: '2026-04-08T08:00:00.000Z',
     updatedAt: '2026-11-15T09:00:00.000Z'
   },

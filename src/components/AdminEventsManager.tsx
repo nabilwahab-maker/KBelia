@@ -41,6 +41,7 @@ import {
   getWorkspaceActiveRowClass
 } from './GoogleWorkspaceSplitPane';
 import { useModalDismiss } from '../hooks/useModalDismiss';
+import { RowActionMenu } from './ReferenceTableKit';
 
 const adminTheme = getRoleTheme('admin');
 
@@ -661,30 +662,31 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
                       </>
                     }
                     actions={
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => openEditEvent(selectedEvent)}
-                          className={`px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer ${adminTheme.primaryButtonClass}`}
-                        >
-                          <Edit3 className="w-3.5 h-3.5" />
-                          <span>Sunting</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            confirmDelete({
-                              itemName: selectedEvent.title,
-                              itemType: 'Acara Belia',
-                              onConfirm: () => handleDeleteEvent(selectedEvent)
-                            })
+                      <RowActionMenu
+                        buttonClassName={adminTheme.iconButtonClass}
+                        menuWidthClass="w-48"
+                        ariaLabel={`Tindakan untuk ${selectedEvent.title}`}
+                        items={[
+                          {
+                            label: 'Sunting Acara',
+                            icon: <Edit3 className="w-3.5 h-3.5" />,
+                            tone: 'accent',
+                            onClick: () => openEditEvent(selectedEvent)
+                          },
+                          {
+                            label: 'Padam Acara',
+                            icon: <Trash2 className="w-3.5 h-3.5" />,
+                            tone: 'danger',
+                            dividerBefore: true,
+                            onClick: () =>
+                              confirmDelete({
+                                itemName: selectedEvent.title,
+                                itemType: 'Acara Belia',
+                                onConfirm: () => handleDeleteEvent(selectedEvent)
+                              })
                           }
-                          className={`px-3 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${adminTheme.dangerOutlineButtonClass}`}
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                          <span>Padam</span>
-                        </button>
-                      </>
+                        ]}
+                      />
                     }
                   />
 
@@ -864,48 +866,40 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
                   subtitle={selectedBooking.eventTitle}
                   meta={<span className="font-mono">ID Peserta: {selectedBooking.userId}</span>}
                   actions={
-                    <>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          handleBookingStatusChange(
-                            selectedBooking,
-                            selectedBooking.status === 'booked' ? 'cancelled' : 'booked'
-                          )
+                    <RowActionMenu
+                      buttonClassName={adminTheme.iconButtonClass}
+                      menuWidthClass="w-52"
+                      ariaLabel={`Tindakan untuk ${selectedBooking.userName || 'Peserta'}`}
+                      items={[
+                        {
+                          label: selectedBooking.status === 'booked' ? 'Batal Tempahan' : 'Aktifkan Tempahan',
+                          icon:
+                            selectedBooking.status === 'booked' ? (
+                              <XCircle className="w-3.5 h-3.5" />
+                            ) : (
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                            ),
+                          tone: selectedBooking.status === 'booked' ? 'default' : 'accent',
+                          onClick: () =>
+                            handleBookingStatusChange(
+                              selectedBooking,
+                              selectedBooking.status === 'booked' ? 'cancelled' : 'booked'
+                            )
+                        },
+                        {
+                          label: 'Padam Tempahan',
+                          icon: <Trash2 className="w-3.5 h-3.5" />,
+                          tone: 'danger',
+                          dividerBefore: true,
+                          onClick: () =>
+                            confirmDelete({
+                              itemName: `${selectedBooking.userName || 'Peserta'} - ${selectedBooking.eventTitle}`,
+                              itemType: 'Tempahan Tapak Acara',
+                              onConfirm: () => handleDeleteBooking(selectedBooking)
+                            })
                         }
-                        className={`px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer ${
-                          selectedBooking.status === 'booked'
-                            ? adminTheme.secondaryButtonClass
-                            : adminTheme.primaryButtonClass
-                        }`}
-                      >
-                        {selectedBooking.status === 'booked' ? (
-                          <>
-                            <XCircle className="w-3.5 h-3.5" />
-                            <span>Batal</span>
-                          </>
-                        ) : (
-                          <>
-                            <CheckCircle2 className="w-3.5 h-3.5" />
-                            <span>Aktifkan</span>
-                          </>
-                        )}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          confirmDelete({
-                            itemName: `${selectedBooking.userName || 'Peserta'} - ${selectedBooking.eventTitle}`,
-                            itemType: 'Tempahan Tapak Acara',
-                            onConfirm: () => handleDeleteBooking(selectedBooking)
-                          })
-                        }
-                        className={`px-3 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${adminTheme.dangerOutlineButtonClass}`}
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                        <span>Padam</span>
-                      </button>
-                    </>
+                      ]}
+                    />
                   }
                 />
 

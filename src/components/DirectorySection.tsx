@@ -217,7 +217,7 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
             </p>
           </div>
         </div>
-        <SectionMotifSvgArtwork variant="communityNodes" className="w-20 h-16 shrink-0 hidden sm:block" />
+        <SectionMotifSvgArtwork variant="wauBulan" className="w-24 h-16 shrink-0 hidden sm:block" />
       </div>
 
       {/* Animated Moving Spotlight Hero Carousel */}

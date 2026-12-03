@@ -294,16 +294,23 @@ export interface RowActionItem {
   tone?: 'default' | 'danger' | 'accent';
   disabled?: boolean;
   dividerBefore?: boolean;
+  icon?: React.ReactNode;
 }
 
 interface RowActionMenuProps {
   items: RowActionItem[];
   ariaLabel?: string;
+  buttonClassName?: string;
+  menuWidthClass?: string;
+  selectionScope?: string;
 }
 
 export const RowActionMenu: React.FC<RowActionMenuProps> = ({
   items,
-  ariaLabel
+  ariaLabel,
+  buttonClassName,
+  menuWidthClass,
+  selectionScope
 }) => {
   const { isAdmin, isMentor } = useAuth();
   const { language } = useLanguage();
@@ -328,8 +335,8 @@ export const RowActionMenu: React.FC<RowActionMenuProps> = ({
     const rect = btn.getBoundingClientRect();
     const padding = 12;
     const menuEl = menuRef.current;
-    const menuWidth = menuEl?.offsetWidth || 208;
-    const estimatedHeight = menuEl?.offsetHeight || Math.min(320, visibleItems.length * 40 + 18);
+    const menuWidth = menuEl?.offsetWidth || 224;
+    const estimatedHeight = menuEl?.offsetHeight || Math.min(340, visibleItems.length * 40 + 18);
     const viewportW = window.innerWidth;
     const viewportH = window.innerHeight;
 
@@ -392,6 +399,7 @@ export const RowActionMenu: React.FC<RowActionMenuProps> = ({
       ? createPortal(
           <div
             ref={menuRef}
+            data-selection-scope={selectionScope}
             style={{
               position: 'fixed',
               top: `${menuPos.top}px`,
@@ -400,7 +408,7 @@ export const RowActionMenu: React.FC<RowActionMenuProps> = ({
               visibility: menuPos.ready ? 'visible' : 'hidden'
             }}
             onClick={(e) => e.stopPropagation()}
-            className="animate-popover-enter w-52 max-w-[calc(100vw-24px)] overflow-y-auto rounded-xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 shadow-xl py-1.5 z-[80] text-left"
+            className={`animate-popover-enter ${menuWidthClass || 'w-56'} max-w-[calc(100vw-24px)] overflow-y-auto rounded-xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 shadow-xl py-1.5 z-[80] text-left`}
           >
             {visibleItems.map((item, idx) => (
               <React.Fragment key={`${item.label}-${idx}`}>
@@ -414,7 +422,7 @@ export const RowActionMenu: React.FC<RowActionMenuProps> = ({
                     setIsOpen(false);
                     item.onClick();
                   }}
-                  className={`w-full px-3.5 py-2 text-sm text-left cursor-pointer transition-colors disabled:opacity-45 disabled:cursor-not-allowed ${
+                  className={`w-full px-3.5 py-2 text-sm text-left flex items-center gap-2.5 cursor-pointer transition-colors disabled:opacity-45 disabled:cursor-not-allowed ${
                     item.tone === 'danger'
                       ? 'font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50'
                       : item.tone === 'accent'
@@ -422,7 +430,8 @@ export const RowActionMenu: React.FC<RowActionMenuProps> = ({
                       : 'font-medium text-black dark:text-white hover:bg-slate-50 dark:hover:bg-zinc-800'
                   }`}
                 >
-                  {item.label}
+                  {item.icon && <span className="shrink-0 opacity-85">{item.icon}</span>}
+                  <span className="truncate">{item.label}</span>
                 </button>
               </React.Fragment>
             ))}
@@ -432,7 +441,10 @@ export const RowActionMenu: React.FC<RowActionMenuProps> = ({
       : null;
 
   return (
-    <div className="relative inline-flex items-center justify-end max-w-full">
+    <div
+      data-selection-scope={selectionScope}
+      className="relative inline-flex items-center justify-end max-w-full"
+    >
       <button
         ref={buttonRef}
         type="button"
@@ -447,7 +459,10 @@ export const RowActionMenu: React.FC<RowActionMenuProps> = ({
         }}
         aria-expanded={isOpen}
         aria-label={resolvedAriaLabel}
-        className="kbelia-hit-target w-8 h-8 rounded-xl inline-flex items-center justify-center shrink-0 text-black/60 dark:text-white/65 hover:text-black dark:hover:text-white hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer transition-colors"
+        className={
+          buttonClassName ||
+          'kbelia-hit-target w-8 h-8 rounded-xl inline-flex items-center justify-center shrink-0 text-black/60 dark:text-white/65 hover:text-black dark:hover:text-white hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer transition-colors'
+        }
       >
         <MoreHorizontal className="w-4 h-4" />
       </button>

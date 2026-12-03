@@ -171,7 +171,7 @@ export const ImageDropzone: React.FC<ImageDropzoneProps> = ({
       />
 
       {value ? (
-        <div className={`relative w-full ${aspectClass} rounded-2xl overflow-hidden border border-slate-300 dark:border-slate-600 bg-slate-900 group shadow-xs`}>
+        <div className={`relative w-full ${aspectClass} rounded-2xl overflow-hidden border border-slate-300 dark:border-slate-600 bg-slate-100 dark:bg-slate-900 group shadow-xs`}>
           <img
             src={value}
             alt={isEn ? 'Image preview' : 'Pratonton Imej'}

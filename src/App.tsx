@@ -83,6 +83,12 @@ import {
   fetchPortalMediaOnce,
   subscribePortalMedia
 } from './services/firebaseMediaAndSeedService';
+import {
+  getUniqueDemoAvatarUrl,
+  inferKioskImageByContext,
+  isLegacyAvatarUrl,
+  isLegacyProductSlotImage
+} from './utils/visualAssets';
 import { UMKHeader, UMKTab } from './components/UMKHeader';
 import { UMKSidebar } from './components/UMKSidebar';
 import { MobileBottomNav } from './components/MobileBottomNav';
@@ -591,9 +597,26 @@ function MainApp() {
       const priorityLists = prodAuth
         ? [firestoreSlots, demoSyncSlots, demoExtra, INITIAL_CAPSULE_SLOTS]
         : [demoSyncSlots, demoExtra, firestoreSlots, INITIAL_CAPSULE_SLOTS];
-      const mergedSlots = mergeUniqueById<CapsuleSlot>(priorityLists, deleted).map((s) =>
-        normalizeCapsuleSlot(s)
-      );
+      const mergedSlots = mergeUniqueById<CapsuleSlot>(priorityLists, deleted).map((rawSlot) => {
+        const s = normalizeCapsuleSlot(rawSlot);
+        const seedSlot = INITIAL_CAPSULE_SLOTS.find((item) => item.id === s.id);
+        const rawImg = normalizeAsset(s.imageUrl);
+        if (!rawImg || isLegacyProductSlotImage(rawImg)) {
+          return {
+            ...s,
+            imageUrl:
+              seedSlot?.imageUrl ||
+              inferKioskImageByContext({
+                slotId: s.id,
+                slotCode: s.code,
+                slotName: s.name,
+                district: s.district,
+                businessCategory: s.currentTenantBusinessName
+              })
+          };
+        }
+        return rawImg === s.imageUrl ? s : { ...s, imageUrl: rawImg };
+      });
       setSlots(mergedSlots);
     };
 
@@ -613,14 +636,14 @@ function MainApp() {
           const data = docSnap.data();
           const seedSlot = INITIAL_CAPSULE_SLOTS.find(s => s.id === docSnap.id);
           const rawImg = normalizeAsset(data.imageUrl);
-          const isLegacyImage =
-            !rawImg ||
-            rawImg.includes('kiosk_modular_kbelia') ||
-            rawImg.includes('madu_kelulut_rimba') ||
-            rawImg.includes('wau_bulan_kelantan') ||
-            rawImg.includes('keropok_lekor_kelantan');
-          const imageUrl = isLegacyImage
-            ? (seedSlot?.imageUrl || rawImg || '/assets/generated/kiosk_modular_kbelia.jpg')
+          const imageUrl = !rawImg || isLegacyProductSlotImage(rawImg)
+            ? (seedSlot?.imageUrl || inferKioskImageByContext({
+                slotId: docSnap.id,
+                slotCode: data.code,
+                slotName: data.name,
+                district: data.district,
+                businessCategory: data.currentTenantBusinessName
+              }))
             : rawImg;
           loaded.push({
             id: docSnap.id,
@@ -672,7 +695,19 @@ function MainApp() {
       const priorityLists = prodAuth
         ? [firestoreBiz, demoSyncBiz, demoExtra, INITIAL_BUSINESSES]
         : [demoSyncBiz, demoExtra, firestoreBiz, INITIAL_BUSINESSES];
-      setBusinesses(mergeUniqueById<BusinessListing>(priorityLists, deleted));
+      const mergedBiz = mergeUniqueById<BusinessListing>(priorityLists, deleted).map((biz) => {
+        const seedBiz = INITIAL_BUSINESSES.find((item) => item.id === biz.id);
+        const nextBanner = isLegacyProductSlotImage(biz.bannerUrl)
+          ? (seedBiz?.bannerUrl || '/assets/generated/banner_kelantan_landmark_1793924253242.jpg')
+          : biz.bannerUrl;
+        const nextLogo = !biz.logoUrl || isLegacyAvatarUrl(biz.logoUrl)
+          ? (seedBiz?.logoUrl || getUniqueDemoAvatarUrl({ id: biz.ownerId || biz.id, fullName: biz.ownerName || biz.businessName, role: 'user' }))
+          : biz.logoUrl;
+        return nextBanner === biz.bannerUrl && nextLogo === biz.logoUrl
+          ? biz
+          : { ...biz, bannerUrl: nextBanner, logoUrl: nextLogo };
+      });
+      setBusinesses(mergedBiz);
     };
 
     recomputeBiz();
@@ -690,11 +725,15 @@ function MainApp() {
         snapshot.forEach((docSnap) => {
           const data = docSnap.data();
           const seedBiz = INITIAL_BUSINESSES.find(b => b.id === docSnap.id);
+          const rawBanner = normalizeAsset(data.bannerUrl, seedBiz?.bannerUrl || '/assets/generated/banner_kelantan_landmark_1793924253242.jpg');
+          const rawLogo = normalizeAsset(data.logoUrl);
           loaded.push({
             id: docSnap.id,
             ...data,
-            bannerUrl: normalizeAsset(data.bannerUrl, seedBiz?.bannerUrl || '/assets/generated/banner_kelantan_landmark_1793924253242.jpg'),
-            logoUrl: normalizeAsset(data.logoUrl, seedBiz?.logoUrl || '/assets/generated/product_kelantan_delights_1793924253401.jpg')
+            bannerUrl: isLegacyProductSlotImage(rawBanner) ? (seedBiz?.bannerUrl || '/assets/generated/banner_kelantan_landmark_1793924253242.jpg') : rawBanner,
+            logoUrl: !rawLogo || isLegacyAvatarUrl(rawLogo)
+              ? (seedBiz?.logoUrl || getUniqueDemoAvatarUrl({ id: data.ownerId || docSnap.id, fullName: data.ownerName || data.businessName, role: 'user' }))
+              : rawLogo
           } as BusinessListing);
         });
         firestoreBiz = loaded;
@@ -1043,7 +1082,19 @@ function MainApp() {
       const priorityLists = prodAuth
         ? [firestoreMentors, demoSyncMentors, localMentors, INITIAL_MENTOR_PROFILES]
         : [demoSyncMentors, localMentors, firestoreMentors, INITIAL_MENTOR_PROFILES];
-      setMentors(mergeUniqueById<MentorProfile>(priorityLists, deleted));
+      const mergedMentors = mergeUniqueById<MentorProfile>(priorityLists, deleted).map((m) => {
+        if (!m.avatarUrl || isLegacyAvatarUrl(m.avatarUrl)) {
+          const seedMentor = INITIAL_MENTOR_PROFILES.find((sm) => sm.id === m.id);
+          return {
+            ...m,
+            avatarUrl:
+              seedMentor?.avatarUrl ||
+              getUniqueDemoAvatarUrl({ id: m.id, fullName: m.name, role: 'mentor' })
+          };
+        }
+        return m;
+      });
+      setMentors(mergedMentors);
     };
 
     recomputeMentors();
@@ -1500,11 +1551,11 @@ function MainApp() {
     if (!user) return;
     if (isProductionAuthenticated() && isAdmin) {
       try {
-        const seeded = localStorage.getItem('kbelia_seeded_v32');
+        const seeded = localStorage.getItem('kbelia_seeded_v33');
         if (!seeded) {
-          seedInitialData().then((ok) => {
+          seedInitialData(true).then((ok) => {
             if (ok) {
-              localStorage.setItem('kbelia_seeded_v32', 'true');
+              localStorage.setItem('kbelia_seeded_v33', 'true');
             }
           });
         }
