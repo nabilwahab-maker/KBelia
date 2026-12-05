@@ -41,6 +41,7 @@ import { showToast } from './ToastNotification';
 import { ImageDropzone } from './ImageDropzone';
 import { ModernDatePicker, ModernTimePicker } from './ModernDateTimePicker';
 import { getRoleTheme } from '../utils/roleTheme';
+import { resolveMediaUrl } from '../utils/visualAssets';
 
 const adminTheme = getRoleTheme('admin');
 
@@ -1645,7 +1646,7 @@ export const ManageBusinessProductsModal: React.FC<ManageBusinessProductsModalPr
                 <div key={prod.id} className={`p-3.5 flex items-center justify-between gap-3 transition-colors ${adminTheme.rowHoverClass}`}>
                   <div className="flex items-center gap-3 min-w-0">
                     <img
-                      src={prod.imageUrl || '/assets/generated/product_kelantan_delights_1793924253401.jpg'}
+                      src={resolveMediaUrl(prod.imageUrl || '/assets/generated/product_kelantan_delights_1793924253401.jpg')}
                       alt={prod.name}
                       width={80}
                       height={80}

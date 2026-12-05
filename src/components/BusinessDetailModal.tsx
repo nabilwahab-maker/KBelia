@@ -22,6 +22,7 @@ import { showToast } from './ToastNotification';
 import { AcronymText } from './TypographyPrimitives';
 import { Tooltip } from './MotionPrimitives';
 import { useModalDismiss } from '../hooks/useModalDismiss';
+import { resolveMediaUrl } from '../utils/visualAssets';
 
 interface BusinessDetailModalProps {
   business: BusinessListing | null;
@@ -110,15 +111,13 @@ export const BusinessDetailModal: React.FC<BusinessDetailModalProps> = ({
         {/* Banner with close button */}
         <div className="relative h-40 sm:h-48 bg-slate-100 dark:bg-slate-800 shrink-0 overflow-hidden">
           <img
-            src={business.bannerUrl || '/assets/generated/banner_kelantan_landmark_1793924253242.jpg'}
+            src={resolveMediaUrl(business.bannerUrl || '/assets/generated/banner_kelantan_landmark_1793924253242.jpg')}
             alt={displayBusiness.businessName}
             width={768}
             height={192}
             decoding="async"
             className="w-full h-full object-cover"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-slate-900/60 via-slate-900/20 to-transparent"></div>
-          
           <Tooltip side="bottom" content={isEn ? 'Close' : 'Tutup'} className="absolute top-4 right-4 z-20">
             <button
               type="button"
@@ -129,16 +128,6 @@ export const BusinessDetailModal: React.FC<BusinessDetailModalProps> = ({
               <X className="w-5 h-5" />
             </button>
           </Tooltip>
-
-          {/* Share button */}
-          <button
-            type="button"
-            onClick={handleShare}
-            className="absolute bottom-3 right-4 p-2 rounded-xl bg-white hover:bg-white text-black border border-slate-300 shadow-xs transition-colors flex items-center gap-1.5 text-sm font-semibold z-20 cursor-pointer"
-          >
-            <Share2 className="w-4 h-4 text-black dark:text-white" />
-            <span>{isEn ? 'Share' : 'Kongsi'}</span>
-          </button>
         </div>
 
         {/* Scrollable Body */}
@@ -149,7 +138,7 @@ export const BusinessDetailModal: React.FC<BusinessDetailModalProps> = ({
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div className="flex items-center gap-3.5">
                 <img
-                  src={business.logoUrl || '/assets/generated/product_kelantan_delights_1793924253401.jpg'}
+                  src={resolveMediaUrl(business.logoUrl || '/assets/generated/product_kelantan_delights_1793924253401.jpg')}
                   alt={displayBusiness.businessName}
                   width={112}
                   height={112}
@@ -178,6 +167,14 @@ export const BusinessDetailModal: React.FC<BusinessDetailModalProps> = ({
                     {isEn ? 'Featured Pick' : 'Pilihan Utama'}
                   </span>
                 )}
+                <button
+                  type="button"
+                  onClick={handleShare}
+                  className={roleTheme.compactSecondaryButtonClass}
+                >
+                  <Share2 className="w-3.5 h-3.5" />
+                  <span>{isEn ? 'Share' : 'Kongsi'}</span>
+                </button>
               </div>
             </div>
 
@@ -273,7 +270,7 @@ export const BusinessDetailModal: React.FC<BusinessDetailModalProps> = ({
                     className="p-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-xl shadow-2xs hover:border-blue-400/70 dark:hover:border-blue-400/70 transition-all flex gap-3"
                   >
                     <img
-                      src={prod.imageUrl}
+                      src={resolveMediaUrl(prod.imageUrl)}
                       alt={prod.name}
                       width={80}
                       height={80}

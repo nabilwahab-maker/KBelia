@@ -36,9 +36,17 @@ import { ElasticCarousel, Tooltip } from './MotionPrimitives';
 import { useModalDismiss } from '../hooks/useModalDismiss';
 import { HeroLuxuryWaveBackdrop, SectionMotifSvgArtwork } from './PortalSvgArtwork';
 import { LivingNumber } from './LivingNumber';
-import heroArtisanImg from '../assets/images/kbelia_hero_kiosk_artisan_1795363091257.jpg';
-import communityHubImg from '../assets/images/kbelia_community_hub_1795363091755.jpg';
-import { DEFAULT_KIOSK_IMAGE, resolveSlotImage } from '../utils/visualAssets';
+import {
+  cleanBatikCantingImg,
+  cleanBazarKomunitiImg,
+  cleanKopiNissemImg,
+  cleanKrafArtisanImg,
+  DEFAULT_KIOSK_IMAGE,
+  resolveMediaUrl,
+  resolveSlotImage
+} from '../utils/visualAssets';
+const heroArtisanImg = cleanKrafArtisanImg;
+const communityHubImg = cleanBazarKomunitiImg;
 
 const RevealBlock: React.FC<{
   children: React.ReactNode;
@@ -116,7 +124,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           description:
             'Tapak perniagaan sedia guna bagi produk tempatan dan jenama usahawan belia di seluruh Kelantan.',
           imageUrl: heroArtisanImg,
-          ctaText: 'Lihat Lokasi Kiosk',
+          ctaText: 'Lokasi Kiosk',
           onAction: () => {
             const el = document.getElementById('kiosk');
             el?.scrollIntoView({ behavior: 'smooth' });
@@ -128,8 +136,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           title: 'Produk & Kraf Usahawan Belia',
           description:
             'Sertai rangkaian usahawan belia Kelantan memasarkan produk tempatan terus kepada pengguna.',
-          imageUrl: '/assets/generated/batik_canting_kelantan.jpg',
-          ctaText: 'Lihat Direktori Usahawan',
+          imageUrl: cleanBatikCantingImg,
+          ctaText: 'Direktori',
           onAction: () => {
             const el = document.getElementById('direktori');
             el?.scrollIntoView({ behavior: 'smooth' });
@@ -141,8 +149,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           title: 'Kafe Kopi & Sajian Tempatan',
           description:
             'Mulakan operasi perniagaan pertama anda dengan kemudahan asas lengkap serta bimbingan mentor.',
-          imageUrl: '/assets/generated/kopi_nissem_melaka.jpg',
-          ctaText: 'Daftar Akaun Usahawan',
+          imageUrl: cleanKopiNissemImg,
+          ctaText: 'Daftar',
           onAction: () => navigateToPage('register'),
         },
       ]
@@ -154,7 +162,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           description:
             'Move-in retail kiosks for local products and registered youth brands across Kelantan.',
           imageUrl: heroArtisanImg,
-          ctaText: 'View Kiosk Locations',
+          ctaText: 'Kiosks',
           onAction: () => {
             const el = document.getElementById('kiosk');
             el?.scrollIntoView({ behavior: 'smooth' });
@@ -166,8 +174,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           title: 'Youth-Made Crafts & Products',
           description:
             'Join registered Kelantan youth entrepreneurs offering authentic local products directly to customers.',
-          imageUrl: '/assets/generated/batik_canting_kelantan.jpg',
-          ctaText: 'View Entrepreneur Directory',
+          imageUrl: cleanBatikCantingImg,
+          ctaText: 'Directory',
           onAction: () => {
             const el = document.getElementById('direktori');
             el?.scrollIntoView({ behavior: 'smooth' });
@@ -179,8 +187,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           title: 'Youth Coffee & Culinary Ventures',
           description:
             'Launch your first business operations with complete basic facilities and official mentor advisory.',
-          imageUrl: '/assets/generated/kopi_nissem_melaka.jpg',
-          ctaText: 'Register Entrepreneur Account',
+          imageUrl: cleanKopiNissemImg,
+          ctaText: 'Register',
           onAction: () => navigateToPage('register'),
         },
       ];
@@ -206,14 +214,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({
     },
     {
       id: 'rib-2',
-      img: '/assets/generated/batik_canting_kelantan.jpg',
+      img: cleanBatikCantingImg,
       title: isBM ? 'Batik Moden Belia' : 'Modern Youth Batik',
       meta: isBM ? 'Kota Bharu · Fesyen' : 'Kota Bharu · Fashion',
       target: 'hepa' as UMKTab,
     },
     {
       id: 'rib-3',
-      img: '/assets/generated/kopi_nissem_melaka.jpg',
+      img: cleanKopiNissemImg,
       title: isBM ? 'Kafe Kopi & Kuih Tempatan' : 'Local Coffee & Pastry Shop',
       meta: isBM ? 'Bachok · Makanan' : 'Bachok · Food & Beverage',
       target: 'hepa' as UMKTab,
@@ -499,7 +507,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                       : 'bg-[#0B6E52] hover:bg-[#085640] text-white'
                   }`}
                 >
-                  <span>{isBM ? 'Daftar Akaun Usahawan' : 'Register Entrepreneur Account'}</span>
+                  <span>{isBM ? 'Daftar' : 'Register'}</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </div>
@@ -786,12 +794,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     }`}
                   />
                 )}
-                <div className="absolute inset-0 bg-gradient-to-t from-[#0B100E]/75 via-transparent to-transparent" />
-                <p className="absolute bottom-3.5 left-4 right-4 text-xs sm:text-sm text-[#F4F1EA]/90 font-medium">
-                  {isBM
-                    ? 'Hab kiosk belia lengkap dengan kawasan jualan, pengunjung dan sesi bimbingan.'
-                    : 'Youth kiosk hubs connecting founders, mentors, and local shoppers.'}
-                </p>
               </div>
             </RevealBlock>
 
@@ -878,7 +880,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     referrerPolicy="no-referrer"
                     className="w-full h-full object-cover group-hover:scale-103 transition-transform duration-500 ease-out"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#0D1311]/70 via-transparent to-transparent" />
                 </div>
 
                 <div className="p-6 sm:p-8 space-y-4">
@@ -924,7 +925,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                         isEditorialDark ? 'text-[#E5B85C]' : 'text-[#0B6E52]'
                       }`}
                     >
-                      <span>{isBM ? 'Lihat Kiosk' : 'View Kiosk'}</span>
+                      <span>{isBM ? 'Lihat' : 'View'}</span>
                       <ChevronRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
                     </span>
                   </div>
@@ -1056,7 +1057,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   <div className="space-y-4">
                     <div className="flex items-center gap-4">
                       <img
-                        src={displayImg}
+                        src={resolveMediaUrl(displayImg)}
                         alt={dispBiz.businessName}
                         width={96}
                         height={96}
@@ -1091,7 +1092,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                         isEditorialDark ? 'text-[#E5B85C]' : 'text-[#0B6E52]'
                       }`}
                     >
-                      <span>{isBM ? 'Lihat Profil' : 'View Profile'}</span>
+                      <span>{isBM ? 'Profil' : 'Profile'}</span>
                       <ChevronRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
                     </span>
                   </div>
@@ -1143,7 +1144,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                       : 'bg-[#0B6E52] hover:bg-[#085640] text-white'
                   }`}
                 >
-                  <span>{isBM ? 'Daftar Akaun' : 'Register Account'}</span>
+                  <span>{isBM ? 'Daftar' : 'Register'}</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
                 <button

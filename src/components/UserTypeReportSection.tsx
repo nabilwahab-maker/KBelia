@@ -766,7 +766,7 @@ export const UserTypeReportSection: React.FC<UserTypeReportSectionProps> = ({
                               ariaLabel={`Tindakan untuk ${rec.displayName}`}
                               items={[
                                 {
-                                  label: isExpanded ? 'Tutup Maklumat' : 'Lihat Maklumat Tambahan',
+                                  label: isExpanded ? 'Tutup' : 'Butiran',
                                   onClick: () => setExpandedRowId(isExpanded ? null : rec.id)
                                 }
                               ]}

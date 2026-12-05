@@ -2,6 +2,7 @@ import {
   collection,
   doc,
   getDoc,
+  limit,
   onSnapshot,
   query,
   setDoc,
@@ -215,7 +216,7 @@ export function subscribeDemoSyncCollection<T extends { id: string }>(
     return () => {};
   }
 
-  const q = query(collection(db, 'demo_sync'), where('entityType', '==', entityType));
+  const q = query(collection(db, 'demo_sync'), where('entityType', '==', entityType), limit(200));
   return onSnapshot(
     q,
     (snap) => {

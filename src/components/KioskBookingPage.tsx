@@ -929,17 +929,6 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                 </p>
               </div>
             </div>
-            {!activeBooking && (
-              <button
-                type="button"
-                disabled={availableSlots.length === 0 || isMaintenanceMode}
-                onClick={() => onChangeView('book')}
-                className={`px-4 py-2.5 text-sm inline-flex items-center gap-2 whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed ${roleTheme.primaryButtonClass}`}
-              >
-                <Store className="w-4 h-4" />
-                <span>{isEn ? 'Apply for Kiosk' : 'Mohon Kiosk'}</span>
-              </button>
-            )}
           </div>
 
           {/* Kad Ringkasan Kiosk Ditempah (Dipaparkan Secara Langsung) */}

@@ -222,102 +222,145 @@ export const DashboardHeroSvgArtwork: React.FC<{
         className={`select-none ${className}`}
       >
         <defs>
-          <linearGradient id={`mentor-ring-${uid}`} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#2563EB" />
-            <stop offset="100%" stopColor="#0D9488" />
+          <linearGradient id={`mentor-blazer-${uid}`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#1D4ED8" />
+            <stop offset="100%" stopColor="#1E3A8A" />
+          </linearGradient>
+          <linearGradient id={`mentor-teal-${uid}`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#0D9488" />
+            <stop offset="100%" stopColor="#0F766E" />
+          </linearGradient>
+          <linearGradient id={`mentor-board-${uid}`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#EFF6FF" stopOpacity="0.96" />
+            <stop offset="100%" stopColor="#DBEAFE" stopOpacity="0.88" />
           </linearGradient>
           <linearGradient id={`mentor-shield-${uid}`} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="#3B82F6" />
-            <stop offset="100%" stopColor="#0F766E" />
+            <stop offset="100%" stopColor="#0D9488" />
           </linearGradient>
         </defs>
 
-        {/* Lapisan 1: Arka Orbit Bimbingan Sepusat */}
-        <g transform="translate(178, 84)">
-          <ellipse cx="0" cy="14" rx="112" ry="44" stroke="#2563EB" strokeOpacity="0.22" strokeWidth="2" />
-          <ellipse
-            cx="0"
-            cy="14"
-            rx="112"
-            ry="44"
-            stroke="#38BDF8"
-            strokeOpacity="0.72"
-            strokeWidth="2.2"
-            strokeDasharray="18 20"
+        {/* Lapisan 1: Aura Latar & Papan Strategi Prestasi Perniagaan */}
+        <ellipse cx="182" cy="84" rx="134" ry="58" fill="#2563EB" fillOpacity="0.08" />
+        <g transform="translate(124, 14)">
+          <rect
+            x="0"
+            y="0"
+            width="112"
+            height="64"
+            rx="10"
+            fill={`url(#mentor-board-${uid})`}
+            stroke="#60A5FA"
+            strokeOpacity="0.6"
+            strokeWidth="1.4"
+          />
+          {/* Carta bar pertumbuhan perniagaan & garisan aliran */}
+          <rect x="14" y="38" width="12" height="16" rx="3" fill="#93C5FD" />
+          <rect x="32" y="30" width="12" height="24" rx="3" fill="#3B82F6" />
+          <rect x="50" y="21" width="12" height="33" rx="3" fill="#0D9488" />
+          <rect x="68" y="14" width="12" height="40" rx="3" fill="#0F766E" />
+          <path
+            d="M16 32 L38 22 L56 26 L88 10"
+            stroke="#2563EB"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M16 32 L38 22 L56 26 L88 10"
+            stroke="#5EEAD4"
+            strokeWidth="1.6"
+            strokeDasharray="6 8"
+            strokeLinecap="round"
             className={reduced ? '' : 'animate-svg-dash'}
           />
-          <ellipse cx="0" cy="4" rx="82" ry="30" stroke="#0D9488" strokeOpacity="0.34" strokeWidth="1.8" />
-          <ellipse
-            cx="0"
-            cy="4"
-            rx="82"
-            ry="30"
-            stroke="#2DD4BF"
-            strokeOpacity="0.88"
-            strokeWidth="2"
-            strokeDasharray="12 16"
-            className={reduced ? '' : 'animate-svg-dash'}
-          />
+          <polyline points="82,9 90,9 90,17" stroke="#0D9488" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+          <circle cx="96" cy="46" r="6" fill="#0D9488" fillOpacity="0.18" stroke="#0D9488" strokeWidth="1.4" />
+          <circle cx="96" cy="46" r="2.2" fill="#0D9488" className={reduced ? '' : 'animate-svg-node-pulse'} />
         </g>
 
-        {/* Lapisan 2: Garisan Konstelasi Mentor - Belia */}
+        {/* Lapisan 2: Mentor Industri (Kiri) Memberi Bimbingan Strategik */}
+        <g transform="translate(76, 42)" className={reduced ? '' : 'animate-float-gentle'}>
+          {/* Kepala & Rambut Kemas */}
+          <circle cx="24" cy="18" r="12" fill="#FDE68A" stroke="#1E3A8A" strokeWidth="1.4" />
+          <path d="M12 16 C12 7, 36 7, 36 16 C32 11, 16 11, 12 16 Z" fill="#1E293B" />
+          {/* Blazer Korporat Mentor & Lapel */}
+          <path
+            d="M4 76 V52 C4 39, 14 34, 24 34 C34 34, 44 39, 44 52 V76 Z"
+            fill={`url(#mentor-blazer-${uid})`}
+          />
+          <polygon points="24,35 18,52 24,58 30,52" fill="#FFFFFF" fillOpacity="0.92" />
+          {/* Tangan memegang tablet & memberi panduan */}
+          <path d="M40 48 L60 56" stroke="#1D4ED8" strokeWidth="7" strokeLinecap="round" />
+          <rect x="48" y="44" width="20" height="26" rx="3.5" fill="#F8FAFC" stroke="#0D9488" strokeWidth="1.6" />
+          <line x1="52" y1="51" x2="64" y2="51" stroke="#3B82F6" strokeWidth="1.8" strokeLinecap="round" />
+          <line x1="52" y1="57" x2="62" y2="57" stroke="#0D9488" strokeWidth="1.8" strokeLinecap="round" />
+          <line x1="52" y1="63" x2="59" y2="63" stroke="#93C5FD" strokeWidth="1.8" strokeLinecap="round" />
+        </g>
+
+        {/* Lapisan 3: Usahawan Belia (Kanan) Di Meja Rundingan & Komputer Riba */}
+        <g transform="translate(216, 56)" className={reduced ? '' : 'animate-float-gentle-alt'}>
+          <circle cx="30" cy="16" r="11" fill="#FED7AA" stroke="#0F766E" strokeWidth="1.4" />
+          <path d="M19 14 C20 6, 40 6, 41 14 C36 10, 24 10, 19 14 Z" fill="#0F172A" />
+          <path
+            d="M10 62 V44 C10 34, 19 30, 30 30 C41 30, 50 34, 50 44 V62 Z"
+            fill={`url(#mentor-teal-${uid})`}
+          />
+          <path d="M14 44 L-4 54" stroke="#0D9488" strokeWidth="6" strokeLinecap="round" />
+        </g>
+
+        {/* Komputer Riba Terbuka Di Atas Meja */}
+        <g transform="translate(178, 92)">
+          <polygon points="8,26 42,26 48,4 14,4" fill="#1E293B" stroke="#60A5FA" strokeWidth="1.3" />
+          <polygon points="12,23 39,23 43,7 16,7" fill="#38BDF8" fillOpacity="0.28" />
+          <rect x="4" y="25" width="44" height="4" rx="2" fill="#475569" />
+        </g>
+
+        {/* Gelombang Dialog Bimbingan Antara Mentor & Usahawan */}
         <path
-          d="M54 112 Q112 48 178 72 T294 94"
-          stroke={`url(#mentor-ring-${uid})`}
-          strokeWidth="2.2"
-          strokeOpacity="0.45"
-          fill="none"
+          d="M146 72 C164 58, 192 58, 210 72"
+          stroke="#2563EB"
+          strokeOpacity="0.32"
+          strokeWidth="2"
+          strokeLinecap="round"
         />
         <path
-          d="M54 112 Q112 48 178 72 T294 94"
-          stroke="#60A5FA"
+          d="M146 72 C164 58, 192 58, 210 72"
+          stroke="#2DD4BF"
           strokeWidth="2"
-          strokeDasharray="8 12"
+          strokeDasharray="6 8"
           strokeLinecap="round"
           className={reduced ? '' : 'animate-svg-dash'}
         />
 
-        {/* Lapisan 3: Teras Mentor & Usahawan Belia */}
-        <g transform="translate(178, 72)" className={reduced ? '' : 'animate-float-gentle'}>
-          <circle cx="0" cy="0" r="26" fill={palette.glow} />
-          <circle cx="0" cy="0" r="21" fill={`url(#mentor-ring-${uid})`} stroke="#BFDBFE" strokeOpacity="0.6" strokeWidth="1.5" />
-          {/* Siluet Mentor (kiri) & Belia (kanan) */}
-          <circle cx="-5" cy="-5" r="5" fill="#FFFFFF" />
-          <path d="M-13 11 C-13 4, 3 4, 3 11" fill="#FFFFFF" />
-          <circle cx="7" cy="-2" r="4" fill="#99F6E4" />
-          <path d="M1 11 C1 6, 13 6, 13 11" fill="#99F6E4" />
-        </g>
-
-        {/* Lapisan 4: Nod Usahawan Sekitar Orbit */}
+        {/* Lapisan 4: Meja Studio Konsultasi Moden & Pokok Meja */}
         <g>
-          <circle cx="76" cy="92" r="8" fill="#1D4ED8" stroke="#DBEAFE" strokeWidth="1.6" />
-          <circle cx="76" cy="92" r="3" fill="#FFFFFF" className={reduced ? '' : 'animate-svg-node-pulse'} />
-
-          <circle cx="114" cy="48" r="7" fill="#0D9488" stroke="#CCFBF1" strokeWidth="1.6" />
-          <circle cx="114" cy="48" r="2.6" fill="#FFFFFF" className={reduced ? '' : 'animate-svg-node-pulse'} />
-
-          <circle cx="248" cy="52" r="7.5" fill="#2563EB" stroke="#DBEAFE" strokeWidth="1.6" />
-          <circle cx="248" cy="52" r="2.8" fill="#FFFFFF" className={reduced ? '' : 'animate-svg-node-pulse'} />
-
-          <circle cx="286" cy="96" r="8" fill="#0F766E" stroke="#99F6E4" strokeWidth="1.6" />
-          <circle cx="286" cy="96" r="3" fill="#FFFFFF" className={reduced ? '' : 'animate-svg-node-pulse'} />
+          <rect x="46" y="121" width="268" height="7" rx="3.5" fill="#1E3A8A" fillOpacity="0.88" />
+          <rect x="64" y="128" width="12" height="16" rx="2" fill="#2563EB" fillOpacity="0.35" />
+          <rect x="284" y="128" width="12" height="16" rx="2" fill="#0D9488" fillOpacity="0.35" />
+          {/* Pasu Pokok Mini Di Sudut Meja */}
+          <path d="M58 108 H72 L70 121 H60 Z" fill="#0D9488" />
+          <path d="M65 108 C59 101, 56 94, 62 92 C66 91, 66 100, 65 108 Z" fill="#34D399" />
+          <path d="M65 108 C71 101, 75 95, 69 92 C65 91, 65 100, 65 108 Z" fill="#10B981" />
         </g>
 
         {/* Lapisan 5: Perisai Pengesahan Sokongan Geran */}
-        <g transform="translate(306, 22)" className={reduced ? '' : 'animate-float-gentle-alt'}>
+        <g transform="translate(298, 20)" className={reduced ? '' : 'animate-float-gentle'}>
           <path
-            d="M18 0 L34 6 V19 C34 29 26 36 18 40 C10 36 2 29 2 19 V6 Z"
+            d="M20 0 L38 7 V21 C38 32 29 40 20 44 C11 40 2 32 2 21 V7 Z"
             fill={`url(#mentor-shield-${uid})`}
-            stroke="#93C5FD"
-            strokeWidth="1.4"
+            stroke="#BAE6FD"
+            strokeWidth="1.5"
           />
           <path
-            d="M11 20 L16 25 L26 14"
+            d="M12 22 L17.5 27.5 L28 16"
             stroke="#FFFFFF"
-            strokeWidth="2.5"
+            strokeWidth="2.6"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
+          <circle cx="42" cy="8" r="2.2" fill="#2DD4BF" className={reduced ? '' : 'animate-svg-node-pulse'} />
+          <circle cx="-3" cy="14" r="1.8" fill="#60A5FA" className={reduced ? '' : 'animate-svg-node-pulse'} />
         </g>
       </svg>
     );
@@ -416,10 +459,9 @@ export const MetricMicroSvg: React.FC<{
   const palette = ROLE_PALETTES[role];
 
   switch (kind) {
-    case 'sales':
-    case 'rent': {
-      const c1 = kind === 'rent' ? '#C26D2E' : '#059669';
-      const c2 = kind === 'rent' ? '#EA9D66' : '#34D399';
+    case 'sales': {
+      const c1 = '#059669';
+      const c2 = '#D97706';
       return (
         <svg viewBox="0 0 48 48" fill="none" aria-hidden="true" className={`w-10 h-10 shrink-0 ${className}`}>
           <defs>
@@ -429,17 +471,33 @@ export const MetricMicroSvg: React.FC<{
             </linearGradient>
           </defs>
           <rect x="4" y="6" width="40" height="36" rx="10" fill={c1} fillOpacity="0.08" stroke={c1} strokeOpacity="0.22" />
-          <path d="M9 34 L17 26 L24 30 L34 16 L39 19 L39 36 L9 36 Z" fill={`url(#m-sales-${uid})`} />
-          <path d="M9 34 L17 26 L24 30 L34 16 L39 19" stroke={c1} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M9 34 L17 26 L24 30 L34 15 L39 18 L39 36 L9 36 Z" fill={`url(#m-sales-${uid})`} />
+          <path d="M9 34 L17 26 L24 30 L34 15 L39 18" stroke={c1} strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" />
+          <polyline points="29,14 34,15 33,20" stroke={c2} strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
+          <circle cx="34" cy="15" r="2.8" fill={c2} className={reduced ? '' : 'animate-svg-node-pulse'} />
+        </svg>
+      );
+    }
+
+    case 'rent': {
+      const c1 = '#C26D2E';
+      const c2 = '#647A68';
+      return (
+        <svg viewBox="0 0 48 48" fill="none" aria-hidden="true" className={`w-10 h-10 shrink-0 ${className}`}>
+          <rect x="4" y="6" width="40" height="36" rx="10" fill={c1} fillOpacity="0.09" stroke={c1} strokeOpacity="0.24" />
+          {/* Resit & Cop Kutipan Sewa Bulanan */}
           <path
-            d="M9 34 L17 26 L24 30 L34 16 L39 19"
-            stroke={c2}
-            strokeWidth="2.2"
-            strokeDasharray="6 8"
-            strokeLinecap="round"
-            className={reduced ? '' : 'animate-svg-dash'}
+            d="M14 12 H34 V35 L30.5 32.5 L27 35 L24 32.5 L21 35 L17.5 32.5 L14 35 Z"
+            fill="#FFFBEB"
+            fillOpacity="0.9"
+            stroke={c1}
+            strokeWidth="1.6"
+            strokeLinejoin="round"
           />
-          <circle cx="34" cy="16" r="3" fill={c2} stroke={c1} strokeWidth="1.5" className={reduced ? '' : 'animate-svg-node-pulse'} />
+          <line x1="18" y1="18" x2="30" y2="18" stroke={c1} strokeWidth="2" strokeLinecap="round" />
+          <line x1="18" y1="23" x2="26" y2="23" stroke={c2} strokeWidth="1.8" strokeLinecap="round" />
+          <circle cx="30.5" cy="27.5" r="4.5" fill={c2} />
+          <path d="M28.6 27.5 L30 29 L32.6 26.2" stroke="#FFFFFF" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       );
     }
@@ -450,7 +508,6 @@ export const MetricMicroSvg: React.FC<{
       return (
         <svg viewBox="0 0 48 48" fill="none" aria-hidden="true" className={`w-10 h-10 shrink-0 ${className}`}>
           <rect x="4" y="6" width="40" height="36" rx="10" fill={body} fillOpacity="0.09" stroke={body} strokeOpacity="0.24" />
-          {/* Lapisan bumbung kiosk */}
           <path d="M11 19 L15 12 H33 L37 19 Z" fill={roof} />
           <path d="M13 19 H35 V34 H13 Z" fill="#FEF3C7" stroke={body} strokeWidth="1.5" />
           <rect x="13" y="25" width="22" height="9" fill={body} fillOpacity="0.88" />
@@ -461,61 +518,105 @@ export const MetricMicroSvg: React.FC<{
       );
     }
 
-    case 'grant':
+    case 'grant': {
+      const main = role === 'belia' ? '#059669' : '#0D9488';
+      const gold = '#D97706';
+      return (
+        <svg viewBox="0 0 48 48" fill="none" aria-hidden="true" className={`w-10 h-10 shrink-0 ${className}`}>
+          <rect x="4" y="6" width="40" height="36" rx="10" fill={main} fillOpacity="0.09" stroke={main} strokeOpacity="0.22" />
+          {/* Reben & Meterai Sijil Geran */}
+          <path d="M19 27 L16 37 L21.5 34.5 L24 37 V28" fill={gold} fillOpacity="0.85" />
+          <path d="M29 27 L32 37 L26.5 34.5 L24 37 V28" fill={main} fillOpacity="0.85" />
+          <circle cx="24" cy="21" r="9.5" fill={main} fillOpacity="0.16" stroke={main} strokeWidth="2" />
+          <circle cx="24" cy="21" r="6" fill={gold} fillOpacity="0.22" stroke={gold} strokeWidth="1.4" />
+          <path d="M20.8 21.2 L23 23.4 L27.5 18.8" stroke={main} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      );
+    }
+
     case 'review': {
-      const shieldMain = kind === 'review' ? '#C26D2E' : '#0D9488';
-      const shieldAccent = kind === 'review' ? '#F59E0B' : '#34D399';
+      const c1 = '#C26D2E';
+      const c2 = '#647A68';
       return (
         <svg viewBox="0 0 48 48" fill="none" aria-hidden="true" className={`w-10 h-10 shrink-0 ${className}`}>
-          <rect x="4" y="6" width="40" height="36" rx="10" fill={shieldMain} fillOpacity="0.09" stroke={shieldMain} strokeOpacity="0.22" />
-          <path
-            d="M24 11 L35 15 V23.5 C35 30.2 30.2 34.8 24 37.5 C17.8 34.8 13 30.2 13 23.5 V15 Z"
-            fill={shieldMain}
-            fillOpacity="0.18"
-            stroke={shieldMain}
-            strokeWidth="2"
-            strokeLinejoin="round"
-          />
-          <path
-            d="M19 24 L22.5 27.5 L29.5 20"
-            stroke={shieldAccent}
-            strokeWidth="2.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <circle cx="34" cy="14" r="2.2" fill={shieldAccent} className={reduced ? '' : 'animate-svg-node-pulse'} />
+          <rect x="4" y="6" width="40" height="36" rx="10" fill={c1} fillOpacity="0.09" stroke={c1} strokeOpacity="0.22" />
+          {/* Papan Klip Semakan & Kanta Pembesar */}
+          <rect x="13" y="13" width="18" height="23" rx="3.5" fill="#FFFFFF" fillOpacity="0.85" stroke={c1} strokeWidth="1.6" />
+          <rect x="18" y="10.5" width="8" height="4" rx="1.5" fill={c2} />
+          <line x1="17" y1="20" x2="25" y2="20" stroke={c1} strokeWidth="1.8" strokeLinecap="round" />
+          <line x1="17" y1="25" x2="23" y2="25" stroke={c2} strokeWidth="1.8" strokeLinecap="round" />
+          <circle cx="30" cy="28" r="5.5" fill="#FFFBEB" stroke={c2} strokeWidth="2" />
+          <line x1="34" y1="32" x2="37.5" y2="35.5" stroke={c1} strokeWidth="2.4" strokeLinecap="round" />
         </svg>
       );
     }
 
-    case 'mentor':
+    case 'mentor': {
+      const main = role === 'belia' ? '#059669' : '#2563EB';
+      const sub = role === 'belia' ? '#D97706' : '#0D9488';
+      return (
+        <svg viewBox="0 0 48 48" fill="none" aria-hidden="true" className={`w-10 h-10 shrink-0 ${className}`}>
+          <rect x="4" y="6" width="40" height="36" rx="10" fill={main} fillOpacity="0.08" stroke={main} strokeOpacity="0.22" />
+          {/* Duo Konsultasi Mentor & Usahawan Di Meja */}
+          <circle cx="17.5" cy="18.5" r="4" fill={main} />
+          <path d="M11 30 C11 25.5, 24 25.5, 24 30" fill={main} fillOpacity="0.88" />
+          <circle cx="30.5" cy="19.5" r="3.5" fill={sub} />
+          <path d="M24.5 30 C24.5 26, 36.5 26, 36.5 30" fill={sub} fillOpacity="0.88" />
+          <rect x="10" y="30" width="28" height="3.2" rx="1.5" fill={main} fillOpacity="0.72" />
+          <path d="M20 13.5 C22.5 11.5, 25.5 11.5, 28 13.5" stroke={sub} strokeWidth="1.8" strokeLinecap="round" className={reduced ? '' : 'animate-svg-node-pulse'} />
+        </svg>
+      );
+    }
+
     case 'sessions': {
-      const orbitColor = role === 'belia' ? '#059669' : '#2563EB';
-      const nodeColor = '#0D9488';
+      const main = '#2563EB';
+      const sub = '#0D9488';
       return (
         <svg viewBox="0 0 48 48" fill="none" aria-hidden="true" className={`w-10 h-10 shrink-0 ${className}`}>
-          <rect x="4" y="6" width="40" height="36" rx="10" fill={orbitColor} fillOpacity="0.08" stroke={orbitColor} strokeOpacity="0.22" />
-          <circle cx="24" cy="24" r="11" stroke={orbitColor} strokeOpacity="0.35" strokeWidth="1.6" strokeDasharray="4 4" className={reduced ? '' : 'animate-svg-orbit-slow'} />
-          <circle cx="24" cy="24" r="5" fill={orbitColor} />
-          <circle cx="24" cy="13" r="2.5" fill={nodeColor} className={reduced ? '' : 'animate-svg-node-pulse'} />
-          <circle cx="33.5" cy="29.5" r="2.5" fill={nodeColor} />
-          <circle cx="14.5" cy="29.5" r="2.5" fill={orbitColor} />
+          <rect x="4" y="6" width="40" height="36" rx="10" fill={main} fillOpacity="0.08" stroke={main} strokeOpacity="0.22" />
+          {/* Kalendar Janji Temu & Lencana Jam */}
+          <rect x="11" y="14" width="21" height="19" rx="3.5" fill="#FFFFFF" fillOpacity="0.86" stroke={main} strokeWidth="1.7" />
+          <line x1="11" y1="20" x2="32" y2="20" stroke={main} strokeWidth="1.6" />
+          <line x1="16.5" y1="11.5" x2="16.5" y2="15.5" stroke={sub} strokeWidth="2" strokeLinecap="round" />
+          <line x1="26.5" y1="11.5" x2="26.5" y2="15.5" stroke={sub} strokeWidth="2" strokeLinecap="round" />
+          <circle cx="32" cy="30" r="6" fill={sub} stroke="#FFFFFF" strokeWidth="1.4" />
+          <path d="M32 27.2 V30 L34 31.2" stroke="#FFFFFF" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       );
     }
 
-    case 'notes':
+    case 'notes': {
+      const main = palette.primary;
+      const sub = palette.secondary;
+      return (
+        <svg viewBox="0 0 48 48" fill="none" aria-hidden="true" className={`w-10 h-10 shrink-0 ${className}`}>
+          <rect x="4" y="6" width="40" height="36" rx="10" fill={main} fillOpacity="0.08" stroke={main} strokeOpacity="0.22" />
+          {/* Buku Log Berlingkar & Pena */}
+          <rect x="13" y="12" width="19" height="24" rx="3.5" fill="#FFFFFF" fillOpacity="0.86" stroke={main} strokeWidth="1.7" />
+          <line x1="11.5" y1="17" x2="14.5" y2="17" stroke={sub} strokeWidth="2" strokeLinecap="round" />
+          <line x1="11.5" y1="23" x2="14.5" y2="23" stroke={sub} strokeWidth="2" strokeLinecap="round" />
+          <line x1="11.5" y1="29" x2="14.5" y2="29" stroke={sub} strokeWidth="2" strokeLinecap="round" />
+          <line x1="18" y1="19" x2="27" y2="19" stroke={main} strokeWidth="1.8" strokeLinecap="round" />
+          <line x1="18" y1="24" x2="25" y2="24" stroke={main} strokeOpacity="0.55" strokeWidth="1.8" strokeLinecap="round" />
+          <path d="M29 31 L36.5 18 L39 19.6 L31.5 32.6 L28.5 33.4 Z" fill={sub} />
+        </svg>
+      );
+    }
+
     case 'community':
     default: {
-      const strokeMain = palette.primary;
-      const strokeSub = palette.secondary;
+      const main = palette.primary;
+      const sub = palette.secondary;
       return (
         <svg viewBox="0 0 48 48" fill="none" aria-hidden="true" className={`w-10 h-10 shrink-0 ${className}`}>
-          <rect x="4" y="6" width="40" height="36" rx="10" fill={strokeMain} fillOpacity="0.08" stroke={strokeMain} strokeOpacity="0.22" />
-          <rect x="13" y="13" width="22" height="22" rx="5" fill="#FFFFFF" fillOpacity="0.7" stroke={strokeMain} strokeWidth="1.8" />
-          <line x1="18" y1="20" x2="30" y2="20" stroke={strokeMain} strokeWidth="2" strokeLinecap="round" />
-          <line x1="18" y1="25" x2="27" y2="25" stroke={strokeSub} strokeWidth="2" strokeLinecap="round" />
-          <circle cx="32" cy="30" r="3" fill={strokeSub} className={reduced ? '' : 'animate-svg-node-pulse'} />
+          <rect x="4" y="6" width="40" height="36" rx="10" fill={main} fillOpacity="0.08" stroke={main} strokeOpacity="0.22" />
+          {/* Tiga Nod Rangkaian Komuniti Niaga */}
+          <line x1="24" y1="15.5" x2="15" y2="30.5" stroke={main} strokeWidth="1.9" strokeLinecap="round" />
+          <line x1="24" y1="15.5" x2="33" y2="30.5" stroke={sub} strokeWidth="1.9" strokeLinecap="round" />
+          <line x1="15" y1="30.5" x2="33" y2="30.5" stroke={main} strokeOpacity="0.5" strokeWidth="1.7" strokeDasharray="3 3" />
+          <circle cx="24" cy="15.5" r="4.5" fill={main} />
+          <circle cx="15" cy="30.5" r="4" fill={sub} />
+          <circle cx="33" cy="30.5" r="4" fill={main} fillOpacity="0.82" className={reduced ? '' : 'animate-svg-node-pulse'} />
         </svg>
       );
     }
@@ -617,7 +718,7 @@ export const EmptyStateSvgArtwork: React.FC<{
         </g>
       )}
 
-      {(variant === 'documents' || variant === 'grant') && (
+      {variant === 'documents' && (
         <g>
           <rect x="52" y="28" width="56" height="62" rx="6" fill="#FFFFFF" fillOpacity="0.92" stroke={palette.primary} strokeWidth="1.6" />
           <rect x="64" y="22" width="58" height="64" rx="6" fill="#F8FAFC" fillOpacity="0.95" stroke={palette.secondary} strokeWidth="1.6" />
@@ -626,6 +727,17 @@ export const EmptyStateSvgArtwork: React.FC<{
           <line x1="74" y1="58" x2="96" y2="58" stroke={palette.primary} strokeOpacity="0.45" strokeWidth="2" strokeLinecap="round" />
           <circle cx="112" cy="72" r="10" fill={palette.primary} />
           <path d="M107.5 72 L110.8 75.2 L117 69" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        </g>
+      )}
+
+      {variant === 'grant' && (
+        <g className={reduced ? '' : 'animate-float-gentle'}>
+          <path d="M68 28 H112 V42 C112 56 102 65 90 67 C78 65 68 56 68 42 Z" fill={palette.primary} fillOpacity="0.16" stroke={palette.primary} strokeWidth="2" strokeLinejoin="round" />
+          <path d="M68 33 H58 C56 42 60 49 68 50" stroke={palette.secondary} strokeWidth="2" strokeLinecap="round" />
+          <path d="M112 33 H122 C124 42 120 49 112 50" stroke={palette.secondary} strokeWidth="2" strokeLinecap="round" />
+          <line x1="90" y1="67" x2="90" y2="80" stroke={palette.primary} strokeWidth="2.4" />
+          <rect x="74" y="80" width="32" height="8" rx="3" fill={palette.secondary} />
+          <circle cx="90" cy="46" r="6" fill={palette.secondary} />
         </g>
       )}
 
@@ -1095,7 +1207,10 @@ export type CardHeaderEmblemKind =
   | 'settingsGear'
   | 'announcementBell'
   | 'helpdesk'
-  | 'inboxAction';
+  | 'inboxAction'
+  | 'productCatalog'
+  | 'operationsSummary'
+  | 'businessProfile';
 
 export const CardHeaderSvgEmblem: React.FC<{
   kind: CardHeaderEmblemKind;
@@ -1110,8 +1225,6 @@ export const CardHeaderSvgEmblem: React.FC<{
   const renderShape = () => {
     switch (kind) {
       case 'salesChart':
-      case 'adminStats':
-      case 'mentorProgress':
         return (
           <>
             <rect x="10" y="22" width="5" height="10" rx="1.8" fill={primary} fillOpacity="0.48" />
@@ -1129,8 +1242,50 @@ export const CardHeaderSvgEmblem: React.FC<{
           </>
         );
 
+      case 'adminStats':
+        return (
+          <>
+            <rect x="10" y="10" width="9" height="9" rx="2.4" fill={primary} fillOpacity="0.82" />
+            <rect x="21" y="10" width="9" height="9" rx="2.4" fill={secondary} fillOpacity="0.32" stroke={secondary} strokeWidth="1.4" />
+            <rect x="10" y="21" width="9" height="9" rx="2.4" fill={secondary} fillOpacity="0.24" stroke={primary} strokeWidth="1.4" />
+            <rect x="21" y="21" width="9" height="9" rx="2.4" fill={secondary} />
+            <circle cx="25.5" cy="14.5" r="2" fill={primary} className={reduced ? '' : 'animate-svg-node-pulse'} />
+          </>
+        );
+
+      case 'mentorProgress':
+        return (
+          <>
+            {/* Tangga pencapaian & bendera puncak */}
+            <path d="M10 30 H16 V24 H22 V18 H29 V30" fill={primary} fillOpacity="0.18" stroke={primary} strokeWidth="1.7" strokeLinejoin="round" />
+            <line x1="25" y1="18" x2="25" y2="9.5" stroke={secondary} strokeWidth="1.9" strokeLinecap="round" />
+            <polygon points="25,9.5 32,12 25,14.8" fill={secondary} />
+            <circle cx="13" cy="21" r="1.8" fill={secondary} className={reduced ? '' : 'animate-svg-node-pulse'} />
+          </>
+        );
+
       case 'walletMix':
+        return (
+          <>
+            {/* Cincin pecahan dwitona */}
+            <circle cx="20" cy="20" r="9.5" stroke={primary} strokeOpacity="0.22" strokeWidth="4" />
+            <path d="M20 10.5 A9.5 9.5 0 0 1 29.5 20" stroke={primary} strokeWidth="4" strokeLinecap="round" />
+            <path d="M29.5 20 A9.5 9.5 0 1 1 20 10.5" stroke={secondary} strokeWidth="4" strokeLinecap="round" />
+            <circle cx="20" cy="20" r="3" fill={primary} className={reduced ? '' : 'animate-svg-node-pulse'} />
+          </>
+        );
+
       case 'cashSummary':
+        return (
+          <>
+            {/* 3 bar mendatar perbandingan jualan/belanja/untung */}
+            <rect x="10" y="11" width="20" height="4.5" rx="2.2" fill={primary} />
+            <rect x="10" y="17.8" width="14" height="4.5" rx="2.2" fill={secondary} />
+            <rect x="10" y="24.6" width="17" height="4.5" rx="2.2" fill={primary} fillOpacity="0.58" />
+            <circle cx="28.5" cy="26.8" r="2.1" fill={secondary} className={reduced ? '' : 'animate-svg-node-pulse'} />
+          </>
+        );
+
       case 'rentIncome':
         return (
           <>
@@ -1142,13 +1297,23 @@ export const CardHeaderSvgEmblem: React.FC<{
         );
 
       case 'netProfit':
-      case 'communityImpact':
         return (
           <>
             <path d="M9 28 L16 20 L22 23 L30 12" stroke={primary} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
             <path d="M9 28 L16 20 L22 23 L30 12" stroke={secondary} strokeWidth="1.8" strokeDasharray="5 6" strokeLinecap="round" className={reduced ? '' : 'animate-svg-dash'} />
             <polyline points="24,12 30,12 30,18" stroke={secondary} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
             <circle cx="30" cy="12" r="2.2" fill={secondary} className={reduced ? '' : 'animate-svg-node-pulse'} />
+          </>
+        );
+
+      case 'communityImpact':
+        return (
+          <>
+            {/* Gelombang impak sepusat & nod teras */}
+            <circle cx="20" cy="20" r="11" stroke={primary} strokeOpacity="0.3" strokeWidth="1.4" strokeDasharray="4 4" className={reduced ? '' : 'animate-svg-orbit-slow'} />
+            <circle cx="20" cy="20" r="6.8" fill={secondary} fillOpacity="0.18" stroke={secondary} strokeWidth="1.6" />
+            <polygon points="20,15.2 24.5,20 20,24.8 15.5,20" fill={primary} />
+            <circle cx="29.5" cy="11.5" r="2" fill={secondary} className={reduced ? '' : 'animate-svg-node-pulse'} />
           </>
         );
 
@@ -1163,7 +1328,6 @@ export const CardHeaderSvgEmblem: React.FC<{
         );
 
       case 'grantSupport':
-      case 'approvalFunnel':
         return (
           <>
             <path
@@ -1179,17 +1343,50 @@ export const CardHeaderSvgEmblem: React.FC<{
           </>
         );
 
+      case 'approvalFunnel':
+        return (
+          <>
+            {/* Corong kelulusan bertingkat */}
+            <polygon points="10,11 30,11 26.5,16.5 13.5,16.5" fill={primary} fillOpacity="0.86" />
+            <polygon points="14,18.5 26,18.5 23.2,23.8 16.8,23.8" fill={secondary} fillOpacity="0.88" />
+            <rect x="17.8" y="25.8" width="4.4" height="5" rx="1.5" fill={primary} />
+            <circle cx="29" cy="27" r="2.1" fill={secondary} className={reduced ? '' : 'animate-svg-node-pulse'} />
+          </>
+        );
+
       case 'sessionsDone':
+        return (
+          <>
+            {/* Jam randik sesi selesai */}
+            <line x1="17" y1="9" x2="23" y2="9" stroke={secondary} strokeWidth="2" strokeLinecap="round" />
+            <circle cx="20" cy="21" r="9.5" fill={primary} fillOpacity="0.14" stroke={primary} strokeWidth="1.7" />
+            <path d="M16 21.2 L18.8 24 L24.6 17.8" stroke={secondary} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+          </>
+        );
+
       case 'inboxAction':
         return (
           <>
-            <circle cx="20" cy="20" r="10.5" fill={primary} fillOpacity="0.14" stroke={primary} strokeWidth="1.7" />
-            <circle cx="20" cy="20" r="10.5" stroke={secondary} strokeOpacity="0.45" strokeWidth="1.5" strokeDasharray="4 4" className={reduced ? '' : 'animate-svg-orbit-slow'} />
-            <path d="M15.5 20.2 L18.6 23.2 L25 16.6" stroke={primary} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+            {/* Dulang peti tindakan segera */}
+            <path d="M10.5 21 H16 L17.8 24 H22.2 L24 21 H29.5 V29 H10.5 Z" fill={primary} fillOpacity="0.2" stroke={primary} strokeWidth="1.7" strokeLinejoin="round" />
+            <rect x="13.5" y="10.5" width="13" height="8" rx="2" fill="#FFFFFF" fillOpacity="0.9" stroke={secondary} strokeWidth="1.5" />
+            <line x1="16.5" y1="14.5" x2="23.5" y2="14.5" stroke={primary} strokeWidth="1.7" strokeLinecap="round" />
+            <circle cx="29" cy="12" r="2.2" fill={secondary} className={reduced ? '' : 'animate-svg-node-pulse'} />
           </>
         );
 
       case 'youthAchievement':
+        return (
+          <>
+            {/* Trofi pencapaian belia */}
+            <path d="M14 11 H26 V17 C26 20.8 23.4 23.2 20 23.8 C16.6 23.2 14 20.8 14 17 Z" fill={primary} fillOpacity="0.22" stroke={primary} strokeWidth="1.7" strokeLinejoin="round" />
+            <path d="M14 13 H11 C10.4 16 11.6 18 14 18.4" stroke={secondary} strokeWidth="1.5" strokeLinecap="round" />
+            <path d="M26 13 H29 C29.6 16 28.4 18 26 18.4" stroke={secondary} strokeWidth="1.5" strokeLinecap="round" />
+            <line x1="20" y1="23.8" x2="20" y2="27.5" stroke={primary} strokeWidth="1.9" />
+            <rect x="15" y="27.5" width="10" height="3" rx="1.5" fill={secondary} />
+          </>
+        );
+
       case 'mentorDirectory':
         return (
           <>
@@ -1202,14 +1399,25 @@ export const CardHeaderSvgEmblem: React.FC<{
         );
 
       case 'roleReport':
+        return (
+          <>
+            {/* Fail laporan berindeks */}
+            <path d="M10 13 C10 11.3 11.3 10 13 10 H18 L20.2 12.8 H28 C29.1 12.8 30 13.7 30 14.8 V28 C30 29.1 29.1 30 28 30 H12 C10.9 30 10 29.1 10 28 Z" fill={primary} fillOpacity="0.16" stroke={primary} strokeWidth="1.7" strokeLinejoin="round" />
+            <line x1="14" y1="19" x2="26" y2="19" stroke={primary} strokeWidth="1.9" strokeLinecap="round" />
+            <line x1="14" y1="24" x2="22" y2="24" stroke={secondary} strokeWidth="1.9" strokeLinecap="round" />
+            <circle cx="26.5" cy="24" r="2" fill={secondary} className={reduced ? '' : 'animate-svg-node-pulse'} />
+          </>
+        );
+
       case 'newsBulletin':
         return (
           <>
-            <rect x="11" y="10" width="18" height="20" rx="3.2" fill={primary} fillOpacity="0.14" stroke={primary} strokeWidth="1.7" />
-            <line x1="15" y1="16" x2="25" y2="16" stroke={primary} strokeWidth="2" strokeLinecap="round" />
-            <line x1="15" y1="20.5" x2="24" y2="20.5" stroke={secondary} strokeWidth="2" strokeLinecap="round" />
-            <line x1="15" y1="25" x2="21" y2="25" stroke={primary} strokeOpacity="0.55" strokeWidth="2" strokeLinecap="round" />
-            <circle cx="27" cy="12" r="2.1" fill={secondary} className={reduced ? '' : 'animate-svg-node-pulse'} />
+            {/* Buletin akhbar dua lajur */}
+            <rect x="10" y="11" width="20" height="18" rx="3" fill={primary} fillOpacity="0.12" stroke={primary} strokeWidth="1.7" />
+            <rect x="13" y="14" width="14" height="3.2" rx="1" fill={secondary} />
+            <rect x="13" y="19.5" width="6.5" height="6" rx="1.2" fill={primary} fillOpacity="0.55" />
+            <line x1="21.5" y1="20.5" x2="27" y2="20.5" stroke={primary} strokeWidth="1.7" strokeLinecap="round" />
+            <line x1="21.5" y1="24.2" x2="26" y2="24.2" stroke={secondary} strokeWidth="1.7" strokeLinecap="round" />
           </>
         );
 
@@ -1231,6 +1439,41 @@ export const CardHeaderSvgEmblem: React.FC<{
             <polygon points="20,20 29,15 29,25 20,30" fill={secondary} />
             <polygon points="20,20 11,15 11,25 20,30" fill={primary} />
             <circle cx="28" cy="11.5" r="2" fill={secondary} className={reduced ? '' : 'animate-svg-node-pulse'} />
+          </>
+        );
+
+      case 'productCatalog':
+        return (
+          <>
+            {/* Tag produk & susunan stok */}
+            <path d="M12 12 H21.5 L29.5 20 L20 29.5 L12 21.5 Z" fill={primary} fillOpacity="0.18" stroke={primary} strokeWidth="1.7" strokeLinejoin="round" />
+            <circle cx="16.5" cy="16.5" r="2.1" fill={secondary} />
+            <circle cx="26.5" cy="26.5" r="3" fill={secondary} fillOpacity="0.9" className={reduced ? '' : 'animate-svg-node-pulse'} />
+          </>
+        );
+
+      case 'operationsSummary':
+        return (
+          <>
+            {/* Kawalan operasi & pelaras */}
+            <line x1="11" y1="14.5" x2="29" y2="14.5" stroke={primary} strokeWidth="1.9" strokeLinecap="round" />
+            <circle cx="17" cy="14.5" r="2.8" fill={secondary} />
+            <line x1="11" y1="20.5" x2="29" y2="20.5" stroke={primary} strokeOpacity="0.6" strokeWidth="1.9" strokeLinecap="round" />
+            <circle cx="24" cy="20.5" r="2.8" fill={primary} />
+            <line x1="11" y1="26.5" x2="29" y2="26.5" stroke={secondary} strokeWidth="1.9" strokeLinecap="round" />
+            <circle cx="15" cy="26.5" r="2.8" fill={secondary} className={reduced ? '' : 'animate-svg-node-pulse'} />
+          </>
+        );
+
+      case 'businessProfile':
+        return (
+          <>
+            {/* Kad identiti & lencana perniagaan */}
+            <rect x="9.5" y="11.5" width="21" height="17" rx="3.2" fill={primary} fillOpacity="0.14" stroke={primary} strokeWidth="1.7" />
+            <circle cx="16" cy="18.5" r="2.6" fill={secondary} />
+            <path d="M12.5 25 C12.5 22.8 19.5 22.8 19.5 25" fill={secondary} />
+            <line x1="21.5" y1="17.5" x2="27.5" y2="17.5" stroke={primary} strokeWidth="1.9" strokeLinecap="round" />
+            <line x1="21.5" y1="22.5" x2="26.5" y2="22.5" stroke={secondary} strokeWidth="1.9" strokeLinecap="round" />
           </>
         );
 

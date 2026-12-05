@@ -9,8 +9,7 @@ import {
   ChevronRight,
   Clock,
   MapPin,
-  Package,
-  Star
+  Package
 } from 'lucide-react';
 import {
   BusinessListing,
@@ -32,6 +31,7 @@ import { DEFAULT_SORT_VALUE, buildStandardSortOptions, sortRecords } from '../ut
 import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { AcronymText } from './TypographyPrimitives';
 import { PortalImage } from './PortalImage';
+import { resolveMediaUrl } from '../utils/visualAssets';
 import { usePrefersReducedMotion } from '../hooks/useMotion';
 import { CardHeaderSvgEmblem, SectionMotifSvgArtwork } from './PortalSvgArtwork';
 import { LivingNumber } from './LivingNumber';
@@ -205,7 +205,7 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
       {/* Section Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-start sm:items-center gap-3">
-          <CardHeaderSvgEmblem kind="b2bTrade" role={dashboardRole} className="w-10 h-10 mt-0.5 sm:mt-0" />
+          <CardHeaderSvgEmblem kind="businessProfile" role={dashboardRole} className="w-10 h-10 mt-0.5 sm:mt-0" />
           <div>
             <h1 className="font-display text-fluid-portal font-extrabold text-black dark:text-white tracking-tight kbelia-trim">
               {t('directory_title')}
@@ -250,7 +250,7 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
                   transition={{ duration: 0.28, ease: 'easeOut' }}
                   className="grid grid-cols-1 lg:grid-cols-12 items-stretch"
                 >
-                  {/* Visual Showcase Image */}
+                  {/* Visual Showcase Image (Clean & Unobstructed) */}
                   <div
                     onClick={() => onSelectBusiness(activeSpotlight)}
                     className="lg:col-span-5 relative min-h-[210px] sm:min-h-[245px] bg-slate-100 dark:bg-zinc-800 overflow-hidden cursor-pointer group"
@@ -262,44 +262,6 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
                       fallbackLabel={localizeBusinessCategory(activeSpotlight.category, language)}
                       className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-transparent pointer-events-none" />
-
-                    <div className="absolute top-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/70 text-white text-xs font-semibold backdrop-blur-xs">
-                      <Star className="w-3.5 h-3.5 text-amber-400 fill-current shrink-0" />
-                      <span>{isEn ? 'Featured Business' : 'Sorotan Pilihan'}</span>
-                    </div>
-
-                    {spotlightBusinesses.length > 1 && (
-                      <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between gap-2">
-                        <span className="px-2.5 py-1 rounded-lg bg-black/65 text-white text-xs font-semibold tabular-nums backdrop-blur-xs">
-                          {spotlightIndex + 1} {isEn ? 'of' : 'daripada'} {spotlightBusinesses.length}
-                        </span>
-                        <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setSpotlightIndex(
-                                (prev) => (prev - 1 + spotlightBusinesses.length) % spotlightBusinesses.length
-                              )
-                            }
-                            aria-label={isEn ? 'Previous spotlight business' : 'Perniagaan sorotan sebelum'}
-                            className="kbelia-hit-target w-8 h-8 rounded-full bg-black/65 hover:bg-black/85 text-white inline-flex items-center justify-center transition-colors cursor-pointer"
-                          >
-                            <ChevronLeft className="w-4 h-4" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setSpotlightIndex((prev) => (prev + 1) % spotlightBusinesses.length)
-                            }
-                            aria-label={isEn ? 'Next spotlight business' : 'Perniagaan sorotan seterusnya'}
-                            className="kbelia-hit-target w-8 h-8 rounded-full bg-black/65 hover:bg-black/85 text-white inline-flex items-center justify-center transition-colors cursor-pointer"
-                          >
-                            <ChevronRight className="w-4 h-4" />
-                          </button>
-                        </div>
-                      </div>
-                    )}
                   </div>
 
                   {/* Story & Appetizing Highlights */}
@@ -332,7 +294,7 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
                       <div className="flex items-center gap-3">
                         {activeSpotlight.logoUrl && (
                           <img
-                            src={activeSpotlight.logoUrl}
+                            src={resolveMediaUrl(activeSpotlight.logoUrl)}
                             alt={displaySpotlight.businessName}
                             width={44}
                             height={44}
@@ -377,7 +339,7 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
                             >
                               {prod.imageUrl && (
                                 <img
-                                  src={prod.imageUrl}
+                                  src={resolveMediaUrl(prod.imageUrl)}
                                   alt={prod.name}
                                   width={20}
                                   height={20}
@@ -423,7 +385,7 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
                           onClick={() => onSelectBusiness(activeSpotlight)}
                           className={`py-2 px-4 text-sm inline-flex items-center gap-1.5 shadow-xs ${roleTheme.primaryButtonClass}`}
                         >
-                          <span>{isEn ? 'View Catalog' : 'Lihat Katalog'}</span>
+                          <span>{isEn ? 'Catalog' : 'Katalog'}</span>
                           <ArrowRight className="w-4 h-4" />
                         </button>
                         <a
@@ -449,22 +411,48 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
                       </div>
 
                       {spotlightBusinesses.length > 1 && (
-                        <div className="flex items-center gap-1.5" role="tablist" aria-label={isEn ? 'Spotlight slides' : 'Slaid sorotan'}>
-                          {spotlightBusinesses.map((spot, idx) => (
+                        <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-1.5" role="tablist" aria-label={isEn ? 'Spotlight slides' : 'Slaid sorotan'}>
+                            {spotlightBusinesses.map((spot, idx) => (
+                              <button
+                                key={spot.id}
+                                type="button"
+                                role="tab"
+                                aria-selected={idx === spotlightIndex}
+                                aria-label={spot.businessName}
+                                onClick={() => setSpotlightIndex(idx)}
+                                className={`h-2 rounded-full transition-all cursor-pointer ${
+                                  idx === spotlightIndex
+                                    ? `w-6 ${roleTheme.progressFillClass}`
+                                    : 'w-2 bg-slate-300 dark:bg-zinc-700 hover:bg-slate-400 dark:hover:bg-zinc-600'
+                                }`}
+                              />
+                            ))}
+                          </div>
+                          <div className="flex items-center gap-1.5 pl-1">
                             <button
-                              key={spot.id}
                               type="button"
-                              role="tab"
-                              aria-selected={idx === spotlightIndex}
-                              aria-label={spot.businessName}
-                              onClick={() => setSpotlightIndex(idx)}
-                              className={`h-2 rounded-full transition-all cursor-pointer ${
-                                idx === spotlightIndex
-                                  ? `w-6 ${roleTheme.progressFillClass}`
-                                  : 'w-2 bg-slate-300 dark:bg-zinc-700 hover:bg-slate-400 dark:hover:bg-zinc-600'
-                              }`}
-                            />
-                          ))}
+                              onClick={() =>
+                                setSpotlightIndex(
+                                  (prev) => (prev - 1 + spotlightBusinesses.length) % spotlightBusinesses.length
+                                )
+                              }
+                              aria-label={isEn ? 'Previous spotlight business' : 'Perniagaan sorotan sebelum'}
+                              className={roleTheme.iconButtonClass}
+                            >
+                              <ChevronLeft className="w-4 h-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setSpotlightIndex((prev) => (prev + 1) % spotlightBusinesses.length)
+                              }
+                              aria-label={isEn ? 'Next spotlight business' : 'Perniagaan sorotan seterusnya'}
+                              className={roleTheme.iconButtonClass}
+                            >
+                              <ChevronRight className="w-4 h-4" />
+                            </button>
+                          </div>
                         </div>
                       )}
                     </div>
@@ -585,27 +573,6 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
                             fallbackLabel={displayCat}
                             className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
                           />
-                          <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5">
-                            {biz.ssmNumber ? (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-bold bg-emerald-600 text-white shadow-xs">
-                                <ShieldCheck className="w-3 h-3" />
-                                <span>
-                                  <span className="kbelia-acro">SSM</span> {isEn ? 'Verified' : 'Sah'}
-                                </span>
-                              </span>
-                            ) : (
-                              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold bg-black/70 text-white backdrop-blur-xs">
-                                {isEn ? 'Active' : 'Aktif'}
-                              </span>
-                            )}
-                          </div>
-                          <div className="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-md bg-black/70 text-white text-xs font-semibold tabular-nums inline-flex items-center gap-1 backdrop-blur-xs">
-                            <Package className="w-3 h-3" />
-                            <span>
-                              <LivingNumber value={bizProducts.length} revealOnScroll className="!text-white font-bold" />{' '}
-                              {isEn ? 'Items' : 'Produk'}
-                            </span>
-                          </div>
                         </div>
 
                         <div className="p-4 pb-3 space-y-2">
@@ -622,7 +589,7 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
                           <div className="flex items-center gap-2.5">
                             {biz.logoUrl && (
                               <img
-                                src={biz.logoUrl}
+                                src={resolveMediaUrl(biz.logoUrl)}
                                 alt=""
                                 width={36}
                                 height={36}
@@ -660,7 +627,7 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
                           onClick={() => onSelectBusiness(biz)}
                           className={`py-2 px-3.5 text-xs sm:text-sm inline-flex items-center gap-1.5 flex-1 justify-center ${roleTheme.primaryButtonClass}`}
                         >
-                          <span>{isEn ? 'View Catalog' : 'Lihat Katalog'}</span>
+                          <span>{isEn ? 'Catalog' : 'Katalog'}</span>
                           <ArrowRight className="w-3.5 h-3.5" />
                         </button>
 
@@ -706,7 +673,7 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
                     >
                       <div className="flex items-center gap-3.5 min-w-0 flex-1">
                         <img
-                          src={biz.logoUrl || biz.bannerUrl || bizProducts[0]?.imageUrl || DEFAULT_BIZ_IMAGE}
+                          src={resolveMediaUrl(biz.logoUrl || biz.bannerUrl || bizProducts[0]?.imageUrl || DEFAULT_BIZ_IMAGE)}
                           alt={displayBiz.businessName}
                           width={88}
                           height={88}

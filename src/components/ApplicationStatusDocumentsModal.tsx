@@ -365,7 +365,7 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
                     onClick={() => { onClose(); onOpenBooking(); }}
                     className={roleTheme.compactPrimaryButtonClass}
                   >
-                    {isEn ? 'Apply for Kiosk' : 'Mohon Kiosk'}
+                    {isEn ? 'Book' : 'Tempah'}
                   </button>
                 </div>
               )}
@@ -424,7 +424,7 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
                       onClick={() => { onClose(); onOpenGrantModal(); }}
                       className="font-bold text-black dark:text-white/75 hover:underline cursor-pointer shrink-0 ml-2"
                     >
-                      {isEn ? 'Apply for Grant' : 'Mohon Geran'}
+                      {isEn ? 'Apply' : 'Mohon'}
                     </button>
                   </div>
                 </div>
@@ -450,7 +450,7 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
                     onClick={() => { onClose(); onOpenGrantModal(); }}
                     className={roleTheme.compactSecondaryButtonClass}
                   >
-                    {isEn ? 'Apply for Grant' : 'Mohon Geran'}
+                    {isEn ? 'Apply' : 'Mohon'}
                   </button>
                 </div>
               )}
@@ -520,7 +520,7 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
                         onClick={() => { onClose(); onOpenMentorship(); }}
                         className={roleTheme.compactSecondaryButtonClass}
                       >
-                        {isEn ? 'Choose Mentor' : 'Pilih Mentor'}
+                        {isEn ? 'Book' : 'Tempah'}
                       </button>
                     </div>
                   </div>

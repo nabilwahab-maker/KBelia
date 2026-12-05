@@ -6,12 +6,16 @@ import firebaseConfig from '../../firebase-applet-config.json';
 // Initialize Firebase
 const app = initializeApp(firebaseConfig);
 
-// CRITICAL: Bind to configured firestoreDatabaseId and auto-detect long-polling only
-// when WebChannel streaming is blocked, avoiding 10s forced long-polling proxy stalls.
+// CRITICAL: Bind to configured firestoreDatabaseId and force discrete HTTP long-polling
+// with an 8s timeout so buffering proxies / sandboxed iframes never trigger WebChannel's
+// 15-20s auto-detect probe (which exceeds Firestore's 10s OnlineStateTracker timeout).
 export const db = initializeFirestore(
   app,
   {
-    experimentalAutoDetectLongPolling: true,
+    experimentalForceLongPolling: true,
+    experimentalLongPollingOptions: {
+      timeoutSeconds: 8
+    },
     ignoreUndefinedProperties: true
   },
   firebaseConfig.firestoreDatabaseId

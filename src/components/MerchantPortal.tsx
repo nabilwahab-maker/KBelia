@@ -120,7 +120,7 @@ import {
   WorkspaceHeaderCard,
   getWorkspaceActiveRowClass
 } from './GoogleWorkspaceSplitPane';
-import { getUniqueDemoAvatarUrl, isLegacyAvatarUrl } from '../utils/visualAssets';
+import { getUniqueDemoAvatarUrl, isLegacyAvatarUrl, resolveMediaUrl } from '../utils/visualAssets';
 
 const DEFAULT_PRODUCT_IMAGE = '/assets/generated/product_kelantan_delights_1793924253401.jpg';
 
@@ -135,9 +135,10 @@ const ProductRowThumbnail: React.FC<{ src?: string; alt: string; compact?: boole
     setHasError(false);
   }, [src]);
 
+  const resolvedSrc = src ? resolveMediaUrl(src) : '';
   const sizeClass = compact ? 'w-20 h-20 rounded-xl' : 'w-24 h-24 rounded-xl';
 
-  if (!src || hasError) {
+  if (!resolvedSrc || hasError) {
     return (
       <div className={`${sizeClass} bg-slate-100 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 flex items-center justify-center shrink-0 text-black/40 dark:text-white/40`}>
         <ShoppingBag className={compact ? 'w-4 h-4' : 'w-6 h-6'} />
@@ -147,7 +148,7 @@ const ProductRowThumbnail: React.FC<{ src?: string; alt: string; compact?: boole
 
   return (
     <img
-      src={src}
+      src={resolvedSrc}
       alt={alt}
       width={compact ? 80 : 96}
       height={compact ? 80 : 96}
@@ -2019,7 +2020,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
               >
                 <div className={`border-b py-3.5 px-5 flex items-center justify-between gap-2 ${beliaTheme.dividerClass}`}>
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <CardHeaderSvgEmblem kind="b2bTrade" role="belia" className="w-8 h-8 shrink-0" />
+                    <CardHeaderSvgEmblem kind="productCatalog" role="belia" className="w-8 h-8 shrink-0" />
                     <h4 className="font-display text-base sm:text-[1.0625rem] font-bold text-slate-900 dark:text-[#F4F1EA] tracking-tight truncate">
                       {isMs ? 'Produk Aktif & Status Stok' : 'Active Products & Stock'}
                     </h4>
@@ -2293,7 +2294,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
         <div key="profile" className={`mt-4 relative rounded-2xl border overflow-hidden w-full transition-colors animate-dashboard-tab ${beliaTheme.surfaceClass}`}>
           <div className={`border-b py-4 px-5 flex items-center justify-between ${beliaTheme.dividerClass}`}>
             <div className="flex items-center gap-3">
-              <CardHeaderSvgEmblem kind="kioskStatus" role="belia" className="w-9 h-9 shrink-0" />
+              <CardHeaderSvgEmblem kind="businessProfile" role="belia" className="w-9 h-9 shrink-0" />
               <div>
                 <h3 className="text-base sm:text-lg font-semibold text-slate-900 dark:text-[#F4F1EA] tracking-tight">
                   {isMs ? 'Profil Perniagaan' : 'Business Profile'}
@@ -2661,7 +2662,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
               <>
                 <WorkspaceHeaderCard
                   role="belia"
-                  icon={<CardHeaderSvgEmblem kind="b2bTrade" role="belia" className="w-8 h-8" />}
+                  icon={<CardHeaderSvgEmblem kind="productCatalog" role="belia" className="w-8 h-8" />}
                   title={isMs ? 'Katalog Produk' : 'Product Catalog'}
                   subtitle={
                     isMs
@@ -3085,7 +3086,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                             {/* Product Image Showcase */}
                             <div className={`rounded-xl overflow-hidden border bg-slate-50 dark:bg-zinc-900 max-h-60 flex items-center justify-center ${beliaTheme.dividerClass}`}>
                               <img
-                                src={activeProduct.imageUrl || DEFAULT_PRODUCT_IMAGE}
+                                src={resolveMediaUrl(activeProduct.imageUrl || DEFAULT_PRODUCT_IMAGE)}
                                 alt={dispActiveProduct.name}
                                 width={640}
                                 height={208}

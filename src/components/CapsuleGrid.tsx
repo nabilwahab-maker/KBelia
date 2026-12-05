@@ -224,8 +224,8 @@ export const CapsuleGrid: React.FC<CapsuleGridProps> = ({
               <Building2 className="w-4 h-4" />
               <span>
                 {hasActiveBooking
-                  ? (isEn ? 'Manage Kiosk' : 'Urus Kiosk')
-                  : (isEn ? 'Kiosk Application' : 'Permohonan Kiosk')}
+                  ? (isEn ? 'Kiosk Management' : 'Pengurusan Kiosk')
+                  : (isEn ? 'Book' : 'Tempah')}
               </span>
             </button>
           )}
@@ -545,7 +545,7 @@ export const CapsuleGrid: React.FC<CapsuleGridProps> = ({
                           }}
                           className={roleTheme.compactPrimaryButtonClass}
                         >
-                          <span>{isEn ? 'Apply' : 'Mohon'}</span>
+                          <span>{isEn ? 'Book' : 'Tempah'}</span>
                           <ArrowRight className="w-3.5 h-3.5" />
                         </button>
                       )}

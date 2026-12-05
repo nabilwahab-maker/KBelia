@@ -25,6 +25,7 @@ import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { AcronymText } from './TypographyPrimitives';
 import { useModalDismiss } from '../hooks/useModalDismiss';
 import { CardHeaderSvgEmblem } from './PortalSvgArtwork';
+import { resolveMediaUrl } from '../utils/visualAssets';
 
 interface NewsPageProps {
   newsItems: PortalNews[];
@@ -38,21 +39,19 @@ const NewsImage: React.FC<{
   className?: string;
 }> = ({ src, alt, className = 'w-full h-full object-cover' }) => {
   const [failed, setFailed] = useState(false);
+  const resolvedSrc = src ? resolveMediaUrl(src) : '';
 
-  if (!src || failed) {
+  if (!resolvedSrc || failed) {
     return (
-      <div className="w-full h-full bg-gradient-to-br from-slate-100 via-amber-50 to-slate-200 dark:from-zinc-900 dark:via-zinc-800 dark:to-zinc-900 flex flex-col items-center justify-center p-4 text-center">
-        <Newspaper className="w-8 h-8 text-black dark:text-white/75 mb-2" />
-        <span className="text-[0.8125rem] font-semibold text-black dark:text-white line-clamp-2 max-w-[180px]">
-          {alt}
-        </span>
+      <div className="w-full h-full bg-gradient-to-br from-slate-100 via-amber-50 to-slate-200 dark:from-zinc-900 dark:via-zinc-800 dark:to-zinc-900 flex items-center justify-center p-4">
+        <Newspaper className="w-8 h-8 text-black/45 dark:text-white/45" />
       </div>
     );
   }
 
   return (
     <img
-      src={src}
+      src={resolvedSrc}
       alt={alt}
       width={800}
       height={450}
@@ -229,7 +228,7 @@ export const NewsPage: React.FC<NewsPageProps> = ({
               className={`px-3.5 py-2 text-xs sm:text-sm inline-flex items-center gap-1.5 shadow-xs ${roleTheme.primaryButtonClass}`}
             >
               <SlidersHorizontal className="w-3.5 h-3.5" />
-              <span>{isEn ? 'Manage Portal News' : 'Urus Berita Portal'}</span>
+              <span>{isEn ? 'Manage' : 'Urus Berita'}</span>
             </button>
             {onOpenAdminNewsTab && (
               <button
@@ -683,7 +682,7 @@ export const NewsPage: React.FC<NewsPageProps> = ({
                   }}
                   className={`px-4 py-2 text-sm ${roleTheme.secondaryButtonClass}`}
                 >
-                  {isEn ? 'Manage Article' : 'Urus Artikel'}
+                  {isEn ? 'Manage' : 'Urus'}
                 </button>
               ) : (
                 <span className="text-sm text-black/70 dark:text-white/75">

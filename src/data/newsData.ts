@@ -1,11 +1,13 @@
 import { NewsCategory, PortalNews } from '../types';
 import {
-  batikCantingHidupImg,
+  cleanBatikCantingImg,
+  cleanBazarKomunitiImg,
+  cleanKopiNissemImg,
+  cleanKrafArtisanImg,
+  cleanMaduKelulutImg,
   kioskKosongPameranPopupImg,
   kioskKosongRetailFnbImg,
-  kioskKosongServisInfoImg,
-  kopiNissemHidupImg,
-  maduKelulutHidupImg
+  kioskKosongServisInfoImg
 } from '../utils/visualAssets';
 import { LIFELIKE_PORTAL_NEWS } from './lifelikeSeedDataset';
 
@@ -21,10 +23,11 @@ export const NEWS_IMAGE_PRESETS: { label: string; url: string }[] = [
   { label: 'Kiosk Retail & F&B (Kosong)', url: kioskKosongRetailFnbImg },
   { label: 'Kiosk Servis & Digital (Kosong)', url: kioskKosongServisInfoImg },
   { label: 'Kiosk Pameran Pop-up (Kosong)', url: kioskKosongPameranPopupImg },
-  { label: 'Mercu Tanda Kelantan', url: '/assets/generated/banner_kelantan_landmark_1793924253242.jpg' },
-  { label: 'Batik & Kraf Belia', url: batikCantingHidupImg },
-  { label: 'Produk Kopi & Pastri Lokal', url: kopiNissemHidupImg },
-  { label: 'Agrotek Madu Kelulut', url: maduKelulutHidupImg }
+  { label: 'Hab Bazar Usahawan Belia', url: cleanBazarKomunitiImg },
+  { label: 'Batik & Kraf Belia', url: cleanBatikCantingImg },
+  { label: 'Kraf Anyaman Tradisional', url: cleanKrafArtisanImg },
+  { label: 'Produk Kopi & Pastri Lokal', url: cleanKopiNissemImg },
+  { label: 'Agrotek Madu Kelulut', url: cleanMaduKelulutImg }
 ];
 
 export const INITIAL_PORTAL_NEWS: PortalNews[] = LIFELIKE_PORTAL_NEWS;

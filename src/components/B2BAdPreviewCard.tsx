@@ -1,5 +1,5 @@
 import React from 'react';
-import { MapPin, MessageCircle, Eye, CheckCircle2, Image as ImageIcon } from 'lucide-react';
+import { MapPin, MessageCircle, Eye, CheckCircle2 } from 'lucide-react';
 import { KelantanDistrict } from '../types';
 import { PortalImage } from './PortalImage';
 import { resolveB2BImage } from '../utils/visualAssets';
@@ -59,12 +59,6 @@ export const B2BAdPreviewCard: React.FC<B2BAdPreviewCardProps> = ({
             fallbackLabel={authorBusiness || (isEn ? 'KBelia Business Network' : 'Ruang Niaga KBelia')}
             className="w-full h-full object-cover"
           />
-          {!hasCustomImage && (
-            <div className="px-2.5 py-1 bg-slate-900/75 text-white text-[0.8125rem] font-semibold absolute bottom-2 left-2 rounded-md inline-flex items-center gap-1.5 backdrop-blur-xs">
-              <ImageIcon className="w-3 h-3" />
-              <span>{isEn ? 'Example visual, upload your photo on the left' : 'Contoh visual, muat naik gambar anda di sebelah'}</span>
-            </div>
-          )}
         </div>
 
         <div className="p-4 flex-1 flex flex-col justify-between space-y-3">

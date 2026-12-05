@@ -241,18 +241,15 @@ export const CapsuleTenantDetailModal: React.FC<CapsuleTenantDetailModalProps> =
                 fallbackLabel={slot.code}
                 className="w-full h-full object-cover"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent" />
-              <div className="absolute bottom-4 left-4 right-4 text-white">
-                <span className="px-2 py-0.5 rounded text-[0.8125rem] kbelia-small-caps bg-amber-300 text-black inline-block mb-1">
-                  {isEn ? 'Kelantan State Modular Youth Kiosk' : 'Kiosk Belia Modular Negeri Kelantan'}
-                </span>
-                <h3 className="text-lg sm:text-xl font-black text-white leading-tight drop-shadow-xs">
-                  {displaySlot.name}
-                </h3>
-                <div className="flex items-center gap-2 text-sm text-white mt-1">
-                  <MapPin className="w-3.5 h-3.5 text-white/90 shrink-0" />
-                  <span>{displaySlot.hubLocation} ({localizeDistrict(slot.district, language)})</span>
-                </div>
+            </div>
+
+            <div className="px-4 py-3 bg-white dark:bg-slate-800 border-t border-slate-200 dark:border-slate-700">
+              <h3 className="text-base sm:text-lg font-black text-black dark:text-white leading-tight">
+                {displaySlot.name}
+              </h3>
+              <div className="flex items-center gap-2 text-xs sm:text-sm text-black/70 dark:text-white/75 mt-1">
+                <MapPin className="w-3.5 h-3.5 shrink-0" />
+                <span>{displaySlot.hubLocation} ({localizeDistrict(slot.district, language)})</span>
               </div>
             </div>
 

@@ -38,7 +38,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { KelantanDistrictsMap } from './KelantanDistrictsMap';
 import { CommunityAnalyticsWidget } from './CommunityAnalyticsWidget';
 import { PortalImage } from './PortalImage';
-import { resolveSlotImage } from '../utils/visualAssets';
+import { resolveMediaUrl, resolveSlotImage } from '../utils/visualAssets';
 import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { CardHeaderSvgEmblem, SectionMotifSvgArtwork } from './PortalSvgArtwork';
 import { LivingNumber } from './LivingNumber';
@@ -582,7 +582,7 @@ export const UMKHomeFeed: React.FC<UMKHomeFeedProps> = ({
               onClick={onOpenBooking}
               className={`px-4 py-2 text-sm shadow-xs ${roleTheme.primaryButtonClass}`}
             >
-              <span>{language === 'en' ? 'Apply' : 'Mohon Kiosk'}</span>
+              <span>{language === 'en' ? 'Book' : 'Tempah'}</span>
             </button>
             <button
               type="button"
@@ -592,7 +592,7 @@ export const UMKHomeFeed: React.FC<UMKHomeFeedProps> = ({
               }}
               className={`px-4 py-2 text-sm shadow-xs ${roleTheme.secondaryButtonClass}`}
             >
-              <span>{language === 'en' ? 'Grants' : 'Mohon Geran'}</span>
+              <span>{language === 'en' ? 'Grants' : 'Geran'}</span>
             </button>
           </div>
         </div>
@@ -740,7 +740,7 @@ export const UMKHomeFeed: React.FC<UMKHomeFeedProps> = ({
               >
                 <div className="flex items-start gap-3">
                   <img
-                    src={biz.logoUrl || '/assets/generated/product_kelantan_delights_1793924253401.jpg'}
+                    src={resolveMediaUrl(biz.logoUrl || '/assets/generated/product_kelantan_delights_1793924253401.jpg')}
                     alt={biz.businessName}
                     width={96}
                     height={96}

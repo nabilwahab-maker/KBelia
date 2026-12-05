@@ -37,6 +37,8 @@ import {
   sortRecords
 } from '../utils/sortUtils';
 import { localizeSlotDisplay } from '../utils/i18nHelpers';
+import { PortalImage } from './PortalImage';
+import { resolveSlotImage } from '../utils/visualAssets';
 
 interface KelantanDistrictsMapProps {
   slots: CapsuleSlot[];
@@ -208,10 +210,11 @@ interface HubMarkerProps {
   stats: DistrictStats;
   isSelected: boolean;
   isInfoOpen: boolean;
+  selectedSlotId: string | null;
   zIndex: number;
   onSelect: (district: KelantanDistrict) => void;
   onCloseInfo: () => void;
-  onBookHub: (district: KelantanDistrict, firstAvailable?: CapsuleSlot) => void;
+  onSelectSlotFromMap: (district: KelantanDistrict, slot: CapsuleSlot) => void;
 }
 
 const HubAdvancedMarker: React.FC<HubMarkerProps> = ({
@@ -219,17 +222,17 @@ const HubAdvancedMarker: React.FC<HubMarkerProps> = ({
   stats,
   isSelected,
   isInfoOpen,
+  selectedSlotId,
   zIndex,
   onSelect,
   onCloseInfo,
-  onBookHub
+  onSelectSlotFromMap
 }) => {
-  const { isAdmin, isMentor } = useAuth();
   const { language } = useLanguage();
   const isEn = language === 'en';
-  const roleTheme = getRoleTheme(getDashboardRole(isAdmin, isMentor));
   const [markerRef, marker] = useAdvancedMarkerRef();
-  const firstAvailable = stats.districtSlots.find((s) => s.status === 'available');
+  const availableSlots = stats.districtSlots.filter((s) => s.status === 'available');
+  const visibleMapSlots = availableSlots.slice(0, 3);
   const hubLabel = getHubDisplayName(geo, isEn);
 
   const pinColors = isSelected
@@ -264,8 +267,8 @@ const HubAdvancedMarker: React.FC<HubMarkerProps> = ({
       </AdvancedMarker>
 
       {isInfoOpen && marker && (
-        <InfoWindow anchor={marker} maxWidth={270} onCloseClick={onCloseInfo}>
-          <div className="p-1 text-slate-900 space-y-2 min-w-[210px]">
+        <InfoWindow anchor={marker} maxWidth={290} onCloseClick={onCloseInfo}>
+          <div className="p-1 text-slate-900 space-y-2 min-w-[230px]">
             <div>
               <div className="text-xs font-bold text-blue-700">
                 {geo.name}
@@ -281,19 +284,46 @@ const HubAdvancedMarker: React.FC<HubMarkerProps> = ({
                 {isEn ? 'available' : 'tersedia'}
               </span>
               <span className="font-bold text-slate-800">
-                RM {stats.minMonthlyRate} {isEn ? 'per month' : 'sebulan'}
+                RM {stats.minMonthlyRate} {isEn ? '/ mo' : '/ bln'}
               </span>
             </div>
 
-            <button
-              type="button"
-              onClick={() => onBookHub(geo.district, firstAvailable)}
-              className={`w-full py-2 px-3 text-xs ${roleTheme.primaryButtonClass}`}
-            >
-              {stats.available > 0
-                ? (isEn ? 'Apply Unit' : 'Mohon Unit')
-                : (isEn ? 'View Hub' : 'Lihat Hab')}
-            </button>
+            {visibleMapSlots.length > 0 ? (
+              <div className="divide-y divide-slate-100 border border-slate-200 rounded-lg overflow-hidden bg-white">
+                {visibleMapSlots.map((slot, index) => {
+                  const displaySlot = localizeSlotDisplay(slot, language);
+                  const isSlotActive =
+                    isSelected &&
+                    (selectedSlotId ? selectedSlotId === slot.id : index === 0);
+                  return (
+                    <button
+                      key={slot.id}
+                      type="button"
+                      onClick={() => onSelectSlotFromMap(geo.district, slot)}
+                      className={`w-full px-2.5 py-2 text-left flex items-center justify-between gap-2 text-xs transition-colors cursor-pointer ${
+                        isSlotActive
+                          ? 'bg-blue-50 text-blue-800 font-semibold'
+                          : 'text-slate-800 hover:bg-slate-50'
+                      }`}
+                    >
+                      <span className="truncate font-mono font-bold tabular-nums">
+                        {slot.code}
+                      </span>
+                      <span className="truncate flex-1 text-slate-700 font-medium">
+                        {displaySlot.name}
+                      </span>
+                      <span className="shrink-0 font-bold tabular-nums text-slate-900">
+                        RM {slot.monthlyRate}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="text-xs text-slate-500 px-1 py-0.5">
+                {isEn ? 'No available units' : 'Tiada unit tersedia'}
+              </div>
+            )}
           </div>
         </InfoWindow>
       )}
@@ -351,12 +381,13 @@ interface LiveMapCanvasProps {
   visibleDistricts: DistrictGeoData[];
   selectedDistrict: KelantanDistrict;
   infoWindowDistrict: KelantanDistrict | null;
+  selectedSlotId: string | null;
   districtStatsMap: Record<string, DistrictStats>;
   resetSignal: number;
   zoomStepSignal: { delta: number; seq: number } | null;
   onMarkerSelect: (district: KelantanDistrict) => void;
   onCloseInfo: () => void;
-  onBookHub: (district: KelantanDistrict, firstAvailable?: CapsuleSlot) => void;
+  onSelectSlotFromMap: (district: KelantanDistrict, slot: CapsuleSlot) => void;
   onZoomIn: () => void;
   onZoomOut: () => void;
   onResetView: () => void;
@@ -368,12 +399,13 @@ const LiveMapCanvas: React.FC<LiveMapCanvasProps> = ({
   visibleDistricts,
   selectedDistrict,
   infoWindowDistrict,
+  selectedSlotId,
   districtStatsMap,
   resetSignal,
   zoomStepSignal,
   onMarkerSelect,
   onCloseInfo,
-  onBookHub,
+  onSelectSlotFromMap,
   onZoomIn,
   onZoomOut,
   onResetView,
@@ -523,10 +555,11 @@ const LiveMapCanvas: React.FC<LiveMapCanvasProps> = ({
               stats={stats}
               isSelected={isSelected}
               isInfoOpen={infoWindowDistrict === geo.district}
+              selectedSlotId={selectedSlotId}
               zIndex={isSelected ? 1000 : idx + 1}
               onSelect={onMarkerSelect}
               onCloseInfo={onCloseInfo}
-              onBookHub={onBookHub}
+              onSelectSlotFromMap={onSelectSlotFromMap}
             />
           );
         })}
@@ -704,6 +737,8 @@ export const KelantanDistrictsMap: React.FC<KelantanDistrictsMapProps> = ({
     );
   }, [availableDistrictSlots, selectedSlotId]);
 
+  const previewSlot = activeSelectedSlot || activeStats.districtSlots[0];
+
   const activeMapFilterCount =
     (selectedDistrict !== 'Semua Jajahan' ? 1 : 0) +
     (selectedAvailability !== 'all' ? 1 : 0) +
@@ -711,8 +746,17 @@ export const KelantanDistrictsMap: React.FC<KelantanDistrictsMapProps> = ({
     (sortBy !== DEFAULT_SORT_VALUE ? 1 : 0);
 
   const handleSelectDistrictWithInfo = (district: KelantanDistrict) => {
+    if (district !== selectedDistrict) {
+      setSelectedSlotId(null);
+    }
     onSelectDistrict(district);
     setInfoWindowDistrict(district === 'Semua Jajahan' ? null : district);
+  };
+
+  const handleSelectSlotFromMap = (district: KelantanDistrict, slot: CapsuleSlot) => {
+    onSelectDistrict(district);
+    setSelectedSlotId(slot.id);
+    setInfoWindowDistrict(district);
   };
 
   const handleResetMapFilters = () => {
@@ -720,6 +764,7 @@ export const KelantanDistrictsMap: React.FC<KelantanDistrictsMapProps> = ({
     setSelectedAvailability('all');
     setSelectedTerrain('all');
     setSortBy(DEFAULT_SORT_VALUE);
+    setSelectedSlotId(null);
     onSelectDistrict('Semua Jajahan');
     setInfoWindowDistrict(null);
     setResetSignal((s) => s + 1);
@@ -983,12 +1028,13 @@ export const KelantanDistrictsMap: React.FC<KelantanDistrictsMapProps> = ({
                     visibleDistricts={visibleMapDistricts}
                     selectedDistrict={selectedDistrict}
                     infoWindowDistrict={infoWindowDistrict}
+                    selectedSlotId={selectedSlotId}
                     districtStatsMap={districtStatsMap}
                     resetSignal={resetSignal}
                     zoomStepSignal={zoomStepSignal}
                     onMarkerSelect={handleSelectDistrictWithInfo}
                     onCloseInfo={() => setInfoWindowDistrict(null)}
-                    onBookHub={handleBookHub}
+                    onSelectSlotFromMap={handleSelectSlotFromMap}
                     onZoomIn={() =>
                       setZoomStepSignal((prev) => ({ delta: 1, seq: (prev?.seq ?? 0) + 1 }))
                     }
@@ -1050,9 +1096,9 @@ export const KelantanDistrictsMap: React.FC<KelantanDistrictsMapProps> = ({
             </div>
           </div>
 
-          {/* Right Column: Concise Formal Location & Unit Panel (5 Cols) */}
+          {/* Right Column: Illustrated Preview & Numbered Radio Unit Selector (5 Cols) */}
           <div className="xl:col-span-5 flex flex-col w-full min-w-0">
-            <div className="h-full rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 p-5 sm:p-6 flex flex-col justify-between gap-5">
+            <div className="h-full rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 p-5 sm:p-6 flex flex-col justify-between gap-4">
               <div className="space-y-4">
                 {/* 1. Hub Header */}
                 <div className="flex items-start justify-between gap-3">
@@ -1076,44 +1122,38 @@ export const KelantanDistrictsMap: React.FC<KelantanDistrictsMapProps> = ({
                   </a>
                 </div>
 
-                {/* 2. Hairline Availability & Rate Metrics */}
-                <div className="grid grid-cols-2 border-y border-slate-200 dark:border-zinc-700 divide-x divide-slate-200 dark:divide-zinc-700 py-3">
-                  <div className="pr-3">
-                    <span className="text-xs font-semibold text-black/55 dark:text-white/60 block">
-                      {isEn ? 'Available' : 'Kekosongan'}
-                    </span>
-                    <div className="flex items-baseline gap-1.5 mt-0.5">
-                      <span className="text-xl sm:text-2xl font-extrabold text-emerald-700 dark:text-emerald-400 tabular-nums">
-                        {activeStats.available}
-                      </span>
-                      <span className="text-xs sm:text-sm text-black/65 dark:text-white/70 font-medium">
-                        {isEn ? 'units' : 'unit'}
-                      </span>
+                {/* 2. Dynamic Registered Photo Preview of Selected Unit */}
+                {(() => {
+                  const previewDisplay = previewSlot
+                    ? localizeSlotDisplay(previewSlot, language)
+                    : null;
+                  const previewImageUrl = resolveSlotImage(previewSlot);
+                  return (
+                    <div className="relative w-full aspect-video rounded-xl overflow-hidden border border-slate-200 dark:border-zinc-700 bg-slate-100 dark:bg-zinc-950">
+                      <PortalImage
+                        key={previewSlot?.id || activeDistrictData.code}
+                        src={previewImageUrl}
+                        alt={
+                          previewSlot && previewDisplay
+                            ? `${previewSlot.code} · ${previewDisplay.name}`
+                            : getHubDisplayName(activeDistrictData, isEn)
+                        }
+                        fallbackType="kiosk"
+                        fallbackLabel={previewSlot?.code || activeDistrictData.name}
+                        aspectRatio="16 / 9"
+                        className="w-full h-full object-cover"
+                      />
                     </div>
-                  </div>
+                  );
+                })()}
 
-                  <div className="pl-4">
-                    <span className="text-xs font-semibold text-black/55 dark:text-white/60 block">
-                      {isEn ? 'Monthly Rate' : 'Kadar Sewa'}
-                    </span>
-                    <div className="flex items-baseline gap-1 mt-0.5">
-                      <span className="text-xl sm:text-2xl font-extrabold text-black dark:text-white tabular-nums">
-                        RM {activeStats.minMonthlyRate}
-                      </span>
-                      <span className="text-xs sm:text-sm text-black/65 dark:text-white/70 font-medium">
-                        {isEn ? '/ mo' : '/ bln'}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* 3. Selectable Available Units inside Selected Hub */}
+                {/* 3. Clean Numbered Radio Selector for All Available Units (No Extra Clutter) */}
                 <div className="space-y-2">
                   <div className="flex items-center justify-between text-xs font-semibold text-black/55 dark:text-white/60">
-                    <span>{isEn ? 'Available Units' : 'Unit Tersedia'}</span>
+                    <span>{isEn ? 'Select Unit' : 'Pilih Unit'}</span>
                     {availableDistrictSlots.length > 0 && (
                       <span className="tabular-nums">
-                        {availableDistrictSlots.length} {isEn ? 'options' : 'pilihan'}
+                        {availableDistrictSlots.length} {isEn ? 'available' : 'tersedia'}
                       </span>
                     )}
                   </div>
@@ -1122,9 +1162,9 @@ export const KelantanDistrictsMap: React.FC<KelantanDistrictsMapProps> = ({
                     <div
                       role="radiogroup"
                       aria-label={isEn ? 'Select kiosk unit' : 'Pilih unit kiosk'}
-                      className="divide-y divide-slate-100 dark:divide-zinc-800 max-h-[210px] overflow-y-auto pr-1"
+                      className="divide-y divide-slate-100 dark:divide-zinc-800 max-h-[190px] overflow-y-auto pr-1"
                     >
-                      {availableDistrictSlots.map((slot) => {
+                      {availableDistrictSlots.map((slot, index) => {
                         const isSlotSelected = activeSelectedSlot?.id === slot.id;
                         const displaySlot = localizeSlotDisplay(slot, language);
                         return (
@@ -1140,25 +1180,23 @@ export const KelantanDistrictsMap: React.FC<KelantanDistrictsMapProps> = ({
                                 : 'hover:bg-slate-50/90 dark:hover:bg-zinc-800/50'
                             }`}
                           >
-                            <div className="min-w-0">
-                              <div className="flex items-center gap-1.5 text-sm">
-                                <span
-                                  className={`font-mono font-bold tabular-nums ${
-                                    isSlotSelected
-                                      ? 'text-blue-700 dark:text-blue-300'
-                                      : 'text-black dark:text-white'
-                                  }`}
-                                >
-                                  {slot.code}
-                                </span>
-                                <span className="text-black/35 dark:text-white/35">·</span>
-                                <span className="font-semibold text-black dark:text-white truncate">
-                                  {displaySlot.name}
-                                </span>
-                              </div>
-                              <div className="text-xs text-black/60 dark:text-white/65 truncate tabular-nums mt-0.5">
-                                {displaySlot.size} · RM {slot.monthlyRate} {isEn ? 'per month' : 'sebulan'}
-                              </div>
+                            <div className="min-w-0 flex items-center gap-2 text-sm">
+                              <span className="font-mono font-bold tabular-nums text-black/55 dark:text-white/60 shrink-0">
+                                {index + 1}.
+                              </span>
+                              <span
+                                className={`font-mono font-bold tabular-nums shrink-0 ${
+                                  isSlotSelected
+                                    ? 'text-blue-700 dark:text-blue-300'
+                                    : 'text-black dark:text-white'
+                                }`}
+                              >
+                                {slot.code}
+                              </span>
+                              <span className="text-black/35 dark:text-white/35 shrink-0">·</span>
+                              <span className="font-semibold text-black dark:text-white truncate">
+                                {displaySlot.name}
+                              </span>
                             </div>
 
                             <span
@@ -1178,7 +1216,7 @@ export const KelantanDistrictsMap: React.FC<KelantanDistrictsMapProps> = ({
                       })}
                     </div>
                   ) : (
-                    <div className="py-4 px-3 rounded-xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 text-sm text-black/65 dark:text-white/70">
+                    <div className="py-3.5 px-3 rounded-xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 text-sm text-black/65 dark:text-white/70">
                       {isEn ? 'No units available at this hub.' : 'Tiada unit tersedia di hab ini.'}
                     </div>
                   )}
@@ -1211,7 +1249,7 @@ export const KelantanDistrictsMap: React.FC<KelantanDistrictsMapProps> = ({
                 >
                   <span>
                     {activeSelectedSlot
-                      ? `${isEn ? 'Apply' : 'Mohon'} ${activeSelectedSlot.code}`
+                      ? (isEn ? 'Book' : 'Tempah')
                       : (isEn ? 'Full' : 'Penuh')}
                   </span>
                   {activeSelectedSlot && <ArrowRight className="w-4 h-4" />}

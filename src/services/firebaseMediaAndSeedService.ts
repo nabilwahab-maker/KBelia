@@ -3,6 +3,7 @@ import {
   doc,
   getDoc,
   getDocs,
+  limit,
   onSnapshot,
   query,
   where,
@@ -61,10 +62,26 @@ export interface SeedResult {
   error?: string;
 }
 
-const DEMO_FIREBASE_SEED_FLAG = 'kbelia_demo_fb_seeded_v3';
-const PROD_FIREBASE_SEED_FLAG = 'kbelia_seeded_v33';
-const MEDIA_SYNC_REVISION = '2026-12-03-empty-kiosk-pastel-v1';
+const DEMO_FIREBASE_SEED_FLAG = 'kbelia_demo_fb_seeded_v4';
+const PROD_FIREBASE_SEED_FLAG = 'kbelia_seeded_v34';
+const MEDIA_SYNC_REVISION = '2026-12-04-clean-photos-notext-v2';
 const MAX_BATCH_OPS = 260;
+let anonymousAuthDisabled = false;
+
+async function ensureAnonSessionIfEnabled(): Promise<boolean> {
+  if (auth.currentUser) return true;
+  if (anonymousAuthDisabled) return false;
+  try {
+    await signInAnonymously(auth);
+    return Boolean(auth.currentUser);
+  } catch (err: any) {
+    const code = err?.code || '';
+    if (code === 'auth/operation-not-allowed' || code === 'auth/admin-restricted-operation') {
+      anonymousAuthDisabled = true;
+    }
+    return false;
+  }
+}
 
 const ALLOWED_USER_FIELDS: (keyof UserProfile)[] = [
   'userId', 'fullName', 'email', 'phone', 'whatsapp', 'district', 'role', 'mentorId',
@@ -556,11 +573,7 @@ export async function seedAllFirebaseDemoData(options: {
     const deletedSet = forceRefresh ? new Set<string>() : new Set(getDeletedIds());
 
     if (!auth.currentUser) {
-      try {
-        await signInAnonymously(auth);
-      } catch {
-        // Offline / Firebase anonymous sign-in unavailable fallback
-      }
+      await ensureAnonSessionIfEnabled();
     }
 
     const currentUser = auth.currentUser;
@@ -661,11 +674,8 @@ export async function ensureDemoFirebaseSeeded(): Promise<boolean> {
       syncLocalStorageCaches();
 
       if (!auth.currentUser) {
-        try {
-          await signInAnonymously(auth);
-        } catch {
-          return false;
-        }
+        const ok = await ensureAnonSessionIfEnabled();
+        if (!ok) return false;
       }
 
       const [userMarker, mediaPackMarker, mediaRevisionMarker] = await Promise.all([
@@ -778,7 +788,7 @@ export function subscribePortalMedia(onUpdate?: (items: PortalMediaItem[]) => vo
   };
 
   const unsubProd = onSnapshot(
-    collection(db, 'portal_media'),
+    query(collection(db, 'portal_media'), limit(60)),
     (snap) => {
       const next: PortalMediaItem[] = [];
       snap.forEach((d) => {
@@ -797,7 +807,7 @@ export function subscribePortalMedia(onUpdate?: (items: PortalMediaItem[]) => vo
   let unsubDemoPack = () => {};
   if (auth.currentUser) {
     unsubDemoMedia = onSnapshot(
-      query(collection(db, 'demo_sync'), where('entityType', '==', 'media')),
+      query(collection(db, 'demo_sync'), where('entityType', '==', 'media'), limit(60)),
       (snap) => {
         const next: PortalMediaItem[] = [];
         snap.forEach((d) => {
@@ -818,7 +828,7 @@ export function subscribePortalMedia(onUpdate?: (items: PortalMediaItem[]) => vo
     );
 
     unsubDemoPack = onSnapshot(
-      query(collection(db, 'demo_sync'), where('entityType', '==', 'settings')),
+      query(collection(db, 'demo_sync'), where('entityType', '==', 'settings'), limit(25)),
       (snap) => {
         demoPackItems = extractMediaFromSettingsSnap(snap);
         emitMerged();

@@ -127,6 +127,7 @@ import {
   getUniqueDemoAvatarUrl,
   isLegacyAvatarUrl,
   resolveBookingKioskImage,
+  resolveMediaUrl,
   resolveSlotImage,
   resolveProgramImage
 } from '../utils/visualAssets';
@@ -1415,59 +1416,59 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
         return (
           <>
-            <EditorialMetricStrip
-              role="admin"
-              items={[
-                {
-                  id: 'admin-rent',
-                  label: isMs ? 'Kutipan Sewa Bulanan' : 'Monthly Rent Collection',
-                  value: `RM ${globalPaidMonthlyRm.toLocaleString(isMs ? 'ms-MY' : 'en-MY')}`,
-                  summary: isMs
-                    ? `${globalPaidBookings.length} daripada ${allApprovedBookings.length} sewa telah dibayar`
-                    : `${globalPaidBookings.length} of ${allApprovedBookings.length} rents paid`,
-                  highlightTone: 'primary',
-                  visualKind: 'rent',
-                  onClick: () => setAdminTab('bookings')
-                },
-                {
-                  id: 'admin-review',
-                  label: isMs ? 'Perlu Semakan' : 'Pending Review',
-                  value: pendingBookingsCount,
-                  summary: isMs
-                    ? `${globalPendingGrantsCount} geran & ${globalOpenTicketsCount} aduan aktif`
-                    : `${globalPendingGrantsCount} grants & ${globalOpenTicketsCount} open tickets`,
-                  highlightTone: 'secondary',
-                  visualKind: 'review',
-                  onClick: () => setAdminTab('bookings')
-                },
-                {
-                  id: 'admin-community',
-                  label: isMs ? 'Komuniti Niaga' : 'Business Community',
-                  value: businesses.length,
-                  summary: isMs
-                    ? `${unapprovedBusinessesList.length} menunggu pengesahan direktori`
-                    : `${unapprovedBusinessesList.length} awaiting directory approval`,
-                  highlightTone: 'neutral',
-                  visualKind: 'community',
-                  onClick: () => setAdminTab('businesses')
-                },
-                {
-                  id: 'admin-spaces',
-                  label: isMs ? 'Kiosk Beroperasi' : 'Active Kiosks',
-                  value: `${occupiedSlotsCount} ${isMs ? 'Kiosk' : 'Kiosks'}`,
-                  summary: isMs
-                    ? `Daripada ${safeSlots.length} kiosk keseluruhan`
-                    : `Out of ${safeSlots.length} total kiosks`,
-                  highlightTone: 'neutral',
-                  visualKind: 'kiosk',
-                  onClick: () => setAdminTab('slots')
-                }
-              ]}
-            />
-
-            {/* Ringkasan Ekosistem: Graf Rangkaian -> Dua Lajur Operasi & Barisan Kelulusan -> Laporan Ekosistem Boleh Lipat */}
+            {/* Ringkasan Ekosistem & Jalur Ringkas Utama: Hanya dipaparkan pada tab Utama (queue), tiada di sub-halaman */}
             {adminTab === 'queue' && (
               <div key="queue-analytics" className="space-y-4 animate-dashboard-tab">
+                <EditorialMetricStrip
+                  role="admin"
+                  items={[
+                    {
+                      id: 'admin-rent',
+                      label: isMs ? 'Kutipan Sewa Bulanan' : 'Monthly Rent Collection',
+                      value: `RM ${globalPaidMonthlyRm.toLocaleString(isMs ? 'ms-MY' : 'en-MY')}`,
+                      summary: isMs
+                        ? `${globalPaidBookings.length} daripada ${allApprovedBookings.length} sewa telah dibayar`
+                        : `${globalPaidBookings.length} of ${allApprovedBookings.length} rents paid`,
+                      highlightTone: 'primary',
+                      visualKind: 'rent',
+                      onClick: () => setAdminTab('bookings')
+                    },
+                    {
+                      id: 'admin-review',
+                      label: isMs ? 'Perlu Semakan' : 'Pending Review',
+                      value: pendingBookingsCount,
+                      summary: isMs
+                        ? `${globalPendingGrantsCount} geran & ${globalOpenTicketsCount} aduan aktif`
+                        : `${globalPendingGrantsCount} grants & ${globalOpenTicketsCount} open tickets`,
+                      highlightTone: 'secondary',
+                      visualKind: 'review',
+                      onClick: () => setAdminTab('bookings')
+                    },
+                    {
+                      id: 'admin-community',
+                      label: isMs ? 'Komuniti Niaga' : 'Business Community',
+                      value: businesses.length,
+                      summary: isMs
+                        ? `${unapprovedBusinessesList.length} menunggu pengesahan direktori`
+                        : `${unapprovedBusinessesList.length} awaiting directory approval`,
+                      highlightTone: 'neutral',
+                      visualKind: 'community',
+                      onClick: () => setAdminTab('businesses')
+                    },
+                    {
+                      id: 'admin-spaces',
+                      label: isMs ? 'Kiosk Beroperasi' : 'Active Kiosks',
+                      value: `${occupiedSlotsCount} ${isMs ? 'Kiosk' : 'Kiosks'}`,
+                      summary: isMs
+                        ? `Daripada ${safeSlots.length} kiosk keseluruhan`
+                        : `Out of ${safeSlots.length} total kiosks`,
+                      highlightTone: 'neutral',
+                      visualKind: 'kiosk',
+                      onClick: () => setAdminTab('slots')
+                    }
+                  ]}
+                />
+
                 {/* 1. Seksyen Analitik 2:1 — Graf Rangkaian Interaktif (2 Bahagian) + Donat Ruang Niaga (1 Bahagian) */}
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
                   <div
@@ -1903,7 +1904,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   >
                     <div className={`px-4 py-3.5 border-b flex flex-wrap items-center justify-between gap-2 ${adminTheme.dividerClass}`}>
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <CardHeaderSvgEmblem kind="kioskStatus" role="admin" className="w-8 h-8 shrink-0" />
+                        <CardHeaderSvgEmblem kind="operationsSummary" role="admin" className="w-8 h-8 shrink-0" />
                         <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-[#F5F2EC] tracking-tight truncate">
                           {selectedDistrictFilter
                             ? (isMs ? `Operasi & Sewaan · ${selectedDistrictFilter}` : `Operations & Rent · ${selectedDistrictFilter}`)
@@ -2862,7 +2863,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     }`}
                   >
                     <img
-                      src={biz.logoUrl || '/assets/generated/product_kelantan_delights_1793924253401.jpg'}
+                      src={resolveMediaUrl(biz.logoUrl || '/assets/generated/product_kelantan_delights_1793924253401.jpg')}
                       alt={biz.businessName}
                       width={80}
                       height={80}
@@ -2909,7 +2910,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           role="admin"
                           media={
                             <img
-                              src={selectedBusiness.logoUrl || '/assets/generated/product_kelantan_delights_1793924253401.jpg'}
+                              src={resolveMediaUrl(selectedBusiness.logoUrl || '/assets/generated/product_kelantan_delights_1793924253401.jpg')}
                               alt={selectedBusiness.businessName}
                               width={96}
                               height={96}

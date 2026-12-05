@@ -4,6 +4,7 @@ import { TooltipGroupProvider } from './components/MotionPrimitives';
 import { 
   collection, 
   doc,
+  limit,
   onSnapshot,
   query,
   where
@@ -80,7 +81,6 @@ import {
 } from './data/lifelikeSeedDataset';
 import {
   ensureDemoFirebaseSeeded,
-  fetchPortalMediaOnce,
   subscribePortalMedia
 } from './services/firebaseMediaAndSeedService';
 import {
@@ -571,7 +571,6 @@ function MainApp() {
 
   // 0b. Real-time Compressed Portal Media Listener (Firestore portal_media + DemoSync media)
   useEffect(() => {
-    void fetchPortalMediaOnce();
     const unsubMedia = subscribePortalMedia();
     return () => unsubMedia();
   }, [firebaseAuthUid, user?.uid]);
@@ -629,7 +628,7 @@ function MainApp() {
     });
 
     const unsubSlots = onSnapshot(
-      collection(db, 'capsule_slots'),
+      query(collection(db, 'capsule_slots'), limit(150)),
       (snapshot) => {
         const loaded: CapsuleSlot[] = [];
         snapshot.forEach((docSnap) => {
@@ -719,7 +718,7 @@ function MainApp() {
     });
 
     const unsubBiz = onSnapshot(
-      collection(db, 'businesses'),
+      query(collection(db, 'businesses'), limit(150)),
       (snapshot) => {
         const loaded: BusinessListing[] = [];
         snapshot.forEach((docSnap) => {
@@ -792,7 +791,7 @@ function MainApp() {
 
     const unsubProd = user && auth.currentUser
       ? onSnapshot(
-          collection(db, 'products'),
+          query(collection(db, 'products'), limit(200)),
           (snapshot) => {
             const loaded: ProductItem[] = [];
             snapshot.forEach((docSnap) => {
@@ -860,7 +859,7 @@ function MainApp() {
     });
 
     const unsubProg = onSnapshot(
-      collection(db, 'programs'),
+      query(collection(db, 'programs'), limit(100)),
       (snapshot) => {
         const loaded: YouthProgram[] = [];
         snapshot.forEach((docSnap) => {
@@ -923,8 +922,8 @@ function MainApp() {
     });
 
     const newsQuery = (isAdmin && isProductionAuthenticated())
-      ? collection(db, 'portal_news')
-      : query(collection(db, 'portal_news'), where('status', '==', 'published'));
+      ? query(collection(db, 'portal_news'), limit(100))
+      : query(collection(db, 'portal_news'), where('status', '==', 'published'), limit(100));
 
     const unsubNews = onSnapshot(
       newsQuery,
@@ -1004,7 +1003,7 @@ function MainApp() {
     if (auth.currentUser) {
       setIsCommunityLoading(true);
       unsubPosts = onSnapshot(
-        collection(db, 'community_posts'),
+        query(collection(db, 'community_posts'), limit(100)),
         (snapshot) => {
           const loaded: CommunityPost[] = [];
           snapshot.forEach((docSnap) => {
@@ -1022,7 +1021,7 @@ function MainApp() {
       );
 
       unsubReplies = onSnapshot(
-        collection(db, 'community_replies'),
+        query(collection(db, 'community_replies'), limit(200)),
         (snapshot) => {
           const loaded: CommunityReply[] = [];
           snapshot.forEach((docSnap) => {
@@ -1106,7 +1105,7 @@ function MainApp() {
     });
 
     const unsubMentors = onSnapshot(
-      collection(db, 'mentor_profiles'),
+      query(collection(db, 'mentor_profiles'), limit(100)),
       (snapshot) => {
         const loaded: MentorProfile[] = [];
         snapshot.forEach((docSnap) => {

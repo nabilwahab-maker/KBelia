@@ -378,8 +378,8 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
       },
       {
         id: 'cert-qr',
-        label: isEn ? 'Verify & Generate Integrity QR Code' : 'Semak & Jana Kod QR Integriti',
-        shortLabel: isEn ? 'QR Code' : 'Kod QR',
+        label: isEn ? 'Verify QR' : 'Jana QR',
+        shortLabel: isEn ? 'QR' : 'QR',
         icon: 'qr',
         onClick: () => handleTriggerQr(certCode)
       }
@@ -405,14 +405,14 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
           b.durationMonths,
           language
         )}`,
-        primaryLabel: isEn ? 'Open & Print' : 'Buka & Cetak',
+        primaryLabel: isEn ? 'View' : 'Lihat',
         primaryIcon: 'eye',
         onPrimary: () => onViewOfferLetter(b),
         secondaryActions: [
           {
             id: `offer-qr-${b.id}`,
-            label: isEn ? 'Verify & Generate QR Code' : 'Semak & Jana Kod QR',
-            shortLabel: isEn ? 'QR Code' : 'Kod QR',
+            label: isEn ? 'Verify QR' : 'Jana QR',
+            shortLabel: 'QR',
             icon: 'qr',
             onClick: () => handleTriggerQr(`KBN-${b.slotCode}`)
           }
@@ -433,7 +433,7 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
         ? 'Available once your kiosk rental application is approved.'
         : 'Tersedia selepas permohonan sewa kiosk anda diluluskan.',
       locked: true,
-      primaryLabel: isEn ? 'Not Yet Available' : 'Belum Tersedia',
+      primaryLabel: isEn ? 'Unavailable' : 'Tiada',
       primaryIcon: 'unavailable'
     });
   }
@@ -453,7 +453,7 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
         description: `${b.businessName} · ${
           isEn ? `${b.durationMonths}-month rental term.` : `Tempoh sewaan ${b.durationMonths} bulan.`
         }`,
-        primaryLabel: isEn ? 'Open Agreement' : 'Buka Perjanjian',
+        primaryLabel: isEn ? 'Open' : 'Buka',
         primaryIcon: 'external',
         onPrimary: () => onOpenTenancyAgreement(b)
       });
@@ -472,7 +472,7 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
         ? 'Available alongside the offer letter once your application is approved.'
         : 'Tersedia bersama surat tawaran selepas permohonan diluluskan.',
       locked: true,
-      primaryLabel: isEn ? 'Not Yet Available' : 'Belum Tersedia',
+      primaryLabel: isEn ? 'Unavailable' : 'Tiada',
       primaryIcon: 'unavailable'
     });
   }
@@ -529,7 +529,7 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
         description: `${end.grantProgramTitle} (${end.recommendedAmount}) · ${
           isEn ? `Endorsed by ${end.mentorName}` : `Disokong oleh ${end.mentorName}`
         }`,
-        primaryLabel: isEn ? 'Print Letter' : 'Cetak Surat',
+        primaryLabel: isEn ? 'Print' : 'Cetak',
         primaryIcon: 'printer',
         onPrimary: () =>
           void runPrintAction(
@@ -540,7 +540,7 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
         secondaryActions: [
           {
             id: `endorsement-pdf-${end.id}`,
-            label: isEn ? 'Download Endorsement Letter PDF' : 'Muat Turun PDF Surat Sokongan',
+            label: isEn ? 'Download PDF' : 'Muat Turun PDF',
             shortLabel: 'PDF',
             icon: 'download',
             onClick: () =>
@@ -555,8 +555,8 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
           },
           {
             id: `endorsement-qr-${end.id}`,
-            label: isEn ? 'Verify & Generate Endorsement QR' : 'Semak & Jana Kod QR Sokongan',
-            shortLabel: isEn ? 'QR Code' : 'Kod QR',
+            label: isEn ? 'Verify QR' : 'Jana QR',
+            shortLabel: 'QR',
             icon: 'qr',
             onClick: () => handleTriggerQr(end.endorsementCode)
           }
@@ -577,7 +577,7 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
         ? 'Available once a Mentor reviews and endorses your grant application.'
         : 'Tersedia selepas Mentor menyemak dan mengesahkan sokongan bagi permohonan geran anda.',
       locked: true,
-      primaryLabel: isEn ? 'Awaiting Mentor Support' : 'Menunggu Sokongan Mentor',
+      primaryLabel: isEn ? 'Pending' : 'Menunggu',
       primaryIcon: 'unavailable'
     });
   }
@@ -612,7 +612,7 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
         fileName: `Surat_Kelulusan_Geran_${refCode}.pdf`,
         title: `${dispTitle} · ${refCode}`,
         description: `${g.grantAmount} · ${g.businessName}`,
-        primaryLabel: isEn ? 'Print Letter' : 'Cetak Surat',
+        primaryLabel: isEn ? 'Print' : 'Cetak',
         primaryIcon: 'printer',
         onPrimary: () =>
           void runPrintAction(
@@ -623,7 +623,7 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
         secondaryActions: [
           {
             id: `grant-pdf-${g.id}`,
-            label: isEn ? 'Download Grant Letter PDF' : 'Muat Turun PDF Surat Geran',
+            label: isEn ? 'Download PDF' : 'Muat Turun PDF',
             shortLabel: 'PDF',
             icon: 'download',
             onClick: () =>
@@ -636,8 +636,8 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
           },
           {
             id: `grant-qr-${g.id}`,
-            label: isEn ? 'Verify & Generate Grant QR' : 'Semak & Jana Kod QR Geran',
-            shortLabel: isEn ? 'QR Code' : 'Kod QR',
+            label: isEn ? 'Verify QR' : 'Jana QR',
+            shortLabel: 'QR',
             icon: 'qr',
             onClick: () => handleTriggerQr(`GRT-${refCode}`)
           }

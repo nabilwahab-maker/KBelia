@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Camera, Image as ImageIcon, Trash2, Upload } from 'lucide-react';
 import { useConfirmDelete } from '../context/ConfirmDeleteContext';
 import { useLanguage } from '../context/LanguageContext';
+import { resolveMediaUrl } from '../utils/visualAssets';
 
 interface BusinessMediaProfileHeaderProps {
   logoUrl: string;
@@ -221,7 +222,7 @@ export const BusinessMediaProfileHeader: React.FC<BusinessMediaProfileHeaderProp
         {hasValidBanner ? (
           <>
             <img
-              src={bannerUrl}
+              src={resolveMediaUrl(bannerUrl)}
               alt={isEn ? 'Premises Banner' : 'Banner Premis'}
               width={960}
               height={208}
@@ -309,7 +310,7 @@ export const BusinessMediaProfileHeader: React.FC<BusinessMediaProfileHeaderProp
           >
             {hasValidLogo ? (
               <img
-                src={logoUrl}
+                src={resolveMediaUrl(logoUrl)}
                 alt={isEn ? 'Business Logo' : 'Logo Perniagaan'}
                 width={112}
                 height={112}

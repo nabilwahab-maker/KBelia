@@ -38,6 +38,7 @@ import {
   getWorkspaceActiveRowClass
 } from './GoogleWorkspaceSplitPane';
 import { RowActionMenu } from './ReferenceTableKit';
+import { resolveMediaUrl } from '../utils/visualAssets';
 
 const adminTheme = getRoleTheme('admin');
 
@@ -348,7 +349,7 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
             className={`px-3.5 py-2 rounded-xl text-sm font-bold inline-flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer whitespace-nowrap shrink-0 ${adminTheme.primaryButtonClass}`}
           >
             {showForm ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
-            <span>{showForm ? 'Tutup Borang' : 'Tambah Berita Baharu'}</span>
+            <span>{showForm ? 'Tutup' : 'Tambah'}</span>
           </button>
         }
         searchValue={searchQuery}
@@ -743,7 +744,7 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
                 <div className={`w-20 h-20 rounded-xl overflow-hidden shrink-0 border ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
                   {item.imageUrl ? (
                     <img
-                      src={item.imageUrl}
+                      src={resolveMediaUrl(item.imageUrl)}
                       alt={item.title}
                       width={80}
                       height={80}
@@ -869,7 +870,7 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
                   {selectedNews.imageUrl && (
                     <div className={`w-full h-48 sm:h-56 rounded-xl overflow-hidden border ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
                       <img
-                        src={selectedNews.imageUrl}
+                        src={resolveMediaUrl(selectedNews.imageUrl)}
                         alt={selectedNews.title}
                         width={768}
                         height={224}

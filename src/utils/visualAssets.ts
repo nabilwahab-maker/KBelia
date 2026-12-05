@@ -9,17 +9,15 @@ import avatarBeliaDanielImg from '../assets/images/avatar_belia_daniel_pastel_17
 import avatarBeliaMeiImg from '../assets/images/avatar_belia_mei_pastel_1796297150388.jpg';
 import avatarMentorHarunImg from '../assets/images/avatar_mentor_harun_pastel_1796297150485.jpg';
 import avatarMentorSalmaImg from '../assets/images/avatar_mentor_salma_pastel_1796297151157.jpg';
-import programGeranInkubasiImg from '../assets/images/program_geran_inkubasi_1794628836100.jpg';
-import acaraKarnivalBeliaImg from '../assets/images/acara_karnival_belia_1794628836704.jpg';
-import ruangNiagaBannerImg from '../assets/images/ruang_niaga_banner_1794660276016.jpg';
+import cleanKopiNissemImg from '../assets/images/clean_kopi_nissem.jpg';
+import cleanBatikCantingImg from '../assets/images/clean_batik_canting_1796391008475.jpg';
+import cleanMaduKelulutImg from '../assets/images/clean_madu_kelulut_1796391007469.jpg';
+import cleanMentorSessionImg from '../assets/images/clean_mentor_session_1796391008731.jpg';
+import cleanBazarKomunitiImg from '../assets/images/clean_bazar_komuniti_1796391010278.jpg';
+import cleanSambalPesImg from '../assets/images/clean_sambal_pes_1796391007273.jpg';
+import cleanKrafArtisanImg from '../assets/images/clean_kraf_artisan_1796391009959.jpg';
 import b2bKopiSangaiImg from '../assets/images/b2b_kopi_sangai_1794660276406.jpg';
-import b2bSambalPesImg from '../assets/images/b2b_sambal_pes_1794660276429.jpg';
 import b2bBatikSeragamImg from '../assets/images/b2b_batik_seragam_1794660276746.jpg';
-import kopiNissemHidupImg from '../assets/images/kopi_nissem_hidup_1796218439377.jpg';
-import batikCantingHidupImg from '../assets/images/batik_canting_hidup_1796218439400.jpg';
-import maduKelulutHidupImg from '../assets/images/madu_kelulut_hidup_1796218441057.jpg';
-import mentorKlinikHidupImg from '../assets/images/mentor_klinik_hidup_1796218442784.jpg';
-import previewPortalHidupImg from '../assets/images/preview_portal_hidup_1796218442852.jpg';
 
 export const DEFAULT_KIOSK_IMAGE = kioskKosongRetailFnbImg;
 export const STUDIO_KIOSK_IMAGE = kioskKosongServisInfoImg;
@@ -29,6 +27,17 @@ export const kioskAgrotekImg = kioskKosongAgroSegarImg;
 export const kioskKrafBatikImg = kioskKosongPameranPopupImg;
 export const kioskKulinariImg = kioskKosongRetailFnbImg;
 export const kioskKapsulHidupImg = kioskKosongRetailFnbImg;
+
+// Clean text-free aliases replacing legacy text-overlay images
+export const programGeranInkubasiImg = cleanMentorSessionImg;
+export const acaraKarnivalBeliaImg = cleanBazarKomunitiImg;
+export const ruangNiagaBannerImg = cleanBazarKomunitiImg;
+export const b2bSambalPesImg = cleanSambalPesImg;
+export const kopiNissemHidupImg = cleanKopiNissemImg;
+export const batikCantingHidupImg = cleanBatikCantingImg;
+export const maduKelulutHidupImg = cleanMaduKelulutImg;
+export const mentorKlinikHidupImg = cleanMentorSessionImg;
+export const previewPortalHidupImg = cleanBazarKomunitiImg;
 
 export {
   kioskKosongRetailFnbImg,
@@ -41,17 +50,15 @@ export {
   avatarBeliaMeiImg,
   avatarMentorHarunImg,
   avatarMentorSalmaImg,
-  programGeranInkubasiImg,
-  acaraKarnivalBeliaImg,
-  ruangNiagaBannerImg,
+  cleanKopiNissemImg,
+  cleanBatikCantingImg,
+  cleanMaduKelulutImg,
+  cleanMentorSessionImg,
+  cleanBazarKomunitiImg,
+  cleanSambalPesImg,
+  cleanKrafArtisanImg,
   b2bKopiSangaiImg,
-  b2bSambalPesImg,
-  b2bBatikSeragamImg,
-  kopiNissemHidupImg,
-  batikCantingHidupImg,
-  maduKelulutHidupImg,
-  mentorKlinikHidupImg,
-  previewPortalHidupImg
+  b2bBatikSeragamImg
 };
 
 const PASTEL_STUDIO_BACKDROPS = [
@@ -261,28 +268,40 @@ export interface MediaCatalogEntry {
 
 export const PORTAL_MEDIA_CATALOG: MediaCatalogEntry[] = [
   {
-    id: 'media-kopi-nissem-hidup',
+    id: 'media-kopi-nissem-clean',
     title: "Kopi Nissem Latte D'Kelate",
-    detailCaption: 'Kopi espresso bersama susu segar dan nisan kelapa asli di kiosk belia Bachok · RM8.50',
+    detailCaption: 'Kopi espresso bersama susu segar dan nisan kelapa asli di kiosk belia Bachok',
     category: 'product',
-    sourceUrl: kopiNissemHidupImg,
-    aliases: ['/assets/generated/kopi_nissem_melaka.jpg']
+    sourceUrl: cleanKopiNissemImg,
+    aliases: [
+      'media-kopi-nissem-hidup',
+      '/assets/generated/kopi_nissem_melaka.jpg',
+      '/src/assets/images/kopi_nissem_hidup_1796218439377.jpg'
+    ]
   },
   {
-    id: 'media-batik-canting-hidup',
+    id: 'media-batik-canting-clean',
     title: 'Batik Belia Kontemporari Kota Bharu',
-    detailCaption: 'Kain batik canting sutera lukis tangan bermotif geometri moden Kelantan · RM180.00',
+    detailCaption: 'Kain batik canting sutera lukis tangan bermotif geometri moden Kelantan',
     category: 'product',
-    sourceUrl: batikCantingHidupImg,
-    aliases: ['/assets/generated/batik_canting_kelantan.jpg']
+    sourceUrl: cleanBatikCantingImg,
+    aliases: [
+      'media-batik-canting-hidup',
+      '/assets/generated/batik_canting_kelantan.jpg',
+      '/src/assets/images/batik_canting_hidup_1796218439400.jpg'
+    ]
   },
   {
-    id: 'media-madu-kelulut-hidup',
+    id: 'media-madu-kelulut-clean',
     title: 'Madu Kelulut Rimba Pergau Asli',
-    detailCaption: 'Botol kaca madu kelulut asli dari ladang agrotek Jeli bersama kotak label · RM45.00',
+    detailCaption: 'Botol kaca madu kelulut asli dari ladang agrotek Jeli',
     category: 'product',
-    sourceUrl: maduKelulutHidupImg,
-    aliases: ['/assets/generated/madu_kelulut_rimba.jpg']
+    sourceUrl: cleanMaduKelulutImg,
+    aliases: [
+      'media-madu-kelulut-hidup',
+      '/assets/generated/madu_kelulut_rimba.jpg',
+      '/src/assets/images/madu_kelulut_hidup_1796218441057.jpg'
+    ]
   },
   {
     id: 'media-kiosk-retail-fnb',
@@ -332,67 +351,93 @@ export const PORTAL_MEDIA_CATALOG: MediaCatalogEntry[] = [
     ]
   },
   {
-    id: 'media-mentor-klinik-hidup',
+    id: 'media-mentor-klinik-clean',
     title: 'Klinik Bimbingan Mentor Usahawan KBelia',
     detailCaption: 'Sesi semakan buku tunai, pembungkusan produk dan permohonan geran bersama mentor',
     category: 'mentor',
-    sourceUrl: mentorKlinikHidupImg
+    sourceUrl: cleanMentorSessionImg,
+    aliases: [
+      'media-mentor-klinik-hidup',
+      '/src/assets/images/mentor_klinik_hidup_1796218442784.jpg'
+    ]
   },
   {
     id: 'media-produk-akok',
     title: 'Akok Kedut Tradisional Kelantan',
-    detailCaption: 'Akok bakar segar berkedut menggunakan telur itik dan nisan kampung · RM10.00',
+    detailCaption: 'Akok bakar segar berkedut menggunakan telur itik dan nisan kampung',
     category: 'product',
     sourceUrl: '/assets/generated/akok_kelantan_tradisi.jpg'
   },
   {
     id: 'media-produk-keropok',
     title: 'Keropok Lekor Rangup Tok Bali',
-    detailCaption: 'Keropok lekor ikan tamban segar vakum siap goreng berserta sos pencicah · RM12.00',
+    detailCaption: 'Keropok lekor ikan tamban segar vakum siap goreng berserta sos pencicah',
     category: 'product',
     sourceUrl: '/assets/generated/keropok_lekor_kelantan.jpg'
   },
   {
-    id: 'media-produk-wau',
-    title: 'Miniatur Wau Bulan Hiasan Kraf',
-    detailCaption: 'Kraf warisan Kelantan buatan tangan belia Tumpat dalam bingkai eksklusif · RM65.00',
+    id: 'media-produk-kraf-clean',
+    title: 'Kraf Anyaman & Produk Warisan Kelantan',
+    detailCaption: 'Kraf warisan Kelantan buatan tangan belia Tumpat dan Kota Bharu',
     category: 'product',
-    sourceUrl: '/assets/generated/wau_bulan_kelantan.jpg'
+    sourceUrl: cleanKrafArtisanImg,
+    aliases: [
+      'media-produk-wau',
+      '/assets/generated/wau_bulan_kelantan.jpg',
+      '/src/assets/images/kbelia_hero_kiosk_artisan_1795363091257.jpg'
+    ]
   },
   {
     id: 'media-produk-delights',
     title: 'Hidangan & Produk Usahawan Kelantan',
-    detailCaption: 'Koleksi menu artisan makanan, pastri dan produk pembungkusan usahawan muda',
+    detailCaption: 'Koleksi menu artisan makanan, pastri dan produk usahawan muda',
     category: 'business',
     sourceUrl: '/assets/generated/product_kelantan_delights_1793924253401.jpg'
   },
   {
-    id: 'media-banner-landmark',
-    title: 'Hab Niaga & Mercu Tanda Kota Bharu',
+    id: 'media-banner-bazar-clean',
+    title: 'Hab Niaga & Bazar Usahawan Belia Kelantan',
     detailCaption: 'Panorama pusat transformasi perniagaan belia Kelantan',
     category: 'business',
-    sourceUrl: '/assets/generated/banner_kelantan_landmark_1793924253242.jpg'
+    sourceUrl: cleanBazarKomunitiImg,
+    aliases: [
+      'media-banner-landmark',
+      '/assets/generated/banner_kelantan_landmark_1793924253242.jpg',
+      '/src/assets/images/kbelia_community_hub_1795363091755.jpg'
+    ]
   },
   {
-    id: 'media-program-geran',
+    id: 'media-program-geran-clean',
     title: 'Program Geran & Inkubasi Belia Kelantan',
     detailCaption: 'Skim pembiayaan mikro, subsidi sewaan kiosk dan bimbingan keusahawanan belia',
     category: 'program',
-    sourceUrl: programGeranInkubasiImg
+    sourceUrl: cleanMentorSessionImg,
+    aliases: [
+      'media-program-geran',
+      '/src/assets/images/program_geran_inkubasi_1794628836100.jpg'
+    ]
   },
   {
-    id: 'media-acara-karnival',
+    id: 'media-acara-karnival-clean',
     title: 'Karnival & Ekspo Usahawan Belia Kelantan',
     detailCaption: 'Tapak gerai jualan, sesi pemadanan rakan niaga dan pembentangan produk belia',
     category: 'event',
-    sourceUrl: acaraKarnivalBeliaImg
+    sourceUrl: cleanBazarKomunitiImg,
+    aliases: [
+      'media-acara-karnival',
+      '/src/assets/images/acara_karnival_belia_1794628836704.jpg'
+    ]
   },
   {
-    id: 'media-b2b-ruang-niaga',
+    id: 'media-b2b-ruang-niaga-clean',
     title: 'Jaringan Ruang Niaga B2B Belia',
     detailCaption: 'Platform pemadanan pembekal bahan mentah dan tempahan borong antara usahawan',
     category: 'b2b',
-    sourceUrl: ruangNiagaBannerImg
+    sourceUrl: cleanBazarKomunitiImg,
+    aliases: [
+      'media-b2b-ruang-niaga',
+      '/src/assets/images/ruang_niaga_banner_1794660276016.jpg'
+    ]
   },
   {
     id: 'media-b2b-kopi',
@@ -402,11 +447,15 @@ export const PORTAL_MEDIA_CATALOG: MediaCatalogEntry[] = [
     sourceUrl: b2bKopiSangaiImg
   },
   {
-    id: 'media-b2b-sambal',
+    id: 'media-b2b-sambal-clean',
     title: 'Pes Masakan & Sambal Siap Pek Kiosk',
     detailCaption: 'Pek borong sambal bilis dan pes masakan Pantai Timur untuk rakan kiosk',
     category: 'b2b',
-    sourceUrl: b2bSambalPesImg
+    sourceUrl: cleanSambalPesImg,
+    aliases: [
+      'media-b2b-sambal',
+      '/src/assets/images/b2b_sambal_pes_1794660276429.jpg'
+    ]
   },
   {
     id: 'media-b2b-batik',
@@ -535,6 +584,36 @@ export function getMediaIdForUrl(url?: string): string | null {
   if (url.startsWith('media:')) return url.slice('media:'.length);
   const direct = sourceToMediaIdMap.get(url);
   if (direct) return direct;
+  if (url.includes('kopi_nissem_hidup') || url.includes('kopi_nissem_melaka') || url.includes('clean_kopi_nissem')) {
+    return 'media-kopi-nissem-clean';
+  }
+  if (url.includes('batik_canting_hidup') || url.includes('batik_canting_kelantan') || url.includes('clean_batik_canting')) {
+    return 'media-batik-canting-clean';
+  }
+  if (url.includes('madu_kelulut_hidup') || url.includes('madu_kelulut_rimba') || url.includes('clean_madu_kelulut')) {
+    return 'media-madu-kelulut-clean';
+  }
+  if (url.includes('mentor_klinik_hidup') || url.includes('clean_mentor_session')) {
+    return 'media-mentor-klinik-clean';
+  }
+  if (url.includes('program_geran_inkubasi')) {
+    return 'media-program-geran-clean';
+  }
+  if (url.includes('acara_karnival_belia')) {
+    return 'media-acara-karnival-clean';
+  }
+  if (url.includes('ruang_niaga_banner')) {
+    return 'media-b2b-ruang-niaga-clean';
+  }
+  if (url.includes('b2b_sambal_pes') || url.includes('clean_sambal_pes')) {
+    return 'media-b2b-sambal-clean';
+  }
+  if (url.includes('wau_bulan_kelantan') || url.includes('kbelia_hero_kiosk_artisan') || url.includes('clean_kraf_artisan')) {
+    return 'media-produk-kraf-clean';
+  }
+  if (url.includes('banner_kelantan_landmark') || url.includes('kbelia_community_hub') || url.includes('clean_bazar_komuniti')) {
+    return 'media-banner-bazar-clean';
+  }
   if (url.includes('kiosk_kapsul_hidup') || url.includes('kiosk_kulinari_pasirmas') || url.includes('kiosk_modular_kbelia.jpg')) {
     return 'media-kiosk-retail-fnb';
   }

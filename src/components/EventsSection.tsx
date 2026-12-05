@@ -453,7 +453,7 @@ export const EventsSection: React.FC = () => {
                       ) : (
                         <>
                           <Store className="w-3.5 h-3.5" />
-                          <span>{isEn ? 'Book Stall' : 'Tempah Slot'}</span>
+                          <span>{isEn ? 'Book' : 'Tempah'}</span>
                         </>
                       )}
                     </button>
