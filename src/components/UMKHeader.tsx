@@ -73,6 +73,7 @@ interface UMKHeaderProps {
   onSelectMerchantSubTab?: (sub: MerchantSubTab) => void;
   onSelectAdminSubTab?: (sub: AdminSubTab) => void;
   onSelectMentorSubTab?: (sub: MentorSubTab) => void;
+  onSelectKioskView?: (view: 'browse' | 'book' | 'manage') => void;
   onOpenBooking?: () => void;
   slots?: CapsuleSlot[];
   businesses?: BusinessListing[];
@@ -92,6 +93,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
   onSelectMerchantSubTab,
   onSelectAdminSubTab,
   onSelectMentorSubTab,
+  onSelectKioskView,
   slots = [],
   businesses = [],
   programs = [],
@@ -831,6 +833,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
             onSelectMerchantSubTab={onSelectMerchantSubTab}
             onSelectAdminSubTab={onSelectAdminSubTab}
             onSelectMentorSubTab={onSelectMentorSubTab}
+            onSelectKioskView={onSelectKioskView}
             smartContext={notificationContext}
           />
 

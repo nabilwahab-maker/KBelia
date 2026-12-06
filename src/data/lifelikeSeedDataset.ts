@@ -2719,8 +2719,8 @@ export const LIFELIKE_EVENT_BOOKINGS: EventBooking[] = Array.from({ length: 10 }
 export const LIFELIKE_NOTIFICATIONS: YouthNotification[] = [
   {
     id: 'notif-01',
-    title: 'Permohonan Kiosk CAP-BCH-01 Aktif & Bayaran Disahkan',
-    message: 'Perjanjian sewaan digital D’Kelate Artisan Coffee & Pastry telah disahkan untuk 6 bulan.',
+    title: 'Permohonan Kiosk Aktif',
+    message: 'Perjanjian sewaan digital D’Kelate Artisan Coffee & Pastry telah disahkan.',
     category: 'status',
     sender: 'Admin KBelia',
     senderRole: 'admin',
@@ -2728,13 +2728,13 @@ export const LIFELIKE_NOTIFICATIONS: YouthNotification[] = [
     targetUserId: 'demo-tenant-1',
     timestamp: '2026-11-15T08:30:00.000Z',
     isRead: false,
-    actionTab: 'merchant',
+    actionTab: 'academic:manage',
     updatedAt: '2026-11-15T08:30:00.000Z'
   },
   {
     id: 'notif-02',
-    title: 'Perakuan Mentor Dikeluarkan Untuk Geran Permulaan RM3,000',
-    message: 'Prof. Madya Dr. Wan Azhar telah melengkapkan surat perakuan geran rasmi bagi perniagaan anda.',
+    title: 'Perakuan Geran Diluluskan',
+    message: 'Prof. Madya Dr. Wan Azhar telah melengkapkan surat perakuan geran rasmi.',
     category: 'status',
     sender: 'Prof. Madya Dr. Wan Azhar',
     senderRole: 'mentor',
@@ -2747,8 +2747,8 @@ export const LIFELIKE_NOTIFICATIONS: YouthNotification[] = [
   },
   {
     id: 'notif-03',
-    title: 'Tempahan Sesi Klinik Mentor Baharu: D’Kelate Artisan Coffee',
-    message: 'Ahmad Faizul memohon sesi bimbingan pemasaran digital pada 14 Disember 2026 (10:00 PG).',
+    title: 'Tempahan Klinik Mentor Baharu',
+    message: 'Ahmad Faizul memohon sesi bimbingan pemasaran digital.',
     category: 'reminder',
     sender: 'Ahmad Faizul Bin Razak',
     senderRole: 'user',
@@ -2756,13 +2756,13 @@ export const LIFELIKE_NOTIFICATIONS: YouthNotification[] = [
     targetUserId: 'user-mentor-1',
     timestamp: '2026-11-14T09:30:00.000Z',
     isRead: false,
-    actionTab: 'mentor',
+    actionTab: 'mentor:sessions',
     updatedAt: '2026-11-14T09:30:00.000Z'
   },
   {
     id: 'notif-04',
-    title: '50 Rekod Usahawan Belia & 10 Panel Mentor Aktif Dalam Firebase',
-    message: 'Ekosistem data langsung KBelia Kelantan berserta koleksi media terkompres kini disegerakkan.',
+    title: 'Rekod Usahawan & Mentor Aktif',
+    message: 'Ekosistem data langsung KBelia Kelantan kini disegerakkan.',
     category: 'announcement',
     sender: 'Sistem KBelia',
     senderRole: 'system',
@@ -2770,13 +2770,13 @@ export const LIFELIKE_NOTIFICATIONS: YouthNotification[] = [
     targetUserId: 'admin-nabil-01',
     timestamp: '2026-11-15T09:00:00.000Z',
     isRead: false,
-    actionTab: 'admin',
+    actionTab: 'admin:queue',
     updatedAt: '2026-11-15T09:00:00.000Z'
   },
   {
     id: 'notif-05',
-    title: 'Karnival Niaga Belia Kelantan Dibuka Untuk Tempahan Reruai',
-    message: 'Tajaan penuh penganjur di Dataran Muhammadi, Kota Bharu pada 11 - 13 Disember 2026.',
+    title: 'Karnival Niaga Belia Kelantan',
+    message: 'Tempahan reruai dibuka di Dataran Muhammadi, Kota Bharu.',
     category: 'announcement',
     sender: 'Admin KBelia',
     senderRole: 'admin',

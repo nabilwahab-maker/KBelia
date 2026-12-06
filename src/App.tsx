@@ -1986,6 +1986,10 @@ function MainApp() {
           setMentorSubTab(sub);
           navigateWithSkeleton('mentor', sub);
         }}
+        onSelectKioskView={(view) => {
+          setKioskPageView(view);
+          navigateWithSkeleton('academic', view);
+        }}
         onOpenBooking={handleOpenNewBooking}
         slots={enrichedSlots}
         businesses={businesses}

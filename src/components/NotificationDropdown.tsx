@@ -1,13 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  Bell, 
-  Check, 
-  ShieldCheck, 
-  GraduationCap, 
-  ArrowRight,
-  User,
-  Inbox
-} from 'lucide-react';
+import { Bell, Inbox } from 'lucide-react';
 import {
   BusinessListing,
   CapsuleBooking,
@@ -23,15 +15,14 @@ import {
 } from '../types';
 import {
   getStoredNotifications,
-  markAllNotificationsReadStatus,
   markNotificationReadStatus,
   subscribeNotifications
 } from '../services/notificationStore';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
-import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { Tooltip } from './MotionPrimitives';
 import { useModalDismiss } from '../hooks/useModalDismiss';
+import type { KioskPageView } from './KioskBookingPage';
 
 export interface HeaderNotificationContext {
   myBookings?: CapsuleBooking[];
@@ -51,6 +42,7 @@ interface NotificationDropdownProps {
   onSelectMerchantSubTab?: (sub: MerchantSubTab) => void;
   onSelectAdminSubTab?: (sub: AdminSubTab) => void;
   onSelectMentorSubTab?: (sub: MentorSubTab) => void;
+  onSelectKioskView?: (view: KioskPageView) => void;
   smartContext?: HeaderNotificationContext;
 }
 
@@ -73,18 +65,163 @@ const ageInDays = (iso?: string): number => {
   return Math.max(0, Math.floor((Date.now() - ms) / (1000 * 60 * 60 * 24)));
 };
 
+const formatRelativeHoursMinutes = (diffMs: number, isEn: boolean): string => {
+  const safeMs = Math.max(0, diffMs);
+  const mins = Math.floor(safeMs / 60000);
+  if (mins < 1) return isEn ? 'Just now' : 'Baru sahaja';
+  if (mins < 60) return isEn ? `${mins} min ago` : `${mins} minit yang lalu`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return isEn ? `${hours} ${hours === 1 ? 'hour' : 'hours'} ago` : `${hours} jam yang lalu`;
+  const days = Math.floor(hours / 24);
+  if (days < 30) return isEn ? `${days} ${days === 1 ? 'day' : 'days'} ago` : `${days} hari yang lalu`;
+  const months = Math.floor(days / 30);
+  return isEn ? `${months} ${months === 1 ? 'month' : 'months'} ago` : `${months} bulan yang lalu`;
+};
+
+const formatNotificationTitle = (rawTitle: string): string => {
+  return (rawTitle || '')
+    .replace(/\s*\([^)]*\)/g, '')
+    .replace(/\bCAP-[A-Z0-9-]+\b/gi, '')
+    .replace(/\bSesi\s+\d{4}\b/gi, '')
+    .replace(/\bRM\s?[\d,]+\b/gi, '')
+    .replace(/\b20\d{2}\b/g, '')
+    .replace(/\s*[:\-–]\s*$/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+};
+
+const formatNotificationTimestamp = (
+  item: YouthNotification,
+  isEn: boolean,
+  index: number
+): string => {
+  const raw = (item.timestamp || '').trim();
+  const nonTimeStatuses = new Set([
+    'Tamat',
+    'Expired',
+    'Action Required',
+    'Tindakan Diperlukan',
+    'Pending',
+    'Menunggu',
+    'Perlu Log',
+    'Queue',
+    'Barisan',
+    'Verify',
+    'Sah',
+    'SLA >3h',
+    '<=14h',
+    'System Alert',
+    'Makluman Sistem'
+  ]);
+
+  // Smart alerts use staggered relative hours when no recent live ISO timestamp exists
+  if (item.id.startsWith('smart-') || nonTimeStatuses.has(raw) || /^\d+d$/i.test(raw)) {
+    const parsedUpdated = item.updatedAt ? new Date(item.updatedAt).getTime() : NaN;
+    if (!Number.isNaN(parsedUpdated)) {
+      const diff = Date.now() - parsedUpdated;
+      if (diff >= 60 * 60 * 1000 && diff <= 48 * 60 * 60 * 1000) {
+        return formatRelativeHoursMinutes(diff, isEn);
+      }
+    }
+    const hoursAgo = Math.max(1, index + 1);
+    return isEn
+      ? `${hoursAgo} ${hoursAgo === 1 ? 'hour' : 'hours'} ago`
+      : `${hoursAgo} jam yang lalu`;
+  }
+
+  // Convert static Malay relative strings like "1 jam yang lalu", "1 hari lepas", "2 jam lepas"
+  const legacyMatch = raw.match(/^(\d+)\s+(minit|jam|hari)\s+(?:lepas|yang lalu)$/i);
+  if (legacyMatch) {
+    const count = Number(legacyMatch[1]);
+    const unit = legacyMatch[2].toLowerCase();
+    if (isEn) {
+      const enUnit =
+        unit === 'minit'
+          ? 'min'
+          : unit === 'jam'
+          ? count === 1
+            ? 'hour'
+            : 'hours'
+          : count === 1
+          ? 'day'
+          : 'days';
+      return `${count} ${enUnit} ago`;
+    }
+    return `${count} ${unit} yang lalu`;
+  }
+
+  if (/^baru sahaja$/i.test(raw)) {
+    return isEn ? 'Just now' : 'Baru sahaja';
+  }
+
+  // ISO timestamp string
+  const isoSource = /^\d{4}-\d{2}-\d{2}T/.test(raw) ? raw : item.updatedAt;
+  if (isoSource) {
+    const ms = new Date(isoSource).getTime();
+    if (!Number.isNaN(ms)) {
+      const diff = Date.now() - ms;
+      // Seeded historical dates (>7 days old) map cleanly to 1-2 hours ago for fresh demo UX
+      if (item.id.startsWith('notif-') && diff > 7 * 24 * 60 * 60 * 1000) {
+        const hoursAgo = Math.max(1, index + 1);
+        return isEn
+          ? `${hoursAgo} ${hoursAgo === 1 ? 'hour' : 'hours'} ago`
+          : `${hoursAgo} jam yang lalu`;
+      }
+      return formatRelativeHoursMinutes(diff, isEn);
+    }
+  }
+
+  const hoursAgo = Math.max(1, index + 1);
+  return isEn
+    ? `${hoursAgo} ${hoursAgo === 1 ? 'hour' : 'hours'} ago`
+    : `${hoursAgo} jam yang lalu`;
+};
+
+const inferNotificationTarget = (
+  n: YouthNotification,
+  isAdmin: boolean,
+  isMentor: boolean
+): string => {
+  if (n.actionTab && n.actionTab !== 'home') {
+    return n.actionTab;
+  }
+  const text = `${n.title} ${n.message}`.toLowerCase();
+  if (isAdmin) {
+    if (text.includes('sewa') || text.includes('kiosk') || text.includes('kontrak')) return 'admin:bookings';
+    if (text.includes('berita') || text.includes('news')) return 'news';
+    if (text.includes('komuniti') || text.includes('community')) return 'community';
+    return 'admin:queue';
+  }
+  if (isMentor) {
+    if (text.includes('logbook') || text.includes('minit')) return 'mentor:logbook';
+    if (text.includes('geran') || text.includes('grant')) return 'mentor:readiness';
+    if (text.includes('sesi') || text.includes('jadual') || text.includes('klinik')) return 'mentor:sessions';
+    return 'mentor:overview';
+  }
+  if (text.includes('perjanjian') || text.includes('bil sewa') || text.includes('tempoh sewa')) {
+    return 'academic:manage';
+  }
+  if (text.includes('kiosk') || text.includes('kapsul')) return 'academic';
+  if (text.includes('geran') || text.includes('grant') || text.includes('modal')) return 'ceed';
+  if (text.includes('mentor') || text.includes('bimbingan') || text.includes('klinik')) return 'mentorship';
+  if (text.includes('karnival') || text.includes('acara') || text.includes('event')) return 'events';
+  if (text.includes('berita') || text.includes('news')) return 'news';
+  if (text.includes('komuniti') || text.includes('forum')) return 'community';
+  return 'merchant';
+};
+
 export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({
   onNavigateTab,
   onSelectMerchantSubTab,
   onSelectAdminSubTab,
   onSelectMentorSubTab,
+  onSelectKioskView,
   smartContext
 }) => {
   const { user, userProfile, isAdmin, isDemoSession } = useAuth();
   const { language } = useLanguage();
   const isEn = language === 'en';
   const isMentor = userProfile?.role === 'mentor';
-  const roleTheme = getRoleTheme(getDashboardRole(isAdmin, isMentor));
 
   const [isOpen, setIsOpen] = useState(false);
   useModalDismiss(isOpen, () => setIsOpen(false));
@@ -117,37 +254,34 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({
     return () => unsub();
   }, [user?.uid, isAdmin, isMentor, isDemoSession]);
 
-  // Synthesize role-specific smart operational alerts so removing bottom notice cards never drops critical reminders
   const smartAlerts = React.useMemo<YouthNotification[]>(() => {
     if (!smartContext) return [];
     const alerts: YouthNotification[] = [];
     const readSet = new Set(readSmartIds);
-    const nowIso = new Date().toISOString();
+    const makeStaggeredIso = (hoursBack: number) =>
+      new Date(Date.now() - hoursBack * 60 * 60 * 1000).toISOString();
 
-    // 1. Portal maintenance notice routed to Header Bell for non-admins
     if (!isAdmin && smartContext.portalSettings?.systemStatus === 'maintenance') {
       const id = 'smart-system-maintenance';
       alerts.push({
         id,
-        title: isEn ? 'System Maintenance Mode Active' : 'Mod Penyelenggaraan Sistem Aktif',
+        title: isEn ? 'System Maintenance Active' : 'Penyelenggaraan Sistem Aktif',
         message:
           smartContext.portalSettings.portalAnnouncement?.trim() ||
           (isEn
-            ? 'Some new applications are temporarily paused during maintenance.'
-            : 'Sebahagian permohonan baharu ditutup buat sementara waktu sepanjang penyelenggaraan.'),
+            ? 'New applications are temporarily paused during maintenance.'
+            : 'Permohonan baharu ditutup sementara sepanjang penyelenggaraan.'),
         category: 'announcement',
-        sender: 'Admin KBelia',
         senderRole: 'system',
         targetRole: 'all',
         targetUserId: '',
-        timestamp: isEn ? 'System Alert' : 'Makluman Sistem',
+        timestamp: '',
         isRead: readSet.has(id),
         actionTab: isMentor ? 'mentor' : 'merchant',
-        updatedAt: nowIso
+        updatedAt: makeStaggeredIso(1)
       });
     }
 
-    // 2. Youth Entrepreneur operational reminders
     if (!isAdmin && !isMentor) {
       const approvedBookings = (smartContext.myBookings || []).filter((b) => b.status === 'approved');
       approvedBookings.forEach((b) => {
@@ -155,37 +289,35 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({
           const id = `smart-rent-unpaid-${b.id}`;
           alerts.push({
             id,
-            title: isEn ? `Kiosk Rent Payment Due (${b.slotCode})` : `Bil Sewa Kiosk Perlu Dibayar (${b.slotCode})`,
+            title: isEn ? 'Kiosk Rent Payment Due' : 'Bil Sewa Kiosk Perlu Dibayar',
             message: isEn
-              ? `Monthly rent RM ${Number(b.monthlyRate || 150).toLocaleString()} for ${b.hubLocation} is awaiting settlement.`
-              : `Sewa bulanan RM ${Number(b.monthlyRate || 150).toLocaleString()} di ${b.hubLocation} menunggu pengesahan bayaran.`,
+              ? `Monthly rent RM ${Number(b.monthlyRate || 150).toLocaleString()} for ${b.hubLocation} is awaiting payment.`
+              : `Sewa bulanan RM ${Number(b.monthlyRate || 150).toLocaleString()} di ${b.hubLocation} menunggu bayaran.`,
             category: 'reminder',
-            sender: 'Kewangan KBelia',
             senderRole: 'system',
             targetRole: 'youth',
             targetUserId: user?.uid || '',
-            timestamp: isEn ? 'Action Required' : 'Tindakan Diperlukan',
+            timestamp: '',
             isRead: readSet.has(id),
-            actionTab: 'academic',
-            updatedAt: nowIso
+            actionTab: 'academic:manage',
+            updatedAt: makeStaggeredIso(1)
           });
         } else if (!b.tenancySigned) {
           const id = `smart-tenancy-sign-${b.id}`;
           alerts.push({
             id,
-            title: isEn ? `Sign Tenancy Agreement (${b.slotCode})` : `Sahkan Perjanjian Kiosk (${b.slotCode})`,
+            title: isEn ? 'Sign Tenancy Agreement' : 'Sahkan Perjanjian Kiosk',
             message: isEn
-              ? `Your digital tenancy agreement for ${b.hubLocation} is ready for confirmation.`
-              : `Surat perjanjian digital kiosk di ${b.hubLocation} sedia untuk ditandatangani.`,
+              ? `Digital tenancy agreement for ${b.hubLocation} is ready for signature.`
+              : `Perjanjian digital kiosk di ${b.hubLocation} sedia untuk disahkan.`,
             category: 'status',
-            sender: 'Sistem Kiosk KBelia',
             senderRole: 'system',
             targetRole: 'youth',
             targetUserId: user?.uid || '',
-            timestamp: isEn ? 'Pending' : 'Menunggu',
+            timestamp: '',
             isRead: readSet.has(id),
-            actionTab: 'academic',
-            updatedAt: nowIso
+            actionTab: 'academic:manage',
+            updatedAt: makeStaggeredIso(2)
           });
         }
         const remaining = computeRemainingDays(b.startDate, b.durationMonths);
@@ -193,7 +325,7 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({
           const id = `smart-rent-expiring-${b.id}`;
           alerts.push({
             id,
-            title: isEn ? `Kiosk Lease Ending Soon (${b.slotCode})` : `Tempoh Sewa Kiosk Hampir Tamat (${b.slotCode})`,
+            title: isEn ? 'Kiosk Lease Ending Soon' : 'Tempoh Sewa Kiosk Hampir Tamat',
             message:
               remaining <= 0
                 ? isEn
@@ -201,22 +333,20 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({
                   : `Tempoh sewa kiosk di ${b.hubLocation} telah tamat.`
                 : isEn
                   ? `${remaining} days remaining on your ${b.hubLocation} lease.`
-                  : `Baki ${remaining} hari lagi sebelum tempoh sewa di ${b.hubLocation} tamat.`,
+                  : `Baki ${remaining} hari lagi bagi sewa di ${b.hubLocation}.`,
             category: 'reminder',
-            sender: 'Pengurusan Kiosk',
             senderRole: 'system',
             targetRole: 'youth',
             targetUserId: user?.uid || '',
-            timestamp: remaining <= 0 ? (isEn ? 'Expired' : 'Tamat') : `${remaining}d`,
+            timestamp: '',
             isRead: readSet.has(id),
-            actionTab: 'academic',
-            updatedAt: nowIso
+            actionTab: 'academic:manage',
+            updatedAt: makeStaggeredIso(1)
           });
         }
       });
     }
 
-    // 3. Mentor operational reminders
     if (isMentor) {
       const regs = smartContext.mentorshipRegistrations || [];
       let mentorLogs: MentoringLogEntry[] = [];
@@ -242,21 +372,18 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({
         const id = `smart-mentor-unlogged-${unloggedCompleted.length}`;
         alerts.push({
           id,
-          title: isEn
-            ? `${unloggedCompleted.length} Completed Sessions Need Logbook`
-            : `${unloggedCompleted.length} Sesi Selesai Perlukan Logbook`,
+          title: isEn ? 'Completed Sessions Need Logbook' : 'Sesi Selesai Perlukan Logbook',
           message: isEn
-            ? `Record coaching minutes for ${unloggedCompleted[0].entrepreneurName} and other completed sessions.`
-            : `Rekodkan minit bimbingan bagi ${unloggedCompleted[0].entrepreneurName} dan sesi selesai lain.`,
+            ? `Record coaching minutes for ${unloggedCompleted[0].entrepreneurName}.`
+            : `Rekodkan minit bimbingan bagi ${unloggedCompleted[0].entrepreneurName}.`,
           category: 'reminder',
-          sender: 'Sistem Logbook Mentor',
           senderRole: 'system',
           targetRole: 'mentor',
           targetUserId: user?.uid || '',
-          timestamp: isEn ? 'Action Required' : 'Perlu Log',
+          timestamp: '',
           isRead: readSet.has(id),
           actionTab: 'mentor:logbook',
-          updatedAt: nowIso
+          updatedAt: makeStaggeredIso(1)
         });
       }
 
@@ -267,26 +394,22 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({
         const id = `smart-mentor-grants-${grantsNeedingEndorsement.length}`;
         alerts.push({
           id,
-          title: isEn
-            ? `${grantsNeedingEndorsement.length} Grants Awaiting Mentor Support`
-            : `${grantsNeedingEndorsement.length} Geran Menunggu Sokongan Mentor`,
+          title: isEn ? 'Grants Awaiting Mentor Support' : 'Geran Menunggu Sokongan Mentor',
           message: isEn
-            ? `Review grant readiness for ${grantsNeedingEndorsement[0].businessName} before Admin approval.`
-            : `Semak kesediaan geran ${grantsNeedingEndorsement[0].businessName} sebelum kelulusan Pentadbir.`,
+            ? `Review grant readiness for ${grantsNeedingEndorsement[0].businessName}.`
+            : `Semak kesediaan geran ${grantsNeedingEndorsement[0].businessName}.`,
           category: 'status',
-          sender: 'Unit Geran KBelia',
           senderRole: 'system',
           targetRole: 'mentor',
           targetUserId: user?.uid || '',
-          timestamp: isEn ? 'Queue' : 'Barisan',
+          timestamp: '',
           isRead: readSet.has(id),
           actionTab: 'mentor:readiness',
-          updatedAt: nowIso
+          updatedAt: makeStaggeredIso(2)
         });
       }
     }
 
-    // 4. Admin operational reminders (SLA > 3 days & expiring contracts)
     if (isAdmin) {
       const overdueBookings = (smartContext.bookings || []).filter(
         (b) => b.status === 'pending' && ageInDays(b.createdAt) > 3
@@ -304,19 +427,18 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({
         const id = `smart-admin-sla-${slaTotal}`;
         alerts.push({
           id,
-          title: isEn ? `SLA Alert: ${slaTotal} Items Over 3 Days` : `Amaran SLA: ${slaTotal} Rekod Melebihi 3 Hari`,
+          title: isEn ? 'Pending Items Over 3 Days' : 'Rekod Melebihi 3 Hari',
           message: isEn
-            ? `${overdueBookings.length} kiosk, ${overdueGrants.length} grant, and ${overdueTickets.length} facility items require urgent review.`
-            : `${overdueBookings.length} kiosk, ${overdueGrants.length} geran, dan ${overdueTickets.length} aduan fasiliti menunggu semakan segera.`,
+            ? `${overdueBookings.length} kiosk, ${overdueGrants.length} grant, and ${overdueTickets.length} facility items awaiting review.`
+            : `${overdueBookings.length} kiosk, ${overdueGrants.length} geran, dan ${overdueTickets.length} aduan menunggu semakan.`,
           category: 'reminder',
-          sender: 'Pemantau SLA KBelia',
           senderRole: 'system',
           targetRole: 'admin',
           targetUserId: '',
-          timestamp: 'SLA >3h',
+          timestamp: '',
           isRead: readSet.has(id),
           actionTab: 'admin:queue',
-          updatedAt: nowIso
+          updatedAt: makeStaggeredIso(1)
         });
       }
 
@@ -324,21 +446,18 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({
         const id = `smart-admin-unapproved-biz-${unapprovedBiz.length}`;
         alerts.push({
           id,
-          title: isEn
-            ? `${unapprovedBiz.length} New Businesses Pending Verification`
-            : `${unapprovedBiz.length} Perniagaan Baharu Menunggu Pengesahan`,
+          title: isEn ? 'Businesses Pending Verification' : 'Perniagaan Menunggu Pengesahan',
           message: isEn
-            ? `${unapprovedBiz[0].businessName} and ${Math.max(0, unapprovedBiz.length - 1)} others await directory verification.`
-            : `${unapprovedBiz[0].businessName} menunggu pengesahan untuk paparan direktori belia.`,
+            ? `${unapprovedBiz[0].businessName} awaits directory verification.`
+            : `${unapprovedBiz[0].businessName} menunggu pengesahan direktori.`,
           category: 'status',
-          sender: 'Direktori KBelia',
           senderRole: 'system',
           targetRole: 'admin',
           targetUserId: '',
-          timestamp: isEn ? 'Verify' : 'Sah',
+          timestamp: '',
           isRead: readSet.has(id),
           actionTab: 'admin:queue',
-          updatedAt: nowIso
+          updatedAt: makeStaggeredIso(2)
         });
       }
 
@@ -351,21 +470,18 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({
         const id = `smart-admin-expiring-${expiringContracts.length}`;
         alerts.push({
           id,
-          title: isEn
-            ? `${expiringContracts.length} Kiosk Leases Ending <= 14 Days`
-            : `${expiringContracts.length} Kontrak Kiosk Tamat <= 14 Hari`,
+          title: isEn ? 'Kiosk Leases Ending Soon' : 'Kontrak Kiosk Hampir Tamat',
           message: isEn
-            ? `${expiringContracts[0].businessName} (${expiringContracts[0].slotCode}) requires renewal or handover check.`
-            : `${expiringContracts[0].businessName} (${expiringContracts[0].slotCode}) hampir tamat tempoh sewaan.`,
+            ? `${expiringContracts[0].businessName} requires renewal or handover check.`
+            : `${expiringContracts[0].businessName} hampir tamat tempoh sewaan.`,
           category: 'reminder',
-          sender: 'Unit Sewa KBelia',
           senderRole: 'system',
           targetRole: 'admin',
           targetUserId: '',
-          timestamp: '<=14h',
+          timestamp: '',
           isRead: readSet.has(id),
           actionTab: 'admin:bookings',
-          updatedAt: nowIso
+          updatedAt: makeStaggeredIso(3)
         });
       }
     }
@@ -373,8 +489,7 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({
     return alerts;
   }, [smartContext, readSmartIds, isAdmin, isMentor, isEn, user?.uid]);
 
-  // Filter strictly according to current active account type & specific user ID
-  const filteredStored = notifications.filter(n => {
+  const filteredStored = notifications.filter((n) => {
     if (n.targetUserId && user?.uid && n.targetUserId !== user.uid) {
       return false;
     }
@@ -384,7 +499,6 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({
     if (isMentor) {
       return n.targetRole === 'mentor' || n.targetRole === 'all';
     }
-    // Youth entrepreneur (exclude items addressed to specific other users or admin/mentor only)
     if (n.targetUserId && !user?.uid) return false;
     return n.targetRole === 'youth' || n.targetRole === 'all' || (!n.targetRole && n.senderRole !== 'admin');
   });
@@ -397,7 +511,7 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({
     ? new Set(['home', 'mentor', 'news', 'community', 'settings'])
     : new Set(['home', 'merchant', 'academic', 'ceed', 'hepa', 'events', 'b2b', 'mentorship', 'news', 'community', 'settings']);
 
-  const unreadCount = filteredNotifications.filter(n => !n.isRead).length;
+  const unreadCount = filteredNotifications.filter((n) => !n.isRead).length;
 
   const persistSmartReadIds = (ids: string[]) => {
     const unique = Array.from(new Set(ids));
@@ -409,66 +523,69 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({
     }
   };
 
-  const markAllAsRead = () => {
-    const smartIds = smartAlerts.map((a) => a.id);
-    if (smartIds.length > 0) {
-      persistSmartReadIds([...readSmartIds, ...smartIds]);
-    }
-    const activeIds = new Set(filteredStored.map(n => n.id));
-    void markAllNotificationsReadStatus(activeIds, notifications).then((updated) => {
-      setNotifications(updated);
-    });
-  };
-
-  const markAsRead = (id: string, tab?: string) => {
-    if (id.startsWith('smart-')) {
-      persistSmartReadIds([...readSmartIds, id]);
+  const handleNotificationClick = (item: YouthNotification) => {
+    if (item.id.startsWith('smart-')) {
+      persistSmartReadIds([...readSmartIds, item.id]);
     } else {
-      void markNotificationReadStatus(id, notifications).then((updated) => {
+      void markNotificationReadStatus(item.id, notifications).then((updated) => {
         setNotifications(updated);
       });
     }
-    if (tab && onNavigateTab) {
-      if (tab.includes(':')) {
-        const [mainTab, subTab] = tab.split(':');
-        if (mainTab === 'mentor' && onSelectMentorSubTab) {
-          onSelectMentorSubTab(subTab as MentorSubTab);
-          setIsOpen(false);
-          return;
+
+    const target = inferNotificationTarget(item, isAdmin, isMentor);
+    setIsOpen(false);
+
+    if (target.includes(':')) {
+      const [mainTab, subTab] = target.split(':');
+      if (mainTab === 'academic') {
+        if (onSelectKioskView) {
+          onSelectKioskView(subTab as KioskPageView);
+        } else if (onNavigateTab) {
+          onNavigateTab('academic');
         }
-        if (mainTab === 'admin' && onSelectAdminSubTab) {
-          onSelectAdminSubTab(subTab as AdminSubTab);
-          setIsOpen(false);
-          return;
-        }
-        if (mainTab === 'merchant' && onSelectMerchantSubTab) {
-          onSelectMerchantSubTab(subTab as MerchantSubTab);
-          setIsOpen(false);
-          return;
-        }
+        return;
       }
-      const safeTab = allowedTabsForRole.has(tab)
-        ? tab
+      if (mainTab === 'mentor' && onSelectMentorSubTab) {
+        onSelectMentorSubTab(subTab as MentorSubTab);
+        return;
+      }
+      if (mainTab === 'admin' && onSelectAdminSubTab) {
+        onSelectAdminSubTab(subTab as AdminSubTab);
+        return;
+      }
+      if (mainTab === 'merchant' && onSelectMerchantSubTab) {
+        onSelectMerchantSubTab(subTab as MerchantSubTab);
+        return;
+      }
+      if (onNavigateTab) {
+        const safeFallback = allowedTabsForRole.has(mainTab)
+          ? mainTab
+          : isAdmin
+          ? 'admin'
+          : isMentor
+          ? 'mentor'
+          : 'merchant';
+        onNavigateTab(safeFallback);
+        return;
+      }
+    }
+
+    if (onNavigateTab) {
+      const safeTab = allowedTabsForRole.has(target)
+        ? target
         : isAdmin
         ? 'admin'
         : isMentor
         ? 'mentor'
         : 'merchant';
       onNavigateTab(safeTab);
-      setIsOpen(false);
     }
   };
-
-  const accountRoleLabel = isAdmin 
-    ? (isEn ? 'Admin Account' : 'Akaun Pentadbir')
-    : isMentor 
-      ? (isEn ? 'Mentor Account' : 'Akaun Mentor')
-      : (isEn ? 'Entrepreneur Account' : 'Akaun Usahawan');
 
   return (
     <div className="relative">
       {/* Bell Button */}
-      <Tooltip side="bottom" content={isEn ? `Notifications (${accountRoleLabel})` : `Pemberitahuan (${accountRoleLabel})`} disabled={isOpen}>
+      <Tooltip side="bottom" content={isEn ? 'Notifications' : 'Pemberitahuan'} disabled={isOpen}>
         <button
           type="button"
           id="kbelia-notifications-bell-btn"
@@ -488,107 +605,70 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({
       {/* Dropdown Menu */}
       {isOpen && (
         <>
-          <div 
+          <div
             className="fixed inset-0 z-40"
             onClick={() => setIsOpen(false)}
           />
-          <div className="absolute right-0 mt-2 w-88 sm:w-[26rem] max-w-[calc(100vw-1.5rem)] rounded-2xl bg-white dark:bg-slate-800 shadow-2xl border border-slate-300 dark:border-slate-600 p-4 z-50 animate-popover-enter">
-            {/* Header: Displays notification title & active account badge */}
-            <div className="flex items-center justify-between pb-3 border-b border-slate-300 dark:border-slate-600">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-[0.9375rem] font-bold text-black dark:text-white">
-                  {isEn ? 'Notifications' : 'Pemberitahuan'}
-                </span>
-                <span className={`text-[0.8125rem] px-2.5 py-0.5 rounded-lg font-bold inline-flex items-center gap-1 border ${roleTheme.activeMiniBtnClass}`}>
-                  {isAdmin && <ShieldCheck className="w-3.5 h-3.5" />}
-                  {isMentor && <GraduationCap className="w-3.5 h-3.5" />}
-                  {!isAdmin && !isMentor && <User className="w-3.5 h-3.5" />}
-                  <span>{accountRoleLabel}</span>
-                </span>
-              </div>
-
-              {unreadCount > 0 && (
-                <button
-                  type="button"
-                  onClick={markAllAsRead}
-                  className="text-[0.8125rem] text-black dark:text-white/80 hover:underline font-semibold cursor-pointer shrink-0"
-                >
-                  {isEn ? 'Mark all read' : 'Tanda semua dibaca'}
-                </button>
-              )}
+          <div className="absolute right-0 mt-2 w-88 sm:w-[24rem] max-w-[calc(100vw-1.5rem)] rounded-2xl bg-white dark:bg-slate-800 shadow-2xl border border-slate-300 dark:border-slate-600 p-4 z-50 animate-popover-enter">
+            {/* Simple Header */}
+            <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-700">
+              <span className="text-[0.9375rem] font-bold text-black dark:text-white">
+                {isEn ? 'Notifications' : 'Pemberitahuan'}
+              </span>
             </div>
 
-            {/* Notification List filtered strictly by current account type */}
-            <div className="flex flex-col gap-2.5 my-3 max-h-72 overflow-y-auto pr-0.5">
+            {/* Notification List */}
+            <div className="flex flex-col gap-2.5 mt-3 max-h-72 overflow-y-auto pr-0.5">
               {filteredNotifications.length === 0 ? (
                 <div className="py-8 flex flex-col items-center justify-center text-center text-black/75 dark:text-white/80">
                   <Inbox className="w-8 h-8 stroke-1 text-black/35 dark:text-white/35 mb-2" />
                   <p className="text-[0.9375rem] font-medium">
-                    {isEn
-                      ? `No new notifications for ${accountRoleLabel.toLowerCase()}.`
-                      : `Tiada pemberitahuan baharu untuk ${accountRoleLabel.toLowerCase()}.`}
+                    {isEn ? 'No new notifications.' : 'Tiada pemberitahuan baharu.'}
                   </p>
                 </div>
               ) : (
-                filteredNotifications.map((n) => (
-                  <div
-                    key={n.id}
-                    onClick={() => markAsRead(n.id, n.actionTab)}
-                    className={`p-3.5 rounded-2xl border cursor-pointer transition-all ${
-                      !n.isRead
-                        ? 'bg-amber-50 dark:bg-amber-950/60 border-amber-200 dark:border-amber-800/70 shadow-xs hover:bg-amber-100/50'
-                        : 'bg-slate-50 dark:bg-slate-900 border-slate-300 dark:border-slate-600 hover:bg-white dark:hover:bg-slate-900'
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-2 mb-1">
-                      <div className="flex items-center gap-1.5">
-                        {!n.isRead && (
-                          <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0 dark:bg-amber-400" />
-                        )}
-                        <span className="text-sm font-bold text-black dark:text-white leading-tight">
-                          {n.title}
+                filteredNotifications.map((n, index) => {
+                  const displayTitle = formatNotificationTitle(n.title) || n.title;
+                  const displayTime = formatNotificationTimestamp(n, isEn, index);
+                  return (
+                    <div
+                      key={n.id}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => handleNotificationClick(n)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          handleNotificationClick(n);
+                        }
+                      }}
+                      className={`p-3.5 rounded-2xl border cursor-pointer transition-all text-left ${
+                        !n.isRead
+                          ? 'bg-amber-50 dark:bg-amber-950/60 border-amber-200 dark:border-amber-800/70 shadow-xs hover:bg-amber-100/60 dark:hover:bg-amber-950/80'
+                          : 'bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-700 hover:bg-white dark:hover:bg-slate-800/90'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-3 mb-1">
+                        <div className="flex items-center gap-2 min-w-0">
+                          {!n.isRead && (
+                            <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0" />
+                          )}
+                          <span className="text-sm font-bold text-black dark:text-white leading-snug truncate">
+                            {displayTitle}
+                          </span>
+                        </div>
+                        <span className="text-xs text-black/60 dark:text-white/65 tabular-nums shrink-0 whitespace-nowrap pt-0.5">
+                          {displayTime}
                         </span>
                       </div>
-                      <span className="text-[0.8125rem] text-black/70 dark:text-white/75 tabular-nums shrink-0">
-                        {n.timestamp}
-                      </span>
+
+                      <p className="text-[0.8125rem] text-black/75 dark:text-white/75 leading-snug line-clamp-1">
+                        {n.message}
+                      </p>
                     </div>
-
-                    <p className="text-sm text-black dark:text-white leading-snug">
-                      {n.message}
-                    </p>
-
-                    <div className="flex items-center justify-between mt-2.5 pt-2 border-t border-slate-300 dark:border-slate-600 text-[0.8125rem]">
-                      <span className="inline-flex items-center gap-1 font-bold text-black dark:text-white/80">
-                        {isAdmin ? (
-                          <ShieldCheck className="w-3.5 h-3.5" />
-                        ) : isMentor ? (
-                          <GraduationCap className="w-3.5 h-3.5" />
-                        ) : (
-                          <User className="w-3.5 h-3.5" />
-                        )}
-                        <span>{n.sender || 'Admin KBelia'}</span>
-                      </span>
-
-                      {n.actionTab && (
-                        <span className="font-bold text-black dark:text-white/80 flex items-center gap-0.5 hover:underline">
-                          <span>{isEn ? 'Open' : 'Buka'}</span>
-                          <ArrowRight className="w-3.5 h-3.5" />
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                ))
+                  );
+                })
               )}
-            </div>
-
-            {/* Footer */}
-            <div className="pt-2 border-t border-slate-300 dark:border-slate-600 text-center">
-              <span className="text-[0.8125rem] text-black/75 dark:text-white/80">
-                {isEn
-                  ? `Showing official alerts tailored for ${accountRoleLabel.toLowerCase()}`
-                  : `Memaparkan makluman rasmi khusus untuk ${accountRoleLabel.toLowerCase()}`}
-              </span>
             </div>
           </div>
         </>
