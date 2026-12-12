@@ -6,8 +6,6 @@ import {
   Plus,
   Search,
   Calendar,
-  Pencil,
-  Trash2,
   X
 } from 'lucide-react';
 import { KioskDailySale } from '../types';
@@ -39,7 +37,7 @@ import {
   WorkspaceHeaderCard,
   getWorkspaceActiveRowClass
 } from './GoogleWorkspaceSplitPane';
-import { RowActionMenu } from './ReferenceTableKit';
+import { ActionButtonGroup } from './ReferenceTableKit';
 
 interface KioskCashflowTrackerProps {
   kioskName?: string;
@@ -617,26 +615,32 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
               </div>
             )}
 
-            <RowActionMenu
-              buttonClassName={beliaTheme.iconButtonClass}
-              menuWidthClass="w-52"
+            <ActionButtonGroup
+              roleOverride="belia"
+              compact
               selectionScope="cashflow-sales"
-              ariaLabel={isEn ? 'Cashflow actions' : 'Tindakan aliran tunai'}
-              items={[
+              primaryActions={[
                 {
                   label: showAddForm
-                    ? (isEn ? 'Close Entry Form' : 'Tutup Borang Rekod')
-                    : (isEn ? 'Add Sales Record' : 'Tambah Rekod Jualan'),
+                    ? isEn
+                      ? 'Close Form'
+                      : 'Tutup Borang'
+                    : isEn
+                    ? 'Add Record'
+                    : 'Tambah Rekod',
                   icon: showAddForm ? <X className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />,
-                  tone: 'accent',
+                  tone: 'primary',
                   onClick: () => setShowAddForm((prev) => !prev)
                 },
                 {
                   label:
                     selectedIds.length > 0
                       ? `${isEn ? 'Export Excel' : 'Eksport Excel'} (${selectedIds.length})`
-                      : (isEn ? 'Export Excel' : 'Eksport Excel'),
+                      : isEn
+                      ? 'Export Excel'
+                      : 'Eksport Excel',
                   icon: <Download className="w-3.5 h-3.5" />,
+                  tone: 'secondary',
                   onClick: handleExportSales
                 }
               ]}
@@ -952,29 +956,18 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
                     </>
                   }
                   actions={
-                    <RowActionMenu
-                      buttonClassName={beliaTheme.iconButtonClass}
-                      menuWidthClass="w-48"
-                      ariaLabel={isEn ? 'Sales record actions' : 'Tindakan rekod jualan'}
-                      items={[
-                        {
-                          label: isEn ? 'Edit Record' : 'Sunting Rekod',
-                          icon: <Pencil className="w-3.5 h-3.5" />,
-                          onClick: () => setEditingRecord(activeSale)
-                        },
-                        {
-                          label: isEn ? 'Delete Record' : 'Padam Rekod',
-                          icon: <Trash2 className="w-3.5 h-3.5" />,
-                          tone: 'danger',
-                          dividerBefore: true,
-                          onClick: () =>
-                            confirmDelete({
-                              itemName: `${activeSale.date} - RM ${totalSale.toFixed(2)}`,
-                              itemType: isEn ? 'Daily Sales Record' : 'Rekod Jualan Harian',
-                              onConfirm: () => handleDeleteRecord(activeSale.id)
-                            })
-                        }
-                      ]}
+                    <ActionButtonGroup
+                      roleOverride="belia"
+                      onEdit={() => setEditingRecord(activeSale)}
+                      editLabel={isEn ? 'Edit Record' : 'Sunting Rekod'}
+                      onDelete={() =>
+                        confirmDelete({
+                          itemName: `${activeSale.date} - RM ${totalSale.toFixed(2)}`,
+                          itemType: isEn ? 'Daily Sales Record' : 'Rekod Jualan Harian',
+                          onConfirm: () => handleDeleteRecord(activeSale.id)
+                        })
+                      }
+                      deleteLabel={isEn ? 'Delete Record' : 'Padam Rekod'}
                     />
                   }
                 />

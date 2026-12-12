@@ -37,10 +37,12 @@ import { OfficialApprovalReportModal } from './OfficialApprovalReportModal';
 import {
   deleteCapsuleBooking,
   deleteGrantApplication,
+  markGrantDisbursed,
   updateGrantApplicationStatus,
   updateMaintenanceTicketStatus,
   deleteMaintenanceTicket
 } from '../services/dataService';
+import { emitAdminOrMentorNotification } from '../services/notificationStore';
 import { showToast } from './ToastNotification';
 import { PaginationBar, usePagination } from './PaginationBar';
 import {
@@ -66,7 +68,7 @@ import {
   getWorkspaceActiveRowClass
 } from './GoogleWorkspaceSplitPane';
 import { useModalDismiss } from '../hooks/useModalDismiss';
-import { RowActionMenu, RowActionItem } from './ReferenceTableKit';
+import { ActionButtonGroup } from './ReferenceTableKit';
 
 const adminTheme = getRoleTheme('admin');
 
@@ -103,9 +105,10 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
   const { language } = useLanguage();
   const isEn = language === 'en';
   const [activeTab, setActiveTab] = useState<'overview' | 'grants' | 'facility' | 'audit'>('overview');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'approved' | 'rejected'>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'revision_required' | 'approved' | 'rejected'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [adminNoteInput, setAdminNoteInput] = useState<{ [key: string]: string }>({});
+  const [disbursementRefInput, setDisbursementRefInput] = useState<{ [key: string]: string }>({});
   const [actionLoading, setActionLoading] = useState<string | null>(null);
 
   // Admin Edit / Create Modals
@@ -165,7 +168,7 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
     return matchStatus && matchSearch;
   });
 
-  const statusOrder: Record<string, number> = { pending: 0, approved: 1, rejected: 2, cancelled: 3 };
+  const statusOrder: Record<string, number> = { pending: 0, revision_required: 1, approved: 2, rejected: 3, cancelled: 4 };
   const sortedGrants = sortRecords(filteredGrants, {
     sortBy: grantSortPreset,
     getName: (g) => g.businessName || g.applicantName || g.programTitle || '',
@@ -404,6 +407,44 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
     }
   };
 
+  const handleMarkGrantDisbursed = async (grant: GrantApplication) => {
+    const ref =
+      (disbursementRefInput[grant.id] || '').trim() ||
+      `EFT-KB-${grant.id.slice(-4).toUpperCase()}`;
+    setActionLoading(grant.id);
+    try {
+      await markGrantDisbursed(grant.id, ref, grant);
+      if (grant.applicantId) {
+        emitAdminOrMentorNotification({
+          title: isEn
+            ? `Grant Disbursed: ${grant.grantAmount}`
+            : `Dana Geran Disalur: ${grant.grantAmount}`,
+          message: isEn
+            ? `Disbursement reference: ${ref}`
+            : `Rujukan penyaluran: ${ref}`,
+          type: 'grant',
+          senderRole: 'admin',
+          targetRole: 'youth',
+          targetUserId: grant.applicantId,
+          sender: isEn ? 'KBelia Admin' : 'Admin KBelia',
+          actionTab: 'ceed'
+        });
+      }
+      showToast(
+        isEn ? `Disbursement confirmed (${ref}).` : `Penyaluran dana disahkan (${ref}).`,
+        'success'
+      );
+      onRefresh?.();
+    } catch {
+      showToast(
+        isEn ? 'Failed to confirm grant disbursement.' : 'Gagal mengesahkan penyaluran dana.',
+        'error'
+      );
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
   const handleDeleteGrantRecord = async (grant: GrantApplication) => {
     try {
       await deleteGrantApplication(grant.id);
@@ -597,21 +638,22 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                       </div>
 
                       <div className="flex items-center justify-end pt-1">
-                        <RowActionMenu
-                          buttonClassName={adminTheme.iconButtonClass}
-                          menuWidthClass="w-52"
-                          ariaLabel={`${isEn ? 'Actions for' : 'Tindakan untuk'} ${b.businessName}`}
-                          items={[
+                        <ActionButtonGroup
+                          roleOverride="admin"
+                          compact
+                          primaryActions={[
                             {
-                              label: isEn ? 'Approve Application' : 'Luluskan Permohonan',
+                              label: isEn ? 'Approve' : 'Lulus',
                               icon: <Check className="w-3.5 h-3.5" />,
-                              tone: 'accent',
+                              tone: 'primary',
+                              disabled: actionLoading === b.id,
                               onClick: () => handleApproveBooking(b.id)
                             },
                             {
-                              label: isEn ? 'Reject Application' : 'Tolak Permohonan',
+                              label: isEn ? 'Reject' : 'Tolak',
                               icon: <XCircle className="w-3.5 h-3.5" />,
                               tone: 'danger',
+                              disabled: actionLoading === b.id,
                               onClick: () =>
                                 setRejectModalData({
                                   type: 'kiosk',
@@ -620,25 +662,18 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                                   business: b.businessName,
                                   slotOrProgram: b.slotCode
                                 })
-                            },
-                            {
-                              label: isEn ? 'Edit Record' : 'Sunting Rekod',
-                              icon: <Edit3 className="w-3.5 h-3.5" />,
-                              onClick: () => setEditingBooking(b)
-                            },
-                            {
-                              label: isEn ? 'Delete Record' : 'Padam Rekod',
-                              icon: <Trash2 className="w-3.5 h-3.5" />,
-                              tone: 'danger',
-                              dividerBefore: true,
-                              onClick: () =>
-                                confirmDelete({
-                                  itemName: `${b.businessName} (${b.slotCode})`,
-                                  itemType: isEn ? 'Kiosk Application' : 'Permohonan Kiosk',
-                                  onConfirm: () => handleDeleteBookingRecord(b)
-                                })
                             }
                           ]}
+                          onEdit={() => setEditingBooking(b)}
+                          editLabel={isEn ? 'Edit Record' : 'Sunting Rekod'}
+                          onDelete={() =>
+                            confirmDelete({
+                              itemName: `${b.businessName} (${b.slotCode})`,
+                              itemType: isEn ? 'Kiosk Application' : 'Permohonan Kiosk',
+                              onConfirm: () => handleDeleteBookingRecord(b)
+                            })
+                          }
+                          deleteLabel={isEn ? 'Delete Record' : 'Padam Rekod'}
                         />
                       </div>
                     </div>
@@ -706,24 +741,25 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                       </div>
 
                       <div className="flex items-center justify-end pt-1">
-                        <RowActionMenu
-                          buttonClassName={adminTheme.iconButtonClass}
-                          menuWidthClass="w-56"
-                          ariaLabel={`${isEn ? 'Actions for' : 'Tindakan untuk'} ${g.businessName}`}
-                          items={[
+                        <ActionButtonGroup
+                          roleOverride="admin"
+                          compact
+                          primaryActions={[
                             {
-                              label: g.mentorEndorsed
-                                ? isEn ? 'Approve Application' : 'Luluskan Permohonan'
-                                : isEn ? 'Approve (Requires Mentor Endorsement)' : 'Lulus (Perlu Sokongan Mentor)',
+                              label: isEn ? 'Approve' : 'Lulus',
                               icon: <Check className="w-3.5 h-3.5" />,
-                              tone: 'accent',
+                              tone: 'primary',
+                              title: g.mentorEndorsed
+                                ? (isEn ? 'Approve Application' : 'Luluskan Permohonan')
+                                : (isEn ? 'Requires Mentor Endorsement first' : 'Perlu Sokongan Mentor terlebih dahulu'),
                               disabled: !g.mentorEndorsed || actionLoading === g.id,
                               onClick: () => handleApproveGrant(g.id)
                             },
                             {
-                              label: isEn ? 'Reject Application' : 'Tolak Permohonan',
+                              label: isEn ? 'Reject' : 'Tolak',
                               icon: <XCircle className="w-3.5 h-3.5" />,
                               tone: 'danger',
+                              disabled: actionLoading === g.id,
                               onClick: () =>
                                 setRejectModalData({
                                   type: 'grant',
@@ -736,30 +772,25 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                             ...(g.mentorEndorsed
                               ? [
                                   {
-                                    label: isEn ? 'Download Endorsement Letter (PDF)' : 'Muat Turun Surat Sokongan (PDF)',
+                                    label: 'PDF',
                                     icon: <Download className="w-3.5 h-3.5" />,
+                                    tone: 'secondary' as const,
+                                    title: isEn ? 'Download Endorsement Letter (PDF)' : 'Muat Turun Surat Sokongan (PDF)',
                                     onClick: () => void handleDownloadGrantEndorsementPdf(g)
                                   }
                                 ]
-                              : []),
-                            {
-                              label: isEn ? 'Edit Record' : 'Sunting Rekod',
-                              icon: <Edit3 className="w-3.5 h-3.5" />,
-                              onClick: () => setEditingGrant(g)
-                            },
-                            {
-                              label: isEn ? 'Delete Record' : 'Padam Rekod',
-                              icon: <Trash2 className="w-3.5 h-3.5" />,
-                              tone: 'danger',
-                              dividerBefore: true,
-                              onClick: () =>
-                                confirmDelete({
-                                  itemName: `${g.businessName} (${g.programTitle})`,
-                                  itemType: isEn ? 'Grant Application' : 'Permohonan Geran',
-                                  onConfirm: () => handleDeleteGrantRecord(g)
-                                })
-                            }
-                          ] as RowActionItem[]}
+                              : [])
+                          ]}
+                          onEdit={() => setEditingGrant(g)}
+                          editLabel={isEn ? 'Edit Record' : 'Sunting Rekod'}
+                          onDelete={() =>
+                            confirmDelete({
+                              itemName: `${g.businessName} (${g.programTitle})`,
+                              itemType: isEn ? 'Grant Application' : 'Permohonan Geran',
+                              onConfirm: () => handleDeleteGrantRecord(g)
+                            })
+                          }
+                          deleteLabel={isEn ? 'Delete Record' : 'Padam Rekod'}
                         />
                       </div>
                     </div>
@@ -900,6 +931,7 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                     [
                       { id: 'all', label: isEn ? 'All' : 'Semua' },
                       { id: 'pending', label: isEn ? 'Pending' : 'Menunggu' },
+                      { id: 'revision_required', label: isEn ? 'Revision' : 'Perlu Baiki' },
                       { id: 'approved', label: isEn ? 'Approved' : 'Lulus' },
                       { id: 'rejected', label: isEn ? 'Rejected' : 'Ditolak' }
                     ] as const
@@ -1001,8 +1033,12 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                         </p>
                         <span
                           className={`text-[11px] font-bold shrink-0 px-2 py-0.5 rounded-lg ${
-                            grant.status === 'approved'
+                            grant.disbursementStatus === 'disbursed'
+                              ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                              : grant.status === 'approved'
                               ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300'
+                              : grant.status === 'revision_required'
+                              ? 'bg-rose-500/12 text-rose-700 dark:text-rose-300'
                               : grant.status === 'rejected'
                               ? 'bg-rose-500/12 text-rose-700 dark:text-rose-300'
                               : grant.status === 'cancelled'
@@ -1010,8 +1046,12 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                               : 'bg-amber-500/12 text-amber-700 dark:text-amber-300'
                           }`}
                         >
-                          {grant.status === 'approved'
+                          {grant.disbursementStatus === 'disbursed'
+                            ? (isEn ? 'Disbursed' : 'Dana Disalur')
+                            : grant.status === 'approved'
                             ? (isEn ? 'Approved' : 'Diluluskan')
+                            : grant.status === 'revision_required'
+                            ? (isEn ? 'Needs Revision' : 'Perlu Baiki')
                             : grant.status === 'rejected'
                             ? (isEn ? 'Rejected' : 'Ditolak')
                             : grant.status === 'cancelled'
@@ -1059,8 +1099,12 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                       status={
                         <span
                           className={`px-2.5 py-0.5 rounded-lg text-[11px] font-bold ${
-                            selectedGrant.status === 'approved'
+                            selectedGrant.disbursementStatus === 'disbursed'
+                              ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'
+                              : selectedGrant.status === 'approved'
                               ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                              : selectedGrant.status === 'revision_required'
+                              ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
                               : selectedGrant.status === 'rejected'
                               ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
                               : selectedGrant.status === 'cancelled'
@@ -1068,8 +1112,12 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                               : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
                           }`}
                         >
-                          {selectedGrant.status === 'approved'
+                          {selectedGrant.disbursementStatus === 'disbursed'
+                            ? (isEn ? 'Disbursed' : 'Dana Disalur')
+                            : selectedGrant.status === 'approved'
                             ? (isEn ? 'Approved' : 'Diluluskan')
+                            : selectedGrant.status === 'revision_required'
+                            ? (isEn ? 'Needs Revision' : 'Perlu Baiki')
                             : selectedGrant.status === 'rejected'
                             ? (isEn ? 'Rejected' : 'Ditolak')
                             : selectedGrant.status === 'cancelled'
@@ -1095,17 +1143,16 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                         </>
                       }
                       actions={
-                        <RowActionMenu
-                          buttonClassName={adminTheme.iconButtonClass}
-                          menuWidthClass="w-56"
-                          ariaLabel={isEn ? `Actions for ${selectedGrant.businessName}` : `Tindakan untuk ${selectedGrant.businessName}`}
-                          items={[
+                        <ActionButtonGroup
+                          roleOverride="admin"
+                          primaryActions={[
                             {
-                              label: selectedGrant.mentorEndorsed
-                                ? (isEn ? 'Approve Grant Application' : 'Luluskan Permohonan Geran')
-                                : (isEn ? 'Approve (Requires Mentor Support)' : 'Lulus (Perlu Sokongan Mentor)'),
+                              label: isEn ? 'Approve' : 'Luluskan',
                               icon: <CheckCircle2 className="w-3.5 h-3.5" />,
-                              tone: 'accent',
+                              tone: 'primary',
+                              title: selectedGrant.mentorEndorsed
+                                ? (isEn ? 'Approve Grant Application' : 'Luluskan Permohonan Geran')
+                                : (isEn ? 'Requires Mentor Support first' : 'Perlu Sokongan Mentor dahulu'),
                               disabled:
                                 actionLoading === selectedGrant.id ||
                                 selectedGrant.status === 'approved' ||
@@ -1113,7 +1160,7 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                               onClick: () => handleApproveGrant(selectedGrant.id)
                             },
                             {
-                              label: isEn ? 'Reject Application' : 'Tolak Permohonan',
+                              label: isEn ? 'Reject' : 'Tolak',
                               icon: <XCircle className="w-3.5 h-3.5" />,
                               tone: 'danger',
                               disabled: actionLoading === selectedGrant.id || selectedGrant.status === 'rejected',
@@ -1131,29 +1178,23 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                                   {
                                     label: isEn ? 'Set Pending' : 'Set Menunggu',
                                     icon: <Clock className="w-3.5 h-3.5" />,
+                                    tone: 'secondary' as const,
                                     disabled: actionLoading === selectedGrant.id,
                                     onClick: () => handleDirectGrantStatus(selectedGrant, 'pending')
                                   }
                                 ]
-                              : []),
-                            {
-                              label: isEn ? 'Edit Record' : 'Sunting Rekod',
-                              icon: <Edit3 className="w-3.5 h-3.5" />,
-                              onClick: () => setEditingGrant(selectedGrant)
-                            },
-                            {
-                              label: isEn ? 'Delete Record' : 'Padam Rekod',
-                              icon: <Trash2 className="w-3.5 h-3.5" />,
-                              tone: 'danger',
-                              dividerBefore: true,
-                              onClick: () =>
-                                confirmDelete({
-                                  itemName: `${selectedGrant.businessName} (${selectedGrant.programTitle})`,
-                                  itemType: isEn ? 'Grant Application' : 'Permohonan Geran',
-                                  onConfirm: () => handleDeleteGrantRecord(selectedGrant)
-                                })
-                            }
-                          ] as RowActionItem[]}
+                              : [])
+                          ]}
+                          onEdit={() => setEditingGrant(selectedGrant)}
+                          editLabel={isEn ? 'Edit Record' : 'Sunting Rekod'}
+                          onDelete={() =>
+                            confirmDelete({
+                              itemName: `${selectedGrant.businessName} (${selectedGrant.programTitle})`,
+                              itemType: isEn ? 'Grant Application' : 'Permohonan Geran',
+                              onConfirm: () => handleDeleteGrantRecord(selectedGrant)
+                            })
+                          }
+                          deleteLabel={isEn ? 'Delete Record' : 'Padam Rekod'}
                         />
                       }
                     />
@@ -1228,6 +1269,45 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                           <p className="text-sm text-stone-900 dark:text-[#F5F2EC] leading-relaxed kbelia-prose">
                             {selectedGrant.fundPurpose}
                           </p>
+                        </div>
+                      )}
+
+                      {selectedGrant.status === 'approved' && (
+                        <div className={`p-3.5 rounded-xl border space-y-2 ${
+                          selectedGrant.disbursementStatus === 'disbursed'
+                            ? 'bg-emerald-50/70 border-emerald-200 dark:bg-emerald-950/30 dark:border-emerald-800/60'
+                            : `${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`
+                        }`}>
+                          <span className="text-[11px] font-semibold kbelia-small-caps text-stone-500 dark:text-stone-400 block">
+                            {isEn ? 'Grant Disbursement' : 'Penyaluran Dana'}
+                          </span>
+                          {selectedGrant.disbursementStatus === 'disbursed' ? (
+                            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-emerald-800 dark:text-emerald-200">
+                              <span>{isEn ? 'Disbursed' : 'Dana Disalur'} · {selectedGrant.disbursementRef || '-'}</span>
+                              {selectedGrant.disbursedAt && (
+                                <span className="font-mono text-[11px] opacity-80">{selectedGrant.disbursedAt.split('T')[0]}</span>
+                              )}
+                            </div>
+                          ) : (
+                            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                              <input
+                                type="text"
+                                placeholder={isEn ? 'EFT Ref (e.g. EFT-2026-001)' : 'No. Rujukan EFT (cth: EFT-2026-001)'}
+                                value={disbursementRefInput[selectedGrant.id] ?? ''}
+                                onChange={(e) => setDisbursementRefInput({ ...disbursementRefInput, [selectedGrant.id]: e.target.value })}
+                                className={`flex-1 px-3 py-2 rounded-xl text-sm border focus:outline-none ${adminTheme.inputClass}`}
+                              />
+                              <button
+                                type="button"
+                                disabled={actionLoading === selectedGrant.id}
+                                onClick={() => void handleMarkGrantDisbursed(selectedGrant)}
+                                className={`py-2 px-3.5 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer disabled:opacity-60 ${adminTheme.primaryButtonClass}`}
+                              >
+                                <CheckCircle2 className="w-3.5 h-3.5" />
+                                <span>{isEn ? 'Mark Disbursed' : 'Sahkan Agihan'}</span>
+                              </button>
+                            </div>
+                          )}
                         </div>
                       )}
 
@@ -1500,15 +1580,13 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                           </>
                         }
                         actions={
-                          <RowActionMenu
-                            buttonClassName={adminTheme.iconButtonClass}
-                            menuWidthClass="w-52"
-                            ariaLabel={isEn ? `Actions for ticket ${selectedTicket.slotCode}` : `Tindakan untuk tiket ${selectedTicket.slotCode}`}
-                            items={[
+                          <ActionButtonGroup
+                            roleOverride="admin"
+                            primaryActions={[
                               {
-                                label: isEn ? 'Mark Resolved' : 'Tandakan Selesai',
+                                label: isEn ? 'Mark Resolved' : 'Selesai',
                                 icon: <CheckCircle2 className="w-3.5 h-3.5" />,
-                                tone: 'accent',
+                                tone: 'primary',
                                 disabled: actionLoading === selectedTicket.id || selectedTicket.status === 'resolved',
                                 onClick: () =>
                                   onUpdateTicketStatus
@@ -1519,56 +1597,45 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                                       )
                                     : handleDirectTicketStatus(selectedTicket, 'resolved')
                               },
-                              ...(onUpdateTicketStatus && selectedTicket.status === 'received'
-                                ? [
-                                    {
-                                      label: isEn ? 'Assign Technician' : 'Tugaskan Juruteknik',
-                                      icon: <Wrench className="w-3.5 h-3.5" />,
-                                      disabled: actionLoading === selectedTicket.id,
-                                      onClick: () =>
-                                        onUpdateTicketStatus(
-                                          selectedTicket.id,
-                                          'in_progress',
-                                          isEn ? 'A technician has been assigned for inspection.' : 'Juruteknik telah ditugaskan untuk pemeriksaan.'
-                                        )
-                                    }
-                                  ]
-                                : []),
-                              {
-                                label: isEn ? 'Set In Progress' : 'Set Sedang Dibaiki',
-                                icon: <Wrench className="w-3.5 h-3.5" />,
-                                disabled: actionLoading === selectedTicket.id || selectedTicket.status === 'in_progress',
-                                onClick: () => handleDirectTicketStatus(selectedTicket, 'in_progress')
-                              },
-                              ...(selectedTicket.status !== 'received'
-                                ? [
-                                    {
-                                      label: isEn ? 'Set Received' : 'Set Diterima',
-                                      icon: <Clock className="w-3.5 h-3.5" />,
-                                      disabled: actionLoading === selectedTicket.id,
-                                      onClick: () => handleDirectTicketStatus(selectedTicket, 'received')
-                                    }
-                                  ]
-                                : []),
-                              {
-                                label: isEn ? 'Edit Ticket' : 'Sunting Tiket',
-                                icon: <Edit3 className="w-3.5 h-3.5" />,
-                                dividerBefore: true,
-                                onClick: () => setEditingTicket(selectedTicket)
-                              },
-                              {
-                                label: isEn ? 'Delete Ticket' : 'Padam Tiket',
-                                icon: <Trash2 className="w-3.5 h-3.5" />,
-                                tone: 'danger',
-                                dividerBefore: true,
-                                onClick: () =>
-                                  confirmDelete({
-                                    itemName: `${selectedTicket.slotCode} · ${selectedTicket.issueCategory}`,
-                                    itemType: isEn ? 'Facility Issue Ticket' : 'Tiket Aduan Fasiliti',
-                                    onConfirm: () => handleDeleteTicketRecord(selectedTicket)
-                                  })
-                              }
-                            ] as RowActionItem[]}
+                              selectedTicket.status === 'received'
+                                ? {
+                                    label: isEn ? 'Assign Technician' : 'Tugaskan Juruteknik',
+                                    icon: <Wrench className="w-3.5 h-3.5" />,
+                                    tone: 'secondary',
+                                    disabled: actionLoading === selectedTicket.id,
+                                    onClick: () =>
+                                      onUpdateTicketStatus
+                                        ? onUpdateTicketStatus(
+                                            selectedTicket.id,
+                                            'in_progress',
+                                            isEn ? 'A technician has been assigned for inspection.' : 'Juruteknik telah ditugaskan untuk pemeriksaan.'
+                                          )
+                                        : handleDirectTicketStatus(selectedTicket, 'in_progress')
+                                  }
+                                : {
+                                    label: selectedTicket.status === 'in_progress'
+                                      ? (isEn ? 'Set Received' : 'Set Diterima')
+                                      : (isEn ? 'Set In Progress' : 'Sedang Dibaiki'),
+                                    icon: selectedTicket.status === 'in_progress' ? <Clock className="w-3.5 h-3.5" /> : <Wrench className="w-3.5 h-3.5" />,
+                                    tone: 'secondary',
+                                    disabled: actionLoading === selectedTicket.id,
+                                    onClick: () =>
+                                      handleDirectTicketStatus(
+                                        selectedTicket,
+                                        selectedTicket.status === 'in_progress' ? 'received' : 'in_progress'
+                                      )
+                                  }
+                            ]}
+                            onEdit={() => setEditingTicket(selectedTicket)}
+                            editLabel={isEn ? 'Edit Ticket' : 'Sunting Tiket'}
+                            onDelete={() =>
+                              confirmDelete({
+                                itemName: `${selectedTicket.slotCode} · ${selectedTicket.issueCategory}`,
+                                itemType: isEn ? 'Facility Issue Ticket' : 'Tiket Aduan Fasiliti',
+                                onConfirm: () => handleDeleteTicketRecord(selectedTicket)
+                              })
+                            }
+                            deleteLabel={isEn ? 'Delete Ticket' : 'Padam Tiket'}
                           />
                         }
                       />

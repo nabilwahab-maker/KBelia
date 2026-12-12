@@ -135,7 +135,8 @@ export const DigitalTenancyAgreementModal: React.FC<DigitalTenancyAgreementModal
       setIsSaving(true);
       await signBookingTenancyAgreement(
         booking.id,
-        booking.applicantName || (isEn ? 'KBelia Tenant' : 'Penyewa KBelia')
+        booking.applicantName || (isEn ? 'KBelia Tenant' : 'Penyewa KBelia'),
+        booking
       );
       setIsSigned(true);
       showToast({

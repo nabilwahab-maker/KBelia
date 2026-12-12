@@ -134,21 +134,21 @@ export const UMKHomeFeed: React.FC<UMKHomeFeedProps> = ({
         (b.businessAddress && b.businessAddress.toLowerCase().includes(selectedDistrict.toLowerCase()))
       );
 
-  // Identify active application for the current user
+  // Identify active application strictly for the current logged-in user
   const userBooking = bookings.find(b => {
     if (!user) return false;
     const isOwnerUid = b.applicantId && b.applicantId === user.uid;
     const isOwnerEmail = b.applicantEmail && user.email && b.applicantEmail.toLowerCase() === user.email.toLowerCase();
     const isOwnerName = userProfile?.fullName && b.applicantName && b.applicantName.toLowerCase() === userProfile.fullName.toLowerCase();
     return isOwnerUid || isOwnerEmail || isOwnerName;
-  }) || (bookings.length > 0 && user ? bookings[0] : null);
+  }) || null;
 
-  // Identify user's active grant application if any
+  // Identify user's active grant application strictly for the current logged-in user
   const activeGrants = grantApplications.filter(g => g.status !== 'cancelled');
   const userGrant = activeGrants.find(g => {
     if (!user) return false;
     return g.applicantId === user.uid || (user.email && g.applicantEmail.toLowerCase() === user.email.toLowerCase());
-  }) || (activeGrants.length > 0 && user ? activeGrants[0] : null);
+  }) || null;
 
   const displayName = userProfile?.fullName || user?.displayName || (language === 'en' ? 'Kelantan Youth Entrepreneur' : 'Usahawan Belia Kelantan');
 
@@ -350,13 +350,21 @@ export const UMKHomeFeed: React.FC<UMKHomeFeedProps> = ({
                     })()}
                   </span>
                   <span className={`text-[0.8125rem] font-bold ${
-                    userBooking.status === 'approved'
+                    userBooking.status === 'approved' && userBooking.tenancySigned && userBooking.paymentStatus === 'paid'
                       ? 'text-emerald-700 dark:text-emerald-400'
+                      : userBooking.status === 'approved'
+                      ? 'text-blue-700 dark:text-blue-400'
                       : userBooking.status === 'rejected'
                       ? 'text-rose-700 dark:text-rose-400'
                       : 'text-amber-700 dark:text-amber-300'
                   }`}>
-                    {userBooking.status === 'approved' ? (language === 'en' ? '✓ Approved' : '✓ Diluluskan') : userBooking.status === 'rejected' ? (language === 'en' ? 'Rejected' : 'Ditolak') : (language === 'en' ? '⏳ Under Review' : '⏳ Dalam Semakan')}
+                    {userBooking.status === 'approved' && userBooking.tenancySigned && userBooking.paymentStatus === 'paid'
+                      ? (language === 'en' ? '✓ Active' : '✓ Aktif')
+                      : userBooking.status === 'approved'
+                      ? (language === 'en' ? '⏳ Reserved' : '⏳ Ditempah')
+                      : userBooking.status === 'rejected'
+                      ? (language === 'en' ? 'Rejected' : 'Ditolak')
+                      : (language === 'en' ? '⏳ Under Review' : '⏳ Dalam Semakan')}
                   </span>
                 </div>
                 <div className="text-[0.8125rem] text-black dark:text-white/75 mt-0.5 flex items-center gap-1.5">
@@ -509,16 +517,20 @@ export const UMKHomeFeed: React.FC<UMKHomeFeedProps> = ({
                     </span>
                   </span>
                   <span className={`text-[0.8125rem] font-bold px-2.5 py-0.5 rounded-lg border ${
-                    userGrant.status === 'approved'
+                    userGrant.disbursementStatus === 'disbursed' || userGrant.status === 'approved'
                       ? 'bg-emerald-100 dark:bg-emerald-950/80 text-black dark:text-white border-emerald-300'
                       : userGrant.status === 'rejected' || userGrant.status === 'cancelled'
                       ? 'bg-rose-100 dark:bg-rose-950/80 text-black dark:text-white border-rose-300'
                       : 'bg-amber-100 dark:bg-amber-950/80 text-black dark:text-white border-amber-300'
                   }`}>
-                    {userGrant.status === 'approved' 
-                      ? (language === 'en' ? '✓ Grant Approved' : '✓ Geran Diluluskan') 
-                      : userGrant.status === 'rejected' 
-                      ? (language === 'en' ? 'Application Rejected' : 'Permohonan Ditolak') 
+                    {userGrant.disbursementStatus === 'disbursed'
+                      ? (language === 'en' ? '✓ Disbursed' : '✓ Dana Disalur')
+                      : userGrant.status === 'approved'
+                      ? (language === 'en' ? '✓ Grant Approved' : '✓ Geran Diluluskan')
+                      : userGrant.status === 'revision_required'
+                      ? (language === 'en' ? 'Needs Revision' : 'Perlu Baiki')
+                      : userGrant.status === 'rejected'
+                      ? (language === 'en' ? 'Application Rejected' : 'Permohonan Ditolak')
                       : userGrant.status === 'cancelled'
                       ? (language === 'en' ? 'Cancelled' : 'Dibatalkan')
                       : (language === 'en' ? '⏳ Panel Reviewing' : '⏳ Sedang Disemak Panel')}
@@ -553,7 +565,7 @@ export const UMKHomeFeed: React.FC<UMKHomeFeedProps> = ({
 
             <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 space-y-1">
               <div className={`h-1.5 w-full rounded-full ${
-                userGrant.status === 'approved' || userGrant.status === 'rejected'
+                userGrant.mentorEndorsed || userGrant.status === 'approved'
                   ? 'bg-emerald-500'
                   : 'bg-amber-400'
               }`} />
@@ -575,7 +587,7 @@ export const UMKHomeFeed: React.FC<UMKHomeFeedProps> = ({
 
             <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 space-y-1">
               <div className={`h-1.5 w-full rounded-full ${
-                userGrant.status === 'approved' ? 'bg-emerald-500' : 'bg-slate-200 dark:bg-slate-700'
+                userGrant.disbursementStatus === 'disbursed' ? 'bg-emerald-500' : 'bg-slate-200 dark:bg-slate-700'
               }`} />
               <div className="font-bold text-black dark:text-white flex items-center gap-1 text-[0.8125rem]">
                 <ShieldCheck className="w-3 h-3 text-black dark:text-white" />

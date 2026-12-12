@@ -34,6 +34,8 @@ export function getMerchantHeaderParts(
       return isMs ? makeParts('Katalog ', 'Produk') : makeParts('Product ', 'Catalog');
     case 'cashflow':
       return isMs ? makeParts('Rekod Jualan ', 'Harian') : makeParts('Daily Sales ', 'Log');
+    case 'applications':
+      return isMs ? makeParts('Status & ', 'Dokumen') : makeParts('Status & ', 'Documents');
     case 'vault':
       return isMs ? makeParts('Dokumen ', 'Rasmi') : makeParts('Official ', 'Documents');
     case 'card':

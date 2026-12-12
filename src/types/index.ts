@@ -197,8 +197,10 @@ export interface GrantApplication {
   bankName: string;
   bankAccountNumber: string;
   fundPurpose: string;
-  status: 'pending' | 'approved' | 'rejected' | 'cancelled';
+  status: 'pending' | 'revision_required' | 'approved' | 'rejected' | 'cancelled';
   adminNotes?: string;
+  mentorFeedback?: string;
+  mentorReviewedAt?: string;
   mentorEndorsed?: boolean;
   endorsedByMentorId?: string;
   endorsedByMentorName?: string;
@@ -206,6 +208,9 @@ export interface GrantApplication {
   endorsementCode?: string;
   mentorEndorsedAt?: string;
   mentorSupportNotes?: string;
+  disbursementStatus?: 'pending' | 'disbursed';
+  disbursementRef?: string;
+  disbursedAt?: string;
   createdAt: string;
   updatedAt?: string;
 }
@@ -372,12 +377,13 @@ export interface CartItem {
 }
 
 export type MerchantSubTab = 
-  | 'overview'   // Ringkasan Eksekutif
-  | 'profile'    // Profil Perniagaan
-  | 'products'   // Katalog Produk
-  | 'cashflow'   // Buku Tunai Jualan
-  | 'vault'      // Buat Dokumen Sah
-  | 'card';      // Kad Digital WhatsApp Link
+  | 'overview'     // Ringkasan Eksekutif
+  | 'profile'      // Profil Perniagaan
+  | 'products'     // Katalog Produk
+  | 'cashflow'     // Buku Tunai Jualan
+  | 'vault'        // Buat Dokumen Sah
+  | 'applications' // Status Permohonan & Dokumen
+  | 'card';        // Kad Digital WhatsApp Link
 
 export type AdminSubTab = 
   | 'queue'       // Giliran Kelulusan

@@ -183,7 +183,7 @@ export const BudgetSlider: React.FC<BudgetSliderProps> = ({
       {/* Header Label and Current Value */}
       <div className="flex items-center justify-between text-sm font-bold text-black dark:text-white mb-2">
         <span>{resolvedLabel}:</span>
-        <span className="font-extrabold text-black dark:text-white bg-amber-100 dark:bg-emerald-600 border border-emerald-200 dark:border-emerald-800/70 px-2 py-0.5 rounded font-mono tabular-nums">
+        <span className="font-extrabold text-black dark:text-emerald-100 bg-amber-100 dark:bg-emerald-900/90 border border-amber-300 dark:border-emerald-700 px-2 py-0.5 rounded font-mono tabular-nums">
           RM {clampedValue} {isEn ? '/mo' : '/bulan'}
         </span>
       </div>
@@ -204,12 +204,12 @@ export const BudgetSlider: React.FC<BudgetSliderProps> = ({
           className="absolute left-0 -top-7 pointer-events-none z-30"
         >
           <div
-            className={`-translate-x-1/2 relative px-2 py-0.5 rounded-lg bg-emerald-600 text-white border border-emerald-400/70 text-[0.8125rem] font-black font-mono tabular-nums shadow-md whitespace-nowrap transition-transform duration-150 ${
+            className={`-translate-x-1/2 relative px-2 py-0.5 rounded-lg bg-emerald-700 text-white border border-emerald-500/80 text-[0.8125rem] font-black font-mono tabular-nums shadow-md whitespace-nowrap transition-transform duration-150 ${
               isDragging ? 'scale-110' : 'scale-100'
             }`}
           >
             RM {clampedValue}
-            <div className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-emerald-600" />
+            <div className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-emerald-700" />
           </div>
         </motion.div>
 

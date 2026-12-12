@@ -32,6 +32,7 @@ import { KBeliaLogo } from './KBeliaLogo';
 import { showToast } from './ToastNotification';
 import { DashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { CapsuleSlot, BusinessListing, YouthProgram, MerchantSubTab, AdminSubTab, MentorSubTab } from '../types';
+import type { KioskPageView } from './KioskBookingPage';
 import { findOwnedBusiness } from '../services/dataService';
 import {
   localizeBusinessCategory,
@@ -73,7 +74,7 @@ interface UMKHeaderProps {
   onSelectMerchantSubTab?: (sub: MerchantSubTab) => void;
   onSelectAdminSubTab?: (sub: AdminSubTab) => void;
   onSelectMentorSubTab?: (sub: MentorSubTab) => void;
-  onSelectKioskView?: (view: 'browse' | 'book' | 'manage') => void;
+  onSelectKioskView?: (view: KioskPageView) => void;
   onOpenBooking?: () => void;
   slots?: CapsuleSlot[];
   businesses?: BusinessListing[];

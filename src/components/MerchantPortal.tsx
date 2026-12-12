@@ -38,8 +38,8 @@ import {
   Wallet,
   Printer,
   Copy,
-  Pencil,
-  Trash2
+  Award,
+  PenTool
 } from 'lucide-react';
 import { 
   BusinessListing, 
@@ -77,7 +77,7 @@ import { EditProductModal } from './EditProductModal';
 import { showToast } from './ToastNotification';
 import { PortalImage } from './PortalImage';
 import { PaginationBar, usePagination } from './PaginationBar';
-import { ReferenceTableToolbar, RowActionMenu, getSearchInputWidth } from './ReferenceTableKit';
+import { ActionButtonGroup, ReferenceTableToolbar, getSearchInputWidth } from './ReferenceTableKit';
 import { EditorialMetricStrip } from './EditorialMetricStrip';
 import { RoleDonutCard } from './RoleDonutCard';
 import { DashboardHeroSvgArtwork, EmptyStateSvgArtwork, CardHeaderSvgEmblem } from './PortalSvgArtwork';
@@ -521,14 +521,20 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
         tiktok,
         logoUrl,
         bannerUrl,
-        isApproved: myBusiness?.isApproved ?? true,
+        isApproved: myBusiness ? myBusiness.isApproved : false,
         isFeatured: myBusiness?.isFeatured ?? false,
       });
 
       confetti({ particleCount: 50, spread: 50 });
       setMessage({
         type: 'success',
-        text: isMs ? 'Maklumat perniagaan anda berjaya dikemaskini!' : 'Your business details have been updated!'
+        text: myBusiness
+          ? isMs
+            ? 'Maklumat perniagaan anda berjaya dikemaskini!'
+            : 'Your business details have been updated!'
+          : isMs
+          ? 'Profil perniagaan berjaya didaftarkan dan menunggu pengesahan Pentadbir.'
+          : 'Business profile registered and awaiting Admin verification.'
       });
       onRefresh();
     } catch (err) {
@@ -1833,7 +1839,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                       className={`text-xs font-mono font-bold tabular-nums shrink-0 ${
                         activeKioskBooking.paymentStatus === 'paid'
                           ? beliaTheme.accentTextClass
-                          : 'text-amber-600 dark:text-amber-400'
+                          : 'text-amber-700 dark:text-amber-400'
                       }`}
                     >
                       {activeKioskBooking.slotCode}
@@ -1875,7 +1881,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                           className={`block text-[0.75rem] font-semibold mt-0.5 ${
                             activeKioskBooking.paymentStatus === 'paid'
                               ? 'text-emerald-700 dark:text-emerald-400'
-                              : 'text-amber-600 dark:text-amber-400'
+                              : 'text-amber-700 dark:text-amber-400'
                           }`}
                         >
                           {activeKioskBooking.paymentStatus === 'paid'
@@ -2122,7 +2128,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                         <span
                           className={`font-mono font-bold text-sm tabular-nums ${
                             outOfStockProducts.length > 0
-                              ? 'text-amber-600 dark:text-amber-400'
+                              ? 'text-amber-700 dark:text-amber-400'
                               : 'text-emerald-700 dark:text-emerald-400'
                           }`}
                         >
@@ -2155,7 +2161,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                               <p className="text-xs text-slate-500 dark:text-stone-400 flex items-center gap-2 font-mono tabular-nums">
                                 <span>RM {Number(prod.price || 0).toFixed(2)}</span>
                                 <span aria-hidden="true">·</span>
-                                <span className={inStock ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}>
+                                <span className={inStock ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'}>
                                   {inStock ? (isMs ? 'Tersedia' : 'In Stock') : isMs ? 'Habis Stok' : 'Out of Stock'}
                                 </span>
                               </p>
@@ -2239,7 +2245,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                           <span className="text-xs font-semibold text-slate-800 dark:text-[#F4F1EA] truncate">
                             {item.label}
                           </span>
-                          <span className={`text-xs font-bold ${item.done ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`}>
+                          <span className={`text-xs font-bold ${item.done ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'}`}>
                             {item.done ? '✓' : '!'}
                           </span>
                         </div>
@@ -2728,26 +2734,32 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                         </div>
                       )}
 
-                      <RowActionMenu
-                        buttonClassName={beliaTheme.iconButtonClass}
-                        menuWidthClass="w-52"
+                      <ActionButtonGroup
+                        roleOverride="belia"
+                        compact
                         selectionScope="merchant-products"
-                        ariaLabel={isMs ? 'Tindakan katalog produk' : 'Product catalog actions'}
-                        items={[
+                        primaryActions={[
                           {
                             label: showAddProduct
-                              ? (isMs ? 'Tutup Borang Produk' : 'Close Product Form')
-                              : (isMs ? 'Tambah Produk' : 'Add Product'),
+                              ? isMs
+                                ? 'Tutup Borang'
+                                : 'Close Form'
+                              : isMs
+                              ? 'Tambah Produk'
+                              : 'Add Product',
                             icon: showAddProduct ? <X className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />,
-                            tone: 'accent',
+                            tone: 'primary',
                             onClick: () => setShowAddProduct(!showAddProduct)
                           },
                           {
                             label:
                               selectedProductIds.length > 0
                                 ? `${isMs ? 'Eksport Excel' : 'Export Excel'} (${selectedProductIds.length})`
-                                : (isMs ? 'Eksport Excel' : 'Export Excel'),
+                                : isMs
+                                ? 'Eksport Excel'
+                                : 'Export Excel',
                             icon: <Download className="w-3.5 h-3.5" />,
+                            tone: 'secondary',
                             onClick: handleExportProducts
                           }
                         ]}
@@ -3060,15 +3072,32 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                               </>
                             }
                             actions={
-                              <RowActionMenu
-                                buttonClassName={beliaTheme.iconButtonClass}
-                                menuWidthClass="w-56"
-                                ariaLabel={isMs ? `Tindakan untuk ${dispActiveProduct.name}` : `Actions for ${dispActiveProduct.name}`}
-                                items={[
+                              <ActionButtonGroup
+                                roleOverride="belia"
+                                primaryActions={[
                                   {
-                                    label: isMs ? 'Sunting Produk' : 'Edit Product',
-                                    icon: <Pencil className="w-3.5 h-3.5" />,
-                                    onClick: () => setEditingProduct(activeProduct)
+                                    label: isAvailable
+                                      ? isMs
+                                        ? 'Habis Stok'
+                                        : 'Out of Stock'
+                                      : isMs
+                                      ? 'Stok Ada'
+                                      : 'In Stock',
+                                    icon: isAvailable ? (
+                                      <XCircle className="w-3.5 h-3.5" />
+                                    ) : (
+                                      <CheckCircle2 className="w-3.5 h-3.5" />
+                                    ),
+                                    tone: isAvailable ? 'secondary' : 'primary',
+                                    disabled: togglingStockId === activeProduct.id,
+                                    title: isAvailable
+                                      ? isMs
+                                        ? 'Tandakan Habis Stok'
+                                        : 'Mark Out of Stock'
+                                      : isMs
+                                      ? 'Tandakan Stok Ada'
+                                      : 'Mark In Stock',
+                                    onClick: () => handleToggleProductStock(activeProduct)
                                   },
                                   {
                                     label:
@@ -3077,41 +3106,25 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                                           ? 'Menduplikasi...'
                                           : 'Duplicating...'
                                         : isMs
-                                        ? 'Duplikasi Produk'
-                                        : 'Duplicate Product',
+                                        ? 'Duplikasi'
+                                        : 'Duplicate',
                                     icon: <Copy className="w-3.5 h-3.5" />,
+                                    tone: 'secondary',
                                     disabled: duplicatingProdId === activeProduct.id,
+                                    title: isMs ? 'Duplikasi Produk' : 'Duplicate Product',
                                     onClick: () => handleDuplicateProduct(activeProduct)
-                                  },
-                                  {
-                                    label: isAvailable
-                                      ? isMs
-                                        ? 'Tandakan Habis Stok'
-                                        : 'Mark Out of Stock'
-                                      : isMs
-                                      ? 'Tandakan Stok Ada'
-                                      : 'Mark In Stock',
-                                    icon: isAvailable ? (
-                                      <XCircle className="w-3.5 h-3.5" />
-                                    ) : (
-                                      <CheckCircle2 className="w-3.5 h-3.5" />
-                                    ),
-                                    disabled: togglingStockId === activeProduct.id,
-                                    onClick: () => handleToggleProductStock(activeProduct)
-                                  },
-                                  {
-                                    label: isMs ? 'Padam Produk' : 'Delete Product',
-                                    icon: <Trash2 className="w-3.5 h-3.5" />,
-                                    tone: 'danger',
-                                    dividerBefore: true,
-                                    onClick: () =>
-                                      confirmDelete({
-                                        itemName: dispActiveProduct.name,
-                                        itemType: isMs ? 'Produk Katalog' : 'Catalog Product',
-                                        onConfirm: () => handleDeleteProd(activeProduct.id)
-                                      })
                                   }
                                 ]}
+                                onEdit={() => setEditingProduct(activeProduct)}
+                                editLabel={isMs ? 'Sunting Produk' : 'Edit Product'}
+                                onDelete={() =>
+                                  confirmDelete({
+                                    itemName: dispActiveProduct.name,
+                                    itemType: isMs ? 'Produk Katalog' : 'Catalog Product',
+                                    onConfirm: () => handleDeleteProd(activeProduct.id)
+                                  })
+                                }
+                                deleteLabel={isMs ? 'Padam Produk' : 'Delete Product'}
                               />
                             }
                           />
@@ -3188,6 +3201,173 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
             onOpenTenancyAgreement={(b) => onOpenTenancyAgreement && onOpenTenancyAgreement(b)}
             onOpenVerification={(ref) => onOpenVerification && onOpenVerification(ref)}
           />
+        </div>
+      )}
+
+      {/* Tab: Dedicated Status & Documents View */}
+      {activeTab === 'applications' && (
+        <div key="applications" className="mt-4 space-y-4 animate-dashboard-tab">
+          {/* 1. Kiosk Rentals */}
+          <div className={`rounded-2xl border overflow-hidden ${beliaTheme.surfaceClass}`}>
+            <div className={`px-5 py-3.5 border-b flex items-center justify-between gap-3 ${beliaTheme.dividerClass}`}>
+              <div className="flex items-center gap-2 font-bold text-sm text-slate-900 dark:text-[#F4F1EA]">
+                <Building2 className={`w-4 h-4 ${beliaTheme.accentTextClass}`} />
+                <span>{isMs ? 'Permohonan Kiosk' : 'Kiosk Applications'}</span>
+              </div>
+              {onOpenBookingTab && (
+                <button
+                  type="button"
+                  onClick={() => onOpenBookingTab(safeBookings.some((b) => b.status === 'pending' || b.status === 'approved') ? 'manage' : 'book')}
+                  className={beliaTheme.compactSecondaryButtonClass}
+                >
+                  {isMs ? 'Urus Kiosk' : 'Manage Kiosk'}
+                </button>
+              )}
+            </div>
+            <div className={`divide-y ${beliaTheme.dividerClass}`}>
+              {safeBookings.length === 0 ? (
+                <div className="p-6 text-center text-sm text-slate-500 dark:text-stone-400">
+                  {isMs ? 'Tiada rekod tempahan kiosk.' : 'No kiosk booking records.'}
+                </div>
+              ) : (
+                safeBookings.map((b) => {
+                  const isOperational = b.status === 'approved' && Boolean(b.tenancySigned) && b.paymentStatus === 'paid';
+                  const statusLabel = isOperational
+                    ? (isMs ? 'Aktif' : 'Active')
+                    : b.status === 'approved'
+                    ? (isMs ? 'Ditempah' : 'Reserved')
+                    : b.status === 'pending'
+                    ? (isMs ? 'Diproses' : 'In Review')
+                    : (isMs ? 'Batal' : 'Cancelled');
+                  return (
+                    <div key={b.id} className="p-4 sm:px-5 flex flex-wrap items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="font-bold text-sm text-slate-900 dark:text-[#F4F1EA]">
+                          {b.slotCode} · {b.slotName}
+                        </div>
+                        <div className="text-xs text-slate-600 dark:text-stone-400">
+                          {b.businessName} · {b.durationMonths} {isMs ? 'Bulan' : 'Months'}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-zinc-700 text-xs font-bold">
+                          {statusLabel}
+                        </span>
+                        {b.status === 'approved' && !b.tenancySigned && onOpenTenancyAgreement && (
+                          <button
+                            type="button"
+                            onClick={() => onOpenTenancyAgreement(b)}
+                            className={beliaTheme.compactPrimaryButtonClass}
+                          >
+                            <PenTool className="w-3.5 h-3.5" />
+                            <span>{isMs ? 'Perjanjian' : 'Sign'}</span>
+                          </button>
+                        )}
+                        {b.status === 'approved' && onViewOfferLetter && (
+                          <button
+                            type="button"
+                            onClick={() => onViewOfferLetter(b)}
+                            className={beliaTheme.compactSecondaryButtonClass}
+                          >
+                            <FileText className="w-3.5 h-3.5" />
+                            <span>{isMs ? 'Surat Tawaran' : 'Offer Letter'}</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+
+          {/* 2. Grants */}
+          <div className={`rounded-2xl border overflow-hidden ${beliaTheme.surfaceClass}`}>
+            <div className={`px-5 py-3.5 border-b flex items-center justify-between gap-3 ${beliaTheme.dividerClass}`}>
+              <div className="flex items-center gap-2 font-bold text-sm text-slate-900 dark:text-[#F4F1EA]">
+                <Award className={`w-4 h-4 ${beliaTheme.accentTextClass}`} />
+                <span>{isMs ? 'Permohonan Geran' : 'Grant Applications'}</span>
+              </div>
+            </div>
+            <div className={`divide-y ${beliaTheme.dividerClass}`}>
+              {grantApplications.filter((g) => g.status !== 'cancelled').length === 0 ? (
+                <div className="p-6 text-center text-sm text-slate-500 dark:text-stone-400">
+                  {isMs ? 'Tiada permohonan geran aktif.' : 'No active grant applications.'}
+                </div>
+              ) : (
+                grantApplications
+                  .filter((g) => g.status !== 'cancelled')
+                  .map((g) => (
+                    <div key={g.id} className="p-4 sm:px-5 flex flex-wrap items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="font-bold text-sm text-slate-900 dark:text-[#F4F1EA]">{g.programTitle}</div>
+                        <div className="text-xs text-slate-600 dark:text-stone-400 tabular-nums">
+                          {g.grantAmount || g.amount} · SSM {g.ssmNumber}
+                          {g.disbursementRef ? ` · ${isMs ? 'Ruj:' : 'Ref:'} ${g.disbursementRef}` : ''}
+                        </div>
+                      </div>
+                      <span className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-zinc-700 text-xs font-bold">
+                        {g.disbursementStatus === 'disbursed'
+                          ? (isMs ? 'Dana Disalur' : 'Disbursed')
+                          : g.status === 'revision_required'
+                          ? (isMs ? 'Perlu Baiki' : 'Revision')
+                          : g.status === 'approved'
+                          ? (isMs ? 'Lulus' : 'Approved')
+                          : g.status === 'rejected'
+                          ? (isMs ? 'Ditolak' : 'Rejected')
+                          : (isMs ? 'Diproses' : 'In Review')}
+                      </span>
+                    </div>
+                  ))
+              )}
+            </div>
+          </div>
+
+          {/* 3. Mentorship */}
+          <div className={`rounded-2xl border overflow-hidden ${beliaTheme.surfaceClass}`}>
+            <div className={`px-5 py-3.5 border-b flex items-center justify-between gap-3 ${beliaTheme.dividerClass}`}>
+              <div className="flex items-center gap-2 font-bold text-sm text-slate-900 dark:text-[#F4F1EA]">
+                <Calendar className={`w-4 h-4 ${beliaTheme.accentTextClass}`} />
+                <span>{isMs ? 'Sesi Bimbingan Mentor' : 'Mentorship Sessions'}</span>
+              </div>
+              {onOpenMentorshipClinic && (
+                <button
+                  type="button"
+                  onClick={onOpenMentorshipClinic}
+                  className={beliaTheme.compactPrimaryButtonClass}
+                >
+                  {isMs ? '+ Tempah Sesi' : '+ Book Session'}
+                </button>
+              )}
+            </div>
+            <div className={`divide-y ${beliaTheme.dividerClass}`}>
+              {safeMentorships.length === 0 ? (
+                <div className="p-6 text-center text-sm text-slate-500 dark:text-stone-400">
+                  {isMs ? 'Belum ada sesi mentor ditempah.' : 'No mentorship sessions booked.'}
+                </div>
+              ) : (
+                safeMentorships.map((m) => (
+                  <div key={m.id} className="p-4 sm:px-5 flex flex-wrap items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="font-bold text-sm text-slate-900 dark:text-[#F4F1EA]">
+                        {m.mentorName || (isMs ? 'Panel Mentor KBelia' : 'KBelia Mentor')}
+                      </div>
+                      <div className="text-xs text-slate-600 dark:text-stone-400 tabular-nums">
+                        {localizeMentorshipMode(m.mode, language)} · {formatDisplayDate(m.preferredDate, language)}
+                      </div>
+                    </div>
+                    <span className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-zinc-700 text-xs font-bold">
+                      {m.status === 'completed'
+                        ? (isMs ? 'Selesai' : 'Completed')
+                        : m.status === 'confirmed'
+                        ? (isMs ? 'Disahkan' : 'Confirmed')
+                        : (isMs ? 'Menunggu' : 'Pending')}
+                    </span>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
         </div>
       )}
 

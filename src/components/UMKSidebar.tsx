@@ -467,6 +467,14 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
               onClick: () => goMerchant('products', 'youth:products')
             },
             {
+              key: 'youth:applications',
+              label: isMs ? 'Status Permohonan' : 'App Status',
+              keywords: 'status permohonan kiosk geran mentor dokumen applications tracker',
+              icon: ClipboardCheck,
+              isActive: activeTab === 'merchant' && merchantSubTab === 'applications',
+              onClick: () => goMerchant('applications', 'youth:applications')
+            },
+            {
               key: 'youth:vault',
               label: isMs ? 'Dokumen' : 'Documents',
               keywords: 'dokumen rasmi surat tawaran perjanjian vault documents',

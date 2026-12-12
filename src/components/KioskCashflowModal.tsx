@@ -3,8 +3,6 @@ import {
   Coins,
   X,
   QrCode,
-  Trash2,
-  Edit3,
   Printer,
   Download,
   CheckCircle2,
@@ -37,7 +35,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { localizeCashflowDisplay } from '../utils/i18nHelpers';
 import { ErrorRetryPanel } from './ErrorRetryPanel';
 import { useModalDismiss } from '../hooks/useModalDismiss';
-import { RowActionMenu } from './ReferenceTableKit';
+import { ActionButtonGroup } from './ReferenceTableKit';
 
 interface KioskCashflowModalProps {
   isOpen: boolean;
@@ -509,31 +507,30 @@ export const KioskCashflowModal: React.FC<KioskCashflowModalProps> = ({
                       : `Sejarah Transaksi Jualan (${salesRecords.length} Hari Direkod)`}
                   </h4>
                   <div className="print:hidden">
-                    <RowActionMenu
-                      buttonClassName={roleTheme.iconButtonClass}
-                      menuWidthClass="w-52"
-                      ariaLabel={isEn ? 'Ledger export actions' : 'Tindakan eksport lejar'}
-                      items={[
+                    <ActionButtonGroup
+                      compact
+                      primaryActions={[
                         {
-                          label: isEn ? 'Print Statement' : 'Cetak Penyata',
+                          label: isEn ? 'Print' : 'Cetak',
                           icon: <Printer className="w-3.5 h-3.5" />,
+                          tone: 'secondary',
+                          title: isEn ? 'Print Statement' : 'Cetak Penyata',
                           onClick: handlePrint
                         },
                         {
                           label: isDownloadingPdf
                             ? isEn
-                              ? 'Generating PDF...'
-                              : 'Menjana PDF...'
-                            : isEn
-                            ? 'Download PDF'
-                            : 'Muat Turun PDF',
+                              ? 'Generating...'
+                              : 'Menjana...'
+                            : 'PDF',
                           icon: isDownloadingPdf ? (
                             <Loader2 className="w-3.5 h-3.5 animate-spin" />
                           ) : (
                             <Download className="w-3.5 h-3.5" />
                           ),
-                          tone: 'accent',
+                          tone: 'primary',
                           disabled: isDownloadingPdf,
+                          title: isEn ? 'Download PDF' : 'Muat Turun PDF',
                           onClick: () => void handleDownloadPdf()
                         }
                       ]}
@@ -574,29 +571,18 @@ export const KioskCashflowModal: React.FC<KioskCashflowModalProps> = ({
                               <td className="py-2.5 px-3 tabular-nums font-mono font-bold text-black dark:text-white">RM {dailyNet.toFixed(2)}</td>
                               <td className="py-2.5 px-3 text-[0.875rem] text-black/70 dark:text-white/75 max-w-[160px] truncate">{displayRecord.notes}</td>
                               <td className="py-2.5 px-3 text-right print:hidden">
-                                <RowActionMenu
-                                  buttonClassName={roleTheme.iconButtonClass}
-                                  menuWidthClass="w-44"
-                                  ariaLabel={isEn ? `Actions for ${r.date}` : `Tindakan untuk ${r.date}`}
-                                  items={[
-                                    {
-                                      label: isEn ? 'Edit Record' : 'Sunting Rekod',
-                                      icon: <Edit3 className="w-3.5 h-3.5" />,
-                                      onClick: () => setEditingRecord(r)
-                                    },
-                                    {
-                                      label: isEn ? 'Delete Record' : 'Padam Rekod',
-                                      icon: <Trash2 className="w-3.5 h-3.5" />,
-                                      tone: 'danger',
-                                      dividerBefore: true,
-                                      onClick: () =>
-                                        confirmDelete({
-                                          itemName: `${r.date} - RM ${(r.cashSales + r.qrSales).toFixed(2)}`,
-                                          itemType: isEn ? 'Daily Sales Record' : 'Rekod Jualan Harian',
-                                          onConfirm: () => handleDelete(r.id)
-                                        })
-                                    }
-                                  ]}
+                                <ActionButtonGroup
+                                  compact
+                                  onEdit={() => setEditingRecord(r)}
+                                  editLabel={isEn ? 'Edit Record' : 'Sunting Rekod'}
+                                  onDelete={() =>
+                                    confirmDelete({
+                                      itemName: `${r.date} - RM ${(r.cashSales + r.qrSales).toFixed(2)}`,
+                                      itemType: isEn ? 'Daily Sales Record' : 'Rekod Jualan Harian',
+                                      onConfirm: () => handleDelete(r.id)
+                                    })
+                                  }
+                                  deleteLabel={isEn ? 'Delete Record' : 'Padam Rekod'}
                                 />
                               </td>
                             </tr>

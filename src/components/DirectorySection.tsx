@@ -360,7 +360,7 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
                               )}
                               <span className="truncate max-w-[140px]">{prod.name}</span>
                               <span className="font-extrabold tabular-nums">
-                                <LivingNumber value={`RM${Number(prod.price || 0).toFixed(2)}`} role={dashboardRole} />
+                                <LivingNumber value={`RM${Number(prod.price || 0).toFixed(2)}`} tone="inherit" />
                               </span>
                             </button>
                           ))}

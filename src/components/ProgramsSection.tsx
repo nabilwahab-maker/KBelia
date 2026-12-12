@@ -9,22 +9,27 @@ import {
   MapPin,
   Star,
   X,
-  XCircle
+  XCircle,
+  Check,
+  RotateCcw,
+  Banknote
 } from 'lucide-react';
-import { GrantApplication, ProgramRegistration, YouthProgram } from '../types';
+import { BusinessListing, GrantApplication, ProgramRegistration, YouthProgram } from '../types';
 import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
 import { useConfirmDelete } from '../context/ConfirmDeleteContext';
 import {
   deleteProgram,
+  resubmitRevisedGrantApplication,
   saveProgram,
   saveProgramRegistrationRecord,
   subscribeProgramRegistrations
 } from '../services/dataService';
+import { isValidRegisteredSsm } from '../utils/securityUtils';
 import { showToast } from './ToastNotification';
 import { PortalImage } from './PortalImage';
 import { resolveProgramImage } from '../utils/visualAssets';
-import { ReferenceTableToolbar, RowActionMenu } from './ReferenceTableKit';
+import { ActionButtonGroup, ReferenceTableToolbar } from './ReferenceTableKit';
 import { PaginationBar, usePagination } from './PaginationBar';
 import { EditProgramModal } from './EditProgramModal';
 import {
@@ -48,6 +53,8 @@ interface ProgramsSectionProps {
   programs: YouthProgram[];
   grantApplications?: GrantApplication[];
   programRegistrations?: ProgramRegistration[];
+  myBusiness?: BusinessListing | null;
+  onGoToBusinessProfile?: () => void;
   onOpenGrantModal?: (title?: string, amount?: string) => void;
   onCancelGrant?: (grant: GrantApplication) => Promise<void> | void;
   onRequireLogin?: (message: string) => void;
@@ -62,6 +69,8 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
   programs = [],
   grantApplications = [],
   programRegistrations,
+  myBusiness,
+  onGoToBusinessProfile,
   onOpenGrantModal,
   onCancelGrant,
   onRequireLogin,
@@ -77,7 +86,7 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
   const dashboardRole = getDashboardRole(isAdmin, isMentor);
   const roleTheme = getRoleTheme(dashboardRole);
 
-  const [activeSection, setActiveSection] = useState<'grants' | 'programs'>('grants');
+  const [activeSection, setActiveSection] = useState<'grants' | 'programs' | 'my_grants'>('grants');
   const [selectedCategory, setSelectedCategory] = useState<string>('Semua');
   const [featuredFilter, setFeaturedFilter] = useState<'all' | 'featured'>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -85,6 +94,11 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
   const [activeNotice, setActiveNotice] = useState<string | null>(null);
   const [cancellingGrantId, setCancellingGrantId] = useState<string | null>(null);
+  const [editingRevisionGrantId, setEditingRevisionGrantId] = useState<string | null>(null);
+  const [revSsm, setRevSsm] = useState('');
+  const [revBankAcc, setRevBankAcc] = useState('');
+  const [revPurpose, setRevPurpose] = useState('');
+  const [resubmittingGrant, setResubmittingGrant] = useState(false);
   const [savingRegistrationId, setSavingRegistrationId] = useState<string | null>(null);
   const [editingProgram, setEditingProgram] = useState<YouthProgram | null>(null);
   const [detailProgram, setDetailProgram] = useState<YouthProgram | null>(null);
@@ -235,7 +249,7 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
     setSortBy(DEFAULT_SORT_VALUE);
   };
 
-  const handleSwitchSection = (nextSection: 'grants' | 'programs') => {
+  const handleSwitchSection = (nextSection: 'grants' | 'programs' | 'my_grants') => {
     if (nextSection === activeSection) return;
     setActiveSection(nextSection);
     setSelectedCategory('Semua');
@@ -452,9 +466,62 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
   };
 
   const visibleGrants = (grantApplications || []).filter((g) => g && g.status !== 'cancelled');
-  const pendingGrants = visibleGrants.filter((g) => g.status === 'pending');
+  const pendingGrants = visibleGrants.filter(
+    (g) => g.status === 'pending' || g.status === 'revision_required'
+  );
 
   const approvedGrants = visibleGrants.filter((g) => g.status === 'approved');
+
+  const hasBusinessProfile = Boolean(myBusiness);
+  const hasRegisteredSsm = isValidRegisteredSsm(myBusiness?.ssmNumber || userProfile?.ssmNumber);
+  const isGrantReady = hasBusinessProfile && hasRegisteredSsm;
+
+  const startRevisionEdit = (grant: GrantApplication) => {
+    setEditingRevisionGrantId(grant.id);
+    setRevSsm(grant.ssmNumber || myBusiness?.ssmNumber || '');
+    setRevBankAcc(grant.bankAccountNumber || myBusiness?.bankAccountNumber || '');
+    setRevPurpose(grant.fundPurpose || '');
+  };
+
+  const handleSubmitRevision = async (grant: GrantApplication) => {
+    if (!isValidRegisteredSsm(revSsm) || !revBankAcc.trim() || !revPurpose.trim()) {
+      showToast({
+        type: 'error',
+        title: isEn ? 'Incomplete Details' : 'Maklumat Tidak Lengkap',
+        message: isEn
+          ? 'Valid SSM number, bank account, and fund usage are required.'
+          : 'No. SSM sah, akaun bank, dan tujuan dana diperlukan.'
+      });
+      return;
+    }
+    try {
+      setResubmittingGrant(true);
+      await resubmitRevisedGrantApplication(
+        grant.id,
+        {
+          ssmNumber: revSsm.trim(),
+          bankAccountNumber: revBankAcc.replace(/[\s-]/g, ''),
+          fundPurpose: revPurpose.trim()
+        },
+        grant
+      );
+      setEditingRevisionGrantId(null);
+      showToast({
+        type: 'success',
+        title: isEn ? 'Resubmitted to Mentor' : 'Dihantar Semula',
+        message: resolveGrantProgramTitle(grant)
+      });
+      onRefresh?.();
+    } catch {
+      showToast({
+        type: 'error',
+        title: isEn ? 'Error' : 'Ralat',
+        message: isEn ? 'Failed to resubmit application.' : 'Gagal menghantar semula permohonan.'
+      });
+    } finally {
+      setResubmittingGrant(false);
+    }
+  };
 
   const getProgramStatus = (prog: YouthProgram) => {
     const isGrant = prog.category === 'Geran & Dana';
@@ -495,32 +562,32 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
 
       const displayProg = localizeProgramDisplay(prog, language);
       return (
-        <RowActionMenu
-          ariaLabel={isEn ? `Actions for ${displayProg.title}` : `Tindakan untuk ${displayProg.title}`}
-          items={[
-            {
-              label: isEn ? 'Edit Program' : 'Sunting Program',
-              onClick: () => setEditingProgram(prog)
-            },
+        <ActionButtonGroup
+          compact
+          primaryActions={[
             {
               label: prog.isFeatured
-                ? (isEn ? 'Unmark Featured' : 'Nyah-tanda Utama')
-                : (isEn ? 'Mark Featured' : 'Tandakan Utama'),
-              tone: 'accent',
+                ? isEn
+                  ? 'Unmark Featured'
+                  : 'Nyah-tanda Utama'
+                : isEn
+                ? 'Mark Featured'
+                : 'Tandakan Utama',
+              icon: <Star className="w-3.5 h-3.5" />,
+              tone: prog.isFeatured ? 'secondary' : 'primary',
               onClick: () => handleToggleFeaturedProgram(prog)
-            },
-            {
-              label: isEn ? 'Delete Program' : 'Padam Program',
-              tone: 'danger',
-              dividerBefore: true,
-              onClick: () =>
-                confirmDelete({
-                  itemName: displayProg.title,
-                  itemType: isEn ? 'Grant & Program' : 'Program & Geran',
-                  onConfirm: () => handleDeleteProgramConfirm(prog)
-                })
             }
           ]}
+          onEdit={() => setEditingProgram(prog)}
+          editLabel={isEn ? 'Edit Program' : 'Sunting Program'}
+          onDelete={() =>
+            confirmDelete({
+              itemName: displayProg.title,
+              itemType: isEn ? 'Grant & Program' : 'Program & Geran',
+              onConfirm: () => handleDeleteProgramConfirm(prog)
+            })
+          }
+          deleteLabel={isEn ? 'Delete Program' : 'Padam Program'}
         />
       );
     }
@@ -538,12 +605,24 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
     }
 
     if (matchingPendingGrant) {
+      const isNeedsRev = matchingPendingGrant.status === 'revision_required';
       return (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="py-1.5 px-2.5 bg-amber-50 dark:bg-amber-950/50 text-black dark:text-white border border-amber-300 dark:border-amber-700 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap">
-            <Clock className="w-3.5 h-3.5 shrink-0" />
-            <span>{isEn ? 'Pending' : 'Disemak'}</span>
-          </span>
+          {isNeedsRev ? (
+            <button
+              type="button"
+              onClick={() => handleSwitchSection('my_grants')}
+              className="py-1.5 px-2.5 bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-700 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer hover:opacity-90"
+            >
+              <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+              <span>{isEn ? 'Fix & Resubmit' : 'Perlu Baiki'}</span>
+            </button>
+          ) : (
+            <span className="py-1.5 px-2.5 bg-amber-50 dark:bg-amber-950/50 text-black dark:text-white border border-amber-300 dark:border-amber-700 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap">
+              <Clock className="w-3.5 h-3.5 shrink-0" />
+              <span>{isEn ? 'Pending' : 'Disemak'}</span>
+            </span>
+          )}
           {onCancelGrant && (
             <button
               type="button"
@@ -671,8 +750,8 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
         >
           <Award className="w-4 h-4 shrink-0" />
           <span>{isEn ? 'Grants & Funding' : 'Geran & Dana'}</span>
-          <span className="tabular-nums opacity-85">
-            (<LivingNumber value={grantItems.length} role={dashboardRole} highlight={activeSection === 'grants' ? 'neutral' : 'primary'} />)
+          <span className="tabular-nums font-semibold">
+            (<LivingNumber value={grantItems.length} tone="inherit" />)
           </span>
         </button>
 
@@ -684,16 +763,279 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
           className={`flex-1 sm:flex-initial min-h-[38px] px-3.5 py-2 rounded-lg text-xs sm:text-sm inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
             activeSection === 'programs'
               ? `${roleTheme.segmentedActiveClass} shadow-2xs`
-              : 'text-black/70 dark:text-white/75 hover:text-black dark:hover:text-white font-medium'
+              : 'text-black/75 dark:text-white/80 hover:text-black dark:hover:text-white font-medium'
           }`}
         >
           <Calendar className="w-4 h-4 shrink-0" />
           <span>{isEn ? 'Programs & Training' : 'Program & Latihan'}</span>
-          <span className="tabular-nums opacity-85">
-            (<LivingNumber value={programItems.length} role={dashboardRole} highlight={activeSection === 'programs' ? 'neutral' : 'primary'} />)
+          <span className="tabular-nums font-semibold">
+            (<LivingNumber value={programItems.length} tone="inherit" />)
           </span>
         </button>
+
+        {!isAdminView && user && (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeSection === 'my_grants'}
+            onClick={() => handleSwitchSection('my_grants')}
+            className={`flex-1 sm:flex-initial min-h-[38px] px-3.5 py-2 rounded-lg text-xs sm:text-sm inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+              activeSection === 'my_grants'
+                ? `${roleTheme.segmentedActiveClass} shadow-2xs`
+                : 'text-black/75 dark:text-white/80 hover:text-black dark:hover:text-white font-medium'
+            }`}
+          >
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <span>{isEn ? 'My Grants' : 'Geran Saya'}</span>
+            <span className="tabular-nums font-semibold">({visibleGrants.length})</span>
+          </button>
+        )}
       </div>
+
+      {/* ================================================================= */}
+      {/* DEDICATED TAB: GERAN SAYA (KELAYAKAN, PENJEJAK 4 LANGKAH & SEMAKAN) */}
+      {/* ================================================================= */}
+      {activeSection === 'my_grants' && !isAdminView && (
+        <div className="space-y-4">
+          {/* Bar Kelayakan 3 Cip Ringkas */}
+          <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200 dark:border-zinc-700 p-4 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
+            <div className="flex flex-wrap items-center gap-2">
+              {[
+                { label: isEn ? 'Business Profile' : 'Profil Niaga', ok: hasBusinessProfile },
+                { label: isEn ? 'Valid SSM' : 'No. SSM Sah', ok: hasRegisteredSsm },
+                { label: isEn ? 'Ready to Apply' : 'Sedia Mohon', ok: isGrantReady }
+              ].map((chip) => (
+                <span
+                  key={chip.label}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border ${
+                    chip.ok
+                      ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300'
+                      : 'bg-rose-50 dark:bg-rose-950/50 border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300'
+                  }`}
+                >
+                  {chip.ok ? <Check className="w-3.5 h-3.5 stroke-[3]" /> : <X className="w-3.5 h-3.5 stroke-[3]" />}
+                  <span>{chip.label}</span>
+                </span>
+              ))}
+            </div>
+
+            {!isGrantReady && onGoToBusinessProfile && (
+              <button
+                type="button"
+                onClick={onGoToBusinessProfile}
+                className={roleTheme.compactSecondaryButtonClass}
+              >
+                {isEn ? 'Update Profile' : 'Kemaskini Profil'}
+              </button>
+            )}
+          </div>
+
+          {/* Senarai Kad Geran dengan Penjejak 4 Langkah */}
+          {visibleGrants.length === 0 ? (
+            <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200 dark:border-zinc-700 p-8 text-center space-y-3">
+              <p className="text-sm font-semibold text-black/70 dark:text-white/75">
+                {isEn ? 'No active grant applications.' : 'Tiada permohonan geran aktif.'}
+              </p>
+              <button
+                type="button"
+                onClick={() => handleSwitchSection('grants')}
+                className={roleTheme.compactPrimaryButtonClass}
+              >
+                {isEn ? 'Browse Grants' : 'Lihat Skim Geran'}
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {visibleGrants.map((grant) => {
+                const isDisbursed = grant.disbursementStatus === 'disbursed';
+                const needsRevision = grant.status === 'revision_required';
+                const steps = [
+                  { key: 'sent', label: isEn ? 'Submitted' : 'Dihantar', done: true },
+                  {
+                    key: 'mentor',
+                    label: isEn ? 'Mentor Review' : 'Semakan Mentor',
+                    done: Boolean(grant.mentorEndorsed)
+                  },
+                  {
+                    key: 'approved',
+                    label: isEn ? 'Approved' : 'Lulus',
+                    done: grant.status === 'approved'
+                  },
+                  {
+                    key: 'disbursed',
+                    label: isEn ? 'Disbursed' : 'Dana Disalur',
+                    done: isDisbursed
+                  }
+                ];
+
+                return (
+                  <div
+                    key={grant.id}
+                    className="bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200 dark:border-zinc-700 p-4 sm:p-5 space-y-4 shadow-2xs"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <h3 className="font-bold text-base text-black dark:text-white">
+                          {resolveGrantProgramTitle(grant)}
+                        </h3>
+                        <p className="text-xs text-black/65 dark:text-white/70 tabular-nums mt-0.5">
+                          {grant.businessName} · {grant.grantAmount || grant.amount} · SSM {grant.ssmNumber}
+                        </p>
+                      </div>
+                      <span
+                        className={`px-2.5 py-1 rounded-lg border text-xs font-bold shrink-0 ${
+                          isDisbursed || grant.status === 'approved'
+                            ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300'
+                            : needsRevision
+                            ? 'bg-amber-50 dark:bg-amber-950/50 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300'
+                            : grant.status === 'rejected'
+                            ? 'bg-rose-50 dark:bg-rose-950/50 border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300'
+                            : 'bg-blue-50 dark:bg-blue-950/50 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300'
+                        }`}
+                      >
+                        {isDisbursed
+                          ? isEn
+                            ? 'Disbursed'
+                            : 'Dana Disalur'
+                          : needsRevision
+                          ? isEn
+                            ? 'Needs Revision'
+                            : 'Perlu Baiki'
+                          : localizeApprovalStatus(grant.status, language)}
+                      </span>
+                    </div>
+
+                    {/* 4-Step Compact Stepper */}
+                    <div className="flex items-center flex-wrap sm:flex-nowrap gap-2 sm:gap-3 pt-1">
+                      {steps.map((st, idx) => (
+                        <React.Fragment key={st.key}>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <span
+                              className={`w-6 h-6 rounded-full text-xs font-extrabold inline-flex items-center justify-center border ${
+                                st.done
+                                  ? 'bg-emerald-700 text-white border-emerald-700'
+                                  : 'bg-slate-100 dark:bg-zinc-800 text-black/80 dark:text-white/80 border-slate-300 dark:border-zinc-600'
+                              }`}
+                            >
+                              {st.done ? <Check className="w-3.5 h-3.5 stroke-[3]" /> : idx + 1}
+                            </span>
+                            <span
+                              className={`text-xs font-bold whitespace-nowrap ${
+                                st.done ? 'text-black dark:text-white' : 'text-black/55 dark:text-white/55'
+                              }`}
+                            >
+                              {st.label}
+                            </span>
+                          </div>
+                          {idx < steps.length - 1 && (
+                            <div
+                              className={`hidden sm:block h-0.5 flex-1 min-w-[16px] rounded-full ${
+                                st.done ? 'bg-emerald-500' : 'bg-slate-200 dark:bg-zinc-700'
+                              }`}
+                            />
+                          )}
+                        </React.Fragment>
+                      ))}
+                    </div>
+
+                    {/* Rujukan Agihan Dana */}
+                    {isDisbursed && grant.disbursementRef && (
+                      <div className="px-3.5 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 flex items-center gap-2 text-xs font-bold text-emerald-800 dark:text-emerald-300">
+                        <Banknote className="w-4 h-4 shrink-0" />
+                        <span>
+                          {isEn ? 'Ref: ' : 'Rujukan Agihan: '}
+                          {grant.disbursementRef}
+                        </span>
+                      </div>
+                    )}
+
+                    {/* Maklum Balas & Kemaskini Semula Mentor */}
+                    {needsRevision && (
+                      <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-xs font-bold text-amber-900 dark:text-amber-200">
+                            {grant.mentorFeedback || (isEn ? 'Please update details.' : 'Sila kemaskini butiran.')}
+                          </span>
+                          {editingRevisionGrantId !== grant.id && (
+                            <button
+                              type="button"
+                              onClick={() => startRevisionEdit(grant)}
+                              className={`px-3 py-1.5 text-xs inline-flex items-center gap-1.5 ${roleTheme.compactPrimaryButtonClass}`}
+                            >
+                              <RotateCcw className="w-3.5 h-3.5" />
+                              <span>{isEn ? 'Update & Resubmit' : 'Kemaskini & Hantar'}</span>
+                            </button>
+                          )}
+                        </div>
+
+                        {editingRevisionGrantId === grant.id && (
+                          <div className="pt-2 border-t border-amber-200 dark:border-amber-800 space-y-2.5">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                              <input
+                                type="text"
+                                value={revSsm}
+                                onChange={(e) => setRevSsm(e.target.value)}
+                                placeholder={isEn ? 'Valid SSM No.' : 'No. SSM Sah'}
+                                className={`px-3 py-2 rounded-xl text-xs font-mono ${roleTheme.inputClass}`}
+                              />
+                              <input
+                                type="text"
+                                value={revBankAcc}
+                                onChange={(e) => setRevBankAcc(e.target.value)}
+                                placeholder={isEn ? 'Bank Account No.' : 'No. Akaun Bank'}
+                                className={`px-3 py-2 rounded-xl text-xs font-mono ${roleTheme.inputClass}`}
+                              />
+                            </div>
+                            <textarea
+                              rows={2}
+                              value={revPurpose}
+                              onChange={(e) => setRevPurpose(e.target.value)}
+                              placeholder={isEn ? 'Fund purpose' : 'Cadangan penggunaan dana'}
+                              className={`w-full px-3 py-2 rounded-xl text-xs ${roleTheme.inputClass}`}
+                            />
+                            <div className="flex justify-end gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setEditingRevisionGrantId(null)}
+                                className={roleTheme.compactSecondaryButtonClass}
+                              >
+                                {isEn ? 'Cancel' : 'Batal'}
+                              </button>
+                              <button
+                                type="button"
+                                disabled={resubmittingGrant}
+                                onClick={() => handleSubmitRevision(grant)}
+                                className={roleTheme.compactPrimaryButtonClass}
+                              >
+                                {resubmittingGrant ? (isEn ? 'Sending...' : 'Menghantar...') : isEn ? 'Resubmit' : 'Hantar Semula'}
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Tindakan Batal Jika Masih Dalam Semakan */}
+                    {(grant.status === 'pending' || needsRevision) && onCancelGrant && (
+                      <div className="flex justify-end">
+                        <button
+                          type="button"
+                          disabled={cancellingGrantId === grant.id}
+                          onClick={() => handleCancelGrantClick(grant)}
+                          className={`px-3 py-1.5 text-xs ${roleTheme.dangerOutlineButtonClass}`}
+                        >
+                          <XCircle className="w-3.5 h-3.5" />
+                          <span>{isEn ? 'Cancel' : 'Batal'}</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Active Grant Applications Status & Cancel Controls (Grants Tab + Youth Only) */}
       {!isAdminView && activeSection === 'grants' && visibleGrants.length > 0 && (
@@ -782,7 +1124,7 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
       )}
 
       {/* Compact Horizontal Featured Spotlight Card */}
-      {spotlightProgram && displaySpotlight && (
+      {activeSection !== 'my_grants' && spotlightProgram && displaySpotlight && (
         <section
           aria-label={isEn ? 'Featured Spotlight' : 'Sorotan Pilihan Utama'}
           style={{ '--stagger': 1 } as React.CSSProperties}
@@ -871,6 +1213,7 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
       )}
 
       {/* Catalog Container: Integrated Toolbar + Visual Card Grid */}
+      {activeSection !== 'my_grants' && (
       <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200 dark:border-zinc-700 shadow-2xs overflow-visible">
         {/* Preserved Integrated Toolbar (Search, Contextual Filter, Sort, Admin Add) */}
         <ReferenceTableToolbar
@@ -1193,6 +1536,7 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
           </>
         )}
       </div>
+      )}
 
       {/* Program & Grant Full Details Modal */}
       {detailProgram && (() => {

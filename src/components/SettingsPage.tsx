@@ -605,7 +605,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
             bankAccountNumber: settingsBankAccountNumber.trim(),
             businessHours: settingsBusinessHours.trim(),
             businessAddress: settingsBusinessAddress.trim(),
-            isApproved: true,
+            isApproved: false,
             isFeatured: false,
             createdAt: new Date().toISOString()
           });

@@ -89,6 +89,30 @@ export function validateSSM(ssmNumber?: string): boolean {
 }
 
 /**
+ * Strictly validates that an SSM registration number is actually registered
+ * (non-empty, not placeholder text such as "Dalam Proses", and contains at least 6 digits).
+ */
+export function isValidRegisteredSsm(ssmNumber?: string): boolean {
+  if (!ssmNumber) return false;
+  const cleaned = ssmNumber.trim();
+  if (cleaned.length < 6) return false;
+  const lower = cleaned.toLowerCase();
+  if (
+    lower.includes('proses') ||
+    lower.includes('progress') ||
+    lower.includes('pending') ||
+    lower.includes('belum') ||
+    lower.includes('tiada') ||
+    lower === '-' ||
+    lower === 'n/a'
+  ) {
+    return false;
+  }
+  const digitsCount = (cleaned.match(/\d/g) || []).length;
+  return digitsCount >= 6 && /^[0-9A-Za-z\s\-]+$/.test(cleaned);
+}
+
+/**
  * Validates Malaysian Phone Number
  */
 export function validateMalaysianPhone(phone: string): boolean {

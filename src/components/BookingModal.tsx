@@ -127,7 +127,11 @@ export const BookingModal: React.FC<BookingModalProps> = ({
         return undefined;
       },
       icNumber: (value, _vals, lang) => {
-        if (!value.trim()) return undefined;
+        if (!value.trim()) {
+          return lang === 'en'
+            ? 'Please enter a valid 12-digit MyKad number.'
+            : 'Sila masukkan nombor MyKad 12 digit yang sah.';
+        }
         const icValidation = validateMyKad(value);
         if (!icValidation.isValid) {
           return (
@@ -289,7 +293,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
         applicantName: userProfile?.fullName || user.displayName || (isEn ? 'Youth Entrepreneur' : 'Usahawan Belia'),
         applicantEmail: user.email || '',
         applicantPhone: phone || userProfile?.phone || '+60',
-        applicantMyKad: icNumber.trim() || undefined,
+        applicantMyKad: icNumber.trim(),
         businessName,
         businessCategory,
         durationMonths,
@@ -853,10 +857,11 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
                     <div>
                       <label className="text-sm sm:text-[0.9375rem] font-medium text-black dark:text-white block mb-2">
-                        {isEn ? 'MyKad Number' : 'Nombor Kad Pengenalan'}
+                        {isEn ? 'MyKad Number *' : 'Nombor Kad Pengenalan *'}
                       </label>
                       <input
                         type="text"
+                        required
                         maxLength={14}
                         aria-invalid={Boolean(fieldErrors.icNumber)}
                         placeholder={isEn ? 'Enter MyKad number' : 'Masukkan nombor kad pengenalan'}

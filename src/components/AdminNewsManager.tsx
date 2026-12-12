@@ -37,7 +37,7 @@ import {
   WorkspaceHeaderCard,
   getWorkspaceActiveRowClass
 } from './GoogleWorkspaceSplitPane';
-import { RowActionMenu } from './ReferenceTableKit';
+import { ActionButtonGroup } from './ReferenceTableKit';
 import { resolveMediaUrl } from '../utils/visualAssets';
 import { localizeNewsCategory, localizeNewsDisplay } from '../utils/i18nHelpers';
 
@@ -871,52 +871,36 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
                     </>
                   }
                   actions={
-                    <RowActionMenu
-                      buttonClassName={adminTheme.iconButtonClass}
-                      menuWidthClass="w-52"
-                      ariaLabel={`${isEn ? 'Actions for' : 'Tindakan untuk'} ${dispSelected.title}`}
-                      items={[
-                        {
-                          label: isEn ? 'Edit Article' : 'Edit Berita',
-                          icon: <Edit3 className="w-3.5 h-3.5" />,
-                          tone: 'accent',
-                          onClick: () => handleOpenEdit(selectedNews)
-                        },
-                        {
-                          label: selectedNews.isPinned
-                            ? isEn
-                              ? 'Unpin Article'
-                              : 'Nyahpin Berita'
-                            : isEn
-                            ? 'Pin as Featured'
-                            : 'Pin Berita Utama',
-                          icon: selectedNews.isPinned ? <PinOff className="w-3.5 h-3.5" /> : <Pin className="w-3.5 h-3.5" />,
-                          onClick: () => handleQuickTogglePin(selectedNews)
-                        },
+                    <ActionButtonGroup
+                      roleOverride="admin"
+                      primaryActions={[
                         {
                           label: selectedNews.status === 'published'
-                            ? isEn
-                              ? 'Move to Draft'
-                              : 'Jadikan Draf'
-                            : isEn
-                            ? 'Publish Article'
-                            : 'Siarkan Berita',
+                            ? (isEn ? 'Move to Draft' : 'Jadikan Draf')
+                            : (isEn ? 'Publish' : 'Siarkan'),
                           icon: selectedNews.status === 'published' ? <FileEdit className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />,
+                          tone: selectedNews.status === 'published' ? 'secondary' : 'primary',
                           onClick: () => handleQuickToggleStatus(selectedNews)
                         },
                         {
-                          label: isEn ? 'Delete Article' : 'Padam Berita',
-                          icon: <Trash2 className="w-3.5 h-3.5" />,
-                          tone: 'danger',
-                          dividerBefore: true,
-                          onClick: () =>
-                            confirmDelete({
-                              itemName: dispSelected.title,
-                              itemType: isEn ? 'Portal News' : 'Berita Portal',
-                              onConfirm: () => handleDelete(selectedNews.id)
-                            })
+                          label: selectedNews.isPinned
+                            ? (isEn ? 'Unpin' : 'Nyahpin')
+                            : (isEn ? 'Pin' : 'Pin'),
+                          icon: selectedNews.isPinned ? <PinOff className="w-3.5 h-3.5" /> : <Pin className="w-3.5 h-3.5" />,
+                          tone: 'secondary',
+                          onClick: () => handleQuickTogglePin(selectedNews)
                         }
                       ]}
+                      onEdit={() => handleOpenEdit(selectedNews)}
+                      editLabel={isEn ? 'Edit Article' : 'Edit Berita'}
+                      onDelete={() =>
+                        confirmDelete({
+                          itemName: dispSelected.title,
+                          itemType: isEn ? 'Portal News' : 'Berita Portal',
+                          onConfirm: () => handleDelete(selectedNews.id)
+                        })
+                      }
+                      deleteLabel={isEn ? 'Delete Article' : 'Padam Berita'}
                     />
                   }
                 />

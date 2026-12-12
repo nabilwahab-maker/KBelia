@@ -1574,35 +1574,54 @@ function MainApp() {
     }
   }, [user?.uid, user?.isDemo, firebaseAuthUid, isAdmin]);
 
-  // Synchronize slot occupancy with approved/pending bookings and active registered tenants
+  // Synchronize slot status with active maintenance tickets, reserved/occupied bookings, and released cancellations
   const enrichedSlots = React.useMemo(() => {
     return slots.map(slot => {
+      // 0. Active maintenance ticket (in_progress) overrides slot status to 'maintenance'
+      const activeMaintenance = maintenanceTickets.find(
+        t => t.status === 'in_progress' && t.slotCode?.trim().toUpperCase() === slot.code?.trim().toUpperCase()
+      );
+      if (activeMaintenance) {
+        return {
+          ...slot,
+          status: 'maintenance' as SlotStatus
+        };
+      }
+
       // 1. Check if there is an approved booking for this slot
       const approvedBooking = bookings.find(b => 
         b.status === 'approved' && (b.slotId === slot.id || b.slotCode === slot.code)
       );
       if (approvedBooking) {
+        const isPaid = approvedBooking.paymentStatus === 'paid' && Boolean(approvedBooking.paymentReference);
+        const isActivated = Boolean(approvedBooking.tenancySigned && isPaid);
         return {
           ...slot,
-          status: 'occupied' as SlotStatus,
+          status: (isActivated ? 'occupied' : 'reserved') as SlotStatus,
           currentTenantBusinessName: approvedBooking.businessName || slot.currentTenantBusinessName,
           currentTenantId: approvedBooking.applicantId || slot.currentTenantId
         };
       }
 
-      // 2. Check if there is a pending booking for this slot
-      const pendingBooking = bookings.find(b => 
-        b.status === 'pending' && (b.slotId === slot.id || b.slotCode === slot.code)
+      // 2. Pending booking does NOT lock/reserve the physical slot until Admin approves
+      // 3. Release stale tenant metadata if slot previously belonged to a cancelled/rejected booking
+      const releasedBooking = bookings.find(
+        b =>
+          (b.status === 'cancelled' || b.status === 'rejected') &&
+          (b.slotId === slot.id || b.slotCode === slot.code) &&
+          slot.currentTenantId &&
+          b.applicantId === slot.currentTenantId
       );
-      if (pendingBooking && slot.status === 'available') {
+      if (releasedBooking) {
         return {
           ...slot,
-          status: 'reserved' as SlotStatus,
-          currentTenantBusinessName: pendingBooking.businessName || slot.currentTenantBusinessName
+          status: 'available' as SlotStatus,
+          currentTenantBusinessName: '',
+          currentTenantId: ''
         };
       }
 
-      // 3. If slot has registered tenant name, ensure status is strictly 'occupied'
+      // 4. Historical occupied tenant without a booking record stays occupied
       if (slot.currentTenantBusinessName && slot.status === 'available') {
         return {
           ...slot,
@@ -1612,7 +1631,7 @@ function MainApp() {
 
       return slot;
     });
-  }, [slots, bookings]);
+  }, [slots, bookings, maintenanceTickets]);
 
   const hasActiveYouthBooking =
     isYouth &&
@@ -1877,6 +1896,13 @@ function MainApp() {
           initialGrantAmount={selectedGrantAmount}
           programs={programs}
           portalSettings={portalSettings}
+          myBusiness={myBusiness}
+          existingGrants={myYouthGrants}
+          onGoToBusinessProfile={() => {
+            handleCloseGrantModal();
+            setMerchantSubTab('profile');
+            navigateWithSkeleton('merchant', 'profile');
+          }}
           onSuccess={() => {
             triggerRefresh();
             handleCloseGrantModal();
@@ -2347,8 +2373,13 @@ function MainApp() {
                   programs={programs} 
                   grantApplications={isAdmin ? grantApplications : myYouthGrants}
                   programRegistrations={programRegistrations}
+                  myBusiness={myBusiness}
                   onOpenGrantModal={isYouth ? handleOpenGrantModal : undefined}
                   onCancelGrant={isYouth ? handleCancelGrantApplication : undefined}
+                  onGoToBusinessProfile={isYouth ? () => {
+                    setMerchantSubTab('profile');
+                    navigateWithSkeleton('merchant', 'profile');
+                  } : undefined}
                   onRequireLogin={promptBeliaLoginForAction}
                   onAddProgram={isAdmin ? () => { setAdminSubTab('programs'); navigateWithSkeleton('admin', 'programs'); } : undefined}
                   onRefresh={triggerRefresh}
@@ -2769,6 +2800,13 @@ function MainApp() {
         initialGrantAmount={selectedGrantAmount}
         programs={programs}
         portalSettings={portalSettings}
+        myBusiness={myBusiness}
+        existingGrants={myYouthGrants}
+        onGoToBusinessProfile={() => {
+          handleCloseGrantModal();
+          setMerchantSubTab('profile');
+          navigateWithSkeleton('merchant', 'profile');
+        }}
         onSuccess={() => {
           triggerRefresh();
           handleCloseGrantModal();

@@ -7,7 +7,6 @@ import {
   ThumbsUp,
   MessageCircle,
   Edit3,
-  Trash2,
   RotateCcw,
   X,
   Send,
@@ -34,7 +33,7 @@ import { emitAdminOrMentorNotification } from '../services/notificationStore';
 import { showToast } from './ToastNotification';
 import { useAuth } from '../context/AuthContext';
 import { useConfirmDelete } from '../context/ConfirmDeleteContext';
-import { ReferenceTableToolbar, RowActionMenu, RowActionItem } from './ReferenceTableKit';
+import { ActionButtonGroup, ReferenceTableToolbar } from './ReferenceTableKit';
 import { PaginationBar, usePagination } from './PaginationBar';
 import { ToolbarSortOption } from '../utils/sortUtils';
 import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
@@ -678,7 +677,7 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
                   >
                     <ThumbsUp className="w-3 h-3" />
                     <span>
-                      <LivingNumber value={featuredPost.helpfulCount || 0} role={dashboardRole} />{' '}
+                      <LivingNumber value={featuredPost.helpfulCount || 0} tone="inherit" />{' '}
                       {isEn ? 'Helpful' : 'Bermanfaat'}
                     </span>
                   </button>
@@ -771,7 +770,7 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
                             >
                               <ThumbsUp className="w-3 h-3" />
                               <span>
-                                <LivingNumber value={post.helpfulCount || 0} role={dashboardRole} revealOnScroll />
+                                <LivingNumber value={post.helpfulCount || 0} tone="inherit" revealOnScroll />
                               </span>
                             </button>
 
@@ -1323,23 +1322,30 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
                   </button>
 
                   {(isAdmin || selectedPost.authorId === currentUserId) && (
-                    <RowActionMenu
-                      buttonClassName={roleTheme.iconButtonClass}
-                      menuWidthClass="w-52"
-                      ariaLabel={isEn ? 'Topic actions' : 'Tindakan topik'}
-                      items={[
+                    <ActionButtonGroup
+                      compact
+                      primaryActions={[
                         ...(isAdmin
                           ? [
                               {
                                 label: selectedPost.isPinned
+                                  ? isEn
+                                    ? 'Unpin'
+                                    : 'Nyahpin'
+                                  : isEn
+                                  ? 'Pin'
+                                  : 'Pin',
+                                icon: <Pin className="w-3.5 h-3.5" />,
+                                tone: 'secondary' as const,
+                                title: selectedPost.isPinned
                                   ? isEn
                                     ? 'Unpin Topic'
                                     : 'Nyahpin Topik'
                                   : isEn
                                   ? 'Pin Topic'
                                   : 'Pin Topik',
-                                icon: <Pin className="w-3.5 h-3.5" />,
-                                onClick: () => handleAdminPinToggle({ stopPropagation: () => {} } as React.MouseEvent, selectedPost)
+                                onClick: () =>
+                                  handleAdminPinToggle({ stopPropagation: () => {} } as React.MouseEvent, selectedPost)
                               }
                             ]
                           : []),
@@ -1347,32 +1353,27 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
                           label:
                             selectedPost.status === 'resolved'
                               ? isEn
-                                ? 'Reopen Topic'
+                                ? 'Reopen'
                                 : 'Buka Semula'
                               : isEn
                               ? 'Mark Answered'
                               : 'Tandakan Terjawab',
                           icon: <CheckCircle2 className="w-3.5 h-3.5" />,
-                          onClick: () => handleTogglePostStatus({ stopPropagation: () => {} } as React.MouseEvent, selectedPost)
-                        },
-                        {
-                          label: isEn ? 'Edit Topic' : 'Sunting Topik',
-                          icon: <Edit3 className="w-3.5 h-3.5" />,
-                          onClick: () => openEditModal(selectedPost)
-                        },
-                        {
-                          label: isEn ? 'Delete Topic' : 'Padam Topik',
-                          icon: <Trash2 className="w-3.5 h-3.5" />,
-                          tone: 'danger',
-                          dividerBefore: true,
+                          tone: selectedPost.status === 'resolved' ? 'secondary' : 'primary',
                           onClick: () =>
-                            confirmDelete({
-                              itemName: selectedPost.title,
-                              itemType: isEn ? 'Discussion Topic' : 'Topik Perbincangan',
-                              onConfirm: () => handleDeletePost(selectedPost.id)
-                            })
+                            handleTogglePostStatus({ stopPropagation: () => {} } as React.MouseEvent, selectedPost)
                         }
-                      ] as RowActionItem[]}
+                      ]}
+                      onEdit={() => openEditModal(selectedPost)}
+                      editLabel={isEn ? 'Edit Topic' : 'Sunting Topik'}
+                      onDelete={() =>
+                        confirmDelete({
+                          itemName: selectedPost.title,
+                          itemType: isEn ? 'Discussion Topic' : 'Topik Perbincangan',
+                          onConfirm: () => handleDeletePost(selectedPost.id)
+                        })
+                      }
+                      deleteLabel={isEn ? 'Delete Topic' : 'Padam Topik'}
                     />
                   )}
                 </div>

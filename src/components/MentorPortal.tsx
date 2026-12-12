@@ -63,6 +63,7 @@ import {
   endorseGrantApplicationRecord,
   getDeletedIds,
   isProductionAuthenticated,
+  requestGrantRevision,
   saveGrantEndorsementRecord,
   saveMenteeGrantCheckRecord,
   saveMentoringLogRecord,
@@ -111,7 +112,7 @@ import { LivingNumber } from './LivingNumber';
 import { AnimatedShimmerBar, AnimatedShimmerBarProps } from './AnimatedShimmerBar';
 import { PortalImage } from './PortalImage';
 import { PaginationBar, usePagination } from './PaginationBar';
-import { ReferenceTableToolbar, RowActionMenu, RowActionItem } from './ReferenceTableKit';
+import { ActionButtonGroup, ReferenceTableToolbar, RowActionMenu, RowActionItem } from './ReferenceTableKit';
 import {
   GoogleWorkspaceSplitPane,
   SidePreviewEmptyState,
@@ -646,6 +647,9 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
   const [newEndorsementJustification, setNewEndorsementJustification] = useState('');
   const [newEndorsementReadiness, setNewEndorsementReadiness] = useState('');
   const [isEndorsementConfirmed, setIsEndorsementConfirmed] = useState(false);
+  const [revisionOpenGrantId, setRevisionOpenGrantId] = useState<string | null>(null);
+  const [revisionDraftByGrant, setRevisionDraftByGrant] = useState<Record<string, string>>({});
+  const [revisionBusyId, setRevisionBusyId] = useState<string | null>(null);
 
   const grantReviewSortOptions: ToolbarSortOption[] = buildStandardSortOptions([
     { value: 'amount_desc', label: isEn ? 'Grant Amount (Highest)' : 'Amaun Geran (Tertinggi)' },
@@ -1061,7 +1065,9 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
   };
 
   const activeYouthGrants = grantApplications.filter(g => g.status !== 'cancelled');
-  const pendingMentorGrants = activeYouthGrants.filter(g => g.status === 'pending' && !g.mentorEndorsed);
+  const pendingMentorGrants = activeYouthGrants.filter(
+    g => (g.status === 'pending' || g.status === 'revision_required') && !g.mentorEndorsed
+  );
   const uniqueGrantReviewDistricts = Array.from(
     new Set(pendingMentorGrants.map(g => g.district).filter(Boolean))
   ).sort() as KelantanDistrict[];
@@ -1386,6 +1392,51 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
     setShowEndorsementTemplates(false);
     setIsEndorsementConfirmed(false);
     setIsNewEndorsementModalOpen(true);
+  };
+
+  const handleRequestGrantRevision = async (grant: GrantApplication) => {
+    const feedback = (revisionDraftByGrant[grant.id] || '').trim();
+    if (!feedback) {
+      triggerToast(
+        isEn
+          ? 'Enter a short correction note for the entrepreneur.'
+          : 'Masukkan catatan ringkas pembetulan untuk usahawan.',
+        'warning'
+      );
+      return;
+    }
+    setRevisionBusyId(grant.id);
+    try {
+      await requestGrantRevision(grant.id, feedback, grant);
+      if (grant.applicantId) {
+        emitAdminOrMentorNotification({
+          title: isEn
+            ? `Grant Revision Needed: ${grant.businessName}`
+            : `Kemaskini Geran Diperlukan: ${grant.businessName}`,
+          message: feedback,
+          type: 'grant',
+          senderRole: 'mentor',
+          targetRole: 'youth',
+          targetUserId: grant.applicantId,
+          sender: currentMentor.name,
+          actionTab: 'ceed'
+        });
+      }
+      setRevisionOpenGrantId(null);
+      onRefresh?.();
+      showToast(
+        isEn
+          ? 'Revision request sent to applicant.'
+          : 'Permintaan kemaskini dihantar kepada pemohon.'
+      );
+    } catch {
+      triggerToast(
+        isEn ? 'Failed to send revision request.' : 'Gagal menghantar permintaan kemaskini.',
+        'error'
+      );
+    } finally {
+      setRevisionBusyId(null);
+    }
   };
 
   // Issue New Grant Endorsement
@@ -2684,36 +2735,32 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                         </div>
 
                         <div className="shrink-0 flex items-center">
-                          <RowActionMenu
-                            buttonClassName={mentorTheme.iconButtonClass}
-                            menuWidthClass="w-52"
-                            ariaLabel={`${isEn ? 'Actions for' : 'Tindakan untuk'} ${reg.entrepreneurName}`}
-                            items={[
-                              ...(reg.status === 'pending'
-                                ? [
-                                    {
-                                      label: isEn ? 'Confirm Session' : 'Sahkan Sesi',
-                                      icon: <Calendar className="w-3.5 h-3.5" />,
-                                      tone: 'accent' as const,
-                                      onClick: () => handleStatusChange(reg, 'confirmed')
+                          <ActionButtonGroup
+                            roleOverride="mentor"
+                            compact
+                            primaryActions={[
+                              reg.status === 'pending'
+                                ? {
+                                    label: isEn ? 'Confirm Session' : 'Sahkan Sesi',
+                                    icon: <Calendar className="w-3.5 h-3.5" />,
+                                    tone: 'primary',
+                                    onClick: () => handleStatusChange(reg, 'confirmed')
+                                  }
+                                : {
+                                    label: isEn ? 'Complete & Log' : 'Selesai & Log',
+                                    icon: <Check className="w-3.5 h-3.5" />,
+                                    tone: 'primary',
+                                    onClick: () => {
+                                      handleStatusChange(reg, 'completed');
+                                      openCreateLogForMentee(reg.entrepreneurName, reg.businessName);
                                     }
-                                  ]
-                                : [
-                                    {
-                                      label: isEn ? 'Complete & Log' : 'Selesai & Log',
-                                      icon: <Check className="w-3.5 h-3.5" />,
-                                      tone: 'accent' as const,
-                                      onClick: () => {
-                                        handleStatusChange(reg, 'completed');
-                                        openCreateLogForMentee(reg.entrepreneurName, reg.businessName);
-                                      }
-                                    }
-                                  ]),
+                                  },
                               ...(reg.meetingLink
                                 ? [
                                     {
-                                      label: isEn ? 'Copy Meet Link' : 'Salin Pautan Meet',
+                                      label: isEn ? 'Copy Meet' : 'Salin Meet',
                                       icon: <Copy className="w-3.5 h-3.5" />,
+                                      tone: 'secondary' as const,
                                       onClick: () => {
                                         if (typeof navigator !== 'undefined' && navigator.clipboard) {
                                           void navigator.clipboard.writeText(reg.meetingLink || '');
@@ -3072,31 +3119,23 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                               </span>
                             </td>
                             <td className="py-3.5 px-4 text-right whitespace-nowrap">
-                              <RowActionMenu
-                                ariaLabel={`${isEn ? 'Actions for' : 'Tindakan untuk'} ${mentee.entrepreneurName}`}
-                                items={[
+                              <ActionButtonGroup
+                                roleOverride="mentor"
+                                compact
+                                primaryActions={[
                                   {
                                     label: isEn ? 'Open Session' : 'Buka Sesi',
+                                    tone: 'primary',
                                     onClick: () => {
                                       setSelectedSessionId(mentee.id);
                                       if (mentee.status === 'completed') setStatusFilter('completed');
                                       else setStatusFilter('all');
                                       handleSubTabChange('sessions');
-                                    },
-                                    tone: 'accent'
+                                    }
                                   },
                                   {
-                                    label: mentee.mentorActionPlan
-                                      ? isEn
-                                        ? 'Update Notes'
-                                        : 'Kemaskini Nota'
-                                      : isEn
-                                      ? 'Add Notes'
-                                      : 'Tambah Nota',
-                                    onClick: () => handleOpenNotesModal(mentee)
-                                  },
-                                  {
-                                    label: isEn ? 'Issue Endorsement' : 'Syor Sokongan',
+                                    label: isEn ? 'Endorse' : 'Syor Sokongan',
+                                    tone: 'secondary',
                                     onClick: () => {
                                       setNewEndorsementMenteeName(mentee.entrepreneurName);
                                       setNewEndorsementBusinessName(mentee.businessName);
@@ -3105,6 +3144,16 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                                     }
                                   }
                                 ]}
+                                onEdit={() => handleOpenNotesModal(mentee)}
+                                editLabel={
+                                  mentee.mentorActionPlan
+                                    ? isEn
+                                      ? 'Update Notes'
+                                      : 'Kemaskini Nota'
+                                    : isEn
+                                    ? 'Add Notes'
+                                    : 'Tambah Nota'
+                                }
                               />
                             </td>
                           </tr>
@@ -3453,17 +3502,15 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                           </>
                         }
                         actions={
-                          <RowActionMenu
-                            buttonClassName={mentorTheme.iconButtonClass}
-                            menuWidthClass="w-60"
-                            ariaLabel={isEn ? `Actions for ${activeSession.entrepreneurName}` : `Tindakan untuk ${activeSession.entrepreneurName}`}
-                            items={[
+                          <ActionButtonGroup
+                            roleOverride="mentor"
+                            primaryActions={[
                               ...(activeSession.status === 'pending'
                                 ? [
                                     {
                                       label: isEn ? 'Confirm Session' : 'Sahkan Sesi',
                                       icon: <Calendar className="w-3.5 h-3.5" />,
-                                      tone: 'accent' as const,
+                                      tone: 'primary' as const,
                                       onClick: () => handleStatusChange(activeSession, 'confirmed')
                                     }
                                   ]
@@ -3472,31 +3519,15 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                                     {
                                       label: isEn ? 'Mark Completed' : 'Tandakan Selesai',
                                       icon: <CheckCircle2 className="w-3.5 h-3.5" />,
-                                      tone: 'accent' as const,
+                                      tone: 'primary' as const,
                                       onClick: () => handleStatusChange(activeSession, 'completed')
                                     }
                                   ]
                                 : []),
                               {
-                                label: activeSession.mentorActionPlan
-                                  ? isEn
-                                    ? 'Update Notes'
-                                    : 'Kemaskini Nota'
-                                  : isEn
-                                  ? 'Add Notes'
-                                  : 'Tambah Nota',
-                                icon: <Edit3 className="w-3.5 h-3.5" />,
-                                onClick: () => handleOpenNotesModal(activeSession)
-                              },
-                              {
-                                label: isEn ? 'Write Session Note' : 'Tulis Rekod Sesi',
-                                icon: <FileText className="w-3.5 h-3.5" />,
-                                onClick: () =>
-                                  openCreateLogForMentee(activeSession.entrepreneurName, activeSession.businessName)
-                              },
-                              {
                                 label: isEn ? 'Grant Support' : 'Sokongan Geran',
                                 icon: <Award className="w-3.5 h-3.5" />,
+                                tone: 'secondary',
                                 onClick: () => {
                                   setActiveEndorsementGrantId(null);
                                   setNewEndorsementMenteeName(activeSession.entrepreneurName);
@@ -3504,6 +3535,29 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                                   setNewEndorsementDistrict(activeSession.district);
                                   setIsNewEndorsementModalOpen(true);
                                 }
+                              }
+                            ]}
+                            onEdit={() => handleOpenNotesModal(activeSession)}
+                            editLabel={
+                              activeSession.mentorActionPlan
+                                ? isEn
+                                  ? 'Update Notes'
+                                  : 'Kemaskini Nota'
+                                : isEn
+                                ? 'Add Notes'
+                                : 'Tambah Nota'
+                            }
+                            overflowAriaLabel={
+                              isEn
+                                ? `More actions for ${activeSession.entrepreneurName}`
+                                : `Tindakan lanjut untuk ${activeSession.entrepreneurName}`
+                            }
+                            overflowItems={[
+                              {
+                                label: isEn ? 'Write Session Note' : 'Tulis Rekod Sesi',
+                                icon: <FileText className="w-3.5 h-3.5" />,
+                                onClick: () =>
+                                  openCreateLogForMentee(activeSession.entrepreneurName, activeSession.businessName)
                               },
                               ...(activeSession.meetingLink
                                 ? [
@@ -3584,15 +3638,14 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                                 {activeSession.meetingLink}
                               </span>
                             </div>
-                            <RowActionMenu
-                              buttonClassName={mentorTheme.iconButtonClass}
-                              menuWidthClass="w-52"
-                              ariaLabel={isEn ? 'Google Meet link actions' : 'Tindakan pautan Google Meet'}
-                              items={[
+                            <ActionButtonGroup
+                              roleOverride="mentor"
+                              compact
+                              primaryActions={[
                                 {
-                                  label: isEn ? 'Open Google Meet' : 'Buka Meet',
+                                  label: isEn ? 'Open Meet' : 'Buka Meet',
                                   icon: <Video className="w-3.5 h-3.5" />,
-                                  tone: 'accent',
+                                  tone: 'primary',
                                   onClick: () => {
                                     if (typeof window !== 'undefined') {
                                       window.open(activeSession.meetingLink, '_blank', 'noopener,noreferrer');
@@ -3600,8 +3653,9 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                                   }
                                 },
                                 {
-                                  label: isEn ? 'Copy Meet Link' : 'Salin Pautan',
+                                  label: isEn ? 'Copy Link' : 'Salin Pautan',
                                   icon: <Copy className="w-3.5 h-3.5" />,
+                                  tone: 'secondary',
                                   onClick: () => {
                                     navigator.clipboard?.writeText(activeSession.meetingLink || '');
                                     showToast(isEn ? 'Google Meet link copied.' : 'Pautan Google Meet disalin.');
@@ -4325,7 +4379,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                       <span className="text-xs font-medium text-slate-600 dark:text-slate-400 block">
                         {isEn ? 'Incomplete' : 'Belum Lengkap'}
                       </span>
-                      <span className="font-display text-2xl font-bold text-amber-600 dark:text-amber-400 tabular-nums mt-0.5 block">
+                      <span className="font-display text-2xl font-bold text-amber-700 dark:text-amber-400 tabular-nums mt-0.5 block">
                         {readinessStats.inProgress + readinessStats.unreviewed}
                       </span>
                     </button>
@@ -5061,8 +5115,10 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                           </p>
                           <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
                             <span className="truncate">{grant.programTitle}</span>
-                            <span className="text-amber-700 dark:text-amber-300 font-semibold shrink-0">
-                              {isEn ? 'Needs Support' : 'Perlu Sokongan'}
+                            <span className={`font-semibold shrink-0 ${grant.status === 'revision_required' ? 'text-rose-700 dark:text-rose-300' : 'text-amber-700 dark:text-amber-300'}`}>
+                              {grant.status === 'revision_required'
+                                ? (isEn ? 'Awaiting Revision' : 'Menunggu Baiki')
+                                : (isEn ? 'Needs Support' : 'Perlu Sokongan')}
                             </span>
                           </div>
                         </div>
@@ -5096,8 +5152,14 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                           }
                           title={activePendingGrant.businessName}
                           status={
-                            <span className="px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300">
-                              {isEn ? 'Needs Mentor Endorsement' : 'Perlu Sokongan Mentor'}
+                            <span className={`px-2.5 py-0.5 rounded-lg text-xs font-semibold ${
+                              activePendingGrant.status === 'revision_required'
+                                ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300'
+                                : 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300'
+                            }`}>
+                              {activePendingGrant.status === 'revision_required'
+                                ? (isEn ? 'Awaiting Revision' : 'Menunggu Baiki Belia')
+                                : (isEn ? 'Needs Mentor Endorsement' : 'Perlu Sokongan Mentor')}
                             </span>
                           }
                           subtitle={activePendingGrant.programTitle}
@@ -5202,7 +5264,62 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                             </button>
                           </div>
 
+                          {activePendingGrant.status === 'revision_required' && activePendingGrant.mentorFeedback && (
+                            <div className="p-3 rounded-xl border border-rose-200 dark:border-rose-800/60 bg-rose-50/70 dark:bg-rose-950/30 text-xs text-rose-800 dark:text-rose-200">
+                              <span className="font-semibold">{isEn ? 'Sent note:' : 'Catatan dihantar:'}</span>{' '}
+                              {activePendingGrant.mentorFeedback}
+                            </div>
+                          )}
+
+                          {revisionOpenGrantId === activePendingGrant.id && (
+                            <div className={`p-3 rounded-xl border flex flex-col sm:flex-row items-stretch sm:items-center gap-2 ${mentorTheme.surfaceMutedClass} ${mentorTheme.dividerClass}`}>
+                              <input
+                                type="text"
+                                value={revisionDraftByGrant[activePendingGrant.id] ?? ''}
+                                onChange={(e) =>
+                                  setRevisionDraftByGrant((prev) => ({
+                                    ...prev,
+                                    [activePendingGrant.id]: e.target.value
+                                  }))
+                                }
+                                placeholder={isEn ? 'State missing SSM or item to fix...' : 'Nyatakan no. SSM atau butiran perlu baiki...'}
+                                className={`flex-1 px-3 py-1.5 rounded-xl text-xs border focus:outline-none ${mentorTheme.inputClass}`}
+                              />
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={() => setRevisionOpenGrantId(null)}
+                                  className={`px-2.5 py-1.5 text-xs font-semibold cursor-pointer ${mentorTheme.secondaryButtonClass}`}
+                                >
+                                  {isEn ? 'Cancel' : 'Batal'}
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={revisionBusyId === activePendingGrant.id}
+                                  onClick={() => void handleRequestGrantRevision(activePendingGrant)}
+                                  className={`px-3 py-1.5 text-xs font-semibold cursor-pointer disabled:opacity-60 ${mentorTheme.primaryButtonClass}`}
+                                >
+                                  {revisionBusyId === activePendingGrant.id
+                                    ? (isEn ? 'Sending...' : 'Menghantar...')
+                                    : (isEn ? 'Send Note' : 'Hantar')}
+                                </button>
+                              </div>
+                            </div>
+                          )}
+
                           <div className={`pt-3 border-t flex flex-wrap items-center justify-end gap-2 ${mentorTheme.dividerClass}`}>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setRevisionOpenGrantId((prev) =>
+                                  prev === activePendingGrant.id ? null : activePendingGrant.id
+                                )
+                              }
+                              className={`px-3.5 py-2 text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer ${mentorTheme.secondaryButtonClass}`}
+                            >
+                              <RotateCcw className="w-3.5 h-3.5" />
+                              <span>{isEn ? 'Request Revision' : 'Minta Baiki'}</span>
+                            </button>
                             <button
                               type="button"
                               onClick={() => openEndorseGrantModal(activePendingGrant)}
@@ -5518,7 +5635,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                 <span className="text-xs font-semibold text-slate-600 dark:text-slate-400 block">
                   {isEn ? 'Tasks Completed' : 'Tugasan Selesai'}
                 </span>
-                <p className="font-display text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums">
+                <p className="font-display text-2xl font-bold text-emerald-700 dark:text-emerald-400 mt-1 tabular-nums">
                   {doneLogTasks}
                 </p>
               </div>
@@ -5526,7 +5643,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                 <span className="text-xs font-semibold text-slate-600 dark:text-slate-400 block">
                   {isEn ? 'Pending Tasks' : 'Tugasan Tertunda'}
                 </span>
-                <p className="font-display text-2xl font-bold text-amber-600 dark:text-amber-400 mt-1 tabular-nums">
+                <p className="font-display text-2xl font-bold text-amber-700 dark:text-amber-400 mt-1 tabular-nums">
                   {pendingLogTasks}
                 </p>
               </div>
@@ -5797,14 +5914,13 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                             </>
                           }
                           actions={
-                            <RowActionMenu
-                              buttonClassName={mentorTheme.iconButtonClass}
-                              menuWidthClass="w-52"
-                              ariaLabel={isEn ? 'Session log actions' : 'Tindakan rekod sesi'}
-                              items={[
+                            <ActionButtonGroup
+                              roleOverride="mentor"
+                              primaryActions={[
                                 {
-                                  label: isEn ? 'Print Record' : 'Cetak Rekod',
+                                  label: isEn ? 'Print' : 'Cetak',
                                   icon: <Printer className="w-3.5 h-3.5" />,
+                                  tone: 'secondary',
                                   onClick: () => {
                                     const html = generateMentorLogbookOfficialHtml({
                                       log: activeLog,
@@ -5819,8 +5935,10 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                                   }
                                 },
                                 {
-                                  label: isEn ? 'Download PDF' : 'Muat Turun PDF',
+                                  label: 'PDF',
                                   icon: <Download className="w-3.5 h-3.5" />,
+                                  tone: 'primary',
+                                  title: isEn ? 'Download PDF' : 'Muat Turun PDF',
                                   onClick: async () => {
                                     const html = generateMentorLogbookOfficialHtml({
                                       log: activeLog,
@@ -5848,20 +5966,12 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                                       );
                                     }
                                   }
-                                },
-                                {
-                                  label: isEn ? 'Edit Record' : 'Sunting Rekod',
-                                  icon: <Edit3 className="w-3.5 h-3.5" />,
-                                  onClick: () => openEditLogModal(activeLog)
-                                },
-                                {
-                                  label: isEn ? 'Delete Record' : 'Padam Rekod',
-                                  icon: <Trash2 className="w-3.5 h-3.5" />,
-                                  tone: 'danger',
-                                  dividerBefore: true,
-                                  onClick: () => handleDeleteLogEntry(activeLog)
                                 }
                               ]}
+                              onEdit={() => openEditLogModal(activeLog)}
+                              editLabel={isEn ? 'Edit Record' : 'Sunting Rekod'}
+                              onDelete={() => handleDeleteLogEntry(activeLog)}
+                              deleteLabel={isEn ? 'Delete Record' : 'Padam Rekod'}
                             />
                           }
                         />
@@ -6023,24 +6133,13 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                                       >
                                         {isEn ? 'Due:' : 'Sasaran:'} {task.dueDate}
                                       </span>
-                                      <RowActionMenu
-                                        buttonClassName={mentorTheme.iconButtonClass}
-                                        menuWidthClass="w-44"
-                                        ariaLabel={isEn ? `Actions for task ${task.task}` : `Tindakan untuk tugasan ${task.task}`}
-                                        items={[
-                                          {
-                                            label: isEn ? 'Edit Task' : 'Sunting Tugasan',
-                                            icon: <Edit3 className="w-3.5 h-3.5" />,
-                                            onClick: () => handleStartInlineTaskEdit(activeLog.id, task)
-                                          },
-                                          {
-                                            label: isEn ? 'Delete Task' : 'Padam Tugasan',
-                                            icon: <Trash2 className="w-3.5 h-3.5" />,
-                                            tone: 'danger',
-                                            dividerBefore: true,
-                                            onClick: () => handleDeleteInlineTask(activeLog.id, task.id)
-                                          }
-                                        ]}
+                                      <ActionButtonGroup
+                                        roleOverride="mentor"
+                                        compact
+                                        onEdit={() => handleStartInlineTaskEdit(activeLog.id, task)}
+                                        editLabel={isEn ? 'Edit Task' : 'Sunting Tugasan'}
+                                        onDelete={() => handleDeleteInlineTask(activeLog.id, task.id)}
+                                        deleteLabel={isEn ? 'Delete Task' : 'Padam Tugasan'}
                                       />
                                     </div>
                                   </div>
@@ -6235,14 +6334,14 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
               </div>
 
               <div className="flex items-center shrink-0">
-                <RowActionMenu
-                  buttonClassName={mentorTheme.iconButtonClass}
-                  menuWidthClass="w-56"
-                  ariaLabel={isEn ? 'Advisory report export actions' : 'Tindakan eksport laporan bimbingan'}
-                  items={[
+                <ActionButtonGroup
+                  roleOverride="mentor"
+                  primaryActions={[
                     {
-                      label: isEn ? 'Export Excel (.xlsx)' : 'Eksport Excel (.xlsx)',
+                      label: 'Excel (.xlsx)',
                       icon: <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />,
+                      tone: 'secondary',
+                      title: isEn ? 'Export Excel (.xlsx)' : 'Eksport Excel (.xlsx)',
                       onClick: () => {
                         try {
                           exportMentorReportToExcel({
@@ -6268,8 +6367,10 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                       }
                     },
                     {
-                      label: isEn ? 'Print Report' : 'Cetak Laporan',
+                      label: isEn ? 'Print' : 'Cetak',
                       icon: <Printer className="w-3.5 h-3.5" />,
+                      tone: 'secondary',
+                      title: isEn ? 'Print Report' : 'Cetak Laporan',
                       onClick: () =>
                         openAndPrintDocument(
                           buildSummaryReportHtml(),
@@ -6277,9 +6378,10 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                         )
                     },
                     {
-                      label: isEn ? 'Download PDF' : 'Muat Turun PDF',
+                      label: 'PDF',
                       icon: <Download className="w-3.5 h-3.5" />,
-                      tone: 'accent',
+                      tone: 'primary',
+                      title: isEn ? 'Download PDF' : 'Muat Turun PDF',
                       onClick: async () => {
                         try {
                           await downloadHtmlAsPdf(

@@ -39,7 +39,7 @@ import {
 } from './GoogleWorkspaceSplitPane';
 import { useModalDismiss } from '../hooks/useModalDismiss';
 import { getUniqueDemoAvatarUrl, isLegacyAvatarUrl } from '../utils/visualAssets';
-import { RowActionMenu } from './ReferenceTableKit';
+import { ActionButtonGroup } from './ReferenceTableKit';
 
 const adminTheme = getRoleTheme('admin');
 
@@ -623,34 +623,22 @@ export const AdminUsersManager: React.FC<AdminUsersManagerProps> = ({ onRefresh 
                   subtitle={getUserOrgLabel(selectedUser)}
                   meta={<span>{selectedUser.email}</span>}
                   actions={
-                    <RowActionMenu
-                      buttonClassName={adminTheme.iconButtonClass}
-                      menuWidthClass="w-52"
-                      ariaLabel={isEn ? `Actions for ${selectedUser.fullName}` : `Tindakan untuk ${selectedUser.fullName}`}
-                      items={[
-                        {
-                          label: isEn ? 'Edit Profile' : 'Edit Profil',
-                          icon: <Edit3 className="w-3.5 h-3.5" />,
-                          tone: 'accent',
-                          onClick: () => openEditModal(selectedUser)
-                        },
-                        {
-                          label: isEn ? 'Delete Account' : 'Padam Akaun',
-                          icon: <Trash2 className="w-3.5 h-3.5" />,
-                          tone: 'danger',
-                          dividerBefore: true,
-                          disabled: isCurrentActiveUser(selectedUser),
-                          onClick: () =>
-                            confirmDelete({
-                              itemName: `${selectedUser.fullName} (${selectedUser.email})`,
-                              itemType: isEn ? 'User Account' : 'Akaun Pengguna',
-                              description: isEn
-                                ? 'Deleted accounts are removed from the portal active user directory.'
-                                : 'Akaun yang dipadam akan dikeluarkan daripada senarai pengguna aktif portal.',
-                              onConfirm: () => handleDeleteUser(selectedUser)
-                            })
-                        }
-                      ]}
+                    <ActionButtonGroup
+                      roleOverride="admin"
+                      onEdit={() => openEditModal(selectedUser)}
+                      editLabel={isEn ? 'Edit Profile' : 'Edit Profil'}
+                      onDelete={() =>
+                        confirmDelete({
+                          itemName: `${selectedUser.fullName} (${selectedUser.email})`,
+                          itemType: isEn ? 'User Account' : 'Akaun Pengguna',
+                          description: isEn
+                            ? 'Deleted accounts are removed from the portal active user directory.'
+                            : 'Akaun yang dipadam akan dikeluarkan daripada senarai pengguna aktif portal.',
+                          onConfirm: () => handleDeleteUser(selectedUser)
+                        })
+                      }
+                      deleteLabel={isEn ? 'Delete Account' : 'Padam Akaun'}
+                      deleteDisabled={isCurrentActiveUser(selectedUser)}
                     />
                   }
                 />

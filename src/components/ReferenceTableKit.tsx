@@ -7,12 +7,14 @@ import {
   X,
   ArrowUpDown,
   LayoutGrid,
-  List
+  List,
+  Edit3,
+  Trash2
 } from 'lucide-react';
 import { ToolbarSortOption } from '../utils/sortUtils';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
-import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
+import { DashboardRole, getDashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { Tooltip } from './MotionPrimitives';
 
 type ToolbarAccent = 'blue' | 'indigo' | 'teal' | 'amber' | 'emerald';
@@ -471,6 +473,156 @@ export const RowActionMenu: React.FC<RowActionMenuProps> = ({
         <MoreHorizontal className="w-4 h-4" />
       </button>
       {portalContent}
+    </div>
+  );
+};
+
+export interface ActionButtonSpec {
+  label: string;
+  onClick: () => void;
+  icon?: React.ReactNode;
+  tone?: 'primary' | 'secondary' | 'danger';
+  disabled?: boolean;
+  title?: string;
+}
+
+interface ActionButtonGroupProps {
+  primaryActions?: ActionButtonSpec[];
+  onEdit?: () => void;
+  editLabel?: string;
+  editDisabled?: boolean;
+  onDelete?: () => void;
+  deleteLabel?: string;
+  deleteDisabled?: boolean;
+  overflowItems?: RowActionItem[];
+  overflowAriaLabel?: string;
+  roleOverride?: DashboardRole;
+  compact?: boolean;
+  selectionScope?: string;
+  className?: string;
+}
+
+export const ActionButtonGroup: React.FC<ActionButtonGroupProps> = ({
+  primaryActions = [],
+  onEdit,
+  editLabel,
+  editDisabled = false,
+  onDelete,
+  deleteLabel,
+  deleteDisabled = false,
+  overflowItems = [],
+  overflowAriaLabel,
+  roleOverride,
+  compact = false,
+  selectionScope,
+  className = ''
+}) => {
+  const { isAdmin, isMentor } = useAuth();
+  const { language } = useLanguage();
+  const isEn = language === 'en';
+  const roleTheme = getRoleTheme(roleOverride || getDashboardRole(isAdmin, isMentor));
+
+  const visibleActions = primaryActions.filter(Boolean);
+  const visibleOverflow = overflowItems.filter(Boolean);
+  const hasLeftGroup = visibleActions.length > 0 || visibleOverflow.length > 0;
+  const hasRightGroup = Boolean(onEdit || onDelete);
+
+  if (!hasLeftGroup && !hasRightGroup) return null;
+
+  const resolvedEditLabel = editLabel || (isEn ? 'Edit' : 'Sunting');
+  const resolvedDeleteLabel = deleteLabel || (isEn ? 'Delete' : 'Padam');
+  const btnSizeClass = compact
+    ? 'px-2.5 py-1.5 text-[11px] sm:text-xs rounded-xl'
+    : 'px-3 py-1.5 text-xs rounded-xl';
+  const iconBtnSizeClass = compact ? 'w-8 h-8 rounded-xl' : 'w-8.5 h-8.5 rounded-xl';
+
+  return (
+    <div
+      data-selection-scope={selectionScope}
+      onClick={(e) => e.stopPropagation()}
+      className={`inline-flex flex-wrap items-center justify-end gap-1.5 max-w-full ${className}`}
+    >
+      {visibleActions.map((act, idx) => {
+        const toneClass =
+          act.tone === 'primary'
+            ? roleTheme.primaryButtonClass
+            : act.tone === 'danger'
+            ? roleTheme.dangerOutlineButtonClass
+            : roleTheme.secondaryButtonClass;
+
+        return (
+          <button
+            key={`${act.label}-${idx}`}
+            type="button"
+            disabled={act.disabled}
+            title={act.title || act.label}
+            onClick={(e) => {
+              e.stopPropagation();
+              act.onClick();
+            }}
+            className={`${btnSizeClass} font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${toneClass}`}
+          >
+            {act.icon && <span className="shrink-0">{act.icon}</span>}
+            <span>{act.label}</span>
+          </button>
+        );
+      })}
+
+      {visibleOverflow.length > 0 && (
+        <RowActionMenu
+          items={visibleOverflow}
+          ariaLabel={overflowAriaLabel}
+          buttonClassName={roleTheme.iconButtonClass}
+          selectionScope={selectionScope}
+        />
+      )}
+
+      {hasLeftGroup && hasRightGroup && (
+        <span
+          aria-hidden="true"
+          className="hidden sm:inline-block w-px h-5 bg-slate-200 dark:bg-zinc-700 mx-0.5 shrink-0"
+        />
+      )}
+
+      {hasRightGroup && (
+        <div className="inline-flex items-center gap-1.5 shrink-0">
+          {onEdit && (
+            <Tooltip side="top" content={resolvedEditLabel}>
+              <button
+                type="button"
+                disabled={editDisabled}
+                aria-label={resolvedEditLabel}
+                title={resolvedEditLabel}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onEdit();
+                }}
+                className={`${iconBtnSizeClass} inline-flex items-center justify-center shrink-0 border transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${roleTheme.secondaryButtonClass}`}
+              >
+                <Edit3 className="w-3.5 h-3.5" />
+              </button>
+            </Tooltip>
+          )}
+
+          {onDelete && (
+            <Tooltip side="top" content={resolvedDeleteLabel}>
+              <button
+                type="button"
+                disabled={deleteDisabled}
+                aria-label={resolvedDeleteLabel}
+                title={resolvedDeleteLabel}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onDelete();
+                }}
+                className={`${iconBtnSizeClass} inline-flex items-center justify-center shrink-0 border border-rose-200 dark:border-rose-900/70 bg-rose-50/70 dark:bg-rose-950/35 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/50 transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed`}
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            </Tooltip>
+          )}
+        </div>
+      )}
     </div>
   );
 };

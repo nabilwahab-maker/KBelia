@@ -27,7 +27,7 @@ import {
   PortalSettings
 } from '../types';
 import { PaginationBar, usePagination } from './PaginationBar';
-import { ReferenceTableToolbar, RowActionMenu } from './ReferenceTableKit';
+import { ActionButtonGroup, ReferenceTableToolbar } from './ReferenceTableKit';
 import {
   DEFAULT_SORT_VALUE,
   buildStandardSortOptions,
@@ -835,11 +835,13 @@ export const UserTypeReportSection: React.FC<UserTypeReportSectionProps> = ({
                             </span>
                           </td>
                           <td className="py-3.5 pl-2 pr-4 text-right whitespace-nowrap">
-                            <RowActionMenu
-                              ariaLabel={`${isEn ? 'Actions for' : 'Tindakan untuk'} ${rec.displayName}`}
-                              items={[
+                            <ActionButtonGroup
+                              roleOverride="admin"
+                              compact
+                              primaryActions={[
                                 {
                                   label: isExpanded ? (isEn ? 'Close' : 'Tutup') : (isEn ? 'Details' : 'Butiran'),
+                                  tone: isExpanded ? 'primary' : 'secondary',
                                   onClick: () => setExpandedRowId(isExpanded ? null : rec.id)
                                 }
                               ]}

@@ -10,9 +10,10 @@ import {
   CreditCard,
   Send,
   FileCheck2,
-  FileText
+  FileText,
+  Check
 } from 'lucide-react';
-import { BusinessCategory, GrantApplication, PortalSettings, YouthProgram } from '../types';
+import { BusinessCategory, BusinessListing, GrantApplication, PortalSettings, YouthProgram } from '../types';
 import { useAuth } from '../context/AuthContext';
 import { createGrantApplication } from '../services/dataService';
 import { emitAdminOrMentorNotification } from '../services/notificationStore';
@@ -24,6 +25,7 @@ import { localizeBusinessCategory, localizeProgramDisplay } from '../utils/i18nH
 import { useFormValidation, bilingualRules } from '../hooks/useFormValidation';
 import { ErrorRetryPanel } from './ErrorRetryPanel';
 import { useModalDismiss } from '../hooks/useModalDismiss';
+import { isValidRegisteredSsm } from '../utils/securityUtils';
 
 interface GrantModalProps {
   isOpen: boolean;
@@ -33,6 +35,9 @@ interface GrantModalProps {
   initialGrantAmount?: string;
   programs?: YouthProgram[];
   portalSettings?: PortalSettings;
+  myBusiness?: BusinessListing | null;
+  existingGrants?: GrantApplication[];
+  onGoToBusinessProfile?: () => void;
 }
 
 const CATEGORIES: BusinessCategory[] = [
@@ -62,7 +67,10 @@ export const GrantModal: React.FC<GrantModalProps> = ({
   initialProgramTitle,
   initialGrantAmount,
   programs = [],
-  portalSettings
+  portalSettings,
+  myBusiness,
+  existingGrants = [],
+  onGoToBusinessProfile
 }) => {
   const { language } = useLanguage();
   const isEn = language === 'en';
@@ -144,7 +152,7 @@ export const GrantModal: React.FC<GrantModalProps> = ({
     language
   );
 
-  // Sync selected grant card or reset to active schemes when opened standalone
+  // Sync selected grant card, business profile, or reset to active schemes when opened
   React.useEffect(() => {
     if (!isOpen) return;
     if (initialProgramTitle && initialProgramTitle.trim()) {
@@ -154,16 +162,34 @@ export const GrantModal: React.FC<GrantModalProps> = ({
       setProgramTitle(grantSchemeOptions[0].title);
       setGrantAmount(grantSchemeOptions[0].amount);
     }
-    if (userProfile?.businessName && !businessName) setBusinessName(userProfile.businessName);
-    if (userProfile?.ssmNumber && !ssmNumber) setSsmNumber(userProfile.ssmNumber);
-    if (userProfile?.bankName) setBankName(userProfile.bankName);
-    if (userProfile?.bankAccountNumber && !bankAccountNumber) setBankAccountNumber(userProfile.bankAccountNumber);
-    if (userProfile?.district && userProfile.district !== 'Semua Jajahan') setDistrict(userProfile.district);
-  }, [isOpen, initialProgramTitle, initialGrantAmount, userProfile, grantSchemeOptions]);
+    const nextBusinessName = myBusiness?.businessName || userProfile?.businessName;
+    const nextSsm = myBusiness?.ssmNumber || userProfile?.ssmNumber;
+    const nextBankName = myBusiness?.bankName || userProfile?.bankName;
+    const nextBankAcct = myBusiness?.bankAccountNumber || userProfile?.bankAccountNumber;
+    const nextDistrict = myBusiness?.district || userProfile?.district;
+    if (nextBusinessName && !businessName) setBusinessName(nextBusinessName);
+    if (myBusiness?.category) setBusinessCategory(myBusiness.category);
+    if (nextSsm && !ssmNumber) setSsmNumber(nextSsm);
+    if (nextBankName) setBankName(nextBankName);
+    if (nextBankAcct && !bankAccountNumber) setBankAccountNumber(nextBankAcct);
+    if (nextDistrict && nextDistrict !== 'Semua Jajahan') setDistrict(nextDistrict);
+  }, [isOpen, initialProgramTitle, initialGrantAmount, userProfile, myBusiness, grantSchemeOptions]);
 
   const { handleBackdropClick } = useModalDismiss(isOpen, () => handleResetAndClose(), loading);
 
   if (!isOpen) return null;
+
+  const hasBusiness = Boolean(myBusiness);
+  const effectiveSsm = (ssmNumber || myBusiness?.ssmNumber || '').trim();
+  const hasValidSsm = isValidRegisteredSsm(effectiveSsm);
+  const hasDuplicateScheme = existingGrants.some(
+    (g) =>
+      g.status !== 'cancelled' &&
+      g.status !== 'rejected' &&
+      g.programTitle.trim().toLowerCase() === programTitle.trim().toLowerCase()
+  );
+  const noDuplicate = !hasDuplicateScheme;
+  const isReadyToSubmit = hasBusiness && hasValidSsm && noDuplicate;
 
   const executeGrantSubmit = async () => {
     if (!user) {
@@ -180,6 +206,33 @@ export const GrantModal: React.FC<GrantModalProps> = ({
         isEn
           ? 'The grant application system is temporarily under maintenance.'
           : 'Sistem permohonan geran sedang diselenggara sementara waktu.'
+      );
+      return;
+    }
+
+    if (!hasBusiness) {
+      setError(
+        isEn
+          ? 'Please register your Directory Business Profile before applying for a grant.'
+          : 'Sila lengkapkan Profil Perniagaan di Direktori sebelum memohon geran.'
+      );
+      return;
+    }
+
+    if (!hasValidSsm) {
+      setError(
+        isEn
+          ? 'A valid registered SSM number is required.'
+          : 'Nombor pendaftaran SSM yang sah diperlukan.'
+      );
+      return;
+    }
+
+    if (hasDuplicateScheme) {
+      setError(
+        isEn
+          ? 'You already have an active application for this grant scheme.'
+          : 'Anda sudah mempunyai permohonan aktif bagi skim geran ini.'
       );
       return;
     }
@@ -209,7 +262,7 @@ export const GrantModal: React.FC<GrantModalProps> = ({
         businessName: businessName.trim(),
         businessCategory,
         district,
-        ssmNumber: ssmNumber.trim() || (isEn ? 'In Progress' : 'Dalam Proses'),
+        ssmNumber: effectiveSsm,
         bankName,
         bankAccountNumber: bankAccountNumber.replace(/[\s-]/g, ''),
         fundPurpose: `${fundPurpose.trim()} (${isEn ? 'District' : 'Jajahan'}: ${district})`
@@ -359,6 +412,43 @@ export const GrantModal: React.FC<GrantModalProps> = ({
                   onRetry={submitFailed ? () => void executeGrantSubmit() : undefined}
                   isRetrying={loading}
                 />
+              )}
+
+              {/* Compact 3-Chip Readiness Gate */}
+              {user && (
+                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {[
+                      { label: isEn ? 'Business Profile' : 'Profil Niaga', ok: hasBusiness },
+                      { label: isEn ? 'Valid SSM' : 'No. SSM Sah', ok: hasValidSsm },
+                      { label: isEn ? 'No Duplicate' : 'Tiada Tindihan', ok: noDuplicate }
+                    ].map((chip) => (
+                      <span
+                        key={chip.label}
+                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold border ${
+                          chip.ok
+                            ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300'
+                            : 'bg-rose-50 dark:bg-rose-950/50 border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300'
+                        }`}
+                      >
+                        {chip.ok ? <Check className="w-3.5 h-3.5 stroke-[3]" /> : <X className="w-3.5 h-3.5 stroke-[3]" />}
+                        <span>{chip.label}</span>
+                      </span>
+                    ))}
+                  </div>
+                  {!hasBusiness && onGoToBusinessProfile && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onClose();
+                        onGoToBusinessProfile();
+                      }}
+                      className="text-xs font-bold text-blue-700 dark:text-blue-400 hover:underline cursor-pointer shrink-0"
+                    >
+                      {isEn ? 'Complete Profile →' : 'Lengkapkan Profil →'}
+                    </button>
+                  )}
+                </div>
               )}
 
               {/* Selected Grant Summary (from card) OR Scheme Picker (standalone) */}
@@ -511,14 +601,19 @@ export const GrantModal: React.FC<GrantModalProps> = ({
 
                   <div>
                     <label className="block text-sm sm:text-[0.9375rem] font-medium text-black dark:text-white mb-2">
-                      {isEn ? 'SSM Registration Number' : 'Nombor Pendaftaran SSM'}
+                      {isEn ? 'SSM Registration Number *' : 'Nombor Pendaftaran SSM *'}
                     </label>
                     <input
                       type="text"
-                      placeholder={isEn ? 'Enter SSM registration number' : 'Masukkan nombor pendaftaran SSM'}
+                      required
+                      placeholder={isEn ? 'e.g. 202401001234 / KT0123456-A' : 'cth. 202401001234 / KT0123456-A'}
                       value={ssmNumber}
                       onChange={(e) => setSsmNumber(e.target.value)}
-                      className="w-full px-4 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] font-mono bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600 transition-all dark:focus:border-blue-500"
+                      className={`w-full px-4 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] font-mono bg-slate-50 dark:bg-slate-900 border ${
+                        ssmNumber.trim() && !hasValidSsm
+                          ? 'border-rose-500 focus:ring-rose-500'
+                          : 'border-slate-300 dark:border-slate-600 focus:bg-white dark:focus:bg-slate-800 focus:ring-blue-500/30 focus:border-blue-600 dark:focus:border-blue-500'
+                      } text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:outline-none focus:ring-2 transition-all`}
                     />
                   </div>
                 </div>
@@ -624,7 +719,7 @@ export const GrantModal: React.FC<GrantModalProps> = ({
                 </button>
                 <button
                   type="submit"
-                  disabled={loading}
+                  disabled={loading || !user || !isReadyToSubmit}
                   className={`py-2.5 px-6 text-sm sm:text-[0.9375rem] flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed ${roleTheme.primaryButtonClass}`}
                 >
                   <Send className="w-4 h-4" />

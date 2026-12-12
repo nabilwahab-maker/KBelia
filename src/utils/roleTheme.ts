@@ -58,7 +58,7 @@ export const ROLE_THEMES: Record<DashboardRole, RoleThemeConfig> = {
     surfaceMutedClass: 'bg-[#F5F2EA]/75 dark:bg-[#101815]/80',
     dividerClass: 'divide-[#E6E0D0] dark:divide-[#24342D] border-[#E6E0D0] dark:border-[#24342D]',
     accentTextClass: 'text-[#0B6E52] dark:text-[#34D399]',
-    accentStrongTextClass: 'text-[#B47B1E] dark:text-[#E5B85C]',
+    accentStrongTextClass: 'text-[#925808] dark:text-[#E5B85C]',
     primaryButtonClass: 'bg-[#0B6E52] hover:bg-[#095A43] dark:bg-[#10B981] dark:hover:bg-[#059669] text-white dark:text-[#08120E] rounded-xl font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer',
     secondaryButtonClass: 'bg-white/85 hover:bg-[#F5F2EA] dark:bg-[#17221E] dark:hover:bg-[#1E2C27] text-[#16221D] dark:text-[#F4F1EA] border border-[#DDD5C0] dark:border-[#2A3C34] rounded-xl font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer',
     compactPrimaryButtonClass: `${SHARED_BUTTON_BASE} px-3.5 py-2 text-[0.8125rem] bg-[#0B6E52] hover:bg-[#095A43] dark:bg-[#10B981] dark:hover:bg-[#059669] text-white dark:text-[#08120E] focus-visible:ring-[#10B981]/35`,

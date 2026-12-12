@@ -30,7 +30,9 @@ import {
   Search,
   SlidersHorizontal,
   ArrowUpDown,
-  CreditCard
+  CreditCard,
+  Pencil,
+  Trash2
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import {
@@ -57,6 +59,9 @@ import {
   updateBookingStatus,
   recordBookingPayment,
   createMaintenanceTicket,
+  saveOrUpdateMaintenanceTicket,
+  updateMaintenanceTicketStatus,
+  deleteMaintenanceTicket,
   loadLocalPortalSettings
 } from '../services/dataService';
 import {
@@ -76,7 +81,7 @@ import {
 import { CapsuleGrid } from './CapsuleGrid';
 import { ModernDatePicker } from './ModernDateTimePicker';
 import { PaginationBar, usePagination } from './PaginationBar';
-import { RowActionMenu, RowActionItem } from './ReferenceTableKit';
+import { ActionButtonGroup, RowActionItem } from './ReferenceTableKit';
 import {
   formatDisplayDate,
   calculateOperationEndDate,
@@ -96,7 +101,7 @@ import { AcronymText, FileNameDisplay } from './TypographyPrimitives';
 import { DirectionalStepPanel, Tooltip } from './MotionPrimitives';
 import { useModalDismiss } from '../hooks/useModalDismiss';
 
-export type KioskPageView = 'browse' | 'book' | 'manage';
+export type KioskPageView = 'browse' | 'book' | 'manage' | 'maintenance';
 
 interface KioskBookingPageProps {
   slots: CapsuleSlot[];
@@ -267,6 +272,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
   const [complaintNotes, setComplaintNotes] = useState('');
   const [submittingComplaint, setSubmittingComplaint] = useState(false);
   const [complaintSuccess, setComplaintSuccess] = useState<string | null>(null);
+  const [showInlineTicketForm, setShowInlineTicketForm] = useState(false);
 
   // Manage View ('Kiosk Saya') UI states
   const [openAccordion, setOpenAccordion] = useState<'about' | 'faq' | null>(null);
@@ -293,6 +299,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
   const [expandedRecordIds, setExpandedRecordIds] = useState<string[]>([]);
 
   const filterPopoverRef = useRef<HTMLDivElement>(null);
+  const recordsTableRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!isFilterPopoverOpen) return;
@@ -315,6 +322,16 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
     };
   }, [isFilterPopoverOpen]);
 
+  const [ticketStatusFilter, setTicketStatusFilter] = useState<'all' | 'received' | 'in_progress' | 'resolved'>('all');
+  const [ticketSearch, setTicketSearch] = useState('');
+  const [editingTicketId, setEditingTicketId] = useState<string | null>(null);
+  const [editTicketCategory, setEditTicketCategory] = useState<MaintenanceTicket['issueCategory']>('Lain-lain');
+  const [editTicketDescription, setEditTicketDescription] = useState('');
+  const [editTicketAdminNotes, setEditTicketAdminNotes] = useState('');
+  const [savingTicketId, setSavingTicketId] = useState<string | null>(null);
+  const [confirmDeleteTicketId, setConfirmDeleteTicketId] = useState<string | null>(null);
+  const [deletingTicketId, setDeletingTicketId] = useState<string | null>(null);
+
   const userTickets = useMemo(() => {
     if (!user) return [];
     const userSlotCodes = new Set(myBookings.map((b) => b.slotCode).filter(Boolean));
@@ -329,6 +346,15 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
       })
       .sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
   }, [maintenanceTickets, user, myBookings, activeBooking?.slotCode, userProfile?.fullName]);
+
+  const reportCenterTickets = useMemo(() => {
+    if (isAdmin) {
+      return [...(maintenanceTickets || [])].sort(
+        (a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
+      );
+    }
+    return userTickets;
+  }, [isAdmin, maintenanceTickets, userTickets]);
 
   const activeBookingSlot = useMemo(() => {
     if (!activeBooking) return null;
@@ -352,14 +378,81 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
     () => userTickets.filter((t) => t.status === 'received' || t.status === 'in_progress').length,
     [userTickets]
   );
+  const receivedCenterTicketsCount = useMemo(
+    () => reportCenterTickets.filter((t) => t.status === 'received').length,
+    [reportCenterTickets]
+  );
   const inProgressTicketsCount = useMemo(
-    () => userTickets.filter((t) => t.status === 'in_progress').length,
-    [userTickets]
+    () => reportCenterTickets.filter((t) => t.status === 'in_progress').length,
+    [reportCenterTickets]
   );
   const resolvedTicketsCount = useMemo(
-    () => userTickets.filter((t) => t.status === 'resolved').length,
+    () => reportCenterTickets.filter((t) => t.status === 'resolved').length,
+    [reportCenterTickets]
+  );
+  const latestOpenUserTicket = useMemo(
+    () => userTickets.find((t) => t.status === 'received' || t.status === 'in_progress') || null,
     [userTickets]
   );
+  const latestUserTicket = userTickets[0] || null;
+
+  const translateIssueCategory = (cat?: string) => {
+    if (!isEn || !cat) return cat || (isEn ? 'Facility Report' : 'Aduan Fasiliti');
+    switch (cat) {
+      case 'Elektrik & Suis':
+        return 'Electrical & Switches';
+      case 'Pintu & Kunci':
+        return 'Doors & Locks';
+      case 'Paip & Air':
+        return 'Plumbing & Water';
+      case 'Struktur & Bumbung':
+        return 'Structure & Roof';
+      case 'Lain-lain':
+        return 'Others';
+      default:
+        return cat;
+    }
+  };
+
+  const formatShortTicketDate = (iso?: string, includeTime = false) => {
+    if (!iso) return '-';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return iso.split('T')[0] || iso;
+    if (includeTime) {
+      return d.toLocaleDateString(isEn ? 'en-MY' : 'ms-MY', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    }
+    return d.toLocaleDateString(isEn ? 'en-MY' : 'ms-MY', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric'
+    });
+  };
+
+  const filteredCenterTickets = useMemo(() => {
+    const q = ticketSearch.trim().toLowerCase();
+    return reportCenterTickets.filter((t) => {
+      if (ticketStatusFilter !== 'all' && t.status !== ticketStatusFilter) return false;
+      if (!q) return true;
+      const matchedSlot = safeAllSlots.find((s) => s.code === t.slotCode);
+      const hubLoc = matchedSlot ? localizeSlotDisplay(matchedSlot, language).hubLocation : '';
+      return (
+        t.id.toLowerCase().includes(q) ||
+        t.slotCode.toLowerCase().includes(q) ||
+        t.kioskName.toLowerCase().includes(q) ||
+        t.issueCategory.toLowerCase().includes(q) ||
+        t.description.toLowerCase().includes(q) ||
+        hubLoc.toLowerCase().includes(q) ||
+        (isAdmin && (t.reporterName || '').toLowerCase().includes(q)) ||
+        (isAdmin && (t.adminNotes || '').toLowerCase().includes(q))
+      );
+    });
+  }, [reportCenterTickets, ticketStatusFilter, ticketSearch, safeAllSlots, language, isAdmin]);
 
   interface KioskManageRecord {
     id: string;
@@ -388,22 +481,6 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
         month: 'short',
         year: 'numeric'
       });
-    };
-
-    const translateIssueCategory = (cat?: string) => {
-      if (!isEn || !cat) return cat || (isEn ? 'Facility Report' : 'Aduan Fasiliti');
-      switch (cat) {
-        case 'Elektrik & Suis':
-          return 'Electrical & Switches';
-        case 'Pintu & Kunci':
-          return 'Doors & Locks';
-        case 'Paip & Air':
-          return 'Plumbing & Water';
-        case 'Lain-lain':
-          return 'Others';
-        default:
-          return cat;
-      }
     };
 
     const ticketRows: KioskManageRecord[] = userTickets.map((t) => {
@@ -448,27 +525,34 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
     });
 
     const bookingRows: KioskManageRecord[] = myBookings.map((b) => {
+      const isActivated = b.status === 'approved' && Boolean(b.tenancySigned) && isBookingPaid(b);
       const statusLabel = isEn
-        ? b.status === 'approved'
+        ? isActivated
           ? 'Active'
+          : b.status === 'approved'
+          ? 'Reserved'
           : b.status === 'pending'
           ? 'In Review'
           : 'Cancelled'
-        : b.status === 'approved'
+        : isActivated
         ? 'Aktif'
+        : b.status === 'approved'
+        ? 'Ditempah'
         : b.status === 'pending'
         ? 'Diproses'
         : 'Batal';
       const statusTone =
-        b.status === 'approved'
+        isActivated
           ? 'emerald'
-          : b.status === 'pending'
+          : b.status === 'approved'
           ? 'blue'
+          : b.status === 'pending'
+          ? 'amber'
           : 'rose';
       const statusBucket =
-        b.status === 'approved'
+        isActivated
           ? 'active'
-          : b.status === 'pending'
+          : b.status === 'pending' || b.status === 'approved'
           ? 'processing'
           : 'closed';
       const matchedSlot = safeAllSlots.find((s) => s.id === b.slotId || s.code === b.slotCode);
@@ -692,7 +776,11 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
           : 'Sila masukkan nombor telefon yang sah.';
       }
 
-      if (icNumber.trim()) {
+      if (!icNumber.trim()) {
+        errors.icNumber = isEn
+          ? 'Please enter a valid 12-digit MyKad number.'
+          : 'Sila masukkan nombor MyKad 12 digit yang sah.';
+      } else {
         const icValidation = validateMyKad(icNumber);
         if (!icValidation.isValid) {
           errors.icNumber =
@@ -782,7 +870,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
         applicantName: userProfile?.fullName || user.displayName || (isEn ? 'Youth Entrepreneur' : 'Usahawan Belia'),
         applicantEmail: user.email || '',
         applicantPhone: phone || userProfile?.phone || '+60',
-        applicantMyKad: icNumber.trim() || undefined,
+        applicantMyKad: icNumber.trim(),
         businessName,
         businessCategory,
         durationMonths,
@@ -979,28 +1067,44 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                   </div>
 
                   <div className="flex flex-wrap items-center gap-4 text-xs font-bold">
-                    <span
-                      className={`inline-flex items-center gap-1.5 whitespace-nowrap ${
-                        activeBooking.status === 'approved'
-                          ? 'text-emerald-700 dark:text-emerald-400'
-                          : 'text-amber-700 dark:text-amber-400'
-                      }`}
-                    >
-                      <span
-                        className={`w-2 h-2 rounded-full shrink-0 ${
-                          activeBooking.status === 'approved' ? 'bg-emerald-600' : 'bg-amber-500'
-                        }`}
-                      />
-                      <span>
-                        {activeBooking.status === 'approved'
-                          ? isEn
-                            ? 'Active · Approved'
-                            : 'Aktif · Diluluskan'
-                          : isEn
-                          ? 'Under Review'
-                          : 'Dalam Semakan'}
-                      </span>
-                    </span>
+                    {(() => {
+                      const activeActivated =
+                        activeBooking.status === 'approved' && Boolean(activeBooking.tenancySigned) && activePaid;
+                      return (
+                        <span
+                          className={`inline-flex items-center gap-1.5 whitespace-nowrap ${
+                            activeActivated
+                              ? 'text-emerald-700 dark:text-emerald-400'
+                              : activeBooking.status === 'approved'
+                              ? 'text-blue-700 dark:text-blue-400'
+                              : 'text-amber-700 dark:text-amber-400'
+                          }`}
+                        >
+                          <span
+                            className={`w-2 h-2 rounded-full shrink-0 ${
+                              activeActivated
+                                ? 'bg-emerald-600'
+                                : activeBooking.status === 'approved'
+                                ? 'bg-blue-600'
+                                : 'bg-amber-500'
+                            }`}
+                          />
+                          <span>
+                            {activeActivated
+                              ? isEn
+                                ? 'Active'
+                                : 'Aktif'
+                              : activeBooking.status === 'approved'
+                              ? isEn
+                                ? 'Reserved'
+                                : 'Ditempah'
+                              : isEn
+                              ? 'Under Review'
+                              : 'Dalam Semakan'}
+                          </span>
+                        </span>
+                      );
+                    })()}
 
                     <span
                       className={`inline-flex items-center gap-1.5 whitespace-nowrap ${
@@ -1109,27 +1213,45 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                   </div>
 
                   <div className="flex items-center justify-end shrink-0">
-                    <RowActionMenu
-                      ariaLabel={isEn ? 'Booked kiosk actions' : 'Tindakan kiosk ditempah'}
-                      buttonClassName={roleTheme.iconButtonClass}
-                      items={[
+                    <ActionButtonGroup
+                      compact
+                      primaryActions={[
+                        ...(activeBooking.status === 'approved' && !activeBooking.tenancySigned && onOpenTenancyAgreement
+                          ? [
+                              {
+                                label: isEn ? 'Sign Agreement' : 'Tandatangan Perjanjian',
+                                icon: <PenTool className="w-3.5 h-3.5" />,
+                                tone: 'primary' as const,
+                                onClick: () => onOpenTenancyAgreement(activeBooking)
+                              }
+                            ]
+                          : []),
                         ...(!activePaid
                           ? [
                               {
                                 label: isEn ? 'Pay Now' : 'Bayar Sekarang',
-                                icon: <CreditCard className="w-4 h-4" />,
-                                tone: 'accent' as const,
+                                icon: <CreditCard className="w-3.5 h-3.5" />,
+                                tone: 'primary' as const,
                                 onClick: () => setPaymentModalBooking(activeBooking)
                               }
                             ]
                           : []),
                         {
                           label: isEn ? 'Manage Kiosk' : 'Urus Kiosk',
-                          icon: <ArrowRight className="w-4 h-4" />,
+                          icon: <ArrowRight className="w-3.5 h-3.5" />,
+                          tone: 'secondary' as const,
                           onClick: () => {
                             setIsConfirmingCancel(false);
                             onChangeView('manage');
                           }
+                        }
+                      ]}
+                      overflowAriaLabel={isEn ? 'More kiosk actions' : 'Tindakan kiosk lain'}
+                      overflowItems={[
+                        {
+                          label: isEn ? 'Kiosk Reports' : 'Aduan Kiosk',
+                          icon: <Wrench className="w-4 h-4" />,
+                          onClick: () => onChangeView('maintenance')
                         },
                         {
                           label: isEn ? 'Payment Receipt' : 'Resit Bayaran',
@@ -1729,11 +1851,12 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
 
                         <div>
                           <label className="text-xs kbelia-small-caps text-black/65 dark:text-white/70 block mb-1.5">
-                            {isEn ? 'MyKad Number' : 'No. Kad Pengenalan'}
+                            {isEn ? 'MyKad Number *' : 'No. Kad Pengenalan *'}
                           </label>
                           <div className="relative">
                             <input
                               type="text"
+                              required
                               maxLength={14}
                               placeholder="XXXXXX-XX-XXXX"
                               value={icNumber}
@@ -2074,11 +2197,23 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
         let progressLeftLabel = isEn ? '0 months' : '0 bulan';
         let progressRightLabel = isEn ? 'Not started' : 'Belum mula';
 
+        const isActiveBookingPaid = activeBooking ? isBookingPaid(activeBooking) : false;
+        const isActiveBookingSigned = Boolean(activeBooking?.tenancySigned);
+        const isActiveBookingOperational = Boolean(
+          activeBooking && activeBooking.status === 'approved' && isActiveBookingSigned && isActiveBookingPaid
+        );
+
         if (activeBooking) {
           if (activeBooking.status === 'pending') {
-            progressPercent = 50;
-            progressLeftLabel = isEn ? 'Under secretariat review' : 'Dalam semakan urusetia';
-            progressRightLabel = isEn ? 'In progress' : 'Sedang disemak';
+            progressPercent = 25;
+            progressLeftLabel = isEn ? 'Under review' : 'Dalam semakan';
+            progressRightLabel = isEn ? 'Step 1 of 5' : 'Langkah 1 / 5';
+          } else if (!isActiveBookingOperational) {
+            progressPercent = isActiveBookingSigned || isActiveBookingPaid ? 75 : 50;
+            progressLeftLabel = !isActiveBookingSigned
+              ? (isEn ? 'Agreement pending' : 'Tunggu perjanjian')
+              : (isEn ? 'Payment pending' : 'Tunggu bayaran');
+            progressRightLabel = isEn ? 'Reserved' : 'Ditempah';
           } else {
             const totalMonths = Math.max(1, Number(activeBooking.durationMonths || 6));
             const startMs = new Date(activeBooking.startDate || activeBooking.createdAt || Date.now()).getTime();
@@ -2091,11 +2226,11 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
             progressPercent = Math.round(ratio * 100);
             progressLeftLabel = isEn
               ? `${elapsedMonths} months elapsed`
-              : `${elapsedMonths} bulan telah berjalan`;
+              : `${elapsedMonths} bulan berjalan`;
             progressRightLabel =
               remainingMonths === 0
                 ? (isEn ? 'Term completed' : 'Tempoh tamat')
-                : (isEn ? `${remainingMonths} months left` : `${remainingMonths} bulan berbaki`);
+                : (isEn ? `${remainingMonths} months left` : `${remainingMonths} bulan baki`);
           }
         }
 
@@ -2106,17 +2241,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
 
         const localizedActiveSlot = activeBookingSlot ? localizeSlotDisplay(activeBookingSlot, language) : null;
 
-        const headerActionItems: RowActionItem[] = [
-          ...(activeBooking && !isBookingPaid(activeBooking)
-            ? [
-                {
-                  label: isEn ? 'Pay Outstanding' : 'Bayar Tertunggak',
-                  icon: <CreditCard className="w-4 h-4" />,
-                  tone: 'accent' as const,
-                  onClick: () => setPaymentModalBooking(activeBooking)
-                }
-              ]
-            : []),
+        const headerOverflowItems: RowActionItem[] = [
           ...(activeBooking?.status === 'approved' && onViewOfferLetter
             ? [
                 {
@@ -2126,7 +2251,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                 }
               ]
             : []),
-          ...(activeBooking?.status === 'approved' && onOpenTenancyAgreement
+          ...(activeBooking?.status === 'approved' && isActiveBookingSigned && onOpenTenancyAgreement
             ? [
                 {
                   label: isEn ? 'Tenancy Agreement' : 'Perjanjian Sewa',
@@ -2154,22 +2279,6 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
               ]
             : []),
           {
-            label: isEn ? 'Submit Report' : 'Buat Aduan',
-            icon: <Wrench className="w-4 h-4" />,
-            onClick: () => openComplaintDialog(activeBooking)
-          },
-          ...(!activeBooking
-            ? [
-                {
-                  label: isEn ? 'Apply for Kiosk' : 'Mohon Kiosk',
-                  icon: <Store className="w-4 h-4" />,
-                  tone: 'accent' as const,
-                  disabled: availableSlots.length === 0 || isMaintenanceMode,
-                  onClick: () => onChangeView('book')
-                }
-              ]
-            : []),
-          {
             label: isEn ? 'Kiosk Map' : 'Peta Kiosk',
             icon: <MapPin className="w-4 h-4" />,
             onClick: () => onChangeView('browse')
@@ -2186,6 +2295,32 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
               ]
             : [])
         ];
+
+        const activationSteps = activeBooking
+          ? [
+              { key: 'apply', label: isEn ? 'Applied' : 'Mohon', done: true },
+              {
+                key: 'reserved',
+                label: isEn ? 'Reserved' : 'Ditempah',
+                done: activeBooking.status === 'approved'
+              },
+              {
+                key: 'sign',
+                label: isEn ? 'Agreement' : 'Perjanjian',
+                done: activeBooking.status === 'approved' && isActiveBookingSigned
+              },
+              {
+                key: 'pay',
+                label: isEn ? 'Payment' : 'Bayar',
+                done: isActiveBookingPaid
+              },
+              {
+                key: 'active',
+                label: isEn ? 'Active' : 'Aktif',
+                done: isActiveBookingOperational
+              }
+            ]
+          : [];
 
         return (
           <div className="space-y-4 animate-dashboard-tab">
@@ -2213,15 +2348,115 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                 </div>
               </div>
 
-              <div className="flex items-center self-start sm:self-auto shrink-0">
-                <RowActionMenu
-                  ariaLabel={isEn ? 'Kiosk actions menu' : 'Menu tindakan kiosk'}
-                  buttonClassName={roleTheme.iconButtonClass}
-                  menuWidthClass="w-56"
-                  items={headerActionItems}
+              <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto shrink-0">
+                <button
+                  type="button"
+                  onClick={() => onChangeView('maintenance')}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition-colors cursor-pointer ${
+                    openTicketsCount > 0
+                      ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300'
+                      : 'bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-700 text-black dark:text-white hover:bg-slate-50 dark:hover:bg-zinc-800'
+                  }`}
+                >
+                  <Wrench className="w-4 h-4" />
+                  <span>{isEn ? `Reports (${openTicketsCount})` : `Aduan (${openTicketsCount})`}</span>
+                </button>
+                <ActionButtonGroup
+                  primaryActions={[
+                    ...(!activeBooking
+                      ? [
+                          {
+                            label: isEn ? 'Apply for Kiosk' : 'Mohon Kiosk',
+                            icon: <Store className="w-3.5 h-3.5" />,
+                            tone: 'primary' as const,
+                            disabled: availableSlots.length === 0 || isMaintenanceMode,
+                            onClick: () => onChangeView('book')
+                          }
+                        ]
+                      : [])
+                  ]}
+                  overflowAriaLabel={isEn ? 'More kiosk actions' : 'Menu tindakan kiosk'}
+                  overflowItems={headerOverflowItems}
                 />
               </div>
             </div>
+
+            {/* BARIS 1B: PENJEJAK AKTIVASI 5 LANGKAH RINGKAS */}
+            {activeBooking && (
+              <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200 dark:border-zinc-700 p-4 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div className="flex items-center flex-wrap sm:flex-nowrap gap-2 sm:gap-3 flex-1 overflow-x-auto">
+                  {activationSteps.map((st, idx) => (
+                    <React.Fragment key={st.key}>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <span
+                          className={`w-6 h-6 rounded-full text-xs font-extrabold inline-flex items-center justify-center border ${
+                            st.done
+                              ? 'bg-emerald-700 text-white border-emerald-700'
+                              : 'bg-slate-100 dark:bg-zinc-800 text-black/80 dark:text-white/80 border-slate-300 dark:border-zinc-600'
+                          }`}
+                        >
+                          {st.done ? <Check className="w-3.5 h-3.5 stroke-[3]" /> : idx + 1}
+                        </span>
+                        <span
+                          className={`text-xs font-bold whitespace-nowrap ${
+                            st.done
+                              ? 'text-black dark:text-white'
+                              : 'text-black/55 dark:text-white/55'
+                          }`}
+                        >
+                          {st.label}
+                        </span>
+                      </div>
+                      {idx < activationSteps.length - 1 && (
+                        <div
+                          className={`hidden sm:block h-0.5 flex-1 min-w-[16px] rounded-full ${
+                            st.done ? 'bg-emerald-500' : 'bg-slate-200 dark:bg-zinc-700'
+                          }`}
+                        />
+                      )}
+                    </React.Fragment>
+                  ))}
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  {activeBooking.status === 'pending' && (
+                    <span className="px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs font-bold text-amber-800 dark:text-amber-300">
+                      {isEn ? 'Pending Review' : 'Dalam Semakan'}
+                    </span>
+                  )}
+                  {activeBooking.status === 'approved' && !isActiveBookingSigned && onOpenTenancyAgreement && (
+                    <button
+                      type="button"
+                      onClick={() => onOpenTenancyAgreement(activeBooking)}
+                      className={`px-4 py-2 text-xs sm:text-sm inline-flex items-center gap-1.5 ${roleTheme.primaryButtonClass}`}
+                    >
+                      <PenTool className="w-4 h-4" />
+                      <span>{isEn ? 'Sign Agreement' : 'Tandatangan Perjanjian'}</span>
+                    </button>
+                  )}
+                  {activeBooking.status === 'approved' && isActiveBookingSigned && !isActiveBookingPaid && (
+                    <button
+                      type="button"
+                      onClick={() => setPaymentModalBooking(activeBooking)}
+                      className={`px-4 py-2 text-xs sm:text-sm inline-flex items-center gap-1.5 ${roleTheme.primaryButtonClass}`}
+                    >
+                      <CreditCard className="w-4 h-4" />
+                      <span>{isEn ? 'Pay Now' : 'Bayar Sekarang'}</span>
+                    </button>
+                  )}
+                  {isActiveBookingOperational && onViewOfferLetter && (
+                    <button
+                      type="button"
+                      onClick={() => onViewOfferLetter(activeBooking)}
+                      className={`px-4 py-2 text-xs sm:text-sm inline-flex items-center gap-1.5 ${roleTheme.primaryButtonClass}`}
+                    >
+                      <FileText className="w-4 h-4" />
+                      <span>{isEn ? 'Offer Letter' : 'Surat Tawaran'}</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
 
             {/* PENGESAHAN BATAL TEMPAHAN (SEBARIS, TANPA POP-UP) */}
             {isConfirmingCancel && activeBooking && (
@@ -2363,8 +2598,8 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                         </p>
                         <p className="text-black/75 dark:text-white/75 text-xs mt-0.5">
                           {isEn
-                            ? 'Open the top-right three-dot menu and choose Submit Report.'
-                            : 'Buka menu titik tiga di kanan atas dan pilih Buat Aduan.'}
+                            ? 'Click the Facility Reports card below or select the Reports button at the top right.'
+                            : 'Klik kad Aduan Fasiliti di bawah atau tekan butang Aduan di bahagian kanan atas.'}
                         </p>
                       </div>
                       <div>
@@ -2373,8 +2608,8 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                         </p>
                         <p className="text-black/75 dark:text-white/75 text-xs mt-0.5">
                           {isEn
-                            ? 'Open the top-right three-dot menu or the row action menu on your application.'
-                            : 'Buka menu titik tiga di kanan atas atau menu tindakan pada baris permohonan.'}
+                            ? 'Click the Rent & Receipts card below or select Payment Receipt on your application row.'
+                            : 'Klik kad Bayaran & Resit di bawah atau pilih Resit Bayaran pada baris permohonan anda.'}
                         </p>
                       </div>
                       <div>
@@ -2383,8 +2618,8 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                         </p>
                         <p className="text-black/75 dark:text-white/75 text-xs mt-0.5">
                           {isEn
-                            ? 'Cancel your active booking first, then pick another available unit on the Kiosk Map.'
-                            : 'Batalkan tempahan semasa dahulu, kemudian pilih unit baharu di Peta Kiosk.'}
+                            ? 'Cancel your active booking from the top-right Menu first, then pick another unit on the Kiosk Map.'
+                            : 'Batalkan tempahan semasa melalui Menu di kanan atas dahulu, kemudian pilih unit baharu di Peta Kiosk.'}
                         </p>
                       </div>
                     </div>
@@ -2429,17 +2664,21 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                         <span className="text-black/65 dark:text-white/70">
                           {isEn ? 'Standard Rate' : 'Kadar Asal'}
                         </span>
-                        <span className="font-semibold text-black/60 dark:text-white/60 line-through tabular-nums">
-                          <LivingNumber value={`RM ${heroMarketRate.toLocaleString('ms-MY')}`} highlight="neutral" className="opacity-70" />
+                        <span className="font-semibold text-black/65 dark:text-white/70 line-through tabular-nums">
+                          <LivingNumber value={`RM ${heroMarketRate.toLocaleString('ms-MY')}`} tone="inherit" />
                         </span>
                       </div>
                       <div className="flex items-center justify-between gap-3">
                         <span className="text-black/65 dark:text-white/70">Status</span>
                         <span className="font-bold text-black dark:text-white">
-                          {activeBooking.status === 'approved'
+                          {isActiveBookingOperational
                             ? isEn
                               ? 'Active'
                               : 'Aktif'
+                            : activeBooking.status === 'approved'
+                            ? isEn
+                              ? 'Reserved'
+                              : 'Ditempah'
                             : isEn
                             ? 'In Review'
                             : 'Diproses'}
@@ -2459,13 +2698,9 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                             )}
                           </span>
                         ) : (
-                          <button
-                            type="button"
-                            onClick={() => setPaymentModalBooking(activeBooking)}
-                            className="font-bold text-blue-700 dark:text-blue-400 hover:underline cursor-pointer"
-                          >
-                            {isEn ? 'Unpaid · Pay Now' : 'Belum Bayar · Bayar Sekarang'}
-                          </button>
+                          <span className="font-bold text-amber-700 dark:text-amber-300 text-right">
+                            {isEn ? 'Unpaid (Pending)' : 'Belum Bayar'}
+                          </span>
                         )}
                       </div>
                       {isBookingPaid(activeBooking) && activeBooking.paymentReference && (
@@ -2577,85 +2812,325 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
               </div>
             </div>
 
-            {/* BARIS 3: TIGA KAD KPI */}
+            {/* BARIS 3: TIGA KAD TINDAKAN PANTAS INTERAKTIF */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {/* KPI 1: Aduan Aktif */}
-              <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200 dark:border-zinc-700 p-5 flex flex-col justify-between gap-3 shadow-2xs">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-sm font-semibold text-black/75 dark:text-white/80">
-                    {isEn ? 'Active Reports' : 'Aduan Aktif'}
-                  </span>
-                  <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/60 border border-blue-200/80 dark:border-blue-800 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
-                    <AlertCircle className="w-4 h-4" />
-                  </div>
-                </div>
-                <div>
-                  <div className="text-2xl sm:text-3xl font-extrabold text-black dark:text-white tabular-nums">
-                    {openTicketsCount}
-                  </div>
-                  <p className="text-xs text-black/60 dark:text-white/65 mt-1 tabular-nums">
-                    {openTicketsCount > 0
-                      ? isEn
-                        ? `${inProgressTicketsCount} in repair`
-                        : `${inProgressTicketsCount} sedang dibaiki`
-                      : isEn
-                      ? 'No open reports'
-                      : 'Tiada aduan terbuka'}
-                  </p>
-                </div>
-              </div>
+              {/* Kad 1: Bayaran & Resit Sewa */}
+              {(() => {
+                const displayAmount = activeBooking
+                  ? Number(activeBooking.paidAmount || heroMonthlyRate)
+                  : rateStats.min;
+                const handlePaymentCardClick = () => {
+                  if (activeBooking) {
+                    if (!isActiveBookingPaid) {
+                      setPaymentModalBooking(activeBooking);
+                    } else {
+                      setSelectedReceiptBooking(activeBooking);
+                    }
+                    return;
+                  }
+                  onChangeView(availableSlots.length > 0 && !isMaintenanceMode ? 'book' : 'browse');
+                };
 
-              {/* KPI 2: Aduan Selesai */}
-              <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200 dark:border-zinc-700 p-5 flex flex-col justify-between gap-3 shadow-2xs">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-sm font-semibold text-black/75 dark:text-white/80">
-                    {isEn ? 'Resolved Reports' : 'Aduan Selesai'}
-                  </span>
-                  <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/60 border border-blue-200/80 dark:border-blue-800 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
-                    <CheckCircle2 className="w-4 h-4" />
-                  </div>
-                </div>
-                <div>
-                  <div className="text-2xl sm:text-3xl font-extrabold text-black dark:text-white tabular-nums">
-                    {resolvedTicketsCount}
-                  </div>
-                  <p className="text-xs text-black/60 dark:text-white/65 mt-1">
-                    {resolvedTicketsCount > 0
-                      ? isEn
-                        ? 'All resolved'
-                        : 'Semua selesai'
-                      : isEn
-                      ? 'No resolved records yet'
-                      : 'Belum ada rekod selesai'}
-                  </p>
-                </div>
-              </div>
+                return (
+                  <button
+                    type="button"
+                    onClick={handlePaymentCardClick}
+                    className="group w-full text-left bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200 dark:border-zinc-700 hover:border-blue-400 dark:hover:border-blue-500 p-5 flex flex-col justify-between gap-3 shadow-2xs transition-all duration-150 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 cursor-pointer"
+                  >
+                    <div className="flex items-center justify-between gap-3 w-full">
+                      <span className="text-sm font-bold text-black/80 dark:text-white/85">
+                        {isEn ? 'Rent & Receipts' : 'Bayaran & Resit'}
+                      </span>
+                      <div
+                        className={`w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 ${
+                          activeBooking && !isActiveBookingPaid
+                            ? 'bg-amber-50 dark:bg-amber-950/50 border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300'
+                            : 'bg-blue-50 dark:bg-blue-950/60 border-blue-200/80 dark:border-blue-800 text-blue-600 dark:text-blue-400'
+                        }`}
+                      >
+                        {activeBooking && isActiveBookingPaid ? (
+                          <Receipt className="w-4 h-4" />
+                        ) : (
+                          <CreditCard className="w-4 h-4" />
+                        )}
+                      </div>
+                    </div>
 
-              {/* KPI 3: Permohonan */}
-              <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200 dark:border-zinc-700 p-5 flex flex-col justify-between gap-3 shadow-2xs">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-sm font-semibold text-black/75 dark:text-white/80">
-                    {isEn ? 'Applications' : 'Permohonan'}
+                    <div className="space-y-1">
+                      <div className="text-xl sm:text-2xl font-extrabold text-black dark:text-white tabular-nums tracking-tight">
+                        {activeBooking
+                          ? `RM ${displayAmount.toLocaleString('ms-MY')} · ${
+                              isActiveBookingPaid
+                                ? isEn
+                                  ? 'Paid'
+                                  : 'Lunas'
+                                : isEn
+                                ? 'Unpaid'
+                                : 'Belum Bayar'
+                            }`
+                          : `RM ${displayAmount.toLocaleString('ms-MY')} / ${isEn ? 'mo' : 'bln'}`}
+                      </div>
+                      <p className="text-xs text-black/65 dark:text-white/70 truncate tabular-nums">
+                        {activeBooking
+                          ? isActiveBookingPaid
+                            ? activeBooking.paymentReference ||
+                              formatPaymentMethodLabel(
+                                activeBooking.paymentMethod,
+                                activeBooking.paymentChannel,
+                                language
+                              )
+                            : isEn
+                            ? 'First-month commitment fee pending'
+                            : 'Yuran komitmen bulan pertama tertunggak'
+                          : availableSlots.length > 0
+                          ? isEn
+                            ? `${availableSlots.length} subsidized units open`
+                            : `${availableSlots.length} unit subsidi tersedia`
+                          : isEn
+                          ? 'All units currently occupied'
+                          : 'Semua unit sedang disewa'}
+                      </p>
+                    </div>
+
+                    <div className="inline-flex items-center gap-1 text-xs font-bold text-blue-700 dark:text-blue-400">
+                      <span>
+                        {activeBooking
+                          ? !isActiveBookingPaid
+                            ? isEn
+                              ? 'Pay Now'
+                              : 'Bayar Sekarang'
+                            : isEn
+                            ? 'Open Official Receipt'
+                            : 'Buka Resit Rasmi'
+                          : availableSlots.length > 0 && !isMaintenanceMode
+                          ? isEn
+                            ? 'Apply for Kiosk'
+                            : 'Mohon Kiosk'
+                          : isEn
+                          ? 'Open Kiosk Map'
+                          : 'Buka Peta Kiosk'}
+                      </span>
+                      <ArrowRight className="w-3.5 h-3.5 transition-transform duration-150 group-hover:translate-x-0.5" />
+                    </div>
+                  </button>
+                );
+              })()}
+
+              {/* Kad 2: Dokumen & Perjanjian Rasmi */}
+              {(() => {
+                const needsAgreementSign = Boolean(
+                  activeBooking &&
+                    activeBooking.status === 'approved' &&
+                    !isActiveBookingSigned &&
+                    onOpenTenancyAgreement
+                );
+                const canOpenApprovedDocs = Boolean(
+                  activeBooking &&
+                    activeBooking.status === 'approved' &&
+                    (onViewOfferLetter || onOpenTenancyAgreement)
+                );
+
+                const handleDocumentsCardClick = () => {
+                  if (!activeBooking) {
+                    onChangeView('browse');
+                    return;
+                  }
+                  if (needsAgreementSign && onOpenTenancyAgreement) {
+                    onOpenTenancyAgreement(activeBooking);
+                    return;
+                  }
+                  if (canOpenApprovedDocs) {
+                    if (onViewOfferLetter) {
+                      onViewOfferLetter(activeBooking);
+                    } else if (onOpenTenancyAgreement) {
+                      onOpenTenancyAgreement(activeBooking);
+                    }
+                    return;
+                  }
+                  setRecordTypeFilter('permohonan');
+                  setRecordStatusFilter('all');
+                  setExpandedRecordIds([`booking-${activeBooking.id}`]);
+                  recordsTableRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                };
+
+                return (
+                  <button
+                    type="button"
+                    onClick={handleDocumentsCardClick}
+                    className="group w-full text-left bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200 dark:border-zinc-700 hover:border-blue-400 dark:hover:border-blue-500 p-5 flex flex-col justify-between gap-3 shadow-2xs transition-all duration-150 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 cursor-pointer"
+                  >
+                    <div className="flex items-center justify-between gap-3 w-full">
+                      <span className="text-sm font-bold text-black/80 dark:text-white/85">
+                        {isEn ? 'Official Documents' : 'Dokumen Rasmi'}
+                      </span>
+                      <div
+                        className={`w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 ${
+                          needsAgreementSign
+                            ? 'bg-amber-50 dark:bg-amber-950/50 border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300'
+                            : 'bg-blue-50 dark:bg-blue-950/60 border-blue-200/80 dark:border-blue-800 text-blue-600 dark:text-blue-400'
+                        }`}
+                      >
+                        {needsAgreementSign ? (
+                          <PenTool className="w-4 h-4" />
+                        ) : (
+                          <FileText className="w-4 h-4" />
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="space-y-1">
+                      <div className="text-xl sm:text-2xl font-extrabold text-black dark:text-white tracking-tight truncate">
+                        {!activeBooking
+                          ? isEn
+                            ? 'Eligibility & Units'
+                            : 'Syarat & Unit Kiosk'
+                          : needsAgreementSign
+                          ? isEn
+                            ? 'Action Required'
+                            : 'Perlu Tandatangan'
+                          : canOpenApprovedDocs
+                          ? isEn
+                            ? 'Documents Ready'
+                            : 'Dokumen Sedia'
+                          : isEn
+                          ? 'Pending Approval'
+                          : 'Menunggu Kelulusan'}
+                      </div>
+                      <p className="text-xs text-black/65 dark:text-white/70 truncate">
+                        {!activeBooking
+                          ? isEn
+                            ? 'Documents activate once you book a unit'
+                            : 'Dokumen rasmi aktif selepas unit ditempah'
+                          : needsAgreementSign
+                          ? isEn
+                            ? 'Tenancy agreement ready for digital sign-off'
+                            : 'Perjanjian sewa sedia untuk ditandatangani'
+                          : canOpenApprovedDocs
+                          ? isEn
+                            ? `Unit ${activeBooking.slotCode} offer letter & agreement`
+                            : `Surat tawaran & perjanjian unit ${activeBooking.slotCode}`
+                          : isEn
+                          ? 'Offer letter unlocks after admin approval'
+                          : 'Surat tawaran dijana selepas kelulusan pentadbir'}
+                      </p>
+                    </div>
+
+                    <div className="inline-flex items-center gap-1 text-xs font-bold text-blue-700 dark:text-blue-400">
+                      <span>
+                        {!activeBooking
+                          ? isEn
+                            ? 'Browse Kiosk Map'
+                            : 'Lihat Peta Kiosk'
+                          : needsAgreementSign
+                          ? isEn
+                            ? 'Sign Agreement'
+                            : 'Tandatangan Perjanjian'
+                          : canOpenApprovedDocs
+                          ? onViewOfferLetter
+                            ? isEn
+                              ? 'Open Offer Letter'
+                              : 'Buka Surat Tawaran'
+                            : isEn
+                            ? 'Open Agreement'
+                            : 'Buka Perjanjian'
+                          : isEn
+                          ? 'View Application Record'
+                          : 'Semak Rekod Permohonan'}
+                      </span>
+                      <ArrowRight className="w-3.5 h-3.5 transition-transform duration-150 group-hover:translate-x-0.5" />
+                    </div>
+                  </button>
+                );
+              })()}
+
+              {/* Kad 3: Aduan & Bantuan Fasiliti */}
+              <button
+                type="button"
+                onClick={() => {
+                  if (openTicketsCount > 0 || userTickets.length > 0 || !activeBooking) {
+                    onChangeView('maintenance');
+                  } else {
+                    openComplaintDialog(activeBooking);
+                  }
+                }}
+                className="group w-full text-left bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200 dark:border-zinc-700 hover:border-blue-400 dark:hover:border-blue-500 p-5 flex flex-col justify-between gap-3 shadow-2xs transition-all duration-150 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 cursor-pointer"
+              >
+                <div className="flex items-center justify-between gap-3 w-full">
+                  <span className="text-sm font-bold text-black/80 dark:text-white/85">
+                    {isEn ? 'Facility Reports' : 'Aduan Fasiliti'}
                   </span>
-                  <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/60 border border-blue-200/80 dark:border-blue-800 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
-                    <ClipboardList className="w-4 h-4" />
+                  <div
+                    className={`w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 ${
+                      openTicketsCount > 0
+                        ? 'bg-amber-50 dark:bg-amber-950/50 border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300'
+                        : 'bg-blue-50 dark:bg-blue-950/60 border-blue-200/80 dark:border-blue-800 text-blue-600 dark:text-blue-400'
+                    }`}
+                  >
+                    <Wrench className="w-4 h-4" />
                   </div>
                 </div>
-                <div>
-                  <div className="text-2xl sm:text-3xl font-extrabold text-black dark:text-white tabular-nums">
-                    {myBookings.length}
+
+                <div className="space-y-1">
+                  <div className="text-xl sm:text-2xl font-extrabold text-black dark:text-white tabular-nums tracking-tight truncate">
+                    {latestOpenUserTicket
+                      ? translateIssueCategory(latestOpenUserTicket.issueCategory)
+                      : latestUserTicket
+                      ? isEn
+                        ? 'All Reports Resolved'
+                        : 'Semua Aduan Selesai'
+                      : isEn
+                      ? 'No Open Reports'
+                      : 'Tiada Aduan Terbuka'}
                   </div>
-                  <p className="text-xs text-black/60 dark:text-white/65 mt-1 tabular-nums">
-                    {isEn
-                      ? `${activeBooking ? 1 : 0} active · ${bookingHistory.length} past`
-                      : `${activeBooking ? 1 : 0} aktif · ${bookingHistory.length} lalu`}
+                  <p className="text-xs text-black/65 dark:text-white/70 truncate tabular-nums">
+                    {latestOpenUserTicket
+                      ? `${
+                          latestOpenUserTicket.status === 'in_progress'
+                            ? isEn
+                              ? 'Under repair'
+                              : 'Sedang dibaiki'
+                            : isEn
+                            ? 'Awaiting review'
+                            : 'Menunggu semakan'
+                        } · ${latestOpenUserTicket.slotCode} · ${formatShortTicketDate(latestOpenUserTicket.createdAt)}${
+                          openTicketsCount > 1
+                            ? isEn
+                              ? ` · +${openTicketsCount - 1} more`
+                              : ` · +${openTicketsCount - 1} lagi`
+                            : ''
+                        }`
+                      : latestUserTicket
+                      ? `${isEn ? 'Latest:' : 'Terkini:'} ${translateIssueCategory(latestUserTicket.issueCategory)} · ${formatShortTicketDate(latestUserTicket.updatedAt || latestUserTicket.createdAt)}`
+                      : activeBooking
+                      ? isEn
+                        ? `Report electrical, pipe or lock issues for ${activeBooking.slotCode}`
+                        : `Lapor kerosakan elektrik, paip atau kunci unit ${activeBooking.slotCode}`
+                      : isEn
+                      ? 'Track maintenance tickets or submit a report'
+                      : 'Semak rekod penyelenggaraan atau hantar aduan'}
                   </p>
                 </div>
-              </div>
+
+                <div className="inline-flex items-center gap-1 text-xs font-bold text-blue-700 dark:text-blue-400">
+                  <span>
+                    {openTicketsCount > 0 || userTickets.length > 0 || !activeBooking
+                      ? isEn
+                        ? 'Open Reports Center'
+                        : 'Buka Pusat Aduan'
+                      : isEn
+                      ? 'Report Facility Issue'
+                      : 'Lapor Kerosakan'}
+                  </span>
+                  <ArrowRight className="w-3.5 h-3.5 transition-transform duration-150 group-hover:translate-x-0.5" />
+                </div>
+              </button>
             </div>
 
             {/* BARIS 4: JADUAL ADUAN & PERMOHONAN */}
-            <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200 dark:border-zinc-700 overflow-visible shadow-2xs">
+            <div
+              ref={recordsTableRef}
+              className="bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200 dark:border-zinc-700 overflow-visible shadow-2xs scroll-mt-4"
+            >
               <div className="px-5 py-4 border-b border-slate-200 dark:border-zinc-700">
                 <h2 className="text-base font-extrabold text-black dark:text-white tracking-tight">
                   {isEn ? 'Reports & Applications' : 'Aduan & Permohonan'}
@@ -2889,49 +3364,32 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                             ? 'bg-rose-50 dark:bg-rose-950/60 border-rose-200 dark:border-rose-700 text-rose-700 dark:text-rose-300'
                             : 'bg-slate-100 dark:bg-zinc-800 border-slate-200 dark:border-zinc-700 text-black/75 dark:text-white/75';
 
-                        const rowActions: RowActionItem[] = [
-                          {
-                            label: isExpanded
-                              ? isEn
-                                ? 'Hide Details'
-                                : 'Tutup Butiran'
-                              : isEn
-                              ? 'View Details'
-                              : 'Lihat Butiran',
-                            onClick: () => toggleExpandedRecord(item.id)
-                          }
-                        ];
+                        const canPayRow =
+                          Boolean(item.rawBooking) &&
+                          (item.rawBooking!.status === 'pending' || item.rawBooking!.status === 'approved') &&
+                          !isBookingPaid(item.rawBooking!);
 
+                        const rowExtraActions: RowActionItem[] = [];
                         if (item.rawBooking) {
                           const bookingItem = item.rawBooking;
-                          if (
-                            (bookingItem.status === 'pending' || bookingItem.status === 'approved') &&
-                            !isBookingPaid(bookingItem)
-                          ) {
-                            rowActions.push({
-                              label: isEn ? 'Pay Now' : 'Bayar Sekarang',
-                              tone: 'accent',
-                              onClick: () => setPaymentModalBooking(bookingItem)
-                            });
-                          }
-                          rowActions.push({
+                          rowExtraActions.push({
                             label: isEn ? 'Payment Receipt' : 'Resit Bayaran',
                             onClick: () => setSelectedReceiptBooking(bookingItem)
                           });
                           if (bookingItem.status === 'approved' && onViewOfferLetter) {
-                            rowActions.push({
+                            rowExtraActions.push({
                               label: isEn ? 'Offer Letter' : 'Surat Tawaran',
                               onClick: () => onViewOfferLetter(bookingItem)
                             });
                           }
                           if (bookingItem.status === 'approved' && onOpenTenancyAgreement) {
-                            rowActions.push({
+                            rowExtraActions.push({
                               label: isEn ? 'Tenancy Agreement' : 'Perjanjian Sewa',
                               onClick: () => onOpenTenancyAgreement(bookingItem)
                             });
                           }
                           if (bookingItem.status === 'pending' || bookingItem.status === 'approved') {
-                            rowActions.push({
+                            rowExtraActions.push({
                               label: isEn ? 'Submit Report' : 'Buat Aduan',
                               tone: 'accent',
                               dividerBefore: true,
@@ -2979,11 +3437,35 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                                 className="py-3.5 px-4 text-right whitespace-nowrap"
                                 onClick={(e) => e.stopPropagation()}
                               >
-                                <RowActionMenu
-                                  items={rowActions}
-                                  ariaLabel={
+                                <ActionButtonGroup
+                                  compact
+                                  primaryActions={[
+                                    ...(canPayRow && item.rawBooking
+                                      ? [
+                                          {
+                                            label: isEn ? 'Pay Now' : 'Bayar',
+                                            tone: 'primary' as const,
+                                            title: isEn ? 'Pay Now' : 'Bayar Sekarang',
+                                            onClick: () => setPaymentModalBooking(item.rawBooking!)
+                                          }
+                                        ]
+                                      : []),
+                                    {
+                                      label: isExpanded
+                                        ? isEn
+                                          ? 'Close'
+                                          : 'Tutup'
+                                        : isEn
+                                        ? 'Details'
+                                        : 'Butiran',
+                                      tone: isExpanded ? 'primary' : 'secondary',
+                                      onClick: () => toggleExpandedRecord(item.id)
+                                    }
+                                  ]}
+                                  overflowAriaLabel={
                                     isEn ? `Actions for ${item.refCode}` : `Tindakan untuk ${item.refCode}`
                                   }
+                                  overflowItems={rowExtraActions}
                                 />
                               </td>
                             </tr>
@@ -3021,10 +3503,10 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                                             : 'Belum Bayar (Tertunggak)'}
                                         </p>
                                       )}
-                                      {item.rawTicket?.adminNotes && (
+                                      {isAdmin && item.rawTicket?.adminNotes && (
                                         <p className="text-black/70 dark:text-white/75">
                                           <span className="font-bold text-black dark:text-white">
-                                            {isEn ? 'Admin Action: ' : 'Tindakan Admin: '}
+                                            {isEn ? 'Staff Action Notes: ' : 'Nota Tindakan Staf: '}
                                           </span>
                                           {item.rawTicket.adminNotes}
                                         </p>
@@ -3082,6 +3564,645 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
           </div>
         );
       })()}
+
+      {/* ================================================================= */}
+      {/* VIEW 4: ADUAN & TIKET PENYELENGGARAAN KIOSK (DEDICATED PAGE)      */}
+      {/* ================================================================= */}
+      {view === 'maintenance' && (
+        <div className="space-y-4 animate-dashboard-tab">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <button
+                type="button"
+                onClick={() => onChangeView(activeBooking ? 'manage' : 'browse')}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 text-sm font-semibold text-black dark:text-white transition-colors cursor-pointer shrink-0 shadow-2xs"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                <span>{isEn ? 'Back' : 'Kembali'}</span>
+              </button>
+              <div className="min-w-0">
+                <h1 className="font-display text-fluid-portal font-extrabold text-black dark:text-white tracking-tight truncate kbelia-trim">
+                  {isEn ? 'Kiosk Reports' : 'Aduan Kiosk'}
+                </h1>
+                <p className="text-xs sm:text-sm text-black/65 dark:text-white/70 truncate">
+                  {isAdmin
+                    ? isEn
+                      ? 'Review all tenant maintenance reports, staff notes, and repair status.'
+                      : 'Urus semua laporan kerosakan penyewa, nota tindakan staf dan status pembaikan.'
+                    : isEn
+                    ? 'Track your submitted facility reports, location details, and repair progress.'
+                    : 'Pantau status terkini aduan penyelenggaraan kiosk anda.'}
+                </p>
+              </div>
+            </div>
+
+            {user && (
+              <button
+                type="button"
+                onClick={() => {
+                  setComplaintSuccess(null);
+                  setShowInlineTicketForm((prev) => !prev);
+                }}
+                className={`px-4 py-2 text-sm inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap ${roleTheme.primaryButtonClass}`}
+              >
+                <Wrench className="w-4 h-4" />
+                <span>{showInlineTicketForm ? (isEn ? 'Close' : 'Tutup') : isEn ? 'New Report' : 'Aduan Baharu'}</span>
+              </button>
+            )}
+          </div>
+
+          {/* Ringkasan 3 Status Saling Eksklusif (Boleh Diklik sebagai Penapis Pantas) */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            {(
+              [
+                {
+                  key: 'received' as const,
+                  label: isEn ? 'Waiting Review' : 'Menunggu',
+                  sub: isEn ? 'Pending technician assignment' : 'Belum mula dibaiki',
+                  count: receivedCenterTicketsCount
+                },
+                {
+                  key: 'in_progress' as const,
+                  label: isEn ? 'Under Repair' : 'Sedang Dibaiki',
+                  sub: isEn ? 'Technician handling issue' : 'Dalam kerja pembaikan',
+                  count: inProgressTicketsCount
+                },
+                {
+                  key: 'resolved' as const,
+                  label: isEn ? 'Resolved' : 'Selesai',
+                  sub: isEn ? 'Completed and closed' : 'Telah diselesaikan',
+                  count: resolvedTicketsCount
+                }
+              ]
+            ).map((card) => {
+              const isSelected = ticketStatusFilter === card.key;
+              return (
+                <button
+                  key={card.key}
+                  type="button"
+                  onClick={() => setTicketStatusFilter((prev) => (prev === card.key ? 'all' : card.key))}
+                  className={`text-left rounded-xl border p-4 transition-all cursor-pointer ${
+                    isSelected
+                      ? 'bg-white dark:bg-zinc-900 border-blue-600 dark:border-blue-400 ring-1 ring-blue-600/20 dark:ring-blue-400/25 shadow-2xs'
+                      : 'bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-700 hover:border-slate-300 dark:hover:border-zinc-600'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-black/75 dark:text-white/80">
+                      {card.label}
+                    </span>
+                    <span className="text-[11px] font-semibold text-black/50 dark:text-white/55">
+                      {isSelected ? (isEn ? 'Filtered' : 'Ditapis') : card.sub}
+                    </span>
+                  </div>
+                  <span className="mt-1 block text-2xl font-extrabold text-black dark:text-white tabular-nums">
+                    {card.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Bar Carian & Penapis Status */}
+          <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200 dark:border-zinc-700 p-3 sm:p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-2xs">
+            <div className="relative flex-1 min-w-[200px] md:max-w-sm">
+              <Search className="w-4 h-4 text-black/45 dark:text-white/50 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={ticketSearch}
+                onChange={(e) => setTicketSearch(e.target.value)}
+                placeholder={
+                  isAdmin
+                    ? isEn
+                      ? 'Search ID, unit, reporter, or notes...'
+                      : 'Cari rujukan, unit, pelapor atau nota...'
+                    : isEn
+                    ? 'Search ticket ID, unit, or issue...'
+                    : 'Cari rujukan, unit kiosk atau isu...'
+                }
+                className="w-full pl-9 pr-8 py-2 rounded-xl text-sm bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-700 text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:bg-white dark:focus:bg-zinc-900 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600 transition-all"
+              />
+              {ticketSearch && (
+                <button
+                  type="button"
+                  aria-label={isEn ? 'Clear search' : 'Kosongkan carian'}
+                  onClick={() => setTicketSearch('')}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-black/50 dark:text-white/50 hover:text-black dark:hover:text-white cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 md:pb-0">
+              {(
+                [
+                  { key: 'all' as const, label: isEn ? `All (${reportCenterTickets.length})` : `Semua (${reportCenterTickets.length})` },
+                  { key: 'received' as const, label: isEn ? `Waiting (${receivedCenterTicketsCount})` : `Menunggu (${receivedCenterTicketsCount})` },
+                  { key: 'in_progress' as const, label: isEn ? `In Repair (${inProgressTicketsCount})` : `Dibaiki (${inProgressTicketsCount})` },
+                  { key: 'resolved' as const, label: isEn ? `Resolved (${resolvedTicketsCount})` : `Selesai (${resolvedTicketsCount})` }
+                ]
+              ).map((tab) => {
+                const isActive = ticketStatusFilter === tab.key;
+                return (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    onClick={() => setTicketStatusFilter(tab.key)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors whitespace-nowrap shrink-0 cursor-pointer tabular-nums ${
+                      isActive
+                        ? roleTheme.segmentedActiveClass + ' border-transparent'
+                        : 'bg-slate-50 dark:bg-zinc-950 border-slate-200 dark:border-zinc-700 text-black/75 dark:text-white/80 hover:bg-slate-100 dark:hover:bg-zinc-800'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Borang Aduan Sebaris Ringkas */}
+          {showInlineTicketForm && user && (
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!complaintNotes.trim()) return;
+                const targetSlotCode = activeBooking?.slotCode || safeAllSlots[0]?.code || 'KB-01';
+                const targetSlotName = activeBooking?.slotName || safeAllSlots[0]?.name || 'Kiosk Belia';
+                const categoryMap: Record<string, MaintenanceTicket['issueCategory']> = {
+                  'Bekalan Elektrik 13A & Lampu': 'Elektrik & Suis',
+                  'Kunci & Roller Shutter Kiosk': 'Pintu & Kunci',
+                  'Sistem Paip & Saliran Air': 'Paip & Air',
+                  'Wi-Fi Hab & Rangkaian Internet': 'Lain-lain',
+                  'Kebersihan & Pelupusan Sisa': 'Lain-lain',
+                  'Lain-lain Isu Fizikal': 'Lain-lain'
+                };
+                try {
+                  setSubmittingComplaint(true);
+                  const created = await createMaintenanceTicket({
+                    ownerId: user.uid,
+                    slotCode: targetSlotCode,
+                    kioskName: targetSlotName,
+                    reporterName: userProfile?.fullName || user.displayName || activeBooking?.applicantName || 'Usahawan Belia',
+                    reporterPhone: userProfile?.phone || activeBooking?.applicantPhone || '-',
+                    issueCategory: categoryMap[complaintType] || 'Lain-lain',
+                    description: complaintNotes.trim()
+                  });
+                  setComplaintNotes('');
+                  setShowInlineTicketForm(false);
+                  showToast({
+                    type: 'success',
+                    title: isEn ? 'Report Received' : 'Aduan Diterima',
+                    message: `${created.id}`
+                  });
+                  onRefresh();
+                } catch {
+                  showToast({
+                    type: 'error',
+                    title: isEn ? 'Error' : 'Ralat',
+                    message: isEn ? 'Failed to submit report.' : 'Gagal menghantar aduan.'
+                  });
+                } finally {
+                  setSubmittingComplaint(false);
+                }
+              }}
+              className="bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200 dark:border-zinc-700 p-5 space-y-3 shadow-2xs"
+            >
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-bold text-black/65 dark:text-white/70 block mb-1">
+                    {isEn ? 'Category' : 'Kategori'}
+                  </label>
+                  <select
+                    value={complaintType}
+                    onChange={(e) => setComplaintType(e.target.value)}
+                    className={`w-full px-3 py-2 rounded-xl text-sm ${roleTheme.inputClass}`}
+                  >
+                    <option value="Bekalan Elektrik 13A & Lampu">
+                      {isEn ? 'Electrical & Lights' : 'Elektrik & Lampu'}
+                    </option>
+                    <option value="Kunci & Roller Shutter Kiosk">
+                      {isEn ? 'Door & Lock' : 'Pintu & Kunci'}
+                    </option>
+                    <option value="Sistem Paip & Saliran Air">
+                      {isEn ? 'Plumbing & Water' : 'Paip & Air'}
+                    </option>
+                    <option value="Wi-Fi Hab & Rangkaian Internet">Wi-Fi & Internet</option>
+                    <option value="Lain-lain Isu Fizikal">{isEn ? 'Others' : 'Lain-lain'}</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="text-xs font-bold text-black/65 dark:text-white/70 block mb-1">
+                    {isEn ? 'Kiosk Unit' : 'Unit Kiosk'}
+                  </label>
+                  <div className="px-3 py-2 rounded-xl text-sm font-mono font-bold bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-700 text-black dark:text-white">
+                    {activeBooking?.slotCode || safeAllSlots[0]?.code || 'KB-01'}
+                  </div>
+                </div>
+              </div>
+              <div>
+                <label className="text-xs font-bold text-black/65 dark:text-white/70 block mb-1">
+                  {isEn ? 'Details *' : 'Butiran *'}
+                </label>
+                <textarea
+                  rows={2}
+                  required
+                  value={complaintNotes}
+                  onChange={(e) => setComplaintNotes(e.target.value)}
+                  placeholder={isEn ? 'State the issue briefly' : 'Nyatakan masalah secara ringkas'}
+                  className={`w-full px-3 py-2 rounded-xl text-sm ${roleTheme.inputClass}`}
+                />
+              </div>
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowInlineTicketForm(false)}
+                  className={roleTheme.compactSecondaryButtonClass}
+                >
+                  {isEn ? 'Cancel' : 'Batal'}
+                </button>
+                <button
+                  type="submit"
+                  disabled={submittingComplaint}
+                  className={roleTheme.compactPrimaryButtonClass}
+                >
+                  {submittingComplaint ? (isEn ? 'Saving...' : 'Menyimpan...') : isEn ? 'Submit' : 'Hantar'}
+                </button>
+              </div>
+            </form>
+          )}
+
+          {/* Senarai Tiket Aduan Mengikut Peranan */}
+          <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200 dark:border-zinc-700 divide-y divide-slate-200 dark:divide-zinc-700 overflow-hidden shadow-2xs">
+            {filteredCenterTickets.length === 0 ? (
+              <div className="p-8 text-center space-y-2.5">
+                <p className="text-sm font-semibold text-black/70 dark:text-white/75">
+                  {reportCenterTickets.length === 0
+                    ? isEn
+                      ? 'No maintenance reports submitted yet.'
+                      : 'Tiada rekod aduan setakat ini.'
+                    : isEn
+                    ? 'No reports match the selected status or search.'
+                    : 'Tiada rekod aduan sepadan dengan penapis atau carian.'}
+                </p>
+                {(ticketSearch || ticketStatusFilter !== 'all') && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTicketSearch('');
+                      setTicketStatusFilter('all');
+                    }}
+                    className={roleTheme.compactSecondaryButtonClass}
+                  >
+                    {isEn ? 'Reset Filters' : 'Set Semula Penapis'}
+                  </button>
+                )}
+              </div>
+            ) : (
+              filteredCenterTickets.map((ticket) => {
+                const matchedSlot = safeAllSlots.find((s) => s.code === ticket.slotCode);
+                const localizedSlot = matchedSlot ? localizeSlotDisplay(matchedSlot, language) : null;
+                const unitLocationLabel = localizedSlot
+                  ? `${ticket.slotCode} · ${localizedSlot.name} (${localizedSlot.hubLocation})`
+                  : `${ticket.slotCode} · ${ticket.kioskName}`;
+                const statusBadge =
+                  ticket.status === 'resolved'
+                    ? {
+                        label: isEn ? 'Resolved' : 'Selesai',
+                        cls: 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300'
+                      }
+                    : ticket.status === 'in_progress'
+                    ? {
+                        label: isEn ? 'In Repair' : 'Sedang Dibaiki',
+                        cls: 'bg-blue-50 dark:bg-blue-950/60 border-blue-200 dark:border-blue-700 text-blue-700 dark:text-blue-300'
+                      }
+                    : {
+                        label: isEn ? 'Waiting Review' : 'Menunggu Semakan',
+                        cls: 'bg-amber-50 dark:bg-amber-950/60 border-amber-200 dark:border-amber-700 text-amber-800 dark:text-amber-300'
+                      };
+                const isEditing = isAdmin && editingTicketId === ticket.id;
+                const isConfirmingDelete = isAdmin && confirmDeleteTicketId === ticket.id;
+                const isBusy = savingTicketId === ticket.id || deletingTicketId === ticket.id;
+
+                return (
+                  <div key={ticket.id} className="p-4 sm:p-5 space-y-3">
+                    <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                      <div className="min-w-0 space-y-1.5">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-black/65 dark:text-white/70 tabular-nums">
+                          <span className="font-mono font-bold text-black/80 dark:text-white/85">
+                            {ticket.id}
+                          </span>
+                          <span aria-hidden="true">·</span>
+                          <span className="font-semibold text-black/80 dark:text-white/85">
+                            {unitLocationLabel}
+                          </span>
+                          <span aria-hidden="true">·</span>
+                          <span>{formatShortTicketDate(ticket.createdAt, true)}</span>
+                        </div>
+
+                        <h3 className="text-base font-extrabold text-black dark:text-white tracking-tight">
+                          {translateIssueCategory(ticket.issueCategory)}
+                        </h3>
+                        <p className="text-sm text-black/80 dark:text-white/85 leading-relaxed">
+                          {ticket.description}
+                        </p>
+                      </div>
+
+                      <span
+                        className={`px-2.5 py-1 rounded-lg border text-xs font-bold shrink-0 self-start ${statusBadge.cls}`}
+                      >
+                        {statusBadge.label}
+                      </span>
+                    </div>
+
+                    {/* Maklumat & Kawalan Khusus Admin Sahaja */}
+                    {isAdmin && (
+                      <div className="pt-3 border-t border-slate-200/80 dark:border-zinc-800 space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-black/65 dark:text-white/70">
+                          <div>
+                            <span className="font-bold text-black/85 dark:text-white/90">
+                              {isEn ? 'Reporter: ' : 'Pelapor: '}
+                            </span>
+                            <span>
+                              {ticket.reporterName}
+                              {ticket.reporterPhone && ticket.reporterPhone !== '-' ? ` (${ticket.reporterPhone})` : ''}
+                            </span>
+                          </div>
+                          {ticket.updatedAt && ticket.updatedAt !== ticket.createdAt && (
+                            <span className="tabular-nums">
+                              {isEn ? 'Updated: ' : 'Dikemas kini: '}
+                              {formatShortTicketDate(ticket.updatedAt, true)}
+                            </span>
+                          )}
+                        </div>
+
+                        {isEditing ? (
+                          <form
+                            onSubmit={async (e) => {
+                              e.preventDefault();
+                              if (!editTicketDescription.trim()) return;
+                              try {
+                                setSavingTicketId(ticket.id);
+                                await saveOrUpdateMaintenanceTicket({
+                                  ...ticket,
+                                  issueCategory: editTicketCategory,
+                                  description: editTicketDescription.trim(),
+                                  adminNotes: editTicketAdminNotes.trim()
+                                });
+                                setEditingTicketId(null);
+                                showToast({
+                                  type: 'success',
+                                  title: isEn ? 'Report Updated' : 'Aduan Dikemas Kini',
+                                  message: ticket.id
+                                });
+                                onRefresh();
+                              } catch {
+                                showToast({
+                                  type: 'error',
+                                  title: isEn ? 'Update Failed' : 'Gagal Mengemas Kini',
+                                  message: isEn ? 'Could not save report changes.' : 'Tidak dapat menyimpan perubahan aduan.'
+                                });
+                              } finally {
+                                setSavingTicketId(null);
+                              }
+                            }}
+                            className="p-3.5 rounded-xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-700 space-y-3"
+                          >
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                              <div>
+                                <label className="block text-xs font-bold text-black/70 dark:text-white/75 mb-1">
+                                  {isEn ? 'Issue Category' : 'Kategori Isu'}
+                                </label>
+                                <select
+                                  value={editTicketCategory}
+                                  onChange={(e) =>
+                                    setEditTicketCategory(e.target.value as MaintenanceTicket['issueCategory'])
+                                  }
+                                  className={`w-full px-3 py-2 rounded-xl text-sm ${roleTheme.inputClass}`}
+                                >
+                                  <option value="Elektrik & Suis">
+                                    {isEn ? 'Electrical & Switches' : 'Elektrik & Suis'}
+                                  </option>
+                                  <option value="Paip & Air">
+                                    {isEn ? 'Plumbing & Water' : 'Paip & Air'}
+                                  </option>
+                                  <option value="Pintu & Kunci">
+                                    {isEn ? 'Doors & Locks' : 'Pintu & Kunci'}
+                                  </option>
+                                  <option value="Struktur & Bumbung">
+                                    {isEn ? 'Structure & Roof' : 'Struktur & Bumbung'}
+                                  </option>
+                                  <option value="Lain-lain">{isEn ? 'Others' : 'Lain-lain'}</option>
+                                </select>
+                              </div>
+                              <div>
+                                <label className="block text-xs font-bold text-black/70 dark:text-white/75 mb-1">
+                                  {isEn ? 'Staff Action Notes' : 'Nota Tindakan Staf'}
+                                </label>
+                                <input
+                                  type="text"
+                                  value={editTicketAdminNotes}
+                                  onChange={(e) => setEditTicketAdminNotes(e.target.value)}
+                                  placeholder={isEn ? 'Enter repair note...' : 'Masukkan nota tindakan staf...'}
+                                  className={`w-full px-3 py-2 rounded-xl text-sm ${roleTheme.inputClass}`}
+                                />
+                              </div>
+                            </div>
+                            <div>
+                              <label className="block text-xs font-bold text-black/70 dark:text-white/75 mb-1">
+                                {isEn ? 'Issue Details *' : 'Butiran Aduan *'}
+                              </label>
+                              <textarea
+                                rows={2}
+                                required
+                                value={editTicketDescription}
+                                onChange={(e) => setEditTicketDescription(e.target.value)}
+                                className={`w-full px-3 py-2 rounded-xl text-sm ${roleTheme.inputClass}`}
+                              />
+                            </div>
+                            <div className="flex justify-end gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setEditingTicketId(null)}
+                                className={roleTheme.compactSecondaryButtonClass}
+                              >
+                                {isEn ? 'Cancel' : 'Batal'}
+                              </button>
+                              <button
+                                type="submit"
+                                disabled={isBusy}
+                                className={roleTheme.compactPrimaryButtonClass}
+                              >
+                                {isBusy ? (isEn ? 'Saving...' : 'Menyimpan...') : isEn ? 'Save Changes' : 'Simpan Perubahan'}
+                              </button>
+                            </div>
+                          </form>
+                        ) : (
+                          <div className="rounded-xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 px-3.5 py-2.5 text-xs">
+                            <span className="font-bold text-black dark:text-white">
+                              {isEn ? 'Staff Action Notes: ' : 'Nota Tindakan Staf: '}
+                            </span>
+                            <span className="text-black/75 dark:text-white/80">
+                              {ticket.adminNotes?.trim()
+                                ? ticket.adminNotes
+                                : isEn
+                                ? 'No staff notes recorded yet.'
+                                : 'Belum ada nota tindakan staf direkodkan.'}
+                            </span>
+                          </div>
+                        )}
+
+                        {!isEditing && (
+                          <div className="flex flex-wrap items-center justify-between gap-3">
+                            <div className="flex flex-wrap items-center gap-2">
+                              {ticket.status === 'received' && (
+                                <button
+                                  type="button"
+                                  disabled={isBusy}
+                                  onClick={async () => {
+                                    try {
+                                      setSavingTicketId(ticket.id);
+                                      await updateMaintenanceTicketStatus(ticket.id, 'in_progress', ticket.adminNotes, ticket);
+                                      showToast({
+                                        type: 'success',
+                                        title: isEn ? 'Marked In Repair' : 'Status Dibaiki',
+                                        message: ticket.id
+                                      });
+                                      onRefresh();
+                                    } catch {
+                                      showToast({
+                                        type: 'error',
+                                        title: isEn ? 'Error' : 'Ralat',
+                                        message: isEn ? 'Failed to update status.' : 'Gagal mengemas kini status.'
+                                      });
+                                    } finally {
+                                      setSavingTicketId(null);
+                                    }
+                                  }}
+                                  className={roleTheme.compactSecondaryButtonClass}
+                                >
+                                  {isEn ? 'Start Repair' : 'Mula Baiki'}
+                                </button>
+                              )}
+                              {ticket.status !== 'resolved' && (
+                                <button
+                                  type="button"
+                                  disabled={isBusy}
+                                  onClick={async () => {
+                                    try {
+                                      setSavingTicketId(ticket.id);
+                                      await updateMaintenanceTicketStatus(ticket.id, 'resolved', ticket.adminNotes, ticket);
+                                      showToast({
+                                        type: 'success',
+                                        title: isEn ? 'Report Resolved' : 'Aduan Selesai',
+                                        message: ticket.id
+                                      });
+                                      onRefresh();
+                                    } catch {
+                                      showToast({
+                                        type: 'error',
+                                        title: isEn ? 'Error' : 'Ralat',
+                                        message: isEn ? 'Failed to resolve report.' : 'Gagal menandakan selesai.'
+                                      });
+                                    } finally {
+                                      setSavingTicketId(null);
+                                    }
+                                  }}
+                                  className={roleTheme.compactPrimaryButtonClass}
+                                >
+                                  {isEn ? 'Mark Resolved' : 'Sahkan Selesai'}
+                                </button>
+                              )}
+                            </div>
+
+                            <div className="flex items-center gap-2.5 ml-auto">
+                              {isConfirmingDelete ? (
+                                <div className="flex items-center gap-2">
+                                  <span className="text-xs font-semibold text-rose-700 dark:text-rose-300">
+                                    {isEn ? 'Cancel & delete report?' : 'Batal & padam aduan ini?'}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    disabled={isBusy}
+                                    onClick={async () => {
+                                      try {
+                                        setDeletingTicketId(ticket.id);
+                                        await deleteMaintenanceTicket(ticket.id);
+                                        setConfirmDeleteTicketId(null);
+                                        showToast({
+                                          type: 'success',
+                                          title: isEn ? 'Report Cancelled' : 'Aduan Dibatalkan',
+                                          message: ticket.id
+                                        });
+                                        onRefresh();
+                                      } catch {
+                                        showToast({
+                                          type: 'error',
+                                          title: isEn ? 'Error' : 'Ralat',
+                                          message: isEn ? 'Failed to delete report.' : 'Gagal memadam aduan.'
+                                        });
+                                      } finally {
+                                        setDeletingTicketId(null);
+                                      }
+                                    }}
+                                    className="px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-colors cursor-pointer"
+                                  >
+                                    {isEn ? 'Confirm' : 'Ya, Batal'}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setConfirmDeleteTicketId(null)}
+                                    className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-xs font-semibold text-black/75 dark:text-white/80 cursor-pointer"
+                                  >
+                                    {isEn ? 'Keep' : 'Tutup'}
+                                  </button>
+                                </div>
+                              ) : (
+                                <>
+                                  <Tooltip content={isEn ? 'Edit Report' : 'Sunting Aduan'}>
+                                    <button
+                                      type="button"
+                                      aria-label={isEn ? 'Edit Report' : 'Sunting Aduan'}
+                                      onClick={() => {
+                                        setConfirmDeleteTicketId(null);
+                                        setEditingTicketId(ticket.id);
+                                        setEditTicketCategory(ticket.issueCategory);
+                                        setEditTicketDescription(ticket.description);
+                                        setEditTicketAdminNotes(ticket.adminNotes || '');
+                                      }}
+                                      className="p-2 rounded-lg border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 text-black/75 dark:text-white/80 transition-colors cursor-pointer"
+                                    >
+                                      <Pencil className="w-3.5 h-3.5" />
+                                    </button>
+                                  </Tooltip>
+                                  <Tooltip content={isEn ? 'Cancel / Delete Report' : 'Batal / Padam Aduan'}>
+                                    <button
+                                      type="button"
+                                      aria-label={isEn ? 'Cancel / Delete Report' : 'Batal / Padam Aduan'}
+                                      onClick={() => {
+                                        setEditingTicketId(null);
+                                        setConfirmDeleteTicketId(ticket.id);
+                                      }}
+                                      className="p-2 rounded-lg border border-rose-200 dark:border-rose-800 bg-rose-50/70 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-rose-700 dark:text-rose-300 transition-colors cursor-pointer"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                  </Tooltip>
+                                </>
+                              )}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </div>
+      )}
 
       {/* ================================================================= */}
       {/* MODAL 1: OFFICIAL RECEIPT (RESIT RASMI BAYARAN KBELIA)            */}

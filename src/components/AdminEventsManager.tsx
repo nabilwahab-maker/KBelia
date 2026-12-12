@@ -43,7 +43,7 @@ import {
   getWorkspaceActiveRowClass
 } from './GoogleWorkspaceSplitPane';
 import { useModalDismiss } from '../hooks/useModalDismiss';
-import { RowActionMenu } from './ReferenceTableKit';
+import { ActionButtonGroup } from './ReferenceTableKit';
 
 const adminTheme = getRoleTheme('admin');
 
@@ -708,30 +708,18 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
                       </>
                     }
                     actions={
-                      <RowActionMenu
-                        buttonClassName={adminTheme.iconButtonClass}
-                        menuWidthClass="w-48"
-                        ariaLabel={isEn ? `Actions for ${displaySelectedEvent.title}` : `Tindakan untuk ${displaySelectedEvent.title}`}
-                        items={[
-                          {
-                            label: isEn ? 'Edit Event' : 'Sunting Acara',
-                            icon: <Edit3 className="w-3.5 h-3.5" />,
-                            tone: 'accent',
-                            onClick: () => openEditEvent(selectedEvent)
-                          },
-                          {
-                            label: isEn ? 'Delete Event' : 'Padam Acara',
-                            icon: <Trash2 className="w-3.5 h-3.5" />,
-                            tone: 'danger',
-                            dividerBefore: true,
-                            onClick: () =>
-                              confirmDelete({
-                                itemName: displaySelectedEvent.title,
-                                itemType: isEn ? 'Youth Event' : 'Acara Belia',
-                                onConfirm: () => handleDeleteEvent(selectedEvent)
-                              })
-                          }
-                        ]}
+                      <ActionButtonGroup
+                        roleOverride="admin"
+                        onEdit={() => openEditEvent(selectedEvent)}
+                        editLabel={isEn ? 'Edit Event' : 'Sunting Acara'}
+                        onDelete={() =>
+                          confirmDelete({
+                            itemName: displaySelectedEvent.title,
+                            itemType: isEn ? 'Youth Event' : 'Acara Belia',
+                            onConfirm: () => handleDeleteEvent(selectedEvent)
+                          })
+                        }
+                        deleteLabel={isEn ? 'Delete Event' : 'Padam Acara'}
                       />
                     }
                   />
@@ -927,11 +915,9 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
                   subtitle={selectedBooking.eventTitle}
                   meta={<span className="font-mono">{isEn ? 'Participant ID' : 'ID Peserta'}: {selectedBooking.userId}</span>}
                   actions={
-                    <RowActionMenu
-                      buttonClassName={adminTheme.iconButtonClass}
-                      menuWidthClass="w-52"
-                      ariaLabel={isEn ? `Actions for ${selectedBooking.userName || 'Participant'}` : `Tindakan untuk ${selectedBooking.userName || 'Peserta'}`}
-                      items={[
+                    <ActionButtonGroup
+                      roleOverride="admin"
+                      primaryActions={[
                         {
                           label: selectedBooking.status === 'booked'
                             ? (isEn ? 'Cancel Booking' : 'Batal Tempahan')
@@ -942,26 +928,22 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
                             ) : (
                               <CheckCircle2 className="w-3.5 h-3.5" />
                             ),
-                          tone: selectedBooking.status === 'booked' ? 'default' : 'accent',
+                          tone: selectedBooking.status === 'booked' ? 'danger' : 'primary',
                           onClick: () =>
                             handleBookingStatusChange(
                               selectedBooking,
                               selectedBooking.status === 'booked' ? 'cancelled' : 'booked'
                             )
-                        },
-                        {
-                          label: isEn ? 'Delete Booking' : 'Padam Tempahan',
-                          icon: <Trash2 className="w-3.5 h-3.5" />,
-                          tone: 'danger',
-                          dividerBefore: true,
-                          onClick: () =>
-                            confirmDelete({
-                              itemName: `${selectedBooking.userName || (isEn ? 'Participant' : 'Peserta')} - ${selectedBooking.eventTitle}`,
-                              itemType: isEn ? 'Event Booth Booking' : 'Tempahan Tapak Acara',
-                              onConfirm: () => handleDeleteBooking(selectedBooking)
-                            })
                         }
                       ]}
+                      onDelete={() =>
+                        confirmDelete({
+                          itemName: `${selectedBooking.userName || (isEn ? 'Participant' : 'Peserta')} - ${selectedBooking.eventTitle}`,
+                          itemType: isEn ? 'Event Booth Booking' : 'Tempahan Tapak Acara',
+                          onConfirm: () => handleDeleteBooking(selectedBooking)
+                        })
+                      }
+                      deleteLabel={isEn ? 'Delete Booking' : 'Padam Tempahan'}
                     />
                   }
                 />

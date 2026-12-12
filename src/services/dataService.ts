@@ -343,6 +343,93 @@ export async function createCapsuleBooking(
   }
 }
 
+async function syncBusinessCapsuleSlot(
+  applicantId: string | undefined,
+  slotId: string,
+  link: boolean
+) {
+  if (!applicantId && !slotId) return;
+  const now = new Date().toISOString();
+  const nextSlotId = link ? slotId : '';
+  try {
+    const key = 'kbelia_demo_businesses';
+    const existing: BusinessListing[] = JSON.parse(localStorage.getItem(key) || '[]');
+    const sourceList = existing.length > 0 ? existing : INITIAL_BUSINESSES;
+    const target = sourceList.find(
+      (b) =>
+        (applicantId && b.ownerId === applicantId) ||
+        (!link && slotId && b.capsuleSlotId === slotId)
+    );
+    if (target) {
+      const updatedBiz: BusinessListing = {
+        ...target,
+        capsuleSlotId: nextSlotId,
+        updatedAt: now
+      };
+      if (!isProductionAuthenticated()) {
+        localStorage.setItem(key, JSON.stringify([updatedBiz, ...existing.filter(b => b.id !== target.id)]));
+      }
+      await publishDemoSyncRecord('business', target.id, updatedBiz);
+      if (isProductionAuthenticated() && auth.currentUser) {
+        try {
+          await setDocWithUpdatedAtFallback(doc(db, 'businesses', target.id), { capsuleSlotId: nextSlotId, updatedAt: now }, true);
+        } catch {
+          // ignore if caller lacks direct update permission on remote business
+        }
+      }
+    }
+  } catch {
+    // ignore business slot link errors
+  }
+}
+
+async function syncSlotActivationFromBooking(booking: CapsuleBooking) {
+  if (!booking?.slotId || booking.status !== 'approved') return;
+  const isPaid = booking.paymentStatus === 'paid' && Boolean(booking.paymentReference);
+  const isSigned = Boolean(booking.tenancySigned);
+  if (!isPaid || !isSigned) return;
+
+  const now = new Date().toISOString();
+  try {
+    const slotList: CapsuleSlot[] = JSON.parse(localStorage.getItem('kbelia_demo_slots') || '[]');
+    const existingSlot = slotList.find(s => s.id === booking.slotId) || INITIAL_CAPSULE_SLOTS.find(s => s.id === booking.slotId);
+    if (existingSlot) {
+      const activatedSlot: CapsuleSlot = {
+        ...existingSlot,
+        status: 'occupied',
+        currentTenantBusinessName: booking.businessName || existingSlot.currentTenantBusinessName || 'Usahawan Belia',
+        currentTenantId: booking.applicantId || existingSlot.currentTenantId || '',
+        updatedAt: now
+      };
+      if (!isProductionAuthenticated()) {
+        localStorage.setItem('kbelia_demo_slots', JSON.stringify([activatedSlot, ...slotList.filter(s => s.id !== booking.slotId)]));
+      }
+      await publishDemoSyncRecord('slot', booking.slotId, activatedSlot);
+    }
+    if (isProductionAuthenticated() && auth.currentUser) {
+      try {
+        const slotRef = doc(db, 'capsule_slots', booking.slotId);
+        const slotSnap = await getDoc(slotRef);
+        if (slotSnap.exists()) {
+          const patch = {
+            status: 'occupied' as const,
+            currentTenantBusinessName: booking.businessName || 'Usahawan Belia',
+            currentTenantId: booking.applicantId || '',
+            updatedAt: now
+          };
+          await setDocWithUpdatedAtFallback(slotRef, patch, true);
+          await publishDemoSyncRecord('slot', booking.slotId, { ...slotSnap.data(), ...patch });
+        }
+      } catch {
+        // Non-admin youth activation relies on demo_sync + App.tsx enrichedSlots
+      }
+    }
+    await syncBusinessCapsuleSlot(booking.applicantId, booking.slotId, true);
+  } catch {
+    // ignore slot activation sync errors
+  }
+}
+
 export async function updateBookingStatus(
   bookingId: string,
   status: 'pending' | 'approved' | 'rejected' | 'cancelled',
@@ -357,23 +444,29 @@ export async function updateBookingStatus(
   const notes =
     adminNotes ||
     (status === 'approved'
-      ? 'Permohonan diluluskan. Sila hadir ke pejabat pentadbiran untuk penyerahan kunci.'
+      ? 'Permohonan diluluskan (Slot ditempah). Sila tandatangan Perjanjian Penyewaan dan lengkapkan bayaran sewaan untuk mengaktifkan kiosk.'
       : status === 'cancelled'
       ? 'Tempahan dibatalkan.'
       : status === 'pending'
       ? 'Status dikembalikan kepada menunggu semakan.'
       : 'Permohonan ditolak.');
 
-  const releaseOrOccupyLocalSlot = async (targetApplicantId?: string) => {
+  const isBookingFullyActivated = (b?: CapsuleBooking | null) =>
+    Boolean(b?.tenancySigned && b?.paymentStatus === 'paid' && b?.paymentReference);
+
+  const releaseOrReserveLocalSlot = async (targetBooking?: CapsuleBooking) => {
+    const resolvedApplicantId = targetBooking?.applicantId || applicantId;
     if (status === 'approved' && slotId) {
+      const activated = isBookingFullyActivated(targetBooking || baseBooking);
+      const nextSlotStatus: CapsuleSlot['status'] = activated ? 'occupied' : 'reserved';
       const slotList: CapsuleSlot[] = JSON.parse(localStorage.getItem('kbelia_demo_slots') || '[]');
       const existingSlot = slotList.find(s => s.id === slotId) || INITIAL_CAPSULE_SLOTS.find(s => s.id === slotId);
       if (existingSlot) {
         const updatedSlot: CapsuleSlot = {
           ...existingSlot,
-          status: 'occupied',
-          currentTenantBusinessName: businessName || 'Usahawan Belia',
-          currentTenantId: applicantId || '',
+          status: nextSlotStatus,
+          currentTenantBusinessName: businessName || targetBooking?.businessName || 'Usahawan Belia',
+          currentTenantId: resolvedApplicantId || '',
           updatedAt: now
         };
         if (!isProductionAuthenticated()) {
@@ -381,12 +474,15 @@ export async function updateBookingStatus(
         }
         await publishDemoSyncRecord('slot', slotId, updatedSlot);
       }
+      if (activated) {
+        await syncBusinessCapsuleSlot(resolvedApplicantId, slotId, true);
+      }
     } else if ((status === 'cancelled' || status === 'rejected' || status === 'pending') && slotId) {
       const slotList: CapsuleSlot[] = JSON.parse(localStorage.getItem('kbelia_demo_slots') || '[]');
       const existingSlot = slotList.find(s => s.id === slotId) || INITIAL_CAPSULE_SLOTS.find(s => s.id === slotId);
       if (
         existingSlot &&
-        (existingSlot.currentTenantId === (targetApplicantId || applicantId) ||
+        (existingSlot.currentTenantId === resolvedApplicantId ||
           existingSlot.status === 'reserved' ||
           existingSlot.status === 'occupied')
       ) {
@@ -402,6 +498,7 @@ export async function updateBookingStatus(
         }
         await publishDemoSyncRecord('slot', slotId, releasedSlot);
       }
+      await syncBusinessCapsuleSlot(resolvedApplicantId, slotId, false);
     }
   };
 
@@ -433,7 +530,7 @@ export async function updateBookingStatus(
       bookingId,
       targetBooking || { id: bookingId, status, adminNotes: notes, slotId, businessName, applicantId, updatedAt: now }
     );
-    await releaseOrOccupyLocalSlot(targetBooking?.applicantId);
+    await releaseOrReserveLocalSlot(targetBooking);
     return;
   }
 
@@ -454,19 +551,24 @@ export async function updateBookingStatus(
     await publishDemoSyncRecord('booking', bookingId, syncedPayload);
 
     if (status === 'approved' && slotId) {
+      const activated = isBookingFullyActivated(syncedPayload as CapsuleBooking);
+      const nextSlotStatus: CapsuleSlot['status'] = activated ? 'occupied' : 'reserved';
       const slotRef = doc(db, 'capsule_slots', slotId);
       const slotSnap = await getDoc(slotRef);
       const slotPatch = {
-        status: 'occupied' as const,
-        currentTenantBusinessName: businessName || 'Usahawan Belia',
-        currentTenantId: applicantId || '',
+        status: nextSlotStatus,
+        currentTenantBusinessName: businessName || syncedPayload.businessName || 'Usahawan Belia',
+        currentTenantId: applicantId || syncedPayload.applicantId || '',
         updatedAt: now
       };
       if (slotSnap.exists()) {
         await setDocWithUpdatedAtFallback(slotRef, slotPatch, true);
         await publishDemoSyncRecord('slot', slotId, { ...slotSnap.data(), ...slotPatch });
       } else {
-        await releaseOrOccupyLocalSlot(applicantId);
+        await releaseOrReserveLocalSlot(syncedPayload as CapsuleBooking);
+      }
+      if (activated) {
+        await syncBusinessCapsuleSlot(applicantId || syncedPayload.applicantId, slotId, true);
       }
     } else if ((status === 'cancelled' || status === 'rejected' || status === 'pending') && slotId) {
       const slotRef = doc(db, 'capsule_slots', slotId);
@@ -485,8 +587,9 @@ export async function updateBookingStatus(
         }
         await publishDemoSyncRecord('slot', slotId, { ...slotSnap.data(), ...releasePatch });
       } else {
-        await releaseOrOccupyLocalSlot(applicantId);
+        await releaseOrReserveLocalSlot(syncedPayload as CapsuleBooking);
       }
+      await syncBusinessCapsuleSlot(applicantId || syncedPayload.applicantId, slotId, false);
     }
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
@@ -496,7 +599,8 @@ export async function updateBookingStatus(
 
 export async function signBookingTenancyAgreement(
   bookingId: string,
-  signatureName: string
+  signatureName: string,
+  baseBooking?: CapsuleBooking
 ) {
   const now = new Date().toISOString();
   const payload = {
@@ -507,22 +611,30 @@ export async function signBookingTenancyAgreement(
   };
 
   if (!isProductionAuthenticated()) {
-    let targetBooking: CapsuleBooking | undefined;
+    let targetBooking: CapsuleBooking | undefined = baseBooking ? { ...baseBooking, ...payload } : undefined;
     try {
       const key = 'kbelia_demo_bookings';
       const existing: CapsuleBooking[] = JSON.parse(localStorage.getItem(key) || '[]');
+      let foundLocal = false;
       const updated = existing.map(b => {
         if (b.id === bookingId) {
+          foundLocal = true;
           targetBooking = { ...b, ...payload };
           return targetBooking;
         }
         return b;
       });
+      if (!foundLocal && targetBooking) {
+        updated.unshift(targetBooking);
+      }
       localStorage.setItem(key, JSON.stringify(updated));
     } catch {
       // ignore
     }
     await publishDemoSyncRecord('booking', bookingId, targetBooking || { id: bookingId, ...payload });
+    if (targetBooking) {
+      await syncSlotActivationFromBooking(targetBooking);
+    }
     return;
   }
 
@@ -531,9 +643,15 @@ export async function signBookingTenancyAgreement(
     const snap = await getDoc(ref);
     if (snap.exists()) {
       await setDocWithUpdatedAtFallback(ref, payload, true);
-      await publishDemoSyncRecord('booking', bookingId, { ...snap.data(), ...payload });
+      const merged = { ...(snap.data() as CapsuleBooking), ...payload };
+      await publishDemoSyncRecord('booking', bookingId, merged);
+      await syncSlotActivationFromBooking(merged);
     } else {
-      await publishDemoSyncRecord('booking', bookingId, { id: bookingId, ...payload });
+      const merged = baseBooking ? { ...baseBooking, ...payload } : undefined;
+      await publishDemoSyncRecord('booking', bookingId, merged || { id: bookingId, ...payload });
+      if (merged) {
+        await syncSlotActivationFromBooking(merged);
+      }
     }
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, 'capsule_bookings');
@@ -586,6 +704,9 @@ export async function recordBookingPayment(
       // ignore
     }
     await publishDemoSyncRecord('booking', bookingId, targetBooking || { id: bookingId, ...payload });
+    if (targetBooking) {
+      await syncSlotActivationFromBooking(targetBooking);
+    }
     return targetBooking;
   }
 
@@ -596,10 +717,14 @@ export async function recordBookingPayment(
       await setDocWithUpdatedAtFallback(ref, payload, true);
       const merged = { ...(snap.data() as CapsuleBooking), ...payload };
       await publishDemoSyncRecord('booking', bookingId, merged);
+      await syncSlotActivationFromBooking(merged);
       return merged;
     }
     const fallbackRecord = baseBooking ? { ...baseBooking, ...payload } : ({ id: bookingId, ...payload } as CapsuleBooking);
     await publishDemoSyncRecord('booking', bookingId, fallbackRecord);
+    if (baseBooking) {
+      await syncSlotActivationFromBooking(fallbackRecord);
+    }
     return fallbackRecord;
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, 'capsule_bookings');
@@ -627,6 +752,7 @@ export async function saveBusinessListing(
     description: business.description || '',
     ssmNumber: business.ssmNumber || '',
     whatsapp: business.whatsapp || '',
+    ...(business.facebook ? { facebook: business.facebook } : {}),
     instagram: business.instagram || '',
     tiktok: business.tiktok || '',
     logoUrl:
@@ -638,7 +764,11 @@ export async function saveBusinessListing(
             role: 'user'
           }),
     bannerUrl: business.bannerUrl || '/assets/generated/banner_kelantan_landmark_1793924253242.jpg',
-    isApproved: business.isApproved ?? true,
+    ...(business.bankName ? { bankName: business.bankName } : {}),
+    ...(business.bankAccountNumber ? { bankAccountNumber: business.bankAccountNumber } : {}),
+    ...(business.businessHours ? { businessHours: business.businessHours } : {}),
+    ...(business.businessAddress ? { businessAddress: business.businessAddress } : {}),
+    isApproved: business.isApproved ?? false,
     isFeatured: business.isFeatured ?? false,
     capsuleSlotId: business.capsuleSlotId || '',
     createdAt: business.createdAt || now,
@@ -959,7 +1089,7 @@ export async function fetchGrantApplications(): Promise<GrantApplication[]> {
 
 export async function updateGrantApplicationStatus(
   grantId: string,
-  status: 'pending' | 'approved' | 'rejected' | 'cancelled',
+  status: GrantApplication['status'],
   adminNotes?: string,
   baseGrant?: GrantApplication
 ) {
@@ -1120,6 +1250,186 @@ export async function endorseGrantApplicationRecord(
   }
 }
 
+export async function requestGrantRevision(
+  grantId: string,
+  mentorFeedback: string,
+  baseGrant?: GrantApplication
+): Promise<GrantApplication | undefined> {
+  const now = new Date().toISOString();
+  const feedback = (mentorFeedback || 'Sila kemaskini maklumat perniagaan atau no. SSM sebelum dihantar semula.').trim().slice(0, 1000);
+  const patch = {
+    status: 'revision_required' as const,
+    mentorFeedback: feedback,
+    mentorReviewedAt: now,
+    updatedAt: now
+  };
+
+  if (!isProductionAuthenticated()) {
+    let updatedGrant: GrantApplication | undefined = baseGrant ? { ...baseGrant, ...patch } : undefined;
+    try {
+      const key = 'kbelia_demo_grants';
+      const existing: GrantApplication[] = JSON.parse(localStorage.getItem(key) || '[]');
+      let foundLocal = false;
+      const next = existing.map(g => {
+        if (g.id === grantId) {
+          foundLocal = true;
+          updatedGrant = { ...g, ...patch };
+          return updatedGrant;
+        }
+        return g;
+      });
+      if (!foundLocal && updatedGrant) {
+        next.unshift(updatedGrant);
+      }
+      localStorage.setItem(key, JSON.stringify(next));
+    } catch {
+      // ignore
+    }
+    await publishDemoSyncRecord('grant', grantId, updatedGrant || { id: grantId, ...patch });
+    return updatedGrant;
+  }
+
+  try {
+    const grantRef = doc(db, 'grant_applications', grantId);
+    const snap = await getDoc(grantRef);
+    let syncedPayload: GrantApplication;
+    if (snap.exists()) {
+      await setDocWithUpdatedAtFallback(grantRef, patch, true);
+      syncedPayload = { ...(snap.data() as GrantApplication), ...patch };
+    } else if (baseGrant) {
+      syncedPayload = { ...baseGrant, ...patch };
+    } else {
+      syncedPayload = { id: grantId, ...patch } as GrantApplication;
+    }
+    await publishDemoSyncRecord('grant', grantId, syncedPayload);
+    return syncedPayload;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, 'grant_applications');
+    throw error;
+  }
+}
+
+export async function resubmitRevisedGrantApplication(
+  grantId: string,
+  updates: Partial<Pick<GrantApplication, 'businessName' | 'businessCategory' | 'district' | 'ssmNumber' | 'bankName' | 'bankAccountNumber' | 'fundPurpose'>>,
+  baseGrant?: GrantApplication
+): Promise<GrantApplication | undefined> {
+  const now = new Date().toISOString();
+  const cleanUpdates: Record<string, any> = {
+    status: 'pending' as const,
+    updatedAt: now
+  };
+  if (updates.businessName !== undefined) cleanUpdates.businessName = updates.businessName.trim().slice(0, 150);
+  if (updates.businessCategory !== undefined) cleanUpdates.businessCategory = updates.businessCategory.slice(0, 60);
+  if (updates.district !== undefined) cleanUpdates.district = updates.district.slice(0, 50);
+  if (updates.ssmNumber !== undefined) cleanUpdates.ssmNumber = updates.ssmNumber.trim().slice(0, 50);
+  if (updates.bankName !== undefined) cleanUpdates.bankName = updates.bankName.trim().slice(0, 80);
+  if (updates.bankAccountNumber !== undefined) cleanUpdates.bankAccountNumber = updates.bankAccountNumber.trim().slice(0, 40);
+  if (updates.fundPurpose !== undefined) cleanUpdates.fundPurpose = updates.fundPurpose.trim().slice(0, 2000);
+
+  if (!isProductionAuthenticated()) {
+    let updatedGrant: GrantApplication | undefined = baseGrant ? { ...baseGrant, ...cleanUpdates } : undefined;
+    try {
+      const key = 'kbelia_demo_grants';
+      const existing: GrantApplication[] = JSON.parse(localStorage.getItem(key) || '[]');
+      let foundLocal = false;
+      const next = existing.map(g => {
+        if (g.id === grantId) {
+          foundLocal = true;
+          updatedGrant = { ...g, ...cleanUpdates };
+          return updatedGrant;
+        }
+        return g;
+      });
+      if (!foundLocal && updatedGrant) {
+        next.unshift(updatedGrant);
+      }
+      localStorage.setItem(key, JSON.stringify(next));
+    } catch {
+      // ignore
+    }
+    await publishDemoSyncRecord('grant', grantId, updatedGrant || { id: grantId, ...cleanUpdates });
+    return updatedGrant;
+  }
+
+  try {
+    const grantRef = doc(db, 'grant_applications', grantId);
+    const snap = await getDoc(grantRef);
+    let syncedPayload: GrantApplication;
+    if (snap.exists()) {
+      await setDocWithUpdatedAtFallback(grantRef, cleanUpdates, true);
+      syncedPayload = { ...(snap.data() as GrantApplication), ...cleanUpdates };
+    } else if (baseGrant) {
+      syncedPayload = { ...baseGrant, ...cleanUpdates };
+    } else {
+      syncedPayload = { id: grantId, ...cleanUpdates } as GrantApplication;
+    }
+    await publishDemoSyncRecord('grant', grantId, syncedPayload);
+    return syncedPayload;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, 'grant_applications');
+    throw error;
+  }
+}
+
+export async function markGrantDisbursed(
+  grantId: string,
+  disbursementRef: string,
+  baseGrant?: GrantApplication
+): Promise<GrantApplication | undefined> {
+  const now = new Date().toISOString();
+  const patch = {
+    disbursementStatus: 'disbursed' as const,
+    disbursementRef: disbursementRef.trim().slice(0, 80),
+    disbursedAt: now,
+    updatedAt: now
+  };
+
+  if (!isProductionAuthenticated()) {
+    let updatedGrant: GrantApplication | undefined = baseGrant ? { ...baseGrant, ...patch } : undefined;
+    try {
+      const key = 'kbelia_demo_grants';
+      const existing: GrantApplication[] = JSON.parse(localStorage.getItem(key) || '[]');
+      let foundLocal = false;
+      const next = existing.map(g => {
+        if (g.id === grantId) {
+          foundLocal = true;
+          updatedGrant = { ...g, ...patch };
+          return updatedGrant;
+        }
+        return g;
+      });
+      if (!foundLocal && updatedGrant) {
+        next.unshift(updatedGrant);
+      }
+      localStorage.setItem(key, JSON.stringify(next));
+    } catch {
+      // ignore
+    }
+    await publishDemoSyncRecord('grant', grantId, updatedGrant || { id: grantId, ...patch });
+    return updatedGrant;
+  }
+
+  try {
+    const grantRef = doc(db, 'grant_applications', grantId);
+    const snap = await getDoc(grantRef);
+    let syncedPayload: GrantApplication;
+    if (snap.exists()) {
+      await setDocWithUpdatedAtFallback(grantRef, patch, true);
+      syncedPayload = { ...(snap.data() as GrantApplication), ...patch };
+    } else if (baseGrant) {
+      syncedPayload = { ...baseGrant, ...patch };
+    } else {
+      syncedPayload = { id: grantId, ...patch } as GrantApplication;
+    }
+    await publishDemoSyncRecord('grant', grantId, syncedPayload);
+    return syncedPayload;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, 'grant_applications');
+    throw error;
+  }
+}
+
 // --- CASHFLOW RECORDS (Firestore + DemoSync Bidirectional Sync) ---
 export const DEMO_SAMPLE_SALES: KioskDailySale[] = LIFELIKE_CASHFLOW_RECORDS.filter(
   (r) => r.ownerId === 'demo-tenant-1'
@@ -1236,6 +1546,64 @@ export async function createMaintenanceTicket(
   }
 }
 
+async function syncSlotStatusForMaintenanceTicket(
+  slotCode: string | undefined,
+  ticketStatus: MaintenanceTicket['status']
+) {
+  if (!slotCode || (ticketStatus !== 'in_progress' && ticketStatus !== 'resolved')) return;
+  const now = new Date().toISOString();
+  const normalizedCode = slotCode.trim().toUpperCase();
+  try {
+    const slotList: CapsuleSlot[] = JSON.parse(localStorage.getItem('kbelia_demo_slots') || '[]');
+    const combinedSlots = slotList.length > 0 ? slotList : INITIAL_CAPSULE_SLOTS;
+    const targetSlot =
+      combinedSlots.find(s => s.code.trim().toUpperCase() === normalizedCode) ||
+      INITIAL_CAPSULE_SLOTS.find(s => s.code.trim().toUpperCase() === normalizedCode);
+    if (!targetSlot) return;
+
+    let nextSlotStatus: CapsuleSlot['status'] = targetSlot.status;
+    if (ticketStatus === 'in_progress') {
+      nextSlotStatus = 'maintenance';
+    } else if (ticketStatus === 'resolved') {
+      const bookingsList: CapsuleBooking[] = JSON.parse(localStorage.getItem('kbelia_demo_bookings') || '[]');
+      const activeBooking = bookingsList.find(
+        b => b.status === 'approved' && (b.slotId === targetSlot.id || b.slotCode.trim().toUpperCase() === normalizedCode)
+      );
+      if (activeBooking) {
+        nextSlotStatus =
+          activeBooking.tenancySigned && activeBooking.paymentStatus === 'paid' && activeBooking.paymentReference
+            ? 'occupied'
+            : 'reserved';
+      } else if (targetSlot.currentTenantBusinessName) {
+        nextSlotStatus = 'occupied';
+      } else {
+        nextSlotStatus = 'available';
+      }
+    }
+
+    const updatedSlot: CapsuleSlot = { ...targetSlot, status: nextSlotStatus, updatedAt: now };
+    if (!isProductionAuthenticated()) {
+      localStorage.setItem('kbelia_demo_slots', JSON.stringify([updatedSlot, ...slotList.filter(s => s.id !== targetSlot.id)]));
+    }
+    await publishDemoSyncRecord('slot', targetSlot.id, updatedSlot);
+
+    if (isProductionAuthenticated() && auth.currentUser) {
+      try {
+        const slotRef = doc(db, 'capsule_slots', targetSlot.id);
+        const slotSnap = await getDoc(slotRef);
+        if (slotSnap.exists()) {
+          await setDocWithUpdatedAtFallback(slotRef, { status: nextSlotStatus, updatedAt: now }, true);
+          await publishDemoSyncRecord('slot', targetSlot.id, { ...slotSnap.data(), status: nextSlotStatus, updatedAt: now });
+        }
+      } catch {
+        // ignore if non-admin
+      }
+    }
+  } catch {
+    // ignore
+  }
+}
+
 export async function updateMaintenanceTicketStatus(
   ticketId: string,
   status: MaintenanceTicket['status'],
@@ -1263,6 +1631,7 @@ export async function updateMaintenanceTicketStatus(
     }
     localStorage.setItem(key, JSON.stringify(next));
     await publishDemoSyncRecord('ticket', ticketId, updatedTicket || { id: ticketId, status, adminNotes: adminNotes || '', updatedAt: now });
+    await syncSlotStatusForMaintenanceTicket(updatedTicket?.slotCode || baseTicket?.slotCode, status);
     return;
   }
 
@@ -1279,6 +1648,7 @@ export async function updateMaintenanceTicketStatus(
       syncedPayload = { id: ticketId, status, adminNotes: adminNotes || '', updatedAt: now };
     }
     await publishDemoSyncRecord('ticket', ticketId, syncedPayload);
+    await syncSlotStatusForMaintenanceTicket(syncedPayload.slotCode || baseTicket?.slotCode, status);
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, 'maintenance_tickets');
     throw error;
@@ -1324,6 +1694,39 @@ export async function saveMentorshipRegistrationRecord(reg: MentorshipRegistrati
     updatedAt: now
   };
 
+  const syncGrantCheckAttendance = async () => {
+    if (stampedReg.status !== 'completed') return;
+    try {
+      const menteeKey = (stampedReg.businessName || stampedReg.entrepreneurName || stampedReg.applicantId || '')
+        .trim()
+        .toLowerCase();
+      if (!menteeKey || !stampedReg.mentorId) return;
+      const existingChecks = loadLocalMenteeGrantChecks(stampedReg.mentorId);
+      const matched = existingChecks.find(
+        (c) =>
+          c.menteeKey === menteeKey ||
+          (stampedReg.applicantId && c.menteeKey === stampedReg.applicantId) ||
+          c.businessName.trim().toLowerCase() === (stampedReg.businessName || '').trim().toLowerCase()
+      );
+      await saveMenteeGrantCheckRecord({
+        id: matched?.id || `${stampedReg.mentorId}__${menteeKey}`,
+        mentorId: stampedReg.mentorId,
+        menteeKey: matched?.menteeKey || menteeKey,
+        menteeName: matched?.menteeName || stampedReg.entrepreneurName || 'Usahawan Belia',
+        businessName: matched?.businessName || stampedReg.businessName || 'Perniagaan Belia',
+        district: matched?.district || stampedReg.district || 'Kota Bharu',
+        hasSsm: matched?.hasSsm ?? false,
+        hasSalesRecord: matched?.hasSalesRecord ?? false,
+        attendedSession: true,
+        productReady: matched?.productReady ?? false,
+        notes: matched?.notes || '',
+        updatedAt: now
+      });
+    } catch {
+      // ignore grant check sync notice
+    }
+  };
+
   if (!isProductionAuthenticated()) {
     try {
       const existing: MentorshipRegistration[] = JSON.parse(localStorage.getItem('kbelia_mentorship_registrations') || '[]');
@@ -1333,6 +1736,7 @@ export async function saveMentorshipRegistrationRecord(reg: MentorshipRegistrati
       // ignore
     }
     await publishDemoSyncRecord('session', stampedReg.id, stampedReg);
+    await syncGrantCheckAttendance();
     return stampedReg;
   }
   try {
@@ -1342,6 +1746,7 @@ export async function saveMentorshipRegistrationRecord(reg: MentorshipRegistrati
       await setDocWithUpdatedAtFallback(sessionRef, stampedReg, true);
     }
     await publishDemoSyncRecord('session', stampedReg.id, stampedReg);
+    await syncGrantCheckAttendance();
     return stampedReg;
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, 'mentor_sessions');
@@ -2332,6 +2737,8 @@ export async function updateGrantApplicationRecord(
     fundPurpose: grant.fundPurpose || '',
     status: grant.status || 'pending',
     adminNotes: grant.adminNotes || '',
+    ...(grant.mentorFeedback ? { mentorFeedback: grant.mentorFeedback } : {}),
+    ...(grant.mentorReviewedAt ? { mentorReviewedAt: grant.mentorReviewedAt } : {}),
     ...(grant.mentorEndorsed ? { mentorEndorsed: true } : {}),
     ...(grant.endorsedByMentorId ? { endorsedByMentorId: grant.endorsedByMentorId } : {}),
     ...(grant.endorsedByMentorName ? { endorsedByMentorName: grant.endorsedByMentorName } : {}),
@@ -2339,6 +2746,9 @@ export async function updateGrantApplicationRecord(
     ...(grant.endorsementCode ? { endorsementCode: grant.endorsementCode } : {}),
     ...(grant.mentorEndorsedAt ? { mentorEndorsedAt: grant.mentorEndorsedAt } : {}),
     ...(grant.mentorSupportNotes ? { mentorSupportNotes: grant.mentorSupportNotes } : {}),
+    ...(grant.disbursementStatus ? { disbursementStatus: grant.disbursementStatus } : {}),
+    ...(grant.disbursementRef ? { disbursementRef: grant.disbursementRef } : {}),
+    ...(grant.disbursedAt ? { disbursedAt: grant.disbursedAt } : {}),
     createdAt: grant.createdAt || now,
     updatedAt: now
   };

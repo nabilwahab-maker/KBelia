@@ -216,8 +216,10 @@ service cloud.firestore {
           'applicantName', 'applicantEmail', 'applicantPhone', 'businessName',
           'businessCategory', 'district', 'ssmNumber', 'bankName',
           'bankAccountNumber', 'fundPurpose', 'status', 'adminNotes',
+          'mentorFeedback', 'mentorReviewedAt',
           'mentorEndorsed', 'endorsedByMentorId', 'endorsedByMentorName',
           'endorsementId', 'endorsementCode', 'mentorEndorsedAt', 'mentorSupportNotes',
+          'disbursementStatus', 'disbursementRef', 'disbursedAt',
           'createdAt', 'updatedAt'
         ]) &&
         validStr(data.id, 128) &&
@@ -225,7 +227,7 @@ service cloud.firestore {
         validStr(data.applicantId, 128) &&
         validStr(data.applicantName, 120) &&
         validStr(data.businessName, 150) &&
-        data.status in ['pending', 'approved', 'rejected', 'cancelled'] &&
+        data.status in ['pending', 'revision_required', 'approved', 'rejected', 'cancelled'] &&
         (!('programId' in data) || validStr(data.programId, 128)) &&
         (!('grantAmount' in data) || validStr(data.grantAmount, 100)) &&
         (!('amount' in data) || validStr(data.amount, 100)) &&
@@ -238,6 +240,8 @@ service cloud.firestore {
         (!('bankAccountNumber' in data) || validStr(data.bankAccountNumber, 40)) &&
         (!('fundPurpose' in data) || validStr(data.fundPurpose, 2000)) &&
         (!('adminNotes' in data) || validStr(data.adminNotes, 1000)) &&
+        (!('mentorFeedback' in data) || validStr(data.mentorFeedback, 1000)) &&
+        (!('mentorReviewedAt' in data) || validStr(data.mentorReviewedAt, 50)) &&
         (!('mentorEndorsed' in data) || data.mentorEndorsed is bool) &&
         (!('endorsedByMentorId' in data) || validStr(data.endorsedByMentorId, 128)) &&
         (!('endorsedByMentorName' in data) || validStr(data.endorsedByMentorName, 120)) &&
@@ -245,6 +249,9 @@ service cloud.firestore {
         (!('endorsementCode' in data) || validStr(data.endorsementCode, 80)) &&
         (!('mentorEndorsedAt' in data) || validStr(data.mentorEndorsedAt, 50)) &&
         (!('mentorSupportNotes' in data) || validStr(data.mentorSupportNotes, 1000)) &&
+        (!('disbursementStatus' in data) || data.disbursementStatus in ['pending', 'disbursed']) &&
+        (!('disbursementRef' in data) || validStr(data.disbursementRef, 80)) &&
+        (!('disbursedAt' in data) || validStr(data.disbursedAt, 50)) &&
         (!('createdAt' in data) || validStr(data.createdAt, 50)) &&
         (!('updatedAt' in data) || validStr(data.updatedAt, 50));
     }
@@ -720,7 +727,8 @@ service cloud.firestore {
       allow create: if isSignedIn() && isValidId(businessId) && isValidBusiness(incoming()) && (
         isAdmin() || (
           incoming().ownerId == request.auth.uid &&
-          (!('isFeatured' in incoming()) || incoming().isFeatured == false)
+          (!('isFeatured' in incoming()) || incoming().isFeatured == false) &&
+          (!('isApproved' in incoming()) || incoming().isApproved == false)
         )
       );
       allow update: if isSignedIn() && isValidId(businessId) && isValidBusiness(incoming()) && (
@@ -822,9 +830,29 @@ service cloud.firestore {
             'endorsementId', 'endorsementCode', 'mentorEndorsedAt', 'mentorSupportNotes', 'updatedAt'
           ])
         ) || (
+          isMentor() &&
+          existing().status == 'pending' &&
+          incoming().status == 'revision_required' &&
+          incoming().applicantId == existing().applicantId &&
+          (!('mentorEndorsed' in incoming()) || incoming().mentorEndorsed == false) &&
+          validStr(incoming().mentorFeedback, 1000) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'mentorFeedback', 'mentorReviewedAt', 'updatedAt'
+          ])
+        ) || (
           existing().applicantId == request.auth.uid &&
           incoming().applicantId == existing().applicantId &&
-          existing().status == 'pending' &&
+          existing().status == 'revision_required' &&
+          incoming().status == 'pending' &&
+          (!('mentorEndorsed' in incoming()) || incoming().mentorEndorsed == false) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'businessName', 'businessCategory', 'district', 'ssmNumber',
+            'bankName', 'bankAccountNumber', 'fundPurpose', 'status', 'updatedAt'
+          ])
+        ) || (
+          existing().applicantId == request.auth.uid &&
+          incoming().applicantId == existing().applicantId &&
+          existing().status in ['pending', 'revision_required'] &&
           incoming().status == 'cancelled' &&
           incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNotes', 'updatedAt'])
         )

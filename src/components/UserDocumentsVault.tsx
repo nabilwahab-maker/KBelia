@@ -37,7 +37,7 @@ import {
 } from './GoogleWorkspaceSplitPane';
 import { useModalDismiss } from '../hooks/useModalDismiss';
 import { EmptyStateSvgArtwork } from './PortalSvgArtwork';
-import { RowActionMenu, RowActionItem } from './ReferenceTableKit';
+import { ActionButtonGroup, ActionButtonSpec } from './ReferenceTableKit';
 
 interface UserDocumentsVaultProps {
   bookings: CapsuleBooking[];
@@ -869,15 +869,14 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
                   </>
                 }
                 actions={
-                  <RowActionMenu
-                    buttonClassName={beliaTheme.iconButtonClass}
-                    menuWidthClass="w-56"
-                    ariaLabel={isEn ? `Actions for ${activeDoc.title}` : `Tindakan untuk ${activeDoc.title}`}
-                    items={
+                  <ActionButtonGroup
+                    roleOverride="belia"
+                    primaryActions={
                       activeDoc.locked
                         ? [
                             {
                               label: activeDoc.primaryLabel,
+                              tone: 'secondary',
                               disabled: true,
                               onClick: () => {}
                             }
@@ -896,12 +895,12 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
                                 ) : (
                                   renderPrimaryIcon(activeDoc.primaryIcon)
                                 ),
-                              tone: 'accent',
+                              tone: 'primary',
                               disabled: busyId === activeDoc.id,
                               onClick: activeDoc.onPrimary || (() => {})
                             },
                             ...(activeDoc.secondaryActions || []).map(
-                              (action): RowActionItem => ({
+                              (action): ActionButtonSpec => ({
                                 label: action.label,
                                 icon:
                                   busyId === action.id ? (
@@ -911,11 +910,12 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
                                   ) : (
                                     <QrCode className="w-3.5 h-3.5" />
                                   ),
+                                tone: 'secondary',
                                 disabled: busyId === action.id,
                                 onClick: action.onClick
                               })
                             )
-                          ] as RowActionItem[])
+                          ] as ActionButtonSpec[])
                     }
                   />
                 }

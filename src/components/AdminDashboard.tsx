@@ -163,7 +163,7 @@ import {
   WorkspaceHeaderCard,
   getWorkspaceActiveRowClass
 } from './GoogleWorkspaceSplitPane';
-import { RowActionMenu, RowActionItem } from './ReferenceTableKit';
+import { ActionButtonGroup } from './ReferenceTableKit';
 
 interface AdminDashboardProps {
   slots: CapsuleSlot[];
@@ -2607,10 +2607,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               }
               leftContent={adminBookingsPagination.paginatedItems.map((b) => {
                 const isSelected = selectedBooking?.id === b.id;
-                const statusLabel = localizeApprovalStatus(b.status, language);
+                const isKioskActive = b.status === 'approved' && Boolean(b.tenancySigned) && b.paymentStatus === 'paid';
+                const statusLabel =
+                  b.status === 'approved'
+                    ? isKioskActive
+                      ? (isMs ? 'Aktif' : 'Active')
+                      : (isMs ? 'Ditempah' : 'Reserved')
+                    : localizeApprovalStatus(b.status, language);
                 const statusColor =
                   b.status === 'approved'
-                    ? 'text-emerald-700 dark:text-emerald-400'
+                    ? isKioskActive
+                      ? 'text-emerald-700 dark:text-emerald-400'
+                      : 'text-amber-700 dark:text-amber-300'
                     : b.status === 'rejected'
                     ? 'text-rose-700 dark:text-rose-400'
                     : b.status === 'cancelled'
@@ -2693,7 +2701,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         <span
                           className={`px-2.5 py-0.5 rounded-lg text-[11px] font-bold ${
                             selectedBooking.status === 'approved'
-                              ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400'
+                              ? (selectedBooking.tenancySigned && selectedBooking.paymentStatus === 'paid'
+                                  ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400'
+                                  : 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300')
                               : selectedBooking.status === 'rejected'
                               ? 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400'
                               : selectedBooking.status === 'cancelled'
@@ -2701,7 +2711,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                               : adminTheme.activeNavClass
                           }`}
                         >
-                          {localizeApprovalStatus(selectedBooking.status, language)}
+                          {selectedBooking.status === 'approved'
+                            ? (selectedBooking.tenancySigned && selectedBooking.paymentStatus === 'paid'
+                                ? (isMs ? 'Aktif' : 'Active')
+                                : (isMs ? 'Ditempah' : 'Reserved'))
+                            : localizeApprovalStatus(selectedBooking.status, language)}
                         </span>
                       }
                       subtitle={selectedBooking.slotName}
@@ -2721,20 +2735,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         </>
                       }
                       actions={
-                        <RowActionMenu
-                          buttonClassName={adminTheme.iconButtonClass}
-                          menuWidthClass="w-52"
-                          ariaLabel={isMs ? `Tindakan untuk ${selectedBooking.businessName}` : `Actions for ${selectedBooking.businessName}`}
-                          items={[
+                        <ActionButtonGroup
+                          roleOverride="admin"
+                          primaryActions={[
                             {
-                              label: isMs ? 'Luluskan Permohonan' : 'Approve Application',
+                              label: isMs ? 'Luluskan' : 'Approve',
                               icon: <CheckCircle2 className="w-3.5 h-3.5" />,
-                              tone: 'accent',
+                              tone: 'primary',
                               disabled: loading || selectedBooking.status === 'approved',
                               onClick: () => handleApproveBooking(selectedBooking)
                             },
                             {
-                              label: isMs ? 'Tolak Permohonan' : 'Reject Application',
+                              label: isMs ? 'Tolak' : 'Reject',
                               icon: <XCircle className="w-3.5 h-3.5" />,
                               tone: 'danger',
                               disabled: loading || selectedBooking.status === 'rejected',
@@ -2745,37 +2757,46 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                   {
                                     label: isMs ? 'Set Menunggu' : 'Set Pending',
                                     icon: <Clock className="w-3.5 h-3.5" />,
+                                    tone: 'secondary' as const,
                                     disabled: loading,
                                     onClick: () => handleDirectAdminBookingStatus(selectedBooking, 'pending')
                                   }
                                 ]
-                              : []),
-                            {
-                              label: isMs ? 'Sunting Rekod' : 'Edit Record',
-                              icon: <Edit3 className="w-3.5 h-3.5" />,
-                              onClick: () => {
-                                setIsCreatingBooking(false);
-                                setEditingBooking(selectedBooking);
-                              }
-                            },
-                            {
-                              label: isMs ? 'Padam Rekod' : 'Delete Record',
-                              icon: <Trash2 className="w-3.5 h-3.5" />,
-                              tone: 'danger',
-                              dividerBefore: true,
-                              onClick: () =>
-                                confirmDelete({
-                                  itemName: `${selectedBooking.businessName} (${selectedBooking.slotCode})`,
-                                  itemType: isMs ? 'Permohonan Sewaan Kiosk' : 'Kiosk Rental Application',
-                                  onConfirm: () => handleDeleteAdminBooking(selectedBooking)
-                                })
-                            }
-                          ] as RowActionItem[]}
+                              : [])
+                          ]}
+                          onEdit={() => {
+                            setIsCreatingBooking(false);
+                            setEditingBooking(selectedBooking);
+                          }}
+                          editLabel={isMs ? 'Sunting Rekod' : 'Edit Record'}
+                          onDelete={() =>
+                            confirmDelete({
+                              itemName: `${selectedBooking.businessName} (${selectedBooking.slotCode})`,
+                              itemType: isMs ? 'Permohonan Sewaan Kiosk' : 'Kiosk Rental Application',
+                              onConfirm: () => handleDeleteAdminBooking(selectedBooking)
+                            })
+                          }
+                          deleteLabel={isMs ? 'Padam Rekod' : 'Delete Record'}
                         />
                       }
                     />
 
                     <div className="p-4 sm:p-5 space-y-4">
+                      {selectedBooking.status === 'approved' && (
+                        <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+                          <span className={`px-2.5 py-1 rounded-lg border ${selectedBooking.tenancySigned ? 'bg-emerald-50/70 border-emerald-200 text-emerald-700 dark:bg-emerald-950/30 dark:border-emerald-800/60 dark:text-emerald-300' : 'bg-amber-50/70 border-amber-200 text-amber-700 dark:bg-amber-950/30 dark:border-amber-800/60 dark:text-amber-300'}`}>
+                            {selectedBooking.tenancySigned
+                              ? (isMs ? 'Perjanjian: ✓' : 'Agreement: ✓')
+                              : (isMs ? 'Perjanjian: Belum' : 'Agreement: Pending')}
+                          </span>
+                          <span className={`px-2.5 py-1 rounded-lg border ${selectedBooking.paymentStatus === 'paid' ? 'bg-emerald-50/70 border-emerald-200 text-emerald-700 dark:bg-emerald-950/30 dark:border-emerald-800/60 dark:text-emerald-300' : 'bg-amber-50/70 border-amber-200 text-amber-700 dark:bg-amber-950/30 dark:border-amber-800/60 dark:text-amber-300'}`}>
+                            {selectedBooking.paymentStatus === 'paid'
+                              ? (isMs ? 'Bayaran: ✓' : 'Payment: ✓')
+                              : (isMs ? 'Bayaran: Belum' : 'Payment: Unpaid')}
+                          </span>
+                        </div>
+                      )}
+
                       <SidePreviewMetricsStrip
                         role="admin"
                         columns={3}
@@ -2918,7 +2939,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       [
                         { id: 'all', label: isMs ? 'Semua' : 'All' },
                         { id: 'approved', label: isMs ? 'Aktif' : 'Active' },
-                        { id: 'hidden', label: isMs ? 'Tersembunyi' : 'Hidden' },
+                        { id: 'hidden', label: isMs ? 'Perlu Sah' : 'Pending Verify' },
                         { id: 'featured', label: isMs ? 'Pilihan' : 'Featured' }
                       ] as const
                     ).map((opt) => (
@@ -3056,10 +3077,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         </p>
                         <span
                           className={`text-[11px] font-bold shrink-0 ${
-                            biz.isApproved ? 'text-emerald-700 dark:text-emerald-400' : 'text-stone-500 dark:text-stone-400'
+                            biz.isApproved ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-300'
                           }`}
                         >
-                          {biz.isApproved ? (isMs ? 'Aktif' : 'Active') : (isMs ? 'Tersembunyi' : 'Hidden')}
+                          {biz.isApproved ? (isMs ? 'Aktif' : 'Active') : (isMs ? 'Perlu Sah' : 'Pending Verify')}
                         </span>
                       </div>
                       <p className="text-xs text-stone-600 dark:text-stone-400 truncate tabular-nums">
@@ -3113,10 +3134,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                 className={`px-2.5 py-0.5 rounded-lg text-[11px] font-bold ${
                                   selectedBusiness.isApproved
                                     ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400'
-                                    : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400'
+                                    : 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300'
                                 }`}
                               >
-                                {selectedBusiness.isApproved ? (isMs ? 'Aktif' : 'Active') : (isMs ? 'Tersembunyi' : 'Hidden')}
+                                {selectedBusiness.isApproved ? (isMs ? 'Aktif' : 'Active') : (isMs ? 'Perlu Sah' : 'Pending Verify')}
                               </span>
                               {selectedBusiness.isFeatured && (
                                 <span className={`px-2.5 py-0.5 rounded-lg text-[11px] font-bold ${adminTheme.activeNavClass}`}>
@@ -3137,57 +3158,66 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             </>
                           }
                           actions={
-                            <RowActionMenu
-                              buttonClassName={adminTheme.iconButtonClass}
-                              menuWidthClass="w-56"
-                              ariaLabel={isMs ? `Tindakan untuk ${selectedBusiness.businessName}` : `Actions for ${selectedBusiness.businessName}`}
-                              items={[
+                            <ActionButtonGroup
+                              roleOverride="admin"
+                              primaryActions={[
                                 {
-                                  label: isMs ? `Urus Produk (${selectedBizProductCount})` : `Manage Products (${selectedBizProductCount})`,
+                                  label: isMs ? `Produk (${selectedBizProductCount})` : `Products (${selectedBizProductCount})`,
                                   icon: <Store className="w-3.5 h-3.5" />,
-                                  tone: 'accent',
+                                  tone: 'primary',
                                   onClick: () => setManagingProductsBusiness(selectedBusiness)
                                 },
                                 {
-                                  label: selectedBusiness.isFeatured
-                                    ? (isMs ? 'Buang Pilihan Utama' : 'Remove Featured')
-                                    : (isMs ? 'Jadikan Pilihan Utama' : 'Mark as Featured'),
-                                  icon: <Star className="w-3.5 h-3.5" />,
-                                  onClick: () => handleToggleFeatured(selectedBusiness)
-                                },
-                                {
                                   label: selectedBusiness.isApproved
-                                    ? (isMs ? 'Sembunyikan Direktori' : 'Hide from Directory')
-                                    : (isMs ? 'Aktifkan Direktori' : 'Publish to Directory'),
+                                    ? (isMs ? 'Sembunyi' : 'Hide')
+                                    : (isMs ? 'Aktifkan' : 'Verify'),
                                   icon: selectedBusiness.isApproved ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />,
+                                  tone: 'secondary',
                                   onClick: () => handleToggleApprovedBusiness(selectedBusiness)
                                 },
                                 {
-                                  label: isMs ? 'Sunting Perniagaan' : 'Edit Business',
-                                  icon: <Edit3 className="w-3.5 h-3.5" />,
-                                  onClick: () => {
-                                    setIsCreatingBusiness(false);
-                                    setEditingBusiness(selectedBusiness);
-                                  }
-                                },
-                                {
-                                  label: isMs ? 'Padam Perniagaan' : 'Delete Business',
-                                  icon: <Trash2 className="w-3.5 h-3.5" />,
-                                  tone: 'danger',
-                                  dividerBefore: true,
-                                  onClick: () =>
-                                    confirmDelete({
-                                      itemName: selectedBusiness.businessName,
-                                      itemType: isMs ? 'Senarai Perniagaan' : 'Business Listing',
-                                      onConfirm: () => handleDeleteBusiness(selectedBusiness.id, selectedBusiness.businessName)
-                                    })
+                                  label: selectedBusiness.isFeatured
+                                    ? (isMs ? 'Nyahpilihan' : 'Unfeature')
+                                    : (isMs ? 'Pilihan' : 'Feature'),
+                                  icon: <Star className="w-3.5 h-3.5" />,
+                                  tone: 'secondary',
+                                  onClick: () => handleToggleFeatured(selectedBusiness)
                                 }
                               ]}
+                              onEdit={() => {
+                                setIsCreatingBusiness(false);
+                                setEditingBusiness(selectedBusiness);
+                              }}
+                              editLabel={isMs ? 'Sunting Perniagaan' : 'Edit Business'}
+                              onDelete={() =>
+                                confirmDelete({
+                                  itemName: selectedBusiness.businessName,
+                                  itemType: isMs ? 'Senarai Perniagaan' : 'Business Listing',
+                                  onConfirm: () => handleDeleteBusiness(selectedBusiness.id, selectedBusiness.businessName)
+                                })
+                              }
+                              deleteLabel={isMs ? 'Padam Perniagaan' : 'Delete Business'}
                             />
                           }
                         />
 
                         <div className="p-4 sm:p-5 space-y-4">
+                          {!selectedBusiness.isApproved && (
+                            <div className="p-3 rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/70 dark:bg-amber-950/30 flex items-center justify-between gap-3">
+                              <span className="text-xs font-semibold text-amber-800 dark:text-amber-200">
+                                {isMs ? 'Menunggu pengesahan direktori' : 'Pending directory verification'}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => handleToggleApprovedBusiness(selectedBusiness)}
+                                className={`px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 shrink-0 cursor-pointer ${adminTheme.primaryButtonClass}`}
+                              >
+                                <CheckCircle2 className="w-3.5 h-3.5" />
+                                <span>{isMs ? 'Sahkan Direktori' : 'Verify Listing'}</span>
+                              </button>
+                            </div>
+                          )}
+
                           <SidePreviewMetricsStrip
                             role="admin"
                             columns={3}
@@ -3682,22 +3712,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             </>
                           }
                           actions={
-                            <RowActionMenu
-                              buttonClassName={adminTheme.iconButtonClass}
-                              menuWidthClass="w-52"
-                              ariaLabel={isMs ? `Tindakan untuk ${selectedSlot.code}` : `Actions for ${selectedSlot.code}`}
-                              items={[
-                                {
-                                  label: isMs ? 'Edit Slot Kapsul' : 'Edit Kiosk Slot',
-                                  icon: <Edit3 className="w-3.5 h-3.5" />,
-                                  tone: 'accent',
-                                  onClick: () => setEditingSlot(selectedSlot)
-                                },
+                            <ActionButtonGroup
+                              roleOverride="admin"
+                              overflowAriaLabel={isMs ? `Tukar status untuk ${selectedSlot.code}` : `Change status for ${selectedSlot.code}`}
+                              overflowItems={[
                                 {
                                   label: isMs ? 'Set Tersedia' : 'Set Available',
                                   icon: <CheckCircle2 className="w-3.5 h-3.5" />,
                                   disabled: selectedSlot.status === 'available',
-                                  dividerBefore: true,
                                   onClick: () => handleDirectSlotStatusChange(selectedSlot, 'available')
                                 },
                                 {
@@ -3717,20 +3739,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                   icon: <Wrench className="w-3.5 h-3.5" />,
                                   disabled: selectedSlot.status === 'maintenance',
                                   onClick: () => handleDirectSlotStatusChange(selectedSlot, 'maintenance')
-                                },
-                                {
-                                  label: isMs ? 'Padam Slot' : 'Delete Slot',
-                                  icon: <Trash2 className="w-3.5 h-3.5" />,
-                                  tone: 'danger',
-                                  dividerBefore: true,
-                                  onClick: () =>
-                                    confirmDelete({
-                                      itemName: `${selectedSlot.code} · ${displaySlot.name}`,
-                                      itemType: isMs ? 'Slot Kiosk' : 'Kiosk Slot',
-                                      onConfirm: () => handleDeleteSlot(selectedSlot.id)
-                                    })
                                 }
                               ]}
+                              onEdit={() => setEditingSlot(selectedSlot)}
+                              editLabel={isMs ? 'Edit Slot Kapsul' : 'Edit Kiosk Slot'}
+                              onDelete={() =>
+                                confirmDelete({
+                                  itemName: `${selectedSlot.code} · ${displaySlot.name}`,
+                                  itemType: isMs ? 'Slot Kiosk' : 'Kiosk Slot',
+                                  onConfirm: () => handleDeleteSlot(selectedSlot.id)
+                                })
+                              }
+                              deleteLabel={isMs ? 'Padam Slot' : 'Delete Slot'}
                             />
                           }
                         />
@@ -4122,30 +4142,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             </>
                           }
                           actions={
-                            <RowActionMenu
-                              buttonClassName={adminTheme.iconButtonClass}
-                              menuWidthClass="w-48"
-                              ariaLabel={isMs ? `Tindakan untuk ${displayProgram.title}` : `Actions for ${displayProgram.title}`}
-                              items={[
-                                {
-                                  label: isMs ? 'Sunting Program' : 'Edit Program',
-                                  icon: <Edit3 className="w-3.5 h-3.5" />,
-                                  tone: 'accent',
-                                  onClick: () => setEditingProgram(selectedProgram)
-                                },
-                                {
-                                  label: isMs ? 'Padam Program' : 'Delete Program',
-                                  icon: <Trash2 className="w-3.5 h-3.5" />,
-                                  tone: 'danger',
-                                  dividerBefore: true,
-                                  onClick: () =>
-                                    confirmDelete({
-                                      itemName: displayProgram.title,
-                                      itemType: isMs ? 'Program & Geran' : 'Program & Grant',
-                                      onConfirm: () => handleDeleteProg(selectedProgram.id)
-                                    })
-                                }
-                              ]}
+                            <ActionButtonGroup
+                              roleOverride="admin"
+                              onEdit={() => setEditingProgram(selectedProgram)}
+                              editLabel={isMs ? 'Sunting Program' : 'Edit Program'}
+                              onDelete={() =>
+                                confirmDelete({
+                                  itemName: displayProgram.title,
+                                  itemType: isMs ? 'Program & Geran' : 'Program & Grant',
+                                  onConfirm: () => handleDeleteProg(selectedProgram.id)
+                                })
+                              }
+                              deleteLabel={isMs ? 'Padam Program' : 'Delete Program'}
                             />
                           }
                         />
@@ -4394,33 +4402,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             subtitle={displayMentor.title}
                             meta={<span>{displayMentor.agency}</span>}
                             actions={
-                              <RowActionMenu
-                                buttonClassName={adminTheme.iconButtonClass}
-                                menuWidthClass="w-48"
-                                ariaLabel={isMs ? `Tindakan untuk ${displayMentor.name}` : `Actions for ${displayMentor.name}`}
-                                items={[
-                                  {
-                                    label: isMs ? 'Sunting Profil' : 'Edit Profile',
-                                    icon: <Edit3 className="w-3.5 h-3.5" />,
-                                    tone: 'accent',
-                                    onClick: () => {
-                                      setIsCreatingMentor(false);
-                                      setSelectedMentorForEdit(selectedMentorItem);
-                                    }
-                                  },
-                                  {
-                                    label: isMs ? 'Padam Profil' : 'Delete Profile',
-                                    icon: <Trash2 className="w-3.5 h-3.5" />,
-                                    tone: 'danger',
-                                    dividerBefore: true,
-                                    onClick: () =>
-                                      confirmDelete({
-                                        itemName: displayMentor.name,
-                                        itemType: isMs ? 'Profil Mentor' : 'Mentor Profile',
-                                        onConfirm: () => handleDeleteMentor(selectedMentorItem)
-                                      })
-                                  }
-                                ]}
+                              <ActionButtonGroup
+                                roleOverride="admin"
+                                onEdit={() => {
+                                  setIsCreatingMentor(false);
+                                  setSelectedMentorForEdit(selectedMentorItem);
+                                }}
+                                editLabel={isMs ? 'Sunting Profil' : 'Edit Profile'}
+                                onDelete={() =>
+                                  confirmDelete({
+                                    itemName: displayMentor.name,
+                                    itemType: isMs ? 'Profil Mentor' : 'Mentor Profile',
+                                    onConfirm: () => handleDeleteMentor(selectedMentorItem)
+                                  })
+                                }
+                                deleteLabel={isMs ? 'Padam Profil' : 'Delete Profile'}
                               />
                             }
                           />
@@ -4677,25 +4673,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           </>
                         }
                         actions={
-                          <RowActionMenu
-                            buttonClassName={adminTheme.iconButtonClass}
-                            menuWidthClass="w-52"
-                            ariaLabel={isMs ? `Tindakan untuk ${selectedMentorship.entrepreneurName}` : `Actions for ${selectedMentorship.entrepreneurName}`}
-                            items={[
-                              {
-                                label: isMs ? 'Edit Sesi Bimbingan' : 'Edit Session',
-                                icon: <Edit3 className="w-3.5 h-3.5" />,
-                                tone: 'accent',
-                                onClick: () => {
-                                  setIsCreatingMentorship(false);
-                                  setEditingMentorship(selectedMentorship);
-                                }
-                              },
+                          <ActionButtonGroup
+                            roleOverride="admin"
+                            overflowAriaLabel={isMs ? `Tukar status untuk ${selectedMentorship.entrepreneurName}` : `Change status for ${selectedMentorship.entrepreneurName}`}
+                            overflowItems={[
                               {
                                 label: isMs ? 'Set Disahkan' : 'Set Confirmed',
                                 icon: <CheckCircle2 className="w-3.5 h-3.5" />,
                                 disabled: selectedMentorship.status === 'confirmed',
-                                dividerBefore: true,
                                 onClick: () => handleDirectMentorshipStatus(selectedMentorship, 'confirmed')
                               },
                               {
@@ -4715,20 +4700,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                 icon: <XCircle className="w-3.5 h-3.5" />,
                                 disabled: selectedMentorship.status === 'cancelled',
                                 onClick: () => handleDirectMentorshipStatus(selectedMentorship, 'cancelled')
-                              },
-                              {
-                                label: isMs ? 'Padam Sesi' : 'Delete Session',
-                                icon: <Trash2 className="w-3.5 h-3.5" />,
-                                tone: 'danger',
-                                dividerBefore: true,
-                                onClick: () =>
-                                  confirmDelete({
-                                    itemName: `${selectedMentorship.entrepreneurName} (${selectedMentorship.topic})`,
-                                    itemType: isMs ? 'Sesi Bimbingan Mentor' : 'Mentor Advisory Session',
-                                    onConfirm: () => handleDeleteMentorship(selectedMentorship)
-                                  })
                               }
                             ]}
+                            onEdit={() => {
+                              setIsCreatingMentorship(false);
+                              setEditingMentorship(selectedMentorship);
+                            }}
+                            editLabel={isMs ? 'Edit Sesi Bimbingan' : 'Edit Session'}
+                            onDelete={() =>
+                              confirmDelete({
+                                itemName: `${selectedMentorship.entrepreneurName} (${selectedMentorship.topic})`,
+                                itemType: isMs ? 'Sesi Bimbingan Mentor' : 'Mentor Advisory Session',
+                                onConfirm: () => handleDeleteMentorship(selectedMentorship)
+                              })
+                            }
+                            deleteLabel={isMs ? 'Padam Sesi' : 'Delete Session'}
                           />
                         }
                       />

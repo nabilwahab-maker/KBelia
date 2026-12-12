@@ -44,7 +44,7 @@ import {
   WorkspaceHeaderCard,
   getWorkspaceActiveRowClass
 } from './GoogleWorkspaceSplitPane';
-import { RowActionMenu } from './ReferenceTableKit';
+import { ActionButtonGroup } from './ReferenceTableKit';
 
 const adminTheme = getRoleTheme('admin');
 
@@ -827,25 +827,12 @@ export const AdminB2BManager: React.FC = () => {
                     </>
                   }
                   actions={
-                    <RowActionMenu
-                      buttonClassName={adminTheme.iconButtonClass}
-                      menuWidthClass="w-48"
-                      ariaLabel={isEn ? `Actions for ${displaySelectedListing.title}` : `Tindakan untuk ${displaySelectedListing.title}`}
-                      items={[
-                        {
-                          label: isEn ? 'Edit Ad' : 'Edit Iklan',
-                          icon: <Edit3 className="w-3.5 h-3.5" />,
-                          tone: 'accent',
-                          onClick: () => handleOpenEdit(selectedListing)
-                        },
-                        {
-                          label: isEn ? 'Delete Ad' : 'Padam Iklan',
-                          icon: <Trash2 className="w-3.5 h-3.5" />,
-                          tone: 'danger',
-                          dividerBefore: true,
-                          onClick: () => handleDelete(selectedListing)
-                        }
-                      ]}
+                    <ActionButtonGroup
+                      roleOverride="admin"
+                      onEdit={() => handleOpenEdit(selectedListing)}
+                      editLabel={isEn ? 'Edit Ad' : 'Edit Iklan'}
+                      onDelete={() => handleDelete(selectedListing)}
+                      deleteLabel={isEn ? 'Delete Ad' : 'Padam Iklan'}
                     />
                   }
                 />
