@@ -76,6 +76,7 @@ interface ReferenceTableToolbarProps {
   onSortChange?: (val: string) => void;
   sortLabel?: string;
   rightSlot?: React.ReactNode;
+  afterFilterSlot?: React.ReactNode;
   viewMode?: 'grid' | 'list';
   onViewModeChange?: (mode: 'grid' | 'list') => void;
   viewLabels?: { grid?: string; list?: string };
@@ -94,6 +95,7 @@ export const ReferenceTableToolbar: React.FC<ReferenceTableToolbarProps> = ({
   onSortChange,
   sortLabel,
   rightSlot,
+  afterFilterSlot,
   viewMode,
   onViewModeChange,
   viewLabels,
@@ -283,6 +285,8 @@ export const ReferenceTableToolbar: React.FC<ReferenceTableToolbarProps> = ({
             )}
           </div>
         )}
+
+        {afterFilterSlot}
       </div>
     </div>
   );

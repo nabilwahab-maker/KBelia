@@ -38,13 +38,14 @@ import { useLanguage } from '../context/LanguageContext';
 import { KelantanDistrictsMap } from './KelantanDistrictsMap';
 import { CommunityAnalyticsWidget } from './CommunityAnalyticsWidget';
 import { PortalImage } from './PortalImage';
-import { resolveMediaUrl, resolveSlotImage } from '../utils/visualAssets';
+import { getUniqueDemoAvatarUrl, isLegacyAvatarUrl, resolveMediaUrl, resolveSlotImage } from '../utils/visualAssets';
 import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { CardHeaderSvgEmblem, SectionMotifSvgArtwork } from './PortalSvgArtwork';
 import { LivingNumber } from './LivingNumber';
 import {
   localizeBusinessCategory,
   localizeDistrict,
+  localizeProgramDisplay,
   localizeSlotDisplay
 } from '../utils/i18nHelpers';
 
@@ -339,7 +340,14 @@ export const UMKHomeFeed: React.FC<UMKHomeFeedProps> = ({
                     {userBooking.slotCode}
                   </span>
                   <span className="text-sm font-bold text-black dark:text-white truncate max-w-[200px] sm:max-w-[280px]">
-                    {userBooking.slotName}
+                    {(() => {
+                      const matchedSlot = safeSlots.find(
+                        (s) => s.id === userBooking.slotId || s.code === userBooking.slotCode
+                      );
+                      return matchedSlot
+                        ? localizeSlotDisplay(matchedSlot, language).name
+                        : userBooking.slotName;
+                    })()}
                   </span>
                   <span className={`text-[0.8125rem] font-bold ${
                     userBooking.status === 'approved'
@@ -353,7 +361,16 @@ export const UMKHomeFeed: React.FC<UMKHomeFeedProps> = ({
                 </div>
                 <div className="text-[0.8125rem] text-black dark:text-white/75 mt-0.5 flex items-center gap-1.5">
                   <MapPin className="w-3 h-3 text-black dark:text-white shrink-0" />
-                  <span>{userBooking.hubLocation}</span>
+                  <span>
+                    {(() => {
+                      const matchedSlot = safeSlots.find(
+                        (s) => s.id === userBooking.slotId || s.code === userBooking.slotCode
+                      );
+                      return matchedSlot
+                        ? localizeSlotDisplay(matchedSlot, language).hubLocation
+                        : userBooking.hubLocation;
+                    })()}
+                  </span>
                   <span>•</span>
                   <span>
                     <LivingNumber value={userBooking.durationMonths} role={dashboardRole} className="font-bold" />{' '}
@@ -479,7 +496,17 @@ export const UMKHomeFeed: React.FC<UMKHomeFeedProps> = ({
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-sm font-extrabold text-black dark:text-white">
-                    {t('tracker_grant_title')} <span className="text-black dark:text-white/75">{userGrant.programTitle}</span>
+                    {t('tracker_grant_title')}{' '}
+                    <span className="text-black dark:text-white/75">
+                      {(() => {
+                        const matchedProg = safePrograms.find(
+                          (p) => p.id === userGrant.programId || p.title === userGrant.programTitle
+                        );
+                        return matchedProg
+                          ? localizeProgramDisplay(matchedProg, language).title
+                          : userGrant.programTitle;
+                      })()}
+                    </span>
                   </span>
                   <span className={`text-[0.8125rem] font-bold px-2.5 py-0.5 rounded-lg border ${
                     userGrant.status === 'approved'
@@ -740,13 +767,21 @@ export const UMKHomeFeed: React.FC<UMKHomeFeedProps> = ({
               >
                 <div className="flex items-start gap-3">
                   <img
-                    src={resolveMediaUrl(biz.logoUrl || '/assets/generated/product_kelantan_delights_1793924253401.jpg')}
+                    src={
+                      biz.logoUrl && !isLegacyAvatarUrl(biz.logoUrl)
+                        ? resolveMediaUrl(biz.logoUrl)
+                        : getUniqueDemoAvatarUrl({
+                            id: biz.ownerId || biz.id,
+                            fullName: biz.ownerName || biz.businessName,
+                            role: 'user'
+                          })
+                    }
                     alt={biz.businessName}
                     width={96}
                     height={96}
                     decoding="async"
                     referrerPolicy="no-referrer"
-                    className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl object-cover border border-slate-300 dark:border-slate-600 shrink-0 group-hover:scale-105 transition-transform"
+                    className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl object-cover object-top border border-slate-300 dark:border-slate-600 shrink-0 group-hover:scale-105 transition-transform"
                   />
                   <div className="overflow-hidden flex-1">
                     <div className="flex items-center gap-1">

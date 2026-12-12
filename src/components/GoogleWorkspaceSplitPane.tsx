@@ -6,7 +6,7 @@ import { DraggableDrawerPanel, Tooltip } from './MotionPrimitives';
 import { useLanguage } from '../context/LanguageContext';
 
 export interface WorkspaceSplitPaneProps {
-  role: Extract<DashboardRole, 'admin' | 'belia'>;
+  role: DashboardRole;
   leftHeader?: React.ReactNode;
   leftContent: React.ReactNode;
   leftFooter?: React.ReactNode;
@@ -18,9 +18,12 @@ export interface WorkspaceSplitPaneProps {
   leftSelectionScope?: string;
 }
 
-export function getWorkspaceActiveRowClass(role: Extract<DashboardRole, 'admin' | 'belia'>): string {
+export function getWorkspaceActiveRowClass(role: DashboardRole): string {
   if (role === 'admin') {
     return 'bg-[#9A5628]/10 dark:bg-[#D98A4E]/18';
+  }
+  if (role === 'mentor') {
+    return 'bg-[#1D4ED8]/10 dark:bg-[#3B82F6]/18';
   }
   return 'bg-[#0B6E52]/10 dark:bg-[#10B981]/18';
 }
@@ -54,6 +57,8 @@ export const GoogleWorkspaceSplitPane: React.FC<WorkspaceSplitPaneProps> = ({
   const mobileBgClass =
     role === 'admin'
       ? 'bg-[#FAF8F5] dark:bg-[#141210]'
+      : role === 'mentor'
+      ? 'bg-[#F7F8FB] dark:bg-[#0D1117]'
       : 'bg-[#FAF9F6] dark:bg-[#101614]';
 
   return (
@@ -113,7 +118,7 @@ export const GoogleWorkspaceSplitPane: React.FC<WorkspaceSplitPaneProps> = ({
 };
 
 interface SidePreviewHeaderProps {
-  role: Extract<DashboardRole, 'admin' | 'belia'>;
+  role: DashboardRole;
   media?: React.ReactNode;
   title: React.ReactNode;
   status?: React.ReactNode;
@@ -174,7 +179,7 @@ interface SidePreviewMetricItem {
 }
 
 export const SidePreviewMetricsStrip: React.FC<{
-  role: Extract<DashboardRole, 'admin' | 'belia'>;
+  role: DashboardRole;
   items: SidePreviewMetricItem[];
   columns?: 2 | 3;
 }> = ({ role, items, columns = 3 }) => {

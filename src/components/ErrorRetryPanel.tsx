@@ -82,12 +82,15 @@ export class AppErrorBoundary extends React.Component<
   }
 
   static getDerivedStateFromError(error: unknown): AppErrorBoundaryState {
+    const isMs = typeof document !== 'undefined' && document.documentElement.lang === 'ms';
     return {
       hasError: true,
       errorMessage:
         error instanceof Error
           ? error.message
-          : 'Ralat paparan tidak dijangka berlaku. Sila cuba muat semula halaman.',
+          : isMs
+          ? 'Ralat paparan tidak dijangka berlaku. Sila cuba muat semula halaman.'
+          : 'An unexpected display error occurred. Please try reloading the page.',
     };
   }
 
@@ -108,6 +111,8 @@ export class AppErrorBoundary extends React.Component<
       return this.props.children;
     }
 
+    const isMs = typeof document !== 'undefined' && document.documentElement.lang === 'ms';
+
     return (
       <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-black dark:text-white flex items-center justify-center p-6">
         <div className="max-w-lg w-full rounded-2xl border border-rose-200 dark:border-rose-900/70 bg-white dark:bg-zinc-900 p-6 sm:p-8 shadow-xl space-y-4">
@@ -117,7 +122,9 @@ export class AppErrorBoundary extends React.Component<
             </div>
             <div className="space-y-1">
               <h2 className="text-lg font-bold text-black dark:text-white">
-                Paparan portal mengalami gangguan sementara
+                {isMs
+                  ? 'Paparan portal mengalami gangguan sementara'
+                  : 'The portal display encountered a temporary issue'}
               </h2>
               <p className="text-sm text-black/75 dark:text-white/80 leading-relaxed">
                 {this.state.errorMessage}
@@ -132,14 +139,14 @@ export class AppErrorBoundary extends React.Component<
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-bold transition-colors cursor-pointer"
             >
               <RefreshCw className="w-4 h-4" />
-              <span>Cuba Semula</span>
+              <span>{isMs ? 'Cuba Semula' : 'Try Again'}</span>
             </button>
             <button
               type="button"
               onClick={this.handleHardReload}
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-black dark:text-white text-sm font-semibold hover:bg-slate-100 dark:hover:bg-zinc-700 transition-colors cursor-pointer"
             >
-              <span>Muat Semula Halaman</span>
+              <span>{isMs ? 'Muat Semula Halaman' : 'Reload Page'}</span>
             </button>
           </div>
         </div>

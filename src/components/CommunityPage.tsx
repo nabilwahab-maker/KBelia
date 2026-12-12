@@ -40,7 +40,11 @@ import { ToolbarSortOption } from '../utils/sortUtils';
 import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { AcronymText } from './TypographyPrimitives';
 import { useLanguage } from '../context/LanguageContext';
-import { localizeCommunityCategory } from '../utils/i18nHelpers';
+import {
+  localizeCommunityCategory,
+  localizeCommunityPostDisplay,
+  localizeCommunityReplyDisplay
+} from '../utils/i18nHelpers';
 import { useFormValidation, bilingualRules } from '../hooks/useFormValidation';
 import { ErrorRetryPanel } from './ErrorRetryPanel';
 import { useModalDismiss } from '../hooks/useModalDismiss';
@@ -80,7 +84,17 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
   const currentUserName =
     userProfile?.fullName ||
     user?.displayName ||
-    (isAdmin ? 'Pentadbir KBelia' : isMentor ? 'Mentor Bimbingan' : 'Usahawan Belia');
+    (isAdmin
+      ? isEn
+        ? 'KBelia Admin'
+        : 'Pentadbir KBelia'
+      : isMentor
+      ? isEn
+        ? 'Guidance Mentor'
+        : 'Mentor Bimbingan'
+      : isEn
+      ? 'Youth Entrepreneur'
+      : 'Usahawan Belia');
   const currentUserRole: UserRole = isAdmin ? 'admin' : isMentor ? 'mentor' : 'user';
   const defaultDistrict: KelantanDistrict =
     (userProfile?.district as KelantanDistrict) &&
@@ -205,9 +219,12 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
       if (statusFilter === 'resolved' && post.status !== 'resolved') return false;
       if (statusFilter === 'pinned' && !post.isPinned) return false;
       if (!q) return true;
+      const displayPost = localizeCommunityPostDisplay(post, language);
       return (
         post.title.toLowerCase().includes(q) ||
         post.content.toLowerCase().includes(q) ||
+        displayPost.title.toLowerCase().includes(q) ||
+        displayPost.content.toLowerCase().includes(q) ||
         post.authorName.toLowerCase().includes(q) ||
         post.district.toLowerCase().includes(q)
       );
@@ -223,7 +240,7 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
       }
       return getPostTimestamp(b) - getPostTimestamp(a);
     });
-  }, [posts, selectedCategory, statusFilter, searchQuery, sortBy, replyMap]);
+  }, [posts, selectedCategory, statusFilter, searchQuery, sortBy, replyMap, language]);
 
   const pagination = usePagination(filteredPosts, 8, [
     searchQuery,
@@ -241,7 +258,7 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
   const formatDate = (iso?: string) => {
     if (!iso) return '';
     try {
-      return new Intl.DateTimeFormat('ms-MY', {
+      return new Intl.DateTimeFormat(isEn ? 'en-MY' : 'ms-MY', {
         day: '2-digit',
         month: 'short',
         year: 'numeric'
@@ -431,8 +448,10 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
 
       if (canNotifyAuthor) {
         emitAdminOrMentorNotification({
-          title: `Balasan Baharu di Komuniti`,
-          message: `${currentUserName} membalas topik “${selectedPost.title.slice(0, 70)}”.`,
+          title: isEn ? 'New Community Reply' : 'Balasan Baharu di Komuniti',
+          message: isEn
+            ? `${currentUserName} replied to topic “${selectedPost.title.slice(0, 70)}”.`
+            : `${currentUserName} membalas topik “${selectedPost.title.slice(0, 70)}”.`,
           sender: currentUserName,
           senderRole: currentUserRole,
           targetRole:
@@ -534,6 +553,8 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
   };
 
   const selectedPostReplies = selectedPost ? replyMap.get(selectedPost.id) || [] : [];
+  const displayFeaturedPost = featuredPost ? localizeCommunityPostDisplay(featuredPost, language) : null;
+  const displaySelectedPost = selectedPost ? localizeCommunityPostDisplay(selectedPost, language) : null;
 
   return (
     <div className="w-full space-y-4 animate-dashboard-tab">
@@ -626,13 +647,13 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
 
               <div className="space-y-1 max-w-4xl">
                 <h2
-                  title={featuredPost.title}
+                  title={displayFeaturedPost?.title || featuredPost.title}
                   className="font-display text-base sm:text-lg font-extrabold text-slate-900 dark:text-white leading-snug tracking-tight kbelia-clamp-2 kbelia-trim"
                 >
-                  <AcronymText text={featuredPost.title} />
+                  <AcronymText text={displayFeaturedPost?.title || featuredPost.title} />
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-600 dark:text-zinc-300 leading-relaxed line-clamp-2 kbelia-prose">
-                  <AcronymText text={featuredPost.content} />
+                  <AcronymText text={displayFeaturedPost?.content || featuredPost.content} />
                 </p>
               </div>
 
@@ -690,6 +711,7 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-stretch">
                 {highlightPosts.map((post, idx) => {
+                  const displayPost = localizeCommunityPostDisplay(post, language);
                   const hasVoted = post.helpfulUserIds.includes(currentUserId);
                   const totalReplies = getReplyCount(post);
                   return (
@@ -720,14 +742,14 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
                           </div>
 
                           <h3
-                            title={post.title}
+                            title={displayPost.title}
                             className="text-[0.9375rem] font-bold text-slate-900 dark:text-white leading-snug kbelia-clamp-2 kbelia-trim"
                           >
-                            <AcronymText text={post.title} />
+                            <AcronymText text={displayPost.title} />
                           </h3>
 
                           <p className="text-xs sm:text-[0.8125rem] text-slate-600 dark:text-zinc-300 leading-relaxed kbelia-clamp-2 kbelia-prose">
-                            <AcronymText text={post.content} />
+                            <AcronymText text={displayPost.content} />
                           </p>
                         </div>
 
@@ -898,6 +920,7 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
             {/* Structured Minimalist Forum Topic List */}
             <div className="flex flex-col divide-y divide-slate-200 dark:divide-zinc-800">
               {pagination.paginatedItems.map(post => {
+                const displayPost = localizeCommunityPostDisplay(post, language);
                 const hasVoted = post.helpfulUserIds.includes(currentUserId);
                 const totalReplies = getReplyCount(post);
                 const canManagePost = isAdmin || post.authorId === currentUserId;
@@ -921,7 +944,7 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
                         }`}
                       >
                         {post.isPinned ? <Pin className="w-4 h-4" /> : <MessagesSquare className="w-4 h-4" />}
-                        <span className="text-[0.8125rem] font-bold tabular-nums mt-0.5 leading-none whitespace-nowrap">
+                        <span className="text-[0.8125rem] font-bold tabular-nums mt-0.5 leading-snug whitespace-nowrap">
                           {totalReplies} {isEn ? 'rep' : 'bls'}
                         </span>
                       </div>
@@ -929,10 +952,10 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
                       <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex items-center gap-2 min-w-0">
                           <h2
-                            title={post.title}
+                            title={displayPost.title}
                             className="text-sm sm:text-base font-bold text-slate-900 dark:text-white kbelia-clamp-1 kbelia-trim"
                           >
-                            <AcronymText text={post.title} />
+                            <AcronymText text={displayPost.title} />
                           </h2>
                           <span
                             className={`text-[0.8125rem] font-bold whitespace-nowrap shrink-0 ${
@@ -951,7 +974,7 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
                           </span>
                         </div>
                         <p className="text-sm text-slate-600 dark:text-zinc-300 truncate tabular-nums">
-                          {localizeCommunityCategory(post.category, language)} · {post.district} · {post.authorName} ({roleLabel(post.authorRole)}) · {formatDate(post.createdAt)} · {post.content}
+                          {localizeCommunityCategory(post.category, language)} · {post.district} · {post.authorName} ({roleLabel(post.authorRole)}) · {formatDate(post.createdAt)} · {displayPost.content}
                         </p>
                       </div>
                     </div>
@@ -1261,7 +1284,7 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
               <div className="space-y-4 pb-5 border-b border-slate-200 dark:border-zinc-800">
                 <div className="space-y-2">
                   <h2 className="font-display text-fluid-title font-black text-slate-900 dark:text-white tracking-tight text-balance kbelia-trim">
-                    <AcronymText text={selectedPost.title} />
+                    <AcronymText text={displaySelectedPost?.title || selectedPost.title} />
                   </h2>
                   <div className="flex flex-wrap items-center gap-2 text-sm text-slate-500 dark:text-zinc-400 tabular-nums">
                     <span className="font-semibold text-slate-800 dark:text-zinc-200">
@@ -1275,7 +1298,7 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
                 </div>
 
                 <div className="space-y-3 text-sm text-slate-700 dark:text-zinc-300 leading-relaxed kbelia-prose">
-                  {selectedPost.content.split(/\n\s*\n/).map((para, idx) => (
+                  {(displaySelectedPost?.content || selectedPost.content).split(/\n\s*\n/).map((para, idx) => (
                     <p key={idx} className="whitespace-pre-line">
                       <AcronymText text={para} />
                     </p>
@@ -1372,6 +1395,7 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
                 ) : (
                   <div className="space-y-3">
                     {selectedPostReplies.map(reply => {
+                      const displayReply = localizeCommunityReplyDisplay(reply, language);
                       const isAccepted = selectedPost.acceptedReplyId === reply.id || Boolean(reply.isAccepted);
                       const canAccept = isAdmin || selectedPost.authorId === currentUserId;
                       const canDeleteReply = isAdmin || reply.authorId === currentUserId;
@@ -1456,7 +1480,7 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
                             </form>
                           ) : (
                             <p className="text-[0.9375rem] text-slate-700 dark:text-zinc-300 leading-relaxed whitespace-pre-line">
-                              {reply.content}
+                              {displayReply.content}
                             </p>
                           )}
 

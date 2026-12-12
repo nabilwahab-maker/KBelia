@@ -31,10 +31,22 @@ import { DEFAULT_SORT_VALUE, buildStandardSortOptions, sortRecords } from '../ut
 import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { AcronymText } from './TypographyPrimitives';
 import { PortalImage } from './PortalImage';
-import { resolveMediaUrl } from '../utils/visualAssets';
+import { getUniqueDemoAvatarUrl, isLegacyAvatarUrl, resolveMediaUrl } from '../utils/visualAssets';
 import { usePrefersReducedMotion } from '../hooks/useMotion';
 import { CardHeaderSvgEmblem, SectionMotifSvgArtwork } from './PortalSvgArtwork';
 import { LivingNumber } from './LivingNumber';
+
+const resolveOwnerPortrait = (biz: BusinessListing): string => {
+  const raw = (biz.logoUrl || '').trim();
+  if (raw && !isLegacyAvatarUrl(raw)) {
+    return resolveMediaUrl(raw);
+  }
+  return getUniqueDemoAvatarUrl({
+    id: biz.ownerId || biz.id,
+    fullName: biz.ownerName || biz.businessName,
+    role: 'user'
+  });
+};
 
 interface DirectorySectionProps {
   businesses?: BusinessListing[];
@@ -229,8 +241,8 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
         const heroVisual =
           activeSpotlight.bannerUrl ||
           spotProducts[0]?.imageUrl ||
-          activeSpotlight.logoUrl ||
           DEFAULT_BIZ_IMAGE;
+        const spotlightOwnerPortrait = resolveOwnerPortrait(activeSpotlight);
         const { cleanPhone, waLink } = buildWhatsAppHref(activeSpotlight);
 
         return (
@@ -292,13 +304,13 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
                       </div>
 
                       <div className="flex items-center gap-3">
-                        {activeSpotlight.logoUrl && (
+                        {spotlightOwnerPortrait && (
                           <img
-                            src={resolveMediaUrl(activeSpotlight.logoUrl)}
-                            alt={displaySpotlight.businessName}
-                            width={44}
-                            height={44}
-                            className="w-11 h-11 rounded-xl object-cover border border-slate-200 dark:border-zinc-700 shrink-0 bg-white dark:bg-zinc-800"
+                            src={spotlightOwnerPortrait}
+                            alt={activeSpotlight.ownerName || displaySpotlight.businessName}
+                            width={48}
+                            height={48}
+                            className="w-12 h-12 rounded-xl object-cover object-top border border-slate-200 dark:border-zinc-700 shrink-0 bg-white dark:bg-zinc-800"
                           />
                         )}
                         <div className="min-w-0">
@@ -552,8 +564,8 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
                   const cardImg =
                     biz.bannerUrl ||
                     bizProducts[0]?.imageUrl ||
-                    biz.logoUrl ||
                     DEFAULT_BIZ_IMAGE;
+                  const ownerPortrait = resolveOwnerPortrait(biz);
                   const { cleanPhone, waLink } = buildWhatsAppHref(biz);
 
                   return (
@@ -587,13 +599,13 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
                           </div>
 
                           <div className="flex items-center gap-2.5">
-                            {biz.logoUrl && (
+                            {ownerPortrait && (
                               <img
-                                src={resolveMediaUrl(biz.logoUrl)}
-                                alt=""
-                                width={36}
-                                height={36}
-                                className="w-9 h-9 rounded-lg object-cover border border-slate-200 dark:border-zinc-700 shrink-0 bg-white dark:bg-zinc-800"
+                                src={ownerPortrait}
+                                alt={biz.ownerName || displayBiz.businessName}
+                                width={40}
+                                height={40}
+                                className="w-10 h-10 rounded-xl object-cover object-top border border-slate-200 dark:border-zinc-700 shrink-0 bg-white dark:bg-zinc-800"
                               />
                             )}
                             <h3
@@ -673,12 +685,12 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
                     >
                       <div className="flex items-center gap-3.5 min-w-0 flex-1">
                         <img
-                          src={resolveMediaUrl(biz.logoUrl || biz.bannerUrl || bizProducts[0]?.imageUrl || DEFAULT_BIZ_IMAGE)}
-                          alt={displayBiz.businessName}
+                          src={resolveOwnerPortrait(biz)}
+                          alt={biz.ownerName || displayBiz.businessName}
                           width={88}
                           height={88}
                           decoding="async"
-                          className="w-20 h-20 sm:w-22 sm:h-22 rounded-xl object-cover shrink-0 border border-slate-200 dark:border-zinc-700 bg-slate-100 dark:bg-zinc-800"
+                          className="w-20 h-20 sm:w-22 sm:h-22 rounded-xl object-cover object-top shrink-0 border border-slate-200 dark:border-zinc-700 bg-slate-100 dark:bg-zinc-800"
                         />
 
                         <div className="min-w-0 flex-1 space-y-1">

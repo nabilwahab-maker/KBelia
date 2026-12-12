@@ -26,6 +26,7 @@ import {
   localizeBusinessCategory,
   localizeBusinessDisplay,
   localizeCapsuleSize,
+  localizeDistrict,
   localizeSlotDisplay,
 } from '../utils/i18nHelpers';
 import { useScrollReveal } from '../hooks/useMotion';
@@ -42,6 +43,7 @@ import {
   cleanKopiNissemImg,
   cleanKrafArtisanImg,
   DEFAULT_KIOSK_IMAGE,
+  isLegacyAvatarUrl,
   resolveMediaUrl,
   resolveSlotImage
 } from '../utils/visualAssets';
@@ -354,7 +356,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           >
             <a
               href="#hero"
-              className={`inline-flex items-center leading-none py-1.5 kbelia-link whitespace-nowrap shrink-0 transition-colors ${
+              className={`inline-flex items-center leading-snug py-1.5 kbelia-link whitespace-nowrap shrink-0 transition-colors ${
                 isEditorialDark ? 'hover:text-[#F4F1EA]' : 'hover:text-[#16221D]'
               }`}
             >
@@ -362,7 +364,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </a>
             <a
               href="#inisiatif"
-              className={`inline-flex items-center leading-none py-1.5 kbelia-link whitespace-nowrap shrink-0 transition-colors ${
+              className={`inline-flex items-center leading-snug py-1.5 kbelia-link whitespace-nowrap shrink-0 transition-colors ${
                 isEditorialDark ? 'hover:text-[#F4F1EA]' : 'hover:text-[#16221D]'
               }`}
             >
@@ -370,7 +372,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </a>
             <a
               href="#kiosk"
-              className={`inline-flex items-center leading-none py-1.5 kbelia-link whitespace-nowrap shrink-0 transition-colors ${
+              className={`inline-flex items-center leading-snug py-1.5 kbelia-link whitespace-nowrap shrink-0 transition-colors ${
                 isEditorialDark ? 'hover:text-[#F4F1EA]' : 'hover:text-[#16221D]'
               }`}
             >
@@ -378,7 +380,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </a>
             <a
               href="#direktori"
-              className={`inline-flex items-center leading-none py-1.5 kbelia-link whitespace-nowrap shrink-0 transition-colors ${
+              className={`inline-flex items-center leading-snug py-1.5 kbelia-link whitespace-nowrap shrink-0 transition-colors ${
                 isEditorialDark ? 'hover:text-[#F4F1EA]' : 'hover:text-[#16221D]'
               }`}
             >
@@ -885,7 +887,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <div className="p-6 sm:p-8 space-y-4">
                   <div className={`flex items-center gap-2 text-xs sm:text-sm ${surfaceTextMuted}`}>
                     <MapPin className="w-3.5 h-3.5 shrink-0" />
-                    <span>{leadSlot.district}</span>
+                    <span>{localizeDistrict(leadSlot.district, language)}</span>
                     <span aria-hidden="true">·</span>
                     <span>{localizeCapsuleSize(leadSlot.size, language)}</span>
                   </div>
@@ -962,7 +964,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   <div className="p-5 sm:p-6 flex flex-col justify-between flex-1 gap-3">
                     <div className="space-y-1.5">
                       <div className={`text-xs ${surfaceTextMuted}`}>
-                        {slot.district} · {localizeCapsuleSize(slot.size, language)}
+                        {localizeDistrict(slot.district, language)} · {localizeCapsuleSize(slot.size, language)}
                       </div>
                       <h3
                         title={dispSlot.name}
@@ -1046,7 +1048,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     ? '/assets/generated/batik_canting_kelantan.jpg'
                     : '/assets/generated/akok_kelantan_tradisi.jpg';
               const displayImg =
-                biz.logoUrl && !biz.logoUrl.includes('dicebear') ? biz.logoUrl : fallbackPhoto;
+                biz.logoUrl && !isLegacyAvatarUrl(biz.logoUrl) ? biz.logoUrl : fallbackPhoto;
 
               return (
                 <article
@@ -1063,13 +1065,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                         height={96}
                         decoding="async"
                         referrerPolicy="no-referrer"
-                        className={`w-20 h-20 sm:w-24 sm:h-24 aspect-square rounded-xl object-cover shrink-0 border ${hairlineBorder} ${
+                        className={`w-20 h-20 sm:w-24 sm:h-24 aspect-square rounded-xl object-cover object-top shrink-0 border ${hairlineBorder} ${
                           isEditorialDark ? 'bg-[#18211E]' : 'bg-[#EAE6DC]'
                         }`}
                       />
                       <div className="min-w-0">
                         <div className={`text-xs truncate ${surfaceTextMuted}`}>
-                          <AcronymText text={localizeBusinessCategory(biz.category, language)} /> · {biz.district}
+                          <AcronymText text={localizeBusinessCategory(biz.category, language)} /> · {localizeDistrict(biz.district, language)}
                         </div>
                         <h3
                           title={dispBiz.businessName}

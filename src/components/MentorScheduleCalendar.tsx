@@ -28,7 +28,7 @@ import {
 } from '../types';
 import { toLocalIsoDate } from './ModernDateTimePicker';
 import { PortalImage } from './PortalImage';
-import { resolveMenteeVisuals } from '../utils/visualAssets';
+import { getUniqueDemoAvatarUrl, isLegacyAvatarUrl, resolveMediaUrl, resolveMenteeVisuals } from '../utils/visualAssets';
 import { showToast as triggerToast } from './ToastNotification';
 import { getRoleTheme } from '../utils/roleTheme';
 import { useModalDismiss } from '../hooks/useModalDismiss';
@@ -730,17 +730,23 @@ export const MentorScheduleCalendar: React.FC<MentorScheduleCalendarProps> = ({
                             className="w-full h-full object-cover"
                           />
                         </div>
-                        {currentMentor.avatarUrl && (
-                          <img
-                            src={currentMentor.avatarUrl}
-                            alt={currentMentor.name}
-                            width={28}
-                            height={28}
-                            decoding="async"
-                            referrerPolicy="no-referrer"
-                            className="w-7 h-7 rounded-full object-cover ring-2 ring-[#1E40AF] bg-blue-900"
-                          />
-                        )}
+                        <img
+                          src={
+                            currentMentor.avatarUrl && !isLegacyAvatarUrl(currentMentor.avatarUrl)
+                              ? resolveMediaUrl(currentMentor.avatarUrl)
+                              : getUniqueDemoAvatarUrl({
+                                  id: currentMentor.id,
+                                  fullName: currentMentor.name,
+                                  role: 'mentor'
+                                })
+                          }
+                          alt={currentMentor.name}
+                          width={28}
+                          height={28}
+                          decoding="async"
+                          referrerPolicy="no-referrer"
+                          className="w-7 h-7 rounded-full object-cover object-top ring-2 ring-[#1E40AF] bg-blue-900"
+                        />
                       </div>
                     )}
                     <span className="text-xs text-sky-100/90 truncate">

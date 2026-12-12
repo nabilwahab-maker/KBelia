@@ -227,6 +227,9 @@ export function computeSidebarActionableIds(
           : [];
     map['mentor:logbook'] = incompleteLogs;
 
+    const pendingGrantRequests = (data.grantApplications || []).filter(
+      (g) => g.status === 'pending' && !g.mentorEndorsed
+    );
     const completedWithoutEndorsement = registrations.filter(
       (r) =>
         r.status === 'completed' &&
@@ -236,7 +239,10 @@ export function computeSidebarActionableIds(
             e.businessName?.toLowerCase() === r.businessName?.toLowerCase()
         )
     );
-    map['mentor:endorsements'] = completedWithoutEndorsement.map((r) => `mendorse_${r.id}`);
+    map['mentor:endorsements'] = [
+      ...pendingGrantRequests.map((g) => `mgrant_${g.id}`),
+      ...completedWithoutEndorsement.map((r) => `mendorse_${r.id}`)
+    ];
 
     const savedChecks = readLocalJsonArray<MenteeGrantCheck>('kbelia_mentor_grant_checks_v1', []);
     const mentorChecks = savedChecks.filter((c) => !mentorId || c.mentorId === mentorId);

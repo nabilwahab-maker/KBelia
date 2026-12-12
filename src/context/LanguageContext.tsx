@@ -639,25 +639,20 @@ const translations: Record<SupportedLanguage, Record<string, string>> = {
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
 export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [language, setLanguageState] = useState<SupportedLanguage>(() => {
+  // Always start in English whenever the portal loads or reloads
+  const [language, setLanguageState] = useState<SupportedLanguage>('en');
+
+  useEffect(() => {
     try {
-      const saved = localStorage.getItem('kbelia_language');
-      if (saved === 'en' || saved === 'ms') {
-        return saved;
-      }
+      document.documentElement.lang = language;
+      localStorage.setItem('kbelia_language', language);
     } catch (e) {
       // ignore
     }
-    return 'ms';
-  });
+  }, [language]);
 
   const setLanguage = (lang: SupportedLanguage) => {
     setLanguageState(lang);
-    try {
-      localStorage.setItem('kbelia_language', lang);
-    } catch (e) {
-      console.warn('Could not save language preference', e);
-    }
   };
 
   const toggleLanguage = () => {
@@ -665,8 +660,8 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   const t = (key: string): string => {
-    const langDict = translations[language] || translations.ms;
-    return langDict[key] || translations.ms[key] || key;
+    const langDict = translations[language] || translations.en;
+    return langDict[key] || translations.en[key] || translations.ms[key] || key;
   };
 
   return (

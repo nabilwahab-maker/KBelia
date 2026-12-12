@@ -479,12 +479,18 @@ function MainApp() {
           : `Permohonan sesi bersama ${withOwner.mentorName} telah direkodkan.`
     });
     emitAdminOrMentorNotification({
-      title: `Tempahan Sesi Mentor Baharu: ${withOwner.businessName}`,
-      message: `${withOwner.entrepreneurName} memohon sesi bimbingan (${withOwner.topic}) pada ${withOwner.preferredDate} (${withOwner.preferredTime}).`,
+      title:
+        language === 'en'
+          ? `New Mentor Session Booking: ${withOwner.businessName}`
+          : `Tempahan Sesi Mentor Baharu: ${withOwner.businessName}`,
+      message:
+        language === 'en'
+          ? `${withOwner.entrepreneurName} requested a coaching session (${withOwner.topic}) on ${withOwner.preferredDate} (${withOwner.preferredTime}).`
+          : `${withOwner.entrepreneurName} memohon sesi bimbingan (${withOwner.topic}) pada ${withOwner.preferredDate} (${withOwner.preferredTime}).`,
       senderRole: 'user',
       targetRole: 'mentor',
       targetUserId: '',
-      sender: withOwner.entrepreneurName || 'Usahawan Belia',
+      sender: withOwner.entrepreneurName || (language === 'en' ? 'Youth Entrepreneur' : 'Usahawan Belia'),
       type: 'mentorship',
       actionTab: 'mentor'
     });
@@ -2904,7 +2910,7 @@ export function App() {
                     onClick={() => setQuotaExceeded(false)}
                     className="text-[0.8125rem] font-bold px-2 py-0.5 rounded border border-amber-300 hover:bg-amber-100 cursor-pointer shrink-0"
                   >
-                    Tutup
+                    Close
                   </button>
                 </div>
               )}

@@ -24,6 +24,7 @@ import { openAndPrintDocument } from '../utils/printUtils';
 import { showToast } from './ToastNotification';
 import { getRoleTheme } from '../utils/roleTheme';
 import { useModalDismiss } from '../hooks/useModalDismiss';
+import { useLanguage } from '../context/LanguageContext';
 
 interface OfficialApprovalReportModalProps {
   isOpen: boolean;
@@ -38,6 +39,8 @@ export const OfficialApprovalReportModal: React.FC<OfficialApprovalReportModalPr
   bookings = [],
   grantApplications = []
 }) => {
+  const { language } = useLanguage();
+  const isEn = language === 'en';
   const printAreaRef = useRef<HTMLDivElement>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
@@ -80,23 +83,29 @@ export const OfficialApprovalReportModal: React.FC<OfficialApprovalReportModalPr
         setIsSaved(true);
         showToast({
           type: 'success',
-          title: 'PDF Laporan Dimuat Turun',
-          message: 'Ringkasan kelulusan rasmi berbingkai diraja berjaya disimpan.'
+          title: isEn ? 'Report PDF Downloaded' : 'PDF Laporan Dimuat Turun',
+          message: isEn
+            ? 'Official royal-bordered approval summary has been saved.'
+            : 'Ringkasan kelulusan rasmi berbingkai diraja berjaya disimpan.'
         });
         setTimeout(() => setIsSaved(false), 4000);
       } else {
         showToast({
           type: 'error',
-          title: 'Gagal Menjana PDF',
-          message: 'Sila cuba pilihan Cetak A4 sebagai alternatif.'
+          title: isEn ? 'PDF Generation Failed' : 'Gagal Menjana PDF',
+          message: isEn
+            ? 'Please try the Print A4 option as an alternative.'
+            : 'Sila cuba pilihan Cetak A4 sebagai alternatif.'
         });
       }
     } catch (err) {
       console.error('Ralat menjana fail PDF:', err);
       showToast({
         type: 'error',
-        title: 'Ralat PDF',
-        message: 'Tidak dapat mengeksport fail PDF buat masa ini.'
+        title: isEn ? 'PDF Error' : 'Ralat PDF',
+        message: isEn
+          ? 'Unable to export the PDF file right now.'
+          : 'Tidak dapat mengeksport fail PDF buat masa ini.'
       });
     } finally {
       setIsProcessing(false);
@@ -118,8 +127,10 @@ export const OfficialApprovalReportModal: React.FC<OfficialApprovalReportModalPr
     } catch {
       showToast({
         type: 'error',
-        title: 'Ralat Cetakan',
-        message: 'Gagal membuka tetingkap cetakan rasmi. Sila gunakan pilihan Muat Turun PDF.'
+        title: isEn ? 'Print Error' : 'Ralat Cetakan',
+        message: isEn
+          ? 'Failed to open official print dialog. Please use Download PDF.'
+          : 'Gagal membuka tetingkap cetakan rasmi. Sila gunakan pilihan Muat Turun PDF.'
       });
     } finally {
       setTimeout(() => setIsProcessing(false), 800);
@@ -141,8 +152,10 @@ export const OfficialApprovalReportModal: React.FC<OfficialApprovalReportModalPr
         setIsSaved(true);
         showToast({
           type: 'success',
-          title: 'PDF Rasmi Disimpan',
-          message: 'Fail PDF telah dimuat turun dan pratonton cetakan sedang dibuka.'
+          title: isEn ? 'Official PDF Saved' : 'PDF Rasmi Disimpan',
+          message: isEn
+            ? 'PDF downloaded and official print preview is opening.'
+            : 'Fail PDF telah dimuat turun dan pratonton cetakan sedang dibuka.'
         });
         setTimeout(() => setIsSaved(false), 4000);
       }
@@ -182,10 +195,12 @@ export const OfficialApprovalReportModal: React.FC<OfficialApprovalReportModalPr
             </div>
             <div className="min-w-0">
               <h3 className="text-sm sm:text-base font-bold text-black dark:text-white">
-                Ringkasan Kelulusan Rasmi
+                {isEn ? 'Official Approval Summary (BM)' : 'Ringkasan Kelulusan Rasmi'}
               </h3>
               <p className="text-[0.8125rem] sm:text-sm text-black/65 dark:text-white/70">
-                Penyata semakan dan cetakan dokumen kelulusan portal
+                {isEn
+                  ? 'Official review statement and formal Bahasa Melayu print/PDF document'
+                  : 'Penyata semakan dan cetakan dokumen kelulusan portal'}
               </p>
             </div>
           </div>
@@ -197,22 +212,22 @@ export const OfficialApprovalReportModal: React.FC<OfficialApprovalReportModalPr
                 onClick={handleSaveAndPrint}
                 disabled={isProcessing}
                 className={`px-3.5 py-2 rounded-l-xl text-sm font-bold flex items-center gap-2 transition-all cursor-pointer disabled:opacity-75 ${adminTheme.primaryButtonClass}`}
-                title="Cetak atau simpan sebagai dokumen PDF rasmi"
+                title={isEn ? 'Print or save as official PDF document' : 'Cetak atau simpan sebagai dokumen PDF rasmi'}
               >
                 {isProcessing ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Menjana PDF...</span>
+                    <span>{isEn ? 'Generating PDF...' : 'Menjana PDF...'}</span>
                   </>
                 ) : isSaved ? (
                   <>
                     <CheckCircle2 className="w-4 h-4" />
-                    <span>PDF Disimpan</span>
+                    <span>{isEn ? 'PDF Saved' : 'PDF Disimpan'}</span>
                   </>
                 ) : (
                   <>
                     <Printer className="w-4 h-4" />
-                    <span>Simpan PDF</span>
+                    <span>{isEn ? 'Save PDF' : 'Simpan PDF'}</span>
                   </>
                 )}
               </button>
@@ -222,7 +237,7 @@ export const OfficialApprovalReportModal: React.FC<OfficialApprovalReportModalPr
                 onClick={() => setShowMenu(!showMenu)}
                 disabled={isProcessing}
                 className={`px-2 py-2 rounded-r-xl border-l border-white/20 dark:border-black/20 transition-colors cursor-pointer ${adminTheme.primaryButtonClass}`}
-                title="Pilihan Format Cetak & Simpan"
+                title={isEn ? 'Print & Save Format Options' : 'Pilihan Format Cetak & Simpan'}
               >
                 <ChevronDown className="w-3.5 h-3.5" />
               </button>
@@ -237,8 +252,10 @@ export const OfficialApprovalReportModal: React.FC<OfficialApprovalReportModalPr
                   >
                     <Download className={`w-4 h-4 shrink-0 ${adminTheme.accentTextClass}`} />
                     <div>
-                      <div className="font-bold">Muat Turun PDF</div>
-                      <div className="text-[0.8125rem] text-black/65 dark:text-white/70">Bingkai keselamatan A4</div>
+                      <div className="font-bold">{isEn ? 'Download PDF' : 'Muat Turun PDF'}</div>
+                      <div className="text-[0.8125rem] text-black/65 dark:text-white/70">
+                        {isEn ? 'A4 security frame' : 'Bingkai keselamatan A4'}
+                      </div>
                     </div>
                   </button>
                   <button
@@ -248,8 +265,10 @@ export const OfficialApprovalReportModal: React.FC<OfficialApprovalReportModalPr
                   >
                     <Printer className={`w-4 h-4 shrink-0 ${adminTheme.accentTextClass}`} />
                     <div>
-                      <div className="font-bold">Cetak A4</div>
-                      <div className="text-[0.8125rem] text-black/65 dark:text-white/70">Dialog cetakan</div>
+                      <div className="font-bold">{isEn ? 'Print A4' : 'Cetak A4'}</div>
+                      <div className="text-[0.8125rem] text-black/65 dark:text-white/70">
+                        {isEn ? 'Print dialog' : 'Dialog cetakan'}
+                      </div>
                     </div>
                   </button>
                 </div>
@@ -259,7 +278,7 @@ export const OfficialApprovalReportModal: React.FC<OfficialApprovalReportModalPr
             <button
               onClick={onClose}
               className={`ml-1 ${adminTheme.iconButtonClass}`}
-              aria-label="Tutup"
+              aria-label={isEn ? 'Close' : 'Tutup'}
             >
               <X className="w-5 h-5" />
             </button>

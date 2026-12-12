@@ -257,7 +257,7 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
         title: nextFeatured
           ? (isEn ? 'Marked as Featured' : 'Ditanda Pilihan Utama')
           : (isEn ? 'Removed from Featured' : 'Dinyah-tanda Pilihan Utama'),
-        message: prog.title
+        message: localizeProgramDisplay(prog, language).title
       });
       onRefresh?.();
     } catch {
@@ -278,7 +278,7 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
       showToast({
         type: 'info',
         title: isEn ? 'Program Deleted' : 'Program Dipadam',
-        message: prog.title
+        message: localizeProgramDisplay(prog, language).title
       });
       onRefresh?.();
     } catch {
@@ -338,12 +338,13 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
     }
 
     if (registeredIds.includes(prog.id)) {
+      const displayTitle = localizeProgramDisplay(prog, language).title;
       showToast({
         type: 'info',
         title: isEn ? 'Already Registered' : 'Telah Didaftarkan',
         message: isEn
-          ? `Your registration for “${prog.title}” is already recorded.`
-          : `Penyertaan anda untuk “${prog.title}” telah pun direkodkan.`
+          ? `Your registration for “${displayTitle}” is already recorded.`
+          : `Penyertaan anda untuk “${displayTitle}” telah pun direkodkan.`
       });
       return;
     }
@@ -364,14 +365,15 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
       });
 
       setLiveRegistrations((prev) => [saved, ...prev.filter((item) => item.id !== saved.id)]);
+      const displayTitle = localizeProgramDisplay(prog, language).title;
       const noticeMsg = isEn
-        ? `Registration for “${prog.title}” recorded. Secretariat will send confirmation details before the event date.`
-        : `Pendaftaran penyertaan “${prog.title}” berjaya direkodkan. Pihak Pentadbir KBelia akan menghubungi anda sebelum tarikh program.`;
+        ? `Registration for “${displayTitle}” recorded. Secretariat will send confirmation details before the event date.`
+        : `Pendaftaran penyertaan “${displayTitle}” berjaya direkodkan. Pihak Pentadbir KBelia akan menghubungi anda sebelum tarikh program.`;
       setActiveNotice(noticeMsg);
       showToast({
         type: 'success',
         title: isEn ? 'Participation Recorded' : 'Penyertaan Direkodkan',
-        message: prog.title
+        message: displayTitle
       });
       onRefresh?.();
     } catch {
@@ -404,14 +406,15 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
         status: 'cancelled'
       });
       setLiveRegistrations((prev) => [saved, ...prev.filter((item) => item.id !== saved.id)]);
+      const displayTitle = localizeProgramDisplay(prog, language).title;
       const noticeMsg = isEn
-        ? `Your registration for “${prog.title}” has been cancelled.`
-        : `Penyertaan anda untuk “${prog.title}” telah dibatalkan.`;
+        ? `Your registration for “${displayTitle}” has been cancelled.`
+        : `Penyertaan anda untuk “${displayTitle}” telah dibatalkan.`;
       setActiveNotice(noticeMsg);
       showToast({
         type: 'info',
         title: isEn ? 'Registration Cancelled' : 'Penyertaan Dibatalkan',
-        message: prog.title
+        message: displayTitle
       });
       onRefresh?.();
     } catch {
@@ -425,15 +428,23 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
     }
   };
 
+  const resolveGrantProgramTitle = (grant: GrantApplication): string => {
+    const matched = programs.find(
+      (p) => p.id === grant.programId || p.title.trim().toLowerCase() === grant.programTitle.trim().toLowerCase()
+    );
+    return matched ? localizeProgramDisplay(matched, language).title : grant.programTitle;
+  };
+
   const handleCancelGrantClick = async (grant: GrantApplication) => {
     if (!onCancelGrant || cancellingGrantId === grant.id) return;
     try {
       setCancellingGrantId(grant.id);
       await onCancelGrant(grant);
+      const displayTitle = resolveGrantProgramTitle(grant);
       setActiveNotice(
         isEn
-          ? `Grant application “${grant.programTitle}” has been cancelled.`
-          : `Permohonan geran “${grant.programTitle}” telah berjaya dibatalkan.`
+          ? `Grant application “${displayTitle}” has been cancelled.`
+          : `Permohonan geran “${displayTitle}” telah berjaya dibatalkan.`
       );
     } finally {
       setCancellingGrantId(null);
@@ -727,7 +738,7 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
                     <div className="min-w-0 flex-1 space-y-0.5">
                       <div className="flex items-center gap-2 min-w-0">
                         <span className="font-bold text-sm sm:text-base text-black dark:text-white kbelia-clamp-2 kbelia-trim">
-                          {grant.programTitle}
+                          {resolveGrantProgramTitle(grant)}
                         </span>
                         <span className="text-xs font-semibold text-black/40 dark:text-white/40">·</span>
                         <span
@@ -1332,7 +1343,7 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
           showToast({
             type: 'success',
             title: isEn ? 'Program Updated' : 'Program Dikemas Kini',
-            message: updated.title
+            message: localizeProgramDisplay(updated, language).title
           });
           onRefresh?.();
         }}

@@ -34,6 +34,7 @@ import { QrCodeGraphic } from './QrCodeGraphic';
 import { buildBusinessQrPayload } from '../utils/qrUtils';
 import { TabLabel } from './TypographyPrimitives';
 import { useLanguage } from '../context/LanguageContext';
+import { localizeCashflowDisplay } from '../utils/i18nHelpers';
 import { ErrorRetryPanel } from './ErrorRetryPanel';
 import { useModalDismiss } from '../hooks/useModalDismiss';
 import { RowActionMenu } from './ReferenceTableKit';
@@ -563,6 +564,7 @@ export const KioskCashflowModal: React.FC<KioskCashflowModalProps> = ({
                       <tbody className="divide-y divide-slate-300 dark:divide-slate-600 text-black dark:text-white">
                         {salesRecords.map((r) => {
                           const dailyNet = (r.cashSales + r.qrSales) - r.expenses;
+                          const displayRecord = localizeCashflowDisplay(r, language);
                           return (
                             <tr key={r.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/30">
                               <td className="py-2.5 px-3 font-semibold text-black dark:text-white whitespace-nowrap tabular-nums">{r.date}</td>
@@ -570,7 +572,7 @@ export const KioskCashflowModal: React.FC<KioskCashflowModalProps> = ({
                               <td className="py-2.5 px-3 tabular-nums font-mono text-black dark:text-white/75 font-bold">RM {r.qrSales.toFixed(2)}</td>
                               <td className="py-2.5 px-3 tabular-nums font-mono text-black dark:text-white/75">RM {r.expenses.toFixed(2)}</td>
                               <td className="py-2.5 px-3 tabular-nums font-mono font-bold text-black dark:text-white">RM {dailyNet.toFixed(2)}</td>
-                              <td className="py-2.5 px-3 text-[0.875rem] text-black/70 dark:text-white/75 max-w-[160px] truncate">{r.notes}</td>
+                              <td className="py-2.5 px-3 text-[0.875rem] text-black/70 dark:text-white/75 max-w-[160px] truncate">{displayRecord.notes}</td>
                               <td className="py-2.5 px-3 text-right print:hidden">
                                 <RowActionMenu
                                   buttonClassName={roleTheme.iconButtonClass}

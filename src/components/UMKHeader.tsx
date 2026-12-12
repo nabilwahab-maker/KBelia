@@ -201,28 +201,43 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
       return { matchedSlots: [], matchedBiz: [], matchedProg: [], mentorQuickLinks, totalCount: mentorQuickLinks.length };
     }
 
-    const matchedSlots = (slots || []).filter(s =>
-      (s.name && s.name.toLowerCase().includes(q)) ||
-      (s.code && s.code.toLowerCase().includes(q)) ||
-      (s.district && s.district.toLowerCase().includes(q)) ||
-      (s.hubLocation && s.hubLocation.toLowerCase().includes(q))
-    ).slice(0, 3);
+    const matchedSlots = (slots || []).filter(s => {
+      const disp = localizeSlotDisplay(s, language);
+      return (
+        (s.name && s.name.toLowerCase().includes(q)) ||
+        (disp.name && disp.name.toLowerCase().includes(q)) ||
+        (s.code && s.code.toLowerCase().includes(q)) ||
+        (s.district && s.district.toLowerCase().includes(q)) ||
+        (s.hubLocation && s.hubLocation.toLowerCase().includes(q)) ||
+        (disp.hubLocation && disp.hubLocation.toLowerCase().includes(q))
+      );
+    }).slice(0, 3);
 
-    const matchedBiz = (businesses || []).filter(b =>
-      (b.businessName && b.businessName.toLowerCase().includes(q)) ||
-      (b.ownerName && b.ownerName.toLowerCase().includes(q)) ||
-      (b.category && b.category.toLowerCase().includes(q)) ||
-      (b.district && b.district.toLowerCase().includes(q))
-    ).slice(0, 3);
+    const matchedBiz = (businesses || []).filter(b => {
+      const dispCat = localizeBusinessCategory(b.category, language);
+      return (
+        (b.businessName && b.businessName.toLowerCase().includes(q)) ||
+        (b.ownerName && b.ownerName.toLowerCase().includes(q)) ||
+        (b.category && b.category.toLowerCase().includes(q)) ||
+        (dispCat && dispCat.toLowerCase().includes(q)) ||
+        (b.district && b.district.toLowerCase().includes(q))
+      );
+    }).slice(0, 3);
 
-    const matchedProg = (programs || []).filter(p =>
-      (p.title && p.title.toLowerCase().includes(q)) ||
-      (p.category && p.category.toLowerCase().includes(q))
-    ).slice(0, 3);
+    const matchedProg = (programs || []).filter(p => {
+      const disp = localizeProgramDisplay(p, language);
+      const dispCat = localizeProgramCategory(p.category, language);
+      return (
+        (p.title && p.title.toLowerCase().includes(q)) ||
+        (disp.title && disp.title.toLowerCase().includes(q)) ||
+        (p.category && p.category.toLowerCase().includes(q)) ||
+        (dispCat && dispCat.toLowerCase().includes(q))
+      );
+    }).slice(0, 3);
 
     const totalCount = matchedSlots.length + matchedBiz.length + matchedProg.length;
     return { matchedSlots, matchedBiz, matchedProg, mentorQuickLinks: [], totalCount };
-  }, [globalSearch, slots, businesses, programs, isMentor, isEn]);
+  }, [globalSearch, slots, businesses, programs, isMentor, isEn, language]);
 
   const displayName =
     userProfile?.fullName ||
@@ -554,7 +569,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                   <input
                     ref={searchInputRef}
                     type="search"
-                    placeholder={t('search_global_ph') || 'Masukkan kata kunci carian'}
+                    placeholder={t('search_global_ph') || (isEn ? 'Enter search keywords' : 'Masukkan kata kunci carian')}
                     value={globalSearch}
                     onChange={(e) => setGlobalSearch(e.target.value)}
                     className="w-full pl-9 pr-8 py-2 text-[0.9375rem] bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-xl text-black dark:text-white placeholder:text-black/50 dark:placeholder:text-white/55 focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-emerald-600 shadow-2xs dark:focus:border-blue-500"
@@ -863,7 +878,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                         height={32}
                         referrerPolicy="no-referrer"
                         onError={() => setAvatarImgError(true)}
-                        className="w-full h-full object-cover aspect-square"
+                        className="w-full h-full object-cover object-top aspect-square"
                       />
                     ) : (
                       <span className={`w-full h-full flex items-center justify-center text-[0.7rem] font-bold ${profileTriggerTone.fallback}`}>
@@ -892,7 +907,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
 
               {/* Modern Airy Profile Dropdown Menu */}
               {profileDropdownOpen && (
-                <div className={`absolute right-0 mt-2 w-76 sm:w-80 max-w-[calc(100vw-1.5rem)] max-h-[calc(100vh-5rem)] overflow-y-auto rounded-2xl shadow-2xl border divide-y z-50 animate-popover-enter ${roleTheme.surfaceClass} ${roleTheme.dividerClass}`}>
+                <div className={`absolute right-0 mt-2 w-76 sm:w-80 max-w-[calc(100vw-1.5rem)] max-h-[calc(100vh-5rem)] overflow-y-auto rounded-2xl shadow-2xl border divide-y z-50 animate-popover-enter bg-[#FFFFFF] dark:bg-slate-800 ${roleTheme.dividerClass}`}>
                   {/* Header Identiti Bersih */}
                   <div className="p-4 flex items-center gap-3.5">
                     <div className="relative shrink-0">
@@ -907,7 +922,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                             height={48}
                             referrerPolicy="no-referrer"
                             onError={() => setAvatarImgError(true)}
-                            className="w-full h-full object-cover aspect-square"
+                            className="w-full h-full object-cover object-top aspect-square"
                           />
                         ) : (
                           <span className={`w-full h-full flex items-center justify-center text-sm font-bold ${profileTriggerTone.fallback}`}>
@@ -1133,7 +1148,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
           <button
             type="button"
             onClick={() => setShowLogoutConfirm(false)}
-            aria-label={t('close') || 'Tutup'}
+            aria-label={t('close') || (isEn ? 'Close' : 'Tutup')}
             className={`absolute top-3.5 right-3.5 ${roleTheme.iconButtonClass}`}
           >
             <X className="w-4 h-4" />

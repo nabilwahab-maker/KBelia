@@ -33,7 +33,12 @@ import { AcronymText, MiddleTruncate } from './TypographyPrimitives';
 import { QrCodeGraphic } from './QrCodeGraphic';
 import { showToast } from './ToastNotification';
 import { useLanguage, type SupportedLanguage } from '../context/LanguageContext';
-import { localizeBusinessCategory, localizeDistrict } from '../utils/i18nHelpers';
+import {
+  localizeBusinessCategory,
+  localizeDistrict,
+  localizeProgramDisplay,
+  localizeSlotDisplay
+} from '../utils/i18nHelpers';
 import { useModalDismiss } from '../hooks/useModalDismiss';
 
 interface PublicVerificationModalProps {
@@ -180,9 +185,10 @@ export const PublicVerificationModal: React.FC<PublicVerificationModalProps> = (
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
   const [isPrinting, setIsPrinting] = useState(false);
 
-  const performLookup = (rawQuery: string): VerifiedRecordState | null => {
+  const performLookup = (rawQuery: string, targetLang: SupportedLanguage = language): VerifiedRecordState | null => {
     const q = rawQuery.trim().toUpperCase();
     if (!q) return null;
+    const targetIsEn = targetLang === 'en';
 
     // 1. Match against real approved bookings (by booking id, slotCode, KBN-*, or AGR-*)
     const matchedBooking = bookings.find(b => {
@@ -205,16 +211,31 @@ export const PublicVerificationModal: React.FC<PublicVerificationModalProps> = (
 
     if (matchedBooking) {
       const rateVal = matchedBooking.monthlyRate || 150;
+      const dispHub = localizeSlotDisplay(
+        {
+          id: matchedBooking.slotId || '',
+          code: matchedBooking.slotCode || '',
+          name: matchedBooking.hubLocation || '',
+          hubLocation: matchedBooking.hubLocation || '',
+          district: 'Kota Bharu',
+          size: '20 kaki x 10 kaki',
+          dailyRate: 0,
+          monthlyRate: rateVal,
+          status: 'occupied',
+          amenities: []
+        },
+        targetLang
+      ).hubLocation;
       return {
         refCode: q,
         status: 'valid',
         recipient: `${matchedBooking.applicantName}${matchedBooking.applicantMyKad ? ` (${maskMyKad(matchedBooking.applicantMyKad)})` : ''}`,
-        kioskLocation: `${matchedBooking.hubLocation} (${matchedBooking.slotCode})`,
+        kioskLocation: `${dispHub} (${matchedBooking.slotCode})`,
         district: matchedBooking.businessName,
-        rate: isEn ? `RM ${rateVal} per month (KBelia Subsidy)` : `RM ${rateVal} sebulan (Subsidi KBelia)`,
-        issueDate: formatDisplayDate(matchedBooking.startDate, language),
-        expiryDate: calculateOperationEndDate(matchedBooking.startDate, matchedBooking.durationMonths, language),
-        issuer: isEn ? 'Kelantan Youth Entrepreneur Development Hub (KBelia)' : 'Hab Pembangunan Usahawan Belia Kelantan (KBelia)'
+        rate: targetIsEn ? `RM ${rateVal} per month (KBelia Subsidy)` : `RM ${rateVal} sebulan (Subsidi KBelia)`,
+        issueDate: formatDisplayDate(matchedBooking.startDate, targetLang),
+        expiryDate: calculateOperationEndDate(matchedBooking.startDate, matchedBooking.durationMonths, targetLang),
+        issuer: targetIsEn ? 'Kelantan Youth Entrepreneur Development Hub (KBelia)' : 'Hab Pembangunan Usahawan Belia Kelantan (KBelia)'
       };
     }
 
@@ -231,18 +252,32 @@ export const PublicVerificationModal: React.FC<PublicVerificationModalProps> = (
     });
 
     if (matchedGrant) {
+      const dispGrantTitle = localizeProgramDisplay(
+        {
+          id: matchedGrant.programId || '',
+          title: matchedGrant.programTitle || '',
+          category: 'Geran & Dana',
+          date: '',
+          location: '',
+          organizer: '',
+          grantAmount: matchedGrant.grantAmount || matchedGrant.amount || '',
+          description: '',
+          createdAt: ''
+        },
+        targetLang
+      ).title;
       return {
         refCode: q,
         status: 'valid',
         recipient: `${matchedGrant.applicantName} (${matchedGrant.businessName})`,
-        kioskLocation: matchedGrant.programTitle,
-        district: localizeBusinessCategory(matchedGrant.businessCategory, language),
-        rate: isEn
+        kioskLocation: dispGrantTitle,
+        district: localizeBusinessCategory(matchedGrant.businessCategory, targetLang),
+        rate: targetIsEn
           ? `Approved Allocation: ${matchedGrant.grantAmount || matchedGrant.amount || 'RM3,000'}`
           : `Peruntukan Diluluskan: ${matchedGrant.grantAmount || matchedGrant.amount || 'RM3,000'}`,
-        issueDate: formatDisplayDate(matchedGrant.createdAt, language),
-        expiryDate: isEn ? 'Valid & Disbursed' : 'Sah Disalurkan',
-        issuer: isEn ? 'Kelantan Youth Entrepreneur Grant Committee (KBelia)' : 'Jawatankuasa Geran Usahawan Belia Kelantan (KBelia)'
+        issueDate: formatDisplayDate(matchedGrant.createdAt, targetLang),
+        expiryDate: targetIsEn ? 'Valid & Disbursed' : 'Sah Disalurkan',
+        issuer: targetIsEn ? 'Kelantan Youth Entrepreneur Grant Committee (KBelia)' : 'Jawatankuasa Geran Usahawan Belia Kelantan (KBelia)'
       };
     }
 
@@ -262,18 +297,36 @@ export const PublicVerificationModal: React.FC<PublicVerificationModalProps> = (
     });
 
     if (matchedEndorsement) {
+      const dispEndorseTitle = matchedEndorsement.grantProgramTitle
+        ? localizeProgramDisplay(
+            {
+              id: matchedEndorsement.grantProgramId || '',
+              title: matchedEndorsement.grantProgramTitle,
+              category: 'Geran & Dana',
+              date: '',
+              location: '',
+              organizer: '',
+              grantAmount: matchedEndorsement.recommendedAmount || '',
+              description: '',
+              createdAt: ''
+            },
+            targetLang
+          ).title
+        : targetIsEn
+          ? 'KBelia Mentor Endorsement Letter'
+          : 'Surat Perakuan Mentor KBelia';
       return {
         refCode: q,
         status: 'valid',
         recipient: `${matchedEndorsement.menteeName} (${matchedEndorsement.businessName})`,
-        kioskLocation: matchedEndorsement.grantProgramTitle || (isEn ? 'KBelia Mentor Endorsement Letter' : 'Surat Perakuan Mentor KBelia'),
-        district: localizeDistrict(matchedEndorsement.district || 'Kelantan', language),
-        rate: isEn
+        kioskLocation: dispEndorseTitle,
+        district: localizeDistrict(matchedEndorsement.district || 'Kelantan', targetLang),
+        rate: targetIsEn
           ? `Recommended Allocation: ${matchedEndorsement.recommendedAmount || 'RM3,000'}`
           : `Syor Perakuan: ${matchedEndorsement.recommendedAmount || 'RM3,000'}`,
-        issueDate: formatDisplayDate(matchedEndorsement.issuedAt, language),
-        expiryDate: isEn ? 'Valid Mentor Endorsement' : 'Sah Perakuan Mentor',
-        issuer: `${matchedEndorsement.mentorName} (${matchedEndorsement.mentorAgency || (isEn ? 'KBelia Entrepreneur Hub' : 'Hab Usahawan KBelia')})`
+        issueDate: formatDisplayDate(matchedEndorsement.issuedAt, targetLang),
+        expiryDate: targetIsEn ? 'Valid Mentor Endorsement' : 'Sah Perakuan Mentor',
+        issuer: `${matchedEndorsement.mentorName} (${matchedEndorsement.mentorAgency || (targetIsEn ? 'KBelia Entrepreneur Hub' : 'Hab Usahawan KBelia')})`
       };
     }
 
@@ -290,12 +343,12 @@ export const PublicVerificationModal: React.FC<PublicVerificationModalProps> = (
         refCode: q,
         status: 'valid',
         recipient: `${matchedBusiness.ownerName} (${matchedBusiness.businessName})`,
-        kioskLocation: matchedBusiness.businessAddress || localizeDistrict(matchedBusiness.district, language),
-        district: localizeDistrict(matchedBusiness.district, language),
-        rate: `${isEn ? 'Category' : 'Kategori'}: ${localizeBusinessCategory(matchedBusiness.category, language)}`,
-        issueDate: formatDisplayDate(matchedBusiness.createdAt, language),
-        expiryDate: isEn ? 'Active & Registered' : 'Aktif Berdaftar',
-        issuer: isEn ? 'Kelantan Youth Entrepreneur Directory (KBelia)' : 'Direktori Usahawan Belia Kelantan (KBelia)'
+        kioskLocation: matchedBusiness.businessAddress || localizeDistrict(matchedBusiness.district, targetLang),
+        district: localizeDistrict(matchedBusiness.district, targetLang),
+        rate: `${targetIsEn ? 'Category' : 'Kategori'}: ${localizeBusinessCategory(matchedBusiness.category, targetLang)}`,
+        issueDate: formatDisplayDate(matchedBusiness.createdAt, targetLang),
+        expiryDate: targetIsEn ? 'Active & Registered' : 'Aktif Berdaftar',
+        issuer: targetIsEn ? 'Kelantan Youth Entrepreneur Directory (KBelia)' : 'Direktori Usahawan Belia Kelantan (KBelia)'
       };
     }
 
@@ -306,13 +359,13 @@ export const PublicVerificationModal: React.FC<PublicVerificationModalProps> = (
       return {
         refCode: q,
         status: 'valid',
-        recipient: isEn ? 'Registered Member of KBelia Kelantan Portal' : 'Ahli Berdaftar Portal KBelia Kelantan',
-        kioskLocation: isEn ? 'Statewide Kelantan Network' : 'Rangkaian Seluruh Negeri Kelantan',
-        district: isEn ? 'State of Kelantan' : 'Negeri Kelantan',
-        rate: isEn ? 'Official Youth Entrepreneur Membership Certificate' : 'Sijil Keahlian Usahawan Belia Rasmi',
-        issueDate: `${isEn ? 'January' : 'Januari'} ${yr}`,
-        expiryDate: `${isEn ? 'December' : 'Disember'} ${yr}`,
-        issuer: isEn ? 'Kelantan Youth Entrepreneur Development Hub (KBelia)' : 'Hab Pembangunan Usahawan Belia Kelantan (KBelia)'
+        recipient: targetIsEn ? 'Registered Member of KBelia Kelantan Portal' : 'Ahli Berdaftar Portal KBelia Kelantan',
+        kioskLocation: targetIsEn ? 'Statewide Kelantan Network' : 'Rangkaian Seluruh Negeri Kelantan',
+        district: targetIsEn ? 'State of Kelantan' : 'Negeri Kelantan',
+        rate: targetIsEn ? 'Official Youth Entrepreneur Membership Certificate' : 'Sijil Keahlian Usahawan Belia Rasmi',
+        issueDate: `${targetIsEn ? 'January' : 'Januari'} ${yr}`,
+        expiryDate: `${targetIsEn ? 'December' : 'Disember'} ${yr}`,
+        issuer: targetIsEn ? 'Kelantan Youth Entrepreneur Development Hub (KBelia)' : 'Hab Pembangunan Usahawan Belia Kelantan (KBelia)'
       };
     }
 
@@ -367,8 +420,9 @@ export const PublicVerificationModal: React.FC<PublicVerificationModalProps> = (
     if (!verifiedRecord || verifiedRecord.status !== 'valid') return;
     setIsPrinting(true);
     try {
-      const html = generateVerificationSlipHtml(verifiedRecord, language);
-      await openAndPrintDocument(html, `${isEn ? 'Official_Verification' : 'Pengesahan_Rasmi'}_${verifiedRecord.refCode}`);
+      const officialRecord = performLookup(verifiedRecord.refCode, 'ms') || verifiedRecord;
+      const html = generateVerificationSlipHtml(officialRecord, 'ms');
+      await openAndPrintDocument(html, `Pengesahan_Rasmi_${verifiedRecord.refCode}`);
     } finally {
       setTimeout(() => setIsPrinting(false), 600);
     }
@@ -378,8 +432,9 @@ export const PublicVerificationModal: React.FC<PublicVerificationModalProps> = (
     if (!verifiedRecord || verifiedRecord.status !== 'valid' || isDownloadingPdf) return;
     setIsDownloadingPdf(true);
     try {
-      const html = generateVerificationSlipHtml(verifiedRecord, language);
-      const ok = await downloadHtmlAsPdf(html, `${isEn ? 'Official_Verification' : 'Pengesahan_Rasmi'}_${verifiedRecord.refCode}.pdf`);
+      const officialRecord = performLookup(verifiedRecord.refCode, 'ms') || verifiedRecord;
+      const html = generateVerificationSlipHtml(officialRecord, 'ms');
+      const ok = await downloadHtmlAsPdf(html, `Pengesahan_Rasmi_${verifiedRecord.refCode}.pdf`);
       if (ok) {
         showToast({
           type: 'success',

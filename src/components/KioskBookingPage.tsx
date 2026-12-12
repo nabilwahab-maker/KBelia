@@ -390,6 +390,22 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
       });
     };
 
+    const translateIssueCategory = (cat?: string) => {
+      if (!isEn || !cat) return cat || (isEn ? 'Facility Report' : 'Aduan Fasiliti');
+      switch (cat) {
+        case 'Elektrik & Suis':
+          return 'Electrical & Switches';
+        case 'Pintu & Kunci':
+          return 'Doors & Locks';
+        case 'Paip & Air':
+          return 'Plumbing & Water';
+        case 'Lain-lain':
+          return 'Others';
+        default:
+          return cat;
+      }
+    };
+
     const ticketRows: KioskManageRecord[] = userTickets.map((t) => {
       const rawTicketStatusLabel =
         t.status === 'resolved'
@@ -411,13 +427,15 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
           ? 'blue'
           : 'amber';
       const statusBucket = t.status === 'resolved' ? 'closed' : 'processing';
+      const matchedSlot = safeAllSlots.find((s) => s.code === t.slotCode);
+      const localizedSlotName = matchedSlot ? localizeSlotDisplay(matchedSlot, language).name : t.kioskName;
 
       return {
         id: `ticket-${t.id}`,
         refCode: t.id.length > 10 ? `TIK-${t.id.slice(-4).toUpperCase()}` : t.id,
-        title: t.issueCategory || (isEn ? 'Facility Report' : 'Aduan Fasiliti'),
+        title: translateIssueCategory(t.issueCategory),
         subtext: t.description,
-        location: `${t.slotCode} · ${t.kioskName}`,
+        location: `${t.slotCode} · ${localizedSlotName}`,
         type: 'Aduan' as const,
         typeLabel: isEn ? 'Report' : 'Aduan',
         dateISO: t.createdAt || '',
@@ -453,6 +471,8 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
           : b.status === 'pending'
           ? 'processing'
           : 'closed';
+      const matchedSlot = safeAllSlots.find((s) => s.id === b.slotId || s.code === b.slotCode);
+      const localizedHub = matchedSlot ? localizeSlotDisplay(matchedSlot, language).hubLocation : b.hubLocation;
 
       return {
         id: `booking-${b.id}`,
@@ -461,7 +481,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
         subtext: isEn
           ? `${b.businessName} · Starts ${formatShortDate(b.startDate)}`
           : `${b.businessName} · Mula ${formatShortDate(b.startDate)}`,
-        location: b.hubLocation,
+        location: localizedHub,
         type: 'Permohonan' as const,
         typeLabel: isEn ? 'Application' : 'Permohonan',
         dateISO: b.createdAt || b.startDate || '',
@@ -474,7 +494,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
     });
 
     return [...ticketRows, ...bookingRows];
-  }, [userTickets, myBookings, isEn]);
+  }, [userTickets, myBookings, isEn, safeAllSlots, language]);
 
   const filteredRecords = useMemo(() => {
     const q = recordSearch.trim().toLowerCase();
@@ -759,7 +779,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
         slotName: currentSlot.name,
         hubLocation: currentSlot.hubLocation,
         applicantId: user.uid,
-        applicantName: userProfile?.fullName || user.displayName || 'Usahawan Belia',
+        applicantName: userProfile?.fullName || user.displayName || (isEn ? 'Youth Entrepreneur' : 'Usahawan Belia'),
         applicantEmail: user.email || '',
         applicantPhone: phone || userProfile?.phone || '+60',
         applicantMyKad: icNumber.trim() || undefined,
@@ -782,12 +802,16 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
       setRecentBookedBooking(createdBooking);
       setSubmitted(false);
       emitAdminOrMentorNotification({
-        title: `Permohonan & Bayaran Kiosk: ${currentSlot.code}`,
-        message: `${businessName} (${userProfile?.fullName || user.displayName || 'Usahawan Belia'}) telah memohon unit ${currentSlot.name} dengan bayaran Lunas (${paymentResult.paymentReference}).`,
+        title: isEn
+          ? `Kiosk Application & Payment: ${currentSlot.code}`
+          : `Permohonan & Bayaran Kiosk: ${currentSlot.code}`,
+        message: isEn
+          ? `${businessName} (${userProfile?.fullName || user.displayName || 'Youth Entrepreneur'}) applied for unit ${localizeSlotDisplay(currentSlot, language).name} with Paid status (${paymentResult.paymentReference}).`
+          : `${businessName} (${userProfile?.fullName || user.displayName || 'Usahawan Belia'}) telah memohon unit ${currentSlot.name} dengan bayaran Lunas (${paymentResult.paymentReference}).`,
         senderRole: 'user',
         targetRole: 'admin',
         targetUserId: '',
-        sender: userProfile?.fullName || user.displayName || 'Usahawan Belia',
+        sender: userProfile?.fullName || user.displayName || (isEn ? 'Youth Entrepreneur' : 'Usahawan Belia'),
         type: 'kiosk',
         actionTab: 'admin'
       });
@@ -873,7 +897,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
       await updateBookingStatus(
         activeBooking.id,
         'cancelled',
-        'Tempahan dibatalkan oleh usahawan.',
+        isEn ? 'Booking cancelled by entrepreneur.' : 'Tempahan dibatalkan oleh usahawan.',
         activeBooking.slotId,
         activeBooking.businessName,
         activeBooking.applicantId,
@@ -2066,8 +2090,8 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
             const remainingMonths = Math.max(0, totalMonths - elapsedMonths);
             progressPercent = Math.round(ratio * 100);
             progressLeftLabel = isEn
-              ? `${elapsedMonths} of ${totalMonths} months`
-              : `${elapsedMonths} daripada ${totalMonths} bulan`;
+              ? `${elapsedMonths} months elapsed`
+              : `${elapsedMonths} bulan telah berjalan`;
             progressRightLabel =
               remainingMonths === 0
                 ? (isEn ? 'Term completed' : 'Tempoh tamat')
@@ -3143,7 +3167,11 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                     {isEn ? 'Assigned Kiosk:' : 'Kiosk Diberikan:'}
                   </span>
                   <span className="font-bold text-black dark:text-white text-right">
-                    {selectedReceiptBooking.slotCode} ({selectedReceiptBooking.slotName})
+                    {(() => {
+                      const matched = safeAllSlots.find((s) => s.id === selectedReceiptBooking.slotId || s.code === selectedReceiptBooking.slotCode);
+                      const loc = matched ? localizeSlotDisplay(matched, language) : null;
+                      return `${selectedReceiptBooking.slotCode} (${loc?.name || selectedReceiptBooking.slotName})`;
+                    })()}
                   </span>
                 </div>
                 <div className="flex justify-between gap-2">
@@ -3151,7 +3179,11 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                     {isEn ? 'Hub Location:' : 'Lokasi Hab:'}
                   </span>
                   <span className="font-semibold text-black dark:text-white text-right">
-                    {selectedReceiptBooking.hubLocation}
+                    {(() => {
+                      const matched = safeAllSlots.find((s) => s.id === selectedReceiptBooking.slotId || s.code === selectedReceiptBooking.slotCode);
+                      const loc = matched ? localizeSlotDisplay(matched, language) : null;
+                      return loc?.hubLocation || selectedReceiptBooking.hubLocation;
+                    })()}
                   </span>
                 </div>
                 <div className="flex justify-between gap-2">
@@ -3435,12 +3467,19 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                           : `Tiket aduan ${created.id} didaftarkan bagi kategori “${complaintType}”.`
                       );
                       emitAdminOrMentorNotification({
-                        title: `Tiket Aduan Fasiliti: ${maintenanceComplaintBooking.slotCode}`,
-                        message: `${userProfile?.fullName || user.displayName || maintenanceComplaintBooking.applicantName} melaporkan isu “${complaintType}” di ${maintenanceComplaintBooking.slotName}.`,
+                        title: isEn
+                          ? `Facility Report Ticket: ${maintenanceComplaintBooking.slotCode}`
+                          : `Tiket Aduan Fasiliti: ${maintenanceComplaintBooking.slotCode}`,
+                        message: isEn
+                          ? `${userProfile?.fullName || user.displayName || maintenanceComplaintBooking.applicantName} reported an issue (${categoryMap[complaintType] || complaintType}) at ${maintenanceComplaintBooking.slotName}.`
+                          : `${userProfile?.fullName || user.displayName || maintenanceComplaintBooking.applicantName} melaporkan isu “${complaintType}” di ${maintenanceComplaintBooking.slotName}.`,
                         senderRole: 'user',
                         targetRole: 'admin',
                         targetUserId: '',
-                        sender: userProfile?.fullName || user.displayName || 'Usahawan Belia',
+                        sender:
+                          userProfile?.fullName ||
+                          user.displayName ||
+                          (isEn ? 'Youth Entrepreneur' : 'Usahawan Belia'),
                         type: 'kiosk',
                         actionTab: 'admin'
                       });

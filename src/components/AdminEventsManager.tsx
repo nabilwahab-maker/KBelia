@@ -23,6 +23,7 @@ import {
   deleteEventBookingRecord
 } from '../services/dataService';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import { useConfirmDelete } from '../context/ConfirmDeleteContext';
 import { showToast } from './ToastNotification';
 import { PortalImage } from './PortalImage';
@@ -32,6 +33,7 @@ import { PaginationBar, usePagination } from './PaginationBar';
 import { DEFAULT_SORT_VALUE, buildStandardSortOptions, compareText, sortRecords } from '../utils/sortUtils';
 import { ModernDatePicker, ModernTimePicker } from './ModernDateTimePicker';
 import { getRoleTheme } from '../utils/roleTheme';
+import { localizeEventCategory, localizeEventDisplay } from '../utils/i18nHelpers';
 import {
   GoogleWorkspaceSplitPane,
   SidePreviewEmptyState,
@@ -64,6 +66,8 @@ interface AdminEventsManagerProps {
 
 export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefresh }) => {
   const { user, isAdmin } = useAuth();
+  const { language } = useLanguage();
+  const isEn = language === 'en';
   const { confirmDelete } = useConfirmDelete();
 
   const [subView, setSubView] = useState<'catalog' | 'bookings'>('catalog');
@@ -89,7 +93,6 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
 
   useModalDismiss(showEventModal, () => setShowEventModal(false), isSaving);
 
-  // Search, filter & sort states for catalog and bookings
   const [catalogSearch, setCatalogSearch] = useState('');
   const [catalogCategoryFilter, setCatalogCategoryFilter] = useState<'all' | YouthEvent['category']>('all');
   const [catalogDistrictFilter, setCatalogDistrictFilter] = useState<'all' | KelantanDistrict>('all');
@@ -107,33 +110,33 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
     () =>
       buildStandardSortOptions(
         [
-          { value: 'booths_desc', label: 'Kuota Kosong (Terbanyak)' },
-          { value: 'district_asc', label: 'Daerah (A - Z)' },
-          { value: 'category_asc', label: 'Kategori Acara (A - Z)' }
+          { value: 'booths_desc', label: isEn ? 'Available Booths (Most)' : 'Kuota Kosong (Terbanyak)' },
+          { value: 'district_asc', label: isEn ? 'District (A - Z)' : 'Daerah (A - Z)' },
+          { value: 'category_asc', label: isEn ? 'Event Category (A - Z)' : 'Kategori Acara (A - Z)' }
         ],
-        false,
+        isEn,
         {
-          asc: 'Tajuk Acara (A - Z)',
-          desc: 'Tajuk Acara (Z - A)'
+          asc: isEn ? 'Event Title (A - Z)' : 'Tajuk Acara (A - Z)',
+          desc: isEn ? 'Event Title (Z - A)' : 'Tajuk Acara (Z - A)'
         }
       ),
-    []
+    [isEn]
   );
 
   const bookingSortOptions = useMemo(
     () =>
       buildStandardSortOptions(
         [
-          { value: 'event_asc', label: 'Tajuk Acara (A - Z)' },
-          { value: 'status_booked', label: 'Status (Ditempah Dahulu)' }
+          { value: 'event_asc', label: isEn ? 'Event Title (A - Z)' : 'Tajuk Acara (A - Z)' },
+          { value: 'status_booked', label: isEn ? 'Status (Booked First)' : 'Status (Ditempah Dahulu)' }
         ],
-        false,
+        isEn,
         {
-          asc: 'Nama Peserta (A - Z)',
-          desc: 'Nama Peserta (Z - A)'
+          asc: isEn ? 'Participant Name (A - Z)' : 'Nama Peserta (A - Z)',
+          desc: isEn ? 'Participant Name (Z - A)' : 'Nama Peserta (Z - A)'
         }
       ),
-    []
+    [isEn]
   );
 
   useEffect(() => {
@@ -148,11 +151,14 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
   const filteredSortedEvents = useMemo(() => {
     const q = catalogSearch.trim().toLowerCase();
     const filtered = events.filter((evt) => {
+      const display = localizeEventDisplay(evt, language);
       if (catalogCategoryFilter !== 'all' && evt.category !== catalogCategoryFilter) return false;
       if (catalogDistrictFilter !== 'all' && evt.district !== catalogDistrictFilter) return false;
       if (!q) return true;
       return (
+        display.title.toLowerCase().includes(q) ||
         evt.title.toLowerCase().includes(q) ||
+        display.location.toLowerCase().includes(q) ||
         evt.location.toLowerCase().includes(q) ||
         evt.district.toLowerCase().includes(q) ||
         evt.category.toLowerCase().includes(q)
@@ -161,15 +167,15 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
 
     return sortRecords(filtered, {
       sortBy: catalogSortPreset,
-      getName: (evt) => evt.title || '',
+      getName: (evt) => localizeEventDisplay(evt, language).title || '',
       customCompare: (a, b, mode) => {
         if (mode === 'booths_desc') return Number(b.boothsAvailable || 0) - Number(a.boothsAvailable || 0);
         if (mode === 'district_asc') return compareText(a.district, b.district);
-        if (mode === 'category_asc') return compareText(a.category, b.category);
+        if (mode === 'category_asc') return compareText(localizeEventCategory(a.category, language), localizeEventCategory(b.category, language));
         return null;
       }
     });
-  }, [events, catalogSearch, catalogCategoryFilter, catalogDistrictFilter, catalogSortPreset]);
+  }, [events, catalogSearch, catalogCategoryFilter, catalogDistrictFilter, catalogSortPreset, language]);
 
   const filteredSortedBookings = useMemo(() => {
     const q = bookingSearch.trim().toLowerCase();
@@ -218,6 +224,11 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
     [filteredSortedEvents, selectedEventId, catalogPagination.paginatedItems]
   );
 
+  const displaySelectedEvent = useMemo(
+    () => (selectedEvent ? localizeEventDisplay(selectedEvent, language) : null),
+    [selectedEvent, language]
+  );
+
   const selectedBooking = useMemo(
     () =>
       filteredSortedBookings.find((b) => b.id === selectedBookingId) ||
@@ -231,12 +242,12 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
     setEditingEvent(null);
     setTitle('');
     setCategory('karnival');
-    setDate('25 Disember 2026');
-    setTime('9.00 PG - 6.00 PTG');
+    setDate(isEn ? '25 December 2026' : '25 Disember 2026');
+    setTime(isEn ? '9:00 AM - 6:00 PM' : '9.00 PG - 6.00 PTG');
     setDistrict('Kota Bharu');
     setLocation('Dataran Muhammadi, Kota Bharu');
-    setOrganizer('Unit Belia & Keusahawanan Kelantan');
-    setFee('Percuma');
+    setOrganizer(isEn ? 'Kelantan Youth Entrepreneurship Unit' : 'Unit Belia & Keusahawanan Kelantan');
+    setFee(isEn ? 'Free' : 'Percuma');
     setBoothsAvailable('25');
     setTotalBooths('40');
     setWhatsappContact('601120508890');
@@ -285,24 +296,33 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
         description: description.trim(),
         imageUrl: imageUrl.trim() || undefined
       });
-      showToast(editingEvent ? 'Acara berjaya dikemas kini!' : 'Acara belia baharu diterbitkan!', 'success');
+      showToast(
+        editingEvent
+          ? (isEn ? 'Event updated successfully!' : 'Acara berjaya dikemas kini!')
+          : (isEn ? 'New youth event published!' : 'Acara belia baharu diterbitkan!'),
+        'success'
+      );
       setShowEventModal(false);
       setEditingEvent(null);
       onRefresh?.();
     } catch {
-      showToast('Gagal menyimpan rekod acara.', 'error');
+      showToast(isEn ? 'Failed to save event record.' : 'Gagal menyimpan rekod acara.', 'error');
     } finally {
       setIsSaving(false);
     }
   };
 
   const handleDeleteEvent = async (evt: YouthEvent) => {
+    const display = localizeEventDisplay(evt, language);
     try {
       await deleteYouthEventRecord(evt.id);
-      showToast(`Acara “${evt.title}” berjaya dipadam.`, 'info');
+      showToast(
+        isEn ? `Event "${display.title}" deleted.` : `Acara “${display.title}” berjaya dipadam.`,
+        'info'
+      );
       onRefresh?.();
     } catch {
-      showToast('Gagal memadam acara.', 'error');
+      showToast(isEn ? 'Failed to delete event.' : 'Gagal memadam acara.', 'error');
     }
   };
 
@@ -312,23 +332,34 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
         booking.eventId,
         booking.eventTitle,
         booking.userId,
-        booking.userName || 'Usahawan Belia',
+        booking.userName || (isEn ? 'Youth Entrepreneur' : 'Usahawan Belia'),
         nextStatus
       );
-      showToast(`Status tempahan ${booking.eventTitle} dikemas kini.`, 'success');
+      showToast(
+        isEn
+          ? `Booking status for ${booking.eventTitle} updated.`
+          : `Status tempahan ${booking.eventTitle} dikemas kini.`,
+        'success'
+      );
       onRefresh?.();
     } catch {
-      showToast('Gagal mengemaskini status tempahan acara.', 'error');
+      showToast(
+        isEn ? 'Failed to update event booking status.' : 'Gagal mengemaskini status tempahan acara.',
+        'error'
+      );
     }
   };
 
   const handleDeleteBooking = async (booking: EventBooking) => {
     try {
       await deleteEventBookingRecord(booking.id);
-      showToast('Rekod tempahan acara telah dipadam.', 'info');
+      showToast(
+        isEn ? 'Event booking record deleted.' : 'Rekod tempahan acara telah dipadam.',
+        'info'
+      );
       onRefresh?.();
     } catch {
-      showToast('Gagal memadam rekod tempahan.', 'error');
+      showToast(isEn ? 'Failed to delete booking record.' : 'Gagal memadam rekod tempahan.', 'error');
     }
   };
 
@@ -358,8 +389,12 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
         <WorkspaceHeaderCard
           role="admin"
           icon={<Calendar className="w-5 h-5" />}
-          title="Urus Acara & Karnival"
-          subtitle="Urus senarai acara, karnival, bengkel serta kuota tapak jualan."
+          title={isEn ? 'Manage Events & Carnivals' : 'Urus Acara & Karnival'}
+          subtitle={
+            isEn
+              ? 'Manage youth events, carnivals, workshops, and booth quotas.'
+              : 'Urus senarai acara, karnival, bengkel serta kuota tapak jualan.'
+          }
           rightActions={
             <div className="flex flex-wrap items-center gap-2">
               <button
@@ -371,7 +406,7 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
                 className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer ${adminTheme.segmentedActiveClass}`}
               >
                 <Calendar className="w-3.5 h-3.5" />
-                <span>Senarai Acara</span>
+                <span>{isEn ? 'Event List' : 'Senarai Acara'}</span>
               </button>
               <button
                 type="button"
@@ -382,7 +417,7 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
                 className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer ${adminTheme.secondaryButtonClass}`}
               >
                 <Users className="w-3.5 h-3.5" />
-                <span>Tempahan Peserta</span>
+                <span>{isEn ? 'Booth Bookings' : 'Tempahan Peserta'}</span>
               </button>
               <button
                 type="button"
@@ -390,13 +425,13 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
                 className={`px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 shadow-xs cursor-pointer ${adminTheme.primaryButtonClass}`}
               >
                 <Plus className="w-4 h-4" />
-                <span>Tambah</span>
+                <span>{isEn ? 'Add' : 'Tambah'}</span>
               </button>
             </div>
           }
           searchValue={catalogSearch}
           onSearchChange={setCatalogSearch}
-          searchPlaceholder="Cari tajuk acara atau daerah..."
+          searchPlaceholder={isEn ? 'Search event title or district...' : 'Cari tajuk acara atau daerah...'}
           filterCount={catalogFilterCount}
           onResetFilters={() => {
             setCatalogCategoryFilter('all');
@@ -410,7 +445,7 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
             <>
               <div>
                 <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1.5">
-                  Kategori Acara
+                  {isEn ? 'Event Category' : 'Kategori Acara'}
                 </label>
                 <select
                   value={catalogCategoryFilter}
@@ -420,24 +455,24 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
                   }}
                   className={`w-full px-3 py-2 rounded-xl text-sm font-medium cursor-pointer focus:outline-none ${adminTheme.inputClass}`}
                 >
-                  <option value="all">Semua Kategori</option>
-                  <option value="karnival">Karnival</option>
-                  <option value="bengkel">Bengkel</option>
+                  <option value="all">{isEn ? 'All Categories' : 'Semua Kategori'}</option>
+                  <option value="karnival">{isEn ? 'Carnival' : 'Karnival'}</option>
+                  <option value="bengkel">{isEn ? 'Workshop' : 'Bengkel'}</option>
                   <option value="pitching">Pitching</option>
-                  <option value="expo">Ekspo</option>
+                  <option value="expo">{isEn ? 'Expo' : 'Ekspo'}</option>
                 </select>
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1.5">
-                  Daerah
+                  {isEn ? 'District' : 'Daerah'}
                 </label>
                 <select
                   value={catalogDistrictFilter}
                   onChange={(e) => setCatalogDistrictFilter(e.target.value as 'all' | KelantanDistrict)}
                   className={`w-full px-3 py-2 rounded-xl text-sm font-medium cursor-pointer focus:outline-none ${adminTheme.inputClass}`}
                 >
-                  <option value="all">Semua Daerah</option>
+                  <option value="all">{isEn ? 'All Districts' : 'Semua Daerah'}</option>
                   {DISTRICTS.map((d) => (
                     <option key={d} value={d}>{d}</option>
                   ))}
@@ -450,8 +485,12 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
         <WorkspaceHeaderCard
           role="admin"
           icon={<Users className="w-5 h-5" />}
-          title="Tempahan Tapak Acara & Karnival"
-          subtitle="Semak penyertaan peserta serta status tempahan tapak acara belia."
+          title={isEn ? 'Event & Carnival Booth Bookings' : 'Tempahan Tapak Acara & Karnival'}
+          subtitle={
+            isEn
+              ? 'Review participant registrations and youth event booth reservation status.'
+              : 'Semak penyertaan peserta serta status tempahan tapak acara belia.'
+          }
           rightActions={
             <div className="flex flex-wrap items-center gap-2">
               <button
@@ -463,7 +502,7 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
                 className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer ${adminTheme.secondaryButtonClass}`}
               >
                 <Calendar className="w-3.5 h-3.5" />
-                <span>Senarai Acara</span>
+                <span>{isEn ? 'Event List' : 'Senarai Acara'}</span>
               </button>
               <button
                 type="button"
@@ -474,7 +513,7 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
                 className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer ${adminTheme.segmentedActiveClass}`}
               >
                 <Users className="w-3.5 h-3.5" />
-                <span>Tempahan Peserta</span>
+                <span>{isEn ? 'Booth Bookings' : 'Tempahan Peserta'}</span>
               </button>
               <button
                 type="button"
@@ -482,13 +521,13 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
                 className={`px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 shadow-xs cursor-pointer ${adminTheme.primaryButtonClass}`}
               >
                 <Plus className="w-4 h-4" />
-                <span>Tambah</span>
+                <span>{isEn ? 'Add' : 'Tambah'}</span>
               </button>
             </div>
           }
           searchValue={bookingSearch}
           onSearchChange={setBookingSearch}
-          searchPlaceholder="Cari peserta, acara atau ID..."
+          searchPlaceholder={isEn ? 'Search participant, event, or ID...' : 'Cari peserta, acara atau ID...'}
           filterCount={bookingFilterCount}
           onResetFilters={() => {
             setBookingStatusFilter('all');
@@ -500,14 +539,14 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
           filterContent={
             <div>
               <span className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1.5">
-                Status Tempahan
+                {isEn ? 'Booking Status' : 'Status Tempahan'}
               </span>
               <div className="grid grid-cols-3 gap-1.5">
                 {(
                   [
-                    { id: 'all', label: 'Semua' },
-                    { id: 'booked', label: 'Ditempah' },
-                    { id: 'cancelled', label: 'Batal' }
+                    { id: 'all', label: isEn ? 'All' : 'Semua' },
+                    { id: 'booked', label: isEn ? 'Booked' : 'Ditempah' },
+                    { id: 'cancelled', label: isEn ? 'Cancelled' : 'Batal' }
                   ] as const
                 ).map((opt) => (
                   <button
@@ -537,7 +576,9 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
           <div className={`rounded-2xl border backdrop-blur-xs p-10 text-center space-y-2 ${adminTheme.surfaceClass}`}>
             <Calendar className="w-8 h-8 text-black/35 dark:text-white/35 mx-auto" />
             <p className="text-sm font-bold text-black dark:text-white kbelia-trim">
-              Tiada acara usahawan belia direkodkan bagi carian atau tapisan ini.
+              {isEn
+                ? 'No youth entrepreneur events match this search or filter.'
+                : 'Tiada acara usahawan belia direkodkan bagi carian atau tapisan ini.'}
             </p>
             {hasCatalogFilters && (
               <button
@@ -550,19 +591,23 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
                 }}
                 className={`px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold cursor-pointer ${adminTheme.secondaryButtonClass}`}
               >
-                Set Semula Penapis
+                {isEn ? 'Reset Filters' : 'Set Semula Penapis'}
               </button>
             )}
           </div>
         ) : (
           <GoogleWorkspaceSplitPane
             role="admin"
-            mobileOpen={mobileCatalogOpen && Boolean(selectedEvent)}
+            mobileOpen={mobileCatalogOpen && Boolean(displaySelectedEvent)}
             onMobileClose={() => setMobileCatalogOpen(false)}
-            mobileTitle={selectedEvent?.title}
+            mobileTitle={displaySelectedEvent?.title}
             leftHeader={
               <div className={`px-4 py-2.5 border-b flex items-center justify-between text-xs font-semibold text-black/65 dark:text-white/70 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
-                <span>{filteredSortedEvents.length} acara dipaparkan</span>
+                <span>
+                  {isEn
+                    ? `${filteredSortedEvents.length} events displayed`
+                    : `${filteredSortedEvents.length} acara dipaparkan`}
+                </span>
                 {hasCatalogFilters && (
                   <button
                     type="button"
@@ -574,12 +619,13 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
                     }}
                     className={`font-bold hover:underline cursor-pointer ${adminTheme.accentTextClass}`}
                   >
-                    Set Semula
+                    {isEn ? 'Reset' : 'Set Semula'}
                   </button>
                 )}
               </div>
             }
             leftContent={catalogPagination.paginatedItems.map((evt) => {
+              const displayEvt = localizeEventDisplay(evt, language);
               const isSelected = selectedEvent?.id === evt.id;
               return (
                 <div
@@ -604,23 +650,23 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
                   <div className={`w-12 h-12 rounded-xl border overflow-hidden shrink-0 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
                     <PortalImage
                       src={resolveEventImage(evt.category, evt.imageUrl)}
-                      alt={evt.title}
+                      alt={displayEvt.title}
                       fallbackType="event"
-                      fallbackLabel={evt.category}
+                      fallbackLabel={localizeEventCategory(evt.category, language)}
                       className="w-full h-full object-cover"
                     />
                   </div>
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex items-start justify-between gap-2">
                       <p className="text-sm font-bold text-black dark:text-white leading-snug kbelia-clamp-2 kbelia-trim">
-                        {evt.title}
+                        {displayEvt.title}
                       </p>
                       <span className={`text-[11px] kbelia-small-caps shrink-0 ${adminTheme.accentTextClass}`}>
-                        {evt.category}
+                        {localizeEventCategory(evt.category, language)}
                       </span>
                     </div>
                     <div className="text-xs text-black/65 dark:text-white/65 truncate tabular-nums">
-                      {evt.district} · {evt.date} · Baki {evt.boothsAvailable} tapak
+                      {displayEvt.district} · {displayEvt.date} · {isEn ? `${evt.boothsAvailable} booths left` : `Baki ${evt.boothsAvailable} tapak`}
                     </div>
                   </div>
                 </div>
@@ -632,32 +678,32 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
                 totalItems={catalogPagination.totalItems}
                 itemsPerPage={7}
                 onPageChange={catalogPagination.setCurrentPage}
-                itemLabel="acara belia"
+                itemLabel={isEn ? 'events' : 'acara belia'}
                 accent="amber"
               />
             }
             rightContent={
-              selectedEvent ? (
+              selectedEvent && displaySelectedEvent ? (
                 <div>
                   <SidePreviewHeader
                     role="admin"
-                    title={selectedEvent.title}
+                    title={displaySelectedEvent.title}
                     status={
                       <span className={`px-2.5 py-0.5 rounded-lg text-[11px] kbelia-small-caps ${adminTheme.activeNavClass}`}>
-                        {selectedEvent.category}
+                        {localizeEventCategory(selectedEvent.category, language)}
                       </span>
                     }
-                    subtitle={selectedEvent.organizer}
+                    subtitle={displaySelectedEvent.organizer}
                     meta={
                       <>
                         <span className="inline-flex items-center gap-1">
                           <MapPin className="w-3.5 h-3.5" />
-                          {selectedEvent.location} ({selectedEvent.district})
+                          {displaySelectedEvent.location} ({displaySelectedEvent.district})
                         </span>
                         <span>·</span>
                         <span className="inline-flex items-center gap-1 tabular-nums">
                           <Clock className="w-3.5 h-3.5" />
-                          {selectedEvent.date}
+                          {displaySelectedEvent.date}
                         </span>
                       </>
                     }
@@ -665,23 +711,23 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
                       <RowActionMenu
                         buttonClassName={adminTheme.iconButtonClass}
                         menuWidthClass="w-48"
-                        ariaLabel={`Tindakan untuk ${selectedEvent.title}`}
+                        ariaLabel={isEn ? `Actions for ${displaySelectedEvent.title}` : `Tindakan untuk ${displaySelectedEvent.title}`}
                         items={[
                           {
-                            label: 'Sunting Acara',
+                            label: isEn ? 'Edit Event' : 'Sunting Acara',
                             icon: <Edit3 className="w-3.5 h-3.5" />,
                             tone: 'accent',
                             onClick: () => openEditEvent(selectedEvent)
                           },
                           {
-                            label: 'Padam Acara',
+                            label: isEn ? 'Delete Event' : 'Padam Acara',
                             icon: <Trash2 className="w-3.5 h-3.5" />,
                             tone: 'danger',
                             dividerBefore: true,
                             onClick: () =>
                               confirmDelete({
-                                itemName: selectedEvent.title,
-                                itemType: 'Acara Belia',
+                                itemName: displaySelectedEvent.title,
+                                itemType: isEn ? 'Youth Event' : 'Acara Belia',
                                 onConfirm: () => handleDeleteEvent(selectedEvent)
                               })
                           }
@@ -694,9 +740,9 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
                     <div className={`w-full h-48 sm:h-56 rounded-xl overflow-hidden border ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
                       <PortalImage
                         src={resolveEventImage(selectedEvent.category, selectedEvent.imageUrl)}
-                        alt={selectedEvent.title}
+                        alt={displaySelectedEvent.title}
                         fallbackType="event"
-                        fallbackLabel={selectedEvent.category}
+                        fallbackLabel={localizeEventCategory(selectedEvent.category, language)}
                         className="w-full h-full object-cover"
                       />
                     </div>
@@ -705,26 +751,31 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
                       role="admin"
                       columns={3}
                       items={[
-                        { label: 'Waktu Program', value: selectedEvent.time || '-' },
+                        { label: isEn ? 'Event Hours' : 'Waktu Program', value: displaySelectedEvent.time || '-' },
                         {
-                          label: 'Kuota Tapak',
-                          value: `${selectedEvent.boothsAvailable} daripada ${selectedEvent.totalBooths} kosong`,
+                          label: isEn ? 'Booth Quota' : 'Kuota Tapak',
+                          value:
+                            selectedEvent.boothsAvailable === 0
+                              ? (isEn ? 'All booths booked' : 'Semua tapak penuh ditempah')
+                              : isEn
+                                ? `${selectedEvent.boothsAvailable} available (of ${selectedEvent.totalBooths})`
+                                : `Baki ${selectedEvent.boothsAvailable} tapak kosong (kapasiti ${selectedEvent.totalBooths})`,
                           accent: true
                         },
-                        { label: 'Yuran atau Tajaan', value: selectedEvent.fee || 'Percuma' }
+                        { label: isEn ? 'Fee or Sponsorship' : 'Yuran atau Tajaan', value: displaySelectedEvent.fee || (isEn ? 'Free' : 'Percuma') }
                       ]}
                     />
 
                     <div className={`p-4 rounded-xl border space-y-2 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
                       <span className="text-[11px] kbelia-small-caps text-slate-500 dark:text-stone-400 block">
-                        Keterangan Acara
+                        {isEn ? 'Event Description' : 'Keterangan Acara'}
                       </span>
                       <p className="text-sm text-black/85 dark:text-white/90 leading-relaxed whitespace-pre-line kbelia-prose">
-                        {selectedEvent.description || 'Tiada keterangan acara direkodkan.'}
+                        {displaySelectedEvent.description || (isEn ? 'No event description recorded.' : 'Tiada keterangan acara direkodkan.')}
                       </p>
                       {selectedEvent.whatsappContact && (
                         <p className="text-xs font-mono text-black/70 dark:text-white/75 pt-1">
-                          WhatsApp Urusetia: +{selectedEvent.whatsappContact}
+                          {isEn ? 'Secretariat WhatsApp' : 'WhatsApp Urusetia'}: +{selectedEvent.whatsappContact}
                         </p>
                       )}
                     </div>
@@ -733,8 +784,8 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
               ) : (
                 <SidePreviewEmptyState
                   icon={<Calendar className="w-10 h-10" />}
-                  title="Tiada Acara Dipilih"
-                  description="Maklumat acara, kuota tapak dan pilihan suntingan akan dipaparkan di sini."
+                  title={isEn ? 'No Event Selected' : 'Tiada Acara Dipilih'}
+                  description={isEn ? 'Event details, booth quota, and editing options will appear here.' : 'Maklumat acara, kuota tapak dan pilihan suntingan akan dipaparkan di sini.'}
                 />
               )
             }
@@ -744,7 +795,9 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
         <div className={`rounded-2xl border backdrop-blur-xs p-10 text-center space-y-2 ${adminTheme.surfaceClass}`}>
           <Users className="w-8 h-8 text-black/35 dark:text-white/35 mx-auto" />
           <p className="text-sm font-bold text-black dark:text-white kbelia-trim">
-            Belum ada rekod tempahan tapak acara bagi carian atau tapisan ini.
+            {isEn
+              ? 'No event booth booking records match this search or filter.'
+              : 'Belum ada rekod tempahan tapak acara bagi carian atau tapisan ini.'}
           </p>
           {hasBookingFilters && (
             <button
@@ -756,7 +809,7 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
               }}
               className={`px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold cursor-pointer ${adminTheme.secondaryButtonClass}`}
             >
-              Set Semula Penapis
+              {isEn ? 'Reset Filters' : 'Set Semula Penapis'}
             </button>
           )}
         </div>
@@ -768,7 +821,11 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
           mobileTitle={selectedBooking?.userName || selectedBooking?.eventTitle}
           leftHeader={
             <div className={`px-4 py-2.5 border-b flex items-center justify-between text-xs font-semibold text-black/65 dark:text-white/70 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
-              <span>{filteredSortedBookings.length} tempahan dipaparkan</span>
+              <span>
+                {isEn
+                  ? `${filteredSortedBookings.length} bookings displayed`
+                  : `${filteredSortedBookings.length} tempahan dipaparkan`}
+              </span>
               {hasBookingFilters && (
                 <button
                   type="button"
@@ -779,7 +836,7 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
                   }}
                   className={`font-bold hover:underline cursor-pointer ${adminTheme.accentTextClass}`}
                 >
-                  Set Semula
+                  {isEn ? 'Reset' : 'Set Semula'}
                 </button>
               )}
             </div>
@@ -812,7 +869,7 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex items-start justify-between gap-2">
                     <p className="text-sm font-bold text-black dark:text-white leading-snug truncate kbelia-trim">
-                      {b.userName || 'Usahawan Belia'}
+                      {b.userName || (isEn ? 'Youth Entrepreneur' : 'Usahawan Belia')}
                     </p>
                     <span
                       className={`text-[11px] font-bold shrink-0 px-2 py-0.5 rounded-lg ${
@@ -821,7 +878,9 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
                           : 'bg-rose-500/12 text-rose-700 dark:text-rose-300'
                       }`}
                     >
-                      {b.status === 'booked' ? 'Ditempah' : 'Dibatalkan'}
+                      {b.status === 'booked'
+                        ? (isEn ? 'Booked' : 'Ditempah')
+                        : (isEn ? 'Cancelled' : 'Dibatalkan')}
                     </span>
                   </div>
                   <p className="text-xs text-black/65 dark:text-white/65 truncate">
@@ -837,7 +896,7 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
               totalItems={bookingsPagination.totalItems}
               itemsPerPage={7}
               onPageChange={bookingsPagination.setCurrentPage}
-              itemLabel="tempahan peserta"
+              itemLabel={isEn ? 'participant bookings' : 'tempahan peserta'}
               accent="amber"
             />
           }
@@ -851,7 +910,7 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
                       <Users className="w-5 h-5" />
                     </div>
                   }
-                  title={selectedBooking.userName || 'Usahawan Belia'}
+                  title={selectedBooking.userName || (isEn ? 'Youth Entrepreneur' : 'Usahawan Belia')}
                   status={
                     <span
                       className={`px-2.5 py-0.5 rounded-lg text-[11px] font-bold ${
@@ -860,19 +919,23 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
                           : 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
                       }`}
                     >
-                      {selectedBooking.status === 'booked' ? 'Ditempah' : 'Dibatalkan'}
+                      {selectedBooking.status === 'booked'
+                        ? (isEn ? 'Booked' : 'Ditempah')
+                        : (isEn ? 'Cancelled' : 'Dibatalkan')}
                     </span>
                   }
                   subtitle={selectedBooking.eventTitle}
-                  meta={<span className="font-mono">ID Peserta: {selectedBooking.userId}</span>}
+                  meta={<span className="font-mono">{isEn ? 'Participant ID' : 'ID Peserta'}: {selectedBooking.userId}</span>}
                   actions={
                     <RowActionMenu
                       buttonClassName={adminTheme.iconButtonClass}
                       menuWidthClass="w-52"
-                      ariaLabel={`Tindakan untuk ${selectedBooking.userName || 'Peserta'}`}
+                      ariaLabel={isEn ? `Actions for ${selectedBooking.userName || 'Participant'}` : `Tindakan untuk ${selectedBooking.userName || 'Peserta'}`}
                       items={[
                         {
-                          label: selectedBooking.status === 'booked' ? 'Batal Tempahan' : 'Aktifkan Tempahan',
+                          label: selectedBooking.status === 'booked'
+                            ? (isEn ? 'Cancel Booking' : 'Batal Tempahan')
+                            : (isEn ? 'Activate Booking' : 'Aktifkan Tempahan'),
                           icon:
                             selectedBooking.status === 'booked' ? (
                               <XCircle className="w-3.5 h-3.5" />
@@ -887,14 +950,14 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
                             )
                         },
                         {
-                          label: 'Padam Tempahan',
+                          label: isEn ? 'Delete Booking' : 'Padam Tempahan',
                           icon: <Trash2 className="w-3.5 h-3.5" />,
                           tone: 'danger',
                           dividerBefore: true,
                           onClick: () =>
                             confirmDelete({
-                              itemName: `${selectedBooking.userName || 'Peserta'} - ${selectedBooking.eventTitle}`,
-                              itemType: 'Tempahan Tapak Acara',
+                              itemName: `${selectedBooking.userName || (isEn ? 'Participant' : 'Peserta')} - ${selectedBooking.eventTitle}`,
+                              itemType: isEn ? 'Event Booth Booking' : 'Tempahan Tapak Acara',
                               onConfirm: () => handleDeleteBooking(selectedBooking)
                             })
                         }
@@ -908,11 +971,13 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
                     role="admin"
                     columns={3}
                     items={[
-                      { label: 'Nama Peserta', value: selectedBooking.userName || 'Usahawan Belia' },
-                      { label: 'ID Akaun', value: selectedBooking.userId, mono: true },
+                      { label: isEn ? 'Participant Name' : 'Nama Peserta', value: selectedBooking.userName || (isEn ? 'Youth Entrepreneur' : 'Usahawan Belia') },
+                      { label: isEn ? 'Account ID' : 'ID Akaun', value: selectedBooking.userId, mono: true },
                       {
-                        label: 'Status Tempahan',
-                        value: selectedBooking.status === 'booked' ? 'Ditempah (Aktif)' : 'Dibatalkan',
+                        label: isEn ? 'Booking Status' : 'Status Tempahan',
+                        value: selectedBooking.status === 'booked'
+                          ? (isEn ? 'Booked (Active)' : 'Ditempah (Aktif)')
+                          : (isEn ? 'Cancelled' : 'Dibatalkan'),
                         accent: selectedBooking.status === 'booked'
                       }
                     ]}
@@ -920,7 +985,7 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
 
                   <div className={`p-4 rounded-xl border ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
                     <span className="text-[11px] kbelia-small-caps text-slate-500 dark:text-stone-400 block mb-1">
-                      Acara Ditempah
+                      {isEn ? 'Booked Event' : 'Acara Ditempah'}
                     </span>
                     <p className="text-sm font-semibold text-black dark:text-white kbelia-trim">
                       {selectedBooking.eventTitle}
@@ -931,8 +996,8 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
             ) : (
               <SidePreviewEmptyState
                 icon={<Users className="w-10 h-10" />}
-                title="Tiada Tempahan Dipilih"
-                description="Butiran tempahan peserta akan dipaparkan di sini."
+                title={isEn ? 'No Booking Selected' : 'Tiada Tempahan Dipilih'}
+                description={isEn ? 'Participant booking details will appear here.' : 'Butiran tempahan peserta akan dipaparkan di sini.'}
               />
             )
           }
@@ -958,17 +1023,21 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
                 </div>
                 <div>
                   <h3 className="text-base font-bold text-black dark:text-white">
-                    {editingEvent ? 'Edit Maklumat Acara Belia' : 'Tambah Acara Belia Baharu'}
+                    {editingEvent
+                      ? (isEn ? 'Edit Youth Event Details' : 'Edit Maklumat Acara Belia')
+                      : (isEn ? 'Add New Youth Event' : 'Tambah Acara Belia Baharu')}
                   </h3>
                   <p className="text-[0.875rem] text-black/70 dark:text-white/75">
-                    Perubahan disegerakkan secara langsung kepada semua usahawan belia.
+                    {isEn
+                      ? 'Changes sync live to all youth entrepreneurs.'
+                      : 'Perubahan disegerakkan secara langsung kepada semua usahawan belia.'}
                   </p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => !isSaving && setShowEventModal(false)}
-                aria-label="Tutup"
+                aria-label={isEn ? 'Close' : 'Tutup'}
                 className={adminTheme.iconButtonClass}
               >
                 <X className="w-4 h-4" />
@@ -978,33 +1047,39 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
             <form onSubmit={handleSaveEvent} className="p-4 sm:p-5 space-y-3.5">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="sm:col-span-2">
-                  <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Tajuk Acara *</label>
+                  <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">
+                    {isEn ? 'Event Title *' : 'Tajuk Acara *'}
+                  </label>
                   <input
                     type="text"
                     required
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
-                    placeholder="Contoh: Karnival Usahawan Belia Kelantan"
+                    placeholder={isEn ? 'Example: Kelantan Youth Entrepreneur Carnival' : 'Contoh: Karnival Usahawan Belia Kelantan'}
                     className={`w-full px-3.5 py-2.5 rounded-xl text-sm focus:outline-none ${adminTheme.inputClass}`}
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Kategori</label>
+                  <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">
+                    {isEn ? 'Category' : 'Kategori'}
+                  </label>
                   <select
                     value={category}
                     onChange={(e) => setCategory(e.target.value as YouthEvent['category'])}
                     className={`w-full px-3.5 py-2.5 rounded-xl text-sm cursor-pointer focus:outline-none ${adminTheme.inputClass}`}
                   >
-                    <option value="karnival">Karnival Jualan</option>
-                    <option value="bengkel">Bengkel Pensijilan</option>
-                    <option value="pitching">Pitching &amp; Demo Day</option>
-                    <option value="expo">Ekspo &amp; Kraf</option>
+                    <option value="karnival">{isEn ? 'Sales Carnival' : 'Karnival Jualan'}</option>
+                    <option value="bengkel">{isEn ? 'Certification Workshop' : 'Bengkel Pensijilan'}</option>
+                    <option value="pitching">{isEn ? 'Pitching & Demo Day' : 'Pitching & Demo Day'}</option>
+                    <option value="expo">{isEn ? 'Expo & Crafts' : 'Ekspo & Kraf'}</option>
                   </select>
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Daerah</label>
+                  <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">
+                    {isEn ? 'District' : 'Daerah'}
+                  </label>
                   <select
                     value={district}
                     onChange={(e) => setDistrict(e.target.value as KelantanDistrict)}
@@ -1017,18 +1092,22 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Tarikh</label>
+                  <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">
+                    {isEn ? 'Date' : 'Tarikh'}
+                  </label>
                   <ModernDatePicker
                     value={date}
                     onChange={setDate}
                     valueFormat="malay-date"
                     allowRange
-                    placeholder="Pilih tarikh atau julat"
+                    placeholder={isEn ? 'Select date or range' : 'Pilih tarikh atau julat'}
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Masa</label>
+                  <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">
+                    {isEn ? 'Time' : 'Masa'}
+                  </label>
                   <ModernTimePicker
                     value={time}
                     onChange={setTime}
@@ -1036,12 +1115,14 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
                     allowRangeToggle
                     formatStyle="12h-pg"
                     defaultDurationMinutes={480}
-                    placeholder="Pilih waktu acara"
+                    placeholder={isEn ? 'Select event hours' : 'Pilih waktu acara'}
                   />
                 </div>
 
                 <div className="sm:col-span-2">
-                  <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Lokasi</label>
+                  <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">
+                    {isEn ? 'Location' : 'Lokasi'}
+                  </label>
                   <input
                     type="text"
                     value={location}
@@ -1051,7 +1132,9 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Penganjur</label>
+                  <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">
+                    {isEn ? 'Organizer' : 'Penganjur'}
+                  </label>
                   <input
                     type="text"
                     value={organizer}
@@ -1061,7 +1144,9 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Yuran atau Tajaan</label>
+                  <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">
+                    {isEn ? 'Fee or Sponsorship' : 'Yuran atau Tajaan'}
+                  </label>
                   <input
                     type="text"
                     value={fee}
@@ -1071,7 +1156,9 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Tapak Kosong</label>
+                  <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">
+                    {isEn ? 'Available Booths' : 'Tapak Kosong'}
+                  </label>
                   <input
                     type="number"
                     min="0"
@@ -1082,7 +1169,9 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Jumlah Tapak</label>
+                  <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">
+                    {isEn ? 'Total Booths' : 'Jumlah Tapak'}
+                  </label>
                   <input
                     type="number"
                     min="1"
@@ -1093,7 +1182,9 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
                 </div>
 
                 <div className="sm:col-span-2">
-                  <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Nombor WhatsApp Penganjur</label>
+                  <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">
+                    {isEn ? 'Organizer WhatsApp Number' : 'Nombor WhatsApp Penganjur'}
+                  </label>
                   <input
                     type="text"
                     value={whatsappContact}
@@ -1103,7 +1194,9 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
                 </div>
 
                 <div className="sm:col-span-2">
-                  <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Keterangan Acara</label>
+                  <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">
+                    {isEn ? 'Event Description' : 'Keterangan Acara'}
+                  </label>
                   <textarea
                     rows={3}
                     value={description}
@@ -1114,7 +1207,7 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
 
                 <div className="sm:col-span-2">
                   <ImageDropzone
-                    label="Poster Acara"
+                    label={isEn ? 'Event Poster' : 'Poster Acara'}
                     value={imageUrl}
                     onChange={(val) => setImageUrl(val)}
                     aspectRatio="16:9"
@@ -1129,7 +1222,7 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
                   onClick={() => setShowEventModal(false)}
                   className={`w-full sm:w-auto px-5 py-2.5 rounded-xl text-sm font-semibold cursor-pointer ${adminTheme.secondaryButtonClass}`}
                 >
-                  Batal
+                  {isEn ? 'Cancel' : 'Batal'}
                 </button>
                 <button
                   type="submit"
@@ -1137,7 +1230,13 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
                   className={`w-full sm:w-auto px-6 py-2.5 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 ${adminTheme.primaryButtonClass}`}
                 >
                   {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                  <span>{isSaving ? 'Menyimpan...' : editingEvent ? 'Simpan' : 'Terbit'}</span>
+                  <span>
+                    {isSaving
+                      ? (isEn ? 'Saving...' : 'Menyimpan...')
+                      : editingEvent
+                        ? (isEn ? 'Save' : 'Simpan')
+                        : (isEn ? 'Publish' : 'Terbit')}
+                  </span>
                 </button>
               </div>
             </form>

@@ -37,11 +37,13 @@ import {
   deleteProduct
 } from '../services/dataService';
 import { useConfirmDelete } from '../context/ConfirmDeleteContext';
+import { useLanguage } from '../context/LanguageContext';
 import { showToast } from './ToastNotification';
 import { ImageDropzone } from './ImageDropzone';
 import { ModernDatePicker, ModernTimePicker } from './ModernDateTimePicker';
 import { getRoleTheme } from '../utils/roleTheme';
 import { resolveMediaUrl } from '../utils/visualAssets';
+import { localizeBusinessCategory } from '../utils/i18nHelpers';
 
 const adminTheme = getRoleTheme('admin');
 
@@ -87,6 +89,8 @@ export const EditBookingModal: React.FC<EditBookingModalProps> = ({
   onClose,
   onSaved
 }) => {
+  const { language } = useLanguage();
+  const isEn = language === 'en';
   const isEditing = Boolean(booking?.id);
   const [slotId, setSlotId] = useState('');
   const [applicantName, setApplicantName] = useState('');
@@ -151,11 +155,11 @@ export const EditBookingModal: React.FC<EditBookingModalProps> = ({
     e.preventDefault();
     setError(null);
     if (!applicantName.trim() || !businessName.trim()) {
-      setError('Sila lengkapkan nama pemohon dan nama perniagaan.');
+      setError(isEn ? 'Please enter the applicant name and business name.' : 'Sila lengkapkan nama pemohon dan nama perniagaan.');
       return;
     }
     if (!slotId) {
-      setError('Sila pilih unit kiosk.');
+      setError(isEn ? 'Please select a kiosk unit.' : 'Sila pilih unit kiosk.');
       return;
     }
 
@@ -183,7 +187,7 @@ export const EditBookingModal: React.FC<EditBookingModalProps> = ({
       });
       onSaved(saved);
     } catch {
-      setError('Gagal menyimpan rekod permohonan kiosk. Sila cuba lagi.');
+      setError(isEn ? 'Failed to save kiosk application record. Please try again.' : 'Gagal menyimpan rekod permohonan kiosk. Sila cuba lagi.');
     } finally {
       setIsSaving(false);
     }
@@ -209,10 +213,14 @@ export const EditBookingModal: React.FC<EditBookingModalProps> = ({
             </div>
             <div className="min-w-0">
               <h3 className="text-sm sm:text-base font-bold text-black dark:text-white truncate">
-                {isEditing ? 'Edit Permohonan Sewaan Kapsul' : 'Tambah Permohonan Kiosk Baharu'}
+                {isEditing
+                  ? (isEn ? 'Edit Capsule Rental Application' : 'Edit Permohonan Sewaan Kapsul')
+                  : (isEn ? 'Add New Kiosk Application' : 'Tambah Permohonan Kiosk Baharu')}
               </h3>
               <p className="text-[0.875rem] text-black/70 dark:text-white/75 truncate">
-                Kemas kini butiran pemohon, unit kiosk, tempoh sewaan dan status kelulusan.
+                {isEn
+                  ? 'Update applicant details, kiosk unit, lease duration, and approval status.'
+                  : 'Kemas kini butiran pemohon, unit kiosk, tempoh sewaan dan status kelulusan.'}
               </p>
             </div>
           </div>
@@ -237,7 +245,7 @@ export const EditBookingModal: React.FC<EditBookingModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2">
               <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">
-                Unit Kiosk atau Kapsul <span className="text-black dark:text-white">*</span>
+                {isEn ? 'Kiosk or Capsule Unit' : 'Unit Kiosk atau Kapsul'} <span className="text-black dark:text-white">*</span>
               </label>
               <select
                 value={slotId}
@@ -246,7 +254,7 @@ export const EditBookingModal: React.FC<EditBookingModalProps> = ({
               >
                 {slots.map((s) => (
                   <option key={s.id} value={s.id}>
-                    {s.code} · {s.name} ({s.district}) - RM{s.monthlyRate} sebulan
+                    {s.code} · {s.name} ({s.district}) - RM{s.monthlyRate} {isEn ? '/ month' : 'sebulan'}
                   </option>
                 ))}
               </select>
@@ -254,45 +262,45 @@ export const EditBookingModal: React.FC<EditBookingModalProps> = ({
 
             <div>
               <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">
-                Nama Perniagaan <span className="text-black dark:text-white">*</span>
+                {isEn ? 'Business Name' : 'Nama Perniagaan'} <span className="text-black dark:text-white">*</span>
               </label>
               <input
                 type="text"
                 required
                 value={businessName}
                 onChange={(e) => setBusinessName(e.target.value)}
-                placeholder="Masukkan nama perniagaan"
+                placeholder={isEn ? 'Enter business name' : 'Masukkan nama perniagaan'}
                 className={inputClass}
               />
             </div>
 
             <div>
               <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">
-                Nama Pemohon <span className="text-black dark:text-white">*</span>
+                {isEn ? 'Applicant Name' : 'Nama Pemohon'} <span className="text-black dark:text-white">*</span>
               </label>
               <input
                 type="text"
                 required
                 value={applicantName}
                 onChange={(e) => setApplicantName(e.target.value)}
-                placeholder="Masukkan nama pemohon"
+                placeholder={isEn ? 'Enter applicant name' : 'Masukkan nama pemohon'}
                 className={inputClass}
               />
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Emel Pemohon</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">{isEn ? 'Applicant Email' : 'Emel Pemohon'}</label>
               <input
                 type="email"
                 value={applicantEmail}
                 onChange={(e) => setApplicantEmail(e.target.value)}
-                placeholder="contoh@email.com"
+                placeholder={isEn ? 'name@example.com' : 'contoh@email.com'}
                 className={inputClass}
               />
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Telefon Pemohon</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">{isEn ? 'Applicant Phone' : 'Telefon Pemohon'}</label>
               <input
                 type="text"
                 value={applicantPhone}
@@ -303,34 +311,34 @@ export const EditBookingModal: React.FC<EditBookingModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Kategori Perniagaan</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">{isEn ? 'Business Category' : 'Kategori Perniagaan'}</label>
               <select
                 value={businessCategory}
                 onChange={(e) => setBusinessCategory(e.target.value as BusinessCategory)}
                 className={`${inputClass} cursor-pointer`}
               >
                 {CATEGORIES.map((c) => (
-                  <option key={c} value={c}>{formatBusinessCategory(c)}</option>
+                  <option key={c} value={c}>{isEn ? localizeBusinessCategory(c, 'en') : formatBusinessCategory(c)}</option>
                 ))}
               </select>
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Status Permohonan</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">{isEn ? 'Application Status' : 'Status Permohonan'}</label>
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value as BookingStatus)}
                 className={`${inputClass} cursor-pointer font-semibold`}
               >
-                <option value="pending">Menunggu Semakan</option>
-                <option value="approved">Diluluskan</option>
-                <option value="rejected">Ditolak</option>
-                <option value="cancelled">Dibatalkan</option>
+                <option value="pending">{isEn ? 'Pending Review' : 'Menunggu Semakan'}</option>
+                <option value="approved">{isEn ? 'Approved' : 'Diluluskan'}</option>
+                <option value="rejected">{isEn ? 'Rejected' : 'Ditolak'}</option>
+                <option value="cancelled">{isEn ? 'Cancelled' : 'Dibatalkan'}</option>
               </select>
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Tempoh Sewaan (Bulan)</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">{isEn ? 'Lease Duration (Months)' : 'Tempoh Sewaan (Bulan)'}</label>
               <input
                 type="number"
                 min="1"
@@ -342,34 +350,34 @@ export const EditBookingModal: React.FC<EditBookingModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Tarikh Mula</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">{isEn ? 'Start Date' : 'Tarikh Mula'}</label>
               <ModernDatePicker
                 value={startDate}
                 onChange={setStartDate}
                 valueFormat="iso"
                 accentColor="amber"
-                placeholder="Pilih tarikh mula"
+                placeholder={isEn ? 'Select start date' : 'Pilih tarikh mula'}
               />
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Cadangan Pitching</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">{isEn ? 'Pitch Proposal' : 'Cadangan Pitching'}</label>
               <textarea
                 rows={2}
                 value={pitchNotes}
                 onChange={(e) => setPitchNotes(e.target.value)}
-                placeholder="Ringkasan konsep jualan"
+                placeholder={isEn ? 'Sales concept summary' : 'Ringkasan konsep jualan'}
                 className={inputClass}
               />
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Catatan Pegawai Pentadbir</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">{isEn ? 'Admin Officer Remarks' : 'Catatan Pegawai Pentadbir'}</label>
               <input
                 type="text"
                 value={adminNotes}
                 onChange={(e) => setAdminNotes(e.target.value)}
-                placeholder="Catatan kelulusan atau semakan"
+                placeholder={isEn ? 'Approval or review remarks' : 'Catatan kelulusan atau semakan'}
                 className={inputClass}
               />
             </div>
@@ -382,7 +390,7 @@ export const EditBookingModal: React.FC<EditBookingModalProps> = ({
               onClick={onClose}
               className={`w-full sm:w-auto px-5 py-2.5 rounded-xl text-sm font-semibold cursor-pointer transition-colors ${adminTheme.secondaryButtonClass}`}
             >
-              Batal
+              {isEn ? 'Cancel' : 'Batal'}
             </button>
             <button
               type="submit"
@@ -390,7 +398,13 @@ export const EditBookingModal: React.FC<EditBookingModalProps> = ({
               className={`w-full sm:w-auto px-6 py-2.5 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer transition-colors disabled:opacity-60 ${adminTheme.primaryButtonClass}`}
             >
               {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-              <span>{isSaving ? 'Menyimpan...' : isEditing ? 'Simpan Perubahan' : 'Simpan Permohonan'}</span>
+              <span>
+                {isSaving
+                  ? (isEn ? 'Saving...' : 'Menyimpan...')
+                  : isEditing
+                  ? (isEn ? 'Save Changes' : 'Simpan Perubahan')
+                  : (isEn ? 'Save Application' : 'Simpan Permohonan')}
+              </span>
             </button>
           </div>
         </form>
@@ -415,6 +429,8 @@ export const EditGrantModal: React.FC<EditGrantModalProps> = ({
   onClose,
   onSaved
 }) => {
+  const { language } = useLanguage();
+  const isEn = language === 'en';
   const isEditing = Boolean(grant?.id);
   const [programTitle, setProgramTitle] = useState('');
   const [grantAmount, setGrantAmount] = useState('RM3,000');
@@ -485,12 +501,12 @@ export const EditGrantModal: React.FC<EditGrantModalProps> = ({
     e.preventDefault();
     setError(null);
     if (!programTitle.trim() || !applicantName.trim() || !businessName.trim()) {
-      setError('Sila lengkapkan tajuk geran, nama pemohon dan nama perniagaan.');
+      setError(isEn ? 'Please complete the grant title, applicant name, and business name.' : 'Sila lengkapkan tajuk geran, nama pemohon dan nama perniagaan.');
       return;
     }
 
     if (status === 'approved' && !grant?.mentorEndorsed) {
-      setError('Permohonan geran ini wajib disokong oleh Mentor dahulu sebelum status Diluluskan boleh dipilih.');
+      setError(isEn ? 'This grant application must receive Mentor endorsement first before selecting Approved.' : 'Permohonan geran ini wajib disokong oleh Mentor dahulu sebelum status Diluluskan boleh dipilih.');
       return;
     }
 
@@ -519,9 +535,9 @@ export const EditGrantModal: React.FC<EditGrantModalProps> = ({
       onSaved(saved);
     } catch (err: any) {
       if (err?.message === 'MENTOR_ENDORSEMENT_REQUIRED') {
-        setError('Permohonan geran ini wajib mendapat sokongan Mentor terlebih dahulu sebelum diluluskan.');
+        setError(isEn ? 'This grant application requires Mentor endorsement before approval.' : 'Permohonan geran ini wajib mendapat sokongan Mentor terlebih dahulu sebelum diluluskan.');
       } else {
-        setError('Gagal menyimpan rekod permohonan geran.');
+        setError(isEn ? 'Failed to save grant application record.' : 'Gagal menyimpan rekod permohonan geran.');
       }
     } finally {
       setIsSaving(false);
@@ -548,10 +564,14 @@ export const EditGrantModal: React.FC<EditGrantModalProps> = ({
             </div>
             <div className="min-w-0">
               <h3 className="text-sm sm:text-base font-bold text-black dark:text-white truncate">
-                {isEditing ? 'Edit Permohonan Geran Belia' : 'Tambah Permohonan Geran Baharu'}
+                {isEditing
+                  ? (isEn ? 'Edit Youth Grant Application' : 'Edit Permohonan Geran Belia')
+                  : (isEn ? 'Add New Grant Application' : 'Tambah Permohonan Geran Baharu')}
               </h3>
               <p className="text-[0.875rem] text-black/70 dark:text-white/75 truncate">
-                Ubah suai maklumat dana, perniagaan, akaun bank dan status kelulusan.
+                {isEn
+                  ? 'Modify grant funding details, business info, bank account, and approval status.'
+                  : 'Ubah suai maklumat dana, perniagaan, akaun bank dan status kelulusan.'}
               </p>
             </div>
           </div>
@@ -576,7 +596,7 @@ export const EditGrantModal: React.FC<EditGrantModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2">
               <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">
-                Nama Program atau Geran <span className="text-black dark:text-white">*</span>
+                {isEn ? 'Program or Grant Name' : 'Nama Program atau Geran'} <span className="text-black dark:text-white">*</span>
               </label>
               <input
                 type="text"
@@ -588,7 +608,7 @@ export const EditGrantModal: React.FC<EditGrantModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Jumlah Geran</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">{isEn ? 'Grant Amount' : 'Jumlah Geran'}</label>
               <input
                 type="text"
                 value={grantAmount}
@@ -599,24 +619,26 @@ export const EditGrantModal: React.FC<EditGrantModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Status Kelulusan</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">{isEn ? 'Approval Status' : 'Status Kelulusan'}</label>
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value as GrantApplication['status'])}
                 className={`${inputClass} cursor-pointer font-semibold`}
               >
-                <option value="pending">Menunggu Semakan</option>
+                <option value="pending">{isEn ? 'Pending Review' : 'Menunggu Semakan'}</option>
                 <option value="approved" disabled={!grant?.mentorEndorsed}>
-                  {grant?.mentorEndorsed ? 'Diluluskan' : 'Diluluskan (Perlu Sokongan Mentor)'}
+                  {grant?.mentorEndorsed
+                    ? (isEn ? 'Approved' : 'Diluluskan')
+                    : (isEn ? 'Approved (Requires Mentor Endorsement)' : 'Diluluskan (Perlu Sokongan Mentor)')}
                 </option>
-                <option value="rejected">Ditolak</option>
-                <option value="cancelled">Dibatalkan</option>
+                <option value="rejected">{isEn ? 'Rejected' : 'Ditolak'}</option>
+                <option value="cancelled">{isEn ? 'Cancelled' : 'Dibatalkan'}</option>
               </select>
             </div>
 
             <div>
               <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">
-                Nama Pemohon <span className="text-black dark:text-white">*</span>
+                {isEn ? 'Applicant Name' : 'Nama Pemohon'} <span className="text-black dark:text-white">*</span>
               </label>
               <input
                 type="text"
@@ -629,7 +651,7 @@ export const EditGrantModal: React.FC<EditGrantModalProps> = ({
 
             <div>
               <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">
-                Nama Perniagaan <span className="text-black dark:text-white">*</span>
+                {isEn ? 'Business Name' : 'Nama Perniagaan'} <span className="text-black dark:text-white">*</span>
               </label>
               <input
                 type="text"
@@ -641,7 +663,7 @@ export const EditGrantModal: React.FC<EditGrantModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Emel Pemohon</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">{isEn ? 'Applicant Email' : 'Emel Pemohon'}</label>
               <input
                 type="email"
                 value={applicantEmail}
@@ -651,7 +673,7 @@ export const EditGrantModal: React.FC<EditGrantModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Nombor Telefon</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">{isEn ? 'Phone Number' : 'Nombor Telefon'}</label>
               <input
                 type="text"
                 value={applicantPhone}
@@ -661,20 +683,20 @@ export const EditGrantModal: React.FC<EditGrantModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Kategori</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">{isEn ? 'Category' : 'Kategori'}</label>
               <select
                 value={businessCategory}
                 onChange={(e) => setBusinessCategory(e.target.value as BusinessCategory)}
                 className={`${inputClass} cursor-pointer`}
               >
                 {CATEGORIES.map((c) => (
-                  <option key={c} value={c}>{formatBusinessCategory(c)}</option>
+                  <option key={c} value={c}>{isEn ? localizeBusinessCategory(c, 'en') : formatBusinessCategory(c)}</option>
                 ))}
               </select>
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Daerah</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">{isEn ? 'District' : 'Daerah'}</label>
               <select
                 value={district}
                 onChange={(e) => setDistrict(e.target.value)}
@@ -687,7 +709,7 @@ export const EditGrantModal: React.FC<EditGrantModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Nombor Pendaftaran SSM</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">{isEn ? 'SSM Registration No.' : 'Nombor Pendaftaran SSM'}</label>
               <input
                 type="text"
                 value={ssmNumber}
@@ -697,7 +719,7 @@ export const EditGrantModal: React.FC<EditGrantModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Nama Bank</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">{isEn ? 'Bank Name' : 'Nama Bank'}</label>
               <input
                 type="text"
                 value={bankName}
@@ -707,7 +729,7 @@ export const EditGrantModal: React.FC<EditGrantModalProps> = ({
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Nombor Akaun Bank</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">{isEn ? 'Bank Account Number' : 'Nombor Akaun Bank'}</label>
               <input
                 type="text"
                 value={bankAccountNumber}
@@ -717,7 +739,7 @@ export const EditGrantModal: React.FC<EditGrantModalProps> = ({
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Tujuan Penggunaan Dana</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">{isEn ? 'Proposed Fund Usage' : 'Tujuan Penggunaan Dana'}</label>
               <textarea
                 rows={2}
                 value={fundPurpose}
@@ -727,7 +749,7 @@ export const EditGrantModal: React.FC<EditGrantModalProps> = ({
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Catatan Pegawai Pentadbir</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">{isEn ? 'Admin Officer Remarks' : 'Catatan Pegawai Pentadbir'}</label>
               <input
                 type="text"
                 value={adminNotes}
@@ -744,7 +766,7 @@ export const EditGrantModal: React.FC<EditGrantModalProps> = ({
               onClick={onClose}
               className={`w-full sm:w-auto px-5 py-2.5 rounded-xl text-sm font-semibold cursor-pointer transition-colors ${adminTheme.secondaryButtonClass}`}
             >
-              Batal
+              {isEn ? 'Cancel' : 'Batal'}
             </button>
             <button
               type="submit"
@@ -752,7 +774,13 @@ export const EditGrantModal: React.FC<EditGrantModalProps> = ({
               className={`w-full sm:w-auto px-6 py-2.5 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer transition-colors disabled:opacity-60 ${adminTheme.primaryButtonClass}`}
             >
               {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-              <span>{isSaving ? 'Menyimpan...' : isEditing ? 'Simpan Perubahan' : 'Simpan Geran'}</span>
+              <span>
+                {isSaving
+                  ? (isEn ? 'Saving...' : 'Menyimpan...')
+                  : isEditing
+                  ? (isEn ? 'Save Changes' : 'Simpan Perubahan')
+                  : (isEn ? 'Save Grant' : 'Simpan Geran')}
+              </span>
             </button>
           </div>
         </form>
@@ -780,6 +808,22 @@ const ISSUE_CATEGORIES: MaintenanceTicket['issueCategory'][] = [
   'Lain-lain'
 ];
 
+const formatIssueCategoryLabel = (cat: MaintenanceTicket['issueCategory'], isEn: boolean): string => {
+  if (!isEn) return cat;
+  switch (cat) {
+    case 'Elektrik & Suis':
+      return 'Electrical & Switches';
+    case 'Paip & Air':
+      return 'Plumbing & Water';
+    case 'Pintu & Kunci':
+      return 'Doors & Locks';
+    case 'Struktur & Bumbung':
+      return 'Structure & Roofing';
+    default:
+      return 'Others';
+  }
+};
+
 export const EditMaintenanceTicketModal: React.FC<EditMaintenanceTicketModalProps> = ({
   isOpen,
   ticket,
@@ -787,6 +831,8 @@ export const EditMaintenanceTicketModal: React.FC<EditMaintenanceTicketModalProp
   onClose,
   onSaved
 }) => {
+  const { language } = useLanguage();
+  const isEn = language === 'en';
   const isEditing = Boolean(ticket?.id);
   const [slotCode, setSlotCode] = useState('');
   const [kioskName, setKioskName] = useState('');
@@ -840,7 +886,7 @@ export const EditMaintenanceTicketModal: React.FC<EditMaintenanceTicketModalProp
     e.preventDefault();
     setError(null);
     if (!slotCode.trim() || !reporterName.trim() || !description.trim()) {
-      setError('Sila lengkapkan kod kiosk, nama pelapor dan keterangan aduan.');
+      setError(isEn ? 'Please enter the kiosk code, reporter name, and issue description.' : 'Sila lengkapkan kod kiosk, nama pelapor dan keterangan aduan.');
       return;
     }
 
@@ -860,7 +906,7 @@ export const EditMaintenanceTicketModal: React.FC<EditMaintenanceTicketModalProp
       });
       onSaved(saved);
     } catch {
-      setError('Gagal menyimpan tiket penyelenggaraan.');
+      setError(isEn ? 'Failed to save maintenance ticket.' : 'Gagal menyimpan tiket penyelenggaraan.');
     } finally {
       setIsSaving(false);
     }
@@ -886,10 +932,14 @@ export const EditMaintenanceTicketModal: React.FC<EditMaintenanceTicketModalProp
             </div>
             <div className="min-w-0">
               <h3 className="text-sm sm:text-base font-bold text-black dark:text-white truncate">
-                {isEditing ? 'Edit Tiket Aduan Penyelenggaraan' : 'Tambah Tiket Aduan Baharu'}
+                {isEditing
+                  ? (isEn ? 'Edit Maintenance Ticket' : 'Edit Tiket Aduan Penyelenggaraan')
+                  : (isEn ? 'Add New Maintenance Ticket' : 'Tambah Tiket Aduan Baharu')}
               </h3>
               <p className="text-[0.875rem] text-black/70 dark:text-white/75 truncate">
-                Kemas kini kerosakan fasiliti, status baik pulih dan catatan teknikal.
+                {isEn
+                  ? 'Update facility issue details, repair status, and technical notes.'
+                  : 'Kemas kini kerosakan fasiliti, status baik pulih dan catatan teknikal.'}
               </p>
             </div>
           </div>
@@ -913,7 +963,7 @@ export const EditMaintenanceTicketModal: React.FC<EditMaintenanceTicketModalProp
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Kod Kiosk *</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">{isEn ? 'Kiosk Code *' : 'Kod Kiosk *'}</label>
               <input
                 type="text"
                 required
@@ -924,7 +974,7 @@ export const EditMaintenanceTicketModal: React.FC<EditMaintenanceTicketModalProp
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Nama Kiosk</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">{isEn ? 'Kiosk Name' : 'Nama Kiosk'}</label>
               <input
                 type="text"
                 value={kioskName}
@@ -934,7 +984,7 @@ export const EditMaintenanceTicketModal: React.FC<EditMaintenanceTicketModalProp
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Nama Pelapor *</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">{isEn ? 'Reporter Name *' : 'Nama Pelapor *'}</label>
               <input
                 type="text"
                 required
@@ -945,7 +995,7 @@ export const EditMaintenanceTicketModal: React.FC<EditMaintenanceTicketModalProp
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Nombor Telefon Pelapor</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">{isEn ? 'Reporter Phone No.' : 'Nombor Telefon Pelapor'}</label>
               <input
                 type="text"
                 value={reporterPhone}
@@ -955,33 +1005,33 @@ export const EditMaintenanceTicketModal: React.FC<EditMaintenanceTicketModalProp
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Kategori Kerosakan</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">{isEn ? 'Issue Category' : 'Kategori Kerosakan'}</label>
               <select
                 value={issueCategory}
                 onChange={(e) => setIssueCategory(e.target.value as MaintenanceTicket['issueCategory'])}
                 className={`${inputClass} cursor-pointer`}
               >
                 {ISSUE_CATEGORIES.map((c) => (
-                  <option key={c} value={c}>{c}</option>
+                  <option key={c} value={c}>{formatIssueCategoryLabel(c, isEn)}</option>
                 ))}
               </select>
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Status Tiket</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">{isEn ? 'Ticket Status' : 'Status Tiket'}</label>
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value as MaintenanceTicket['status'])}
                 className={`${inputClass} cursor-pointer font-semibold`}
               >
-                <option value="received">Diterima</option>
-                <option value="in_progress">Sedang Dibaiki</option>
-                <option value="resolved">Selesai</option>
+                <option value="received">{isEn ? 'Received' : 'Diterima'}</option>
+                <option value="in_progress">{isEn ? 'In Progress' : 'Sedang Dibaiki'}</option>
+                <option value="resolved">{isEn ? 'Resolved' : 'Selesai'}</option>
               </select>
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Keterangan Masalah *</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">{isEn ? 'Issue Description *' : 'Keterangan Masalah *'}</label>
               <textarea
                 rows={3}
                 required
@@ -992,7 +1042,7 @@ export const EditMaintenanceTicketModal: React.FC<EditMaintenanceTicketModalProp
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Catatan Teknikal atau Pentadbir</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">{isEn ? 'Technical or Officer Notes' : 'Catatan Teknikal atau Pentadbir'}</label>
               <input
                 type="text"
                 value={adminNotes}
@@ -1009,7 +1059,7 @@ export const EditMaintenanceTicketModal: React.FC<EditMaintenanceTicketModalProp
               onClick={onClose}
               className={`w-full sm:w-auto px-5 py-2.5 rounded-xl text-sm font-semibold cursor-pointer transition-colors ${adminTheme.secondaryButtonClass}`}
             >
-              Batal
+              {isEn ? 'Cancel' : 'Batal'}
             </button>
             <button
               type="submit"
@@ -1017,7 +1067,13 @@ export const EditMaintenanceTicketModal: React.FC<EditMaintenanceTicketModalProp
               className={`w-full sm:w-auto px-6 py-2.5 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer transition-colors disabled:opacity-60 ${adminTheme.primaryButtonClass}`}
             >
               {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-              <span>{isSaving ? 'Menyimpan...' : isEditing ? 'Simpan Perubahan' : 'Simpan Tiket'}</span>
+              <span>
+                {isSaving
+                  ? (isEn ? 'Saving...' : 'Menyimpan...')
+                  : isEditing
+                  ? (isEn ? 'Save Changes' : 'Simpan Perubahan')
+                  : (isEn ? 'Save Ticket' : 'Simpan Tiket')}
+              </span>
             </button>
           </div>
         </form>
@@ -1044,6 +1100,8 @@ export const EditMentorshipModal: React.FC<EditMentorshipModalProps> = ({
   onClose,
   onSaved
 }) => {
+  const { language } = useLanguage();
+  const isEn = language === 'en';
   const isEditing = Boolean(registration?.id);
   const [mentorId, setMentorId] = useState('');
   const [entrepreneurName, setEntrepreneurName] = useState('');
@@ -1119,7 +1177,7 @@ export const EditMentorshipModal: React.FC<EditMentorshipModalProps> = ({
     e.preventDefault();
     setError(null);
     if (!entrepreneurName.trim() || !businessName.trim() || !topic.trim()) {
-      setError('Sila lengkapkan nama usahawan, nama perniagaan dan topik bimbingan.');
+      setError(isEn ? 'Please enter the entrepreneur name, business name, and mentorship topic.' : 'Sila lengkapkan nama usahawan, nama perniagaan dan topik bimbingan.');
       return;
     }
 
@@ -1149,7 +1207,7 @@ export const EditMentorshipModal: React.FC<EditMentorshipModalProps> = ({
       });
       onSaved(saved);
     } catch {
-      setError('Gagal menyimpan rekod sesi bimbingan mentor.');
+      setError(isEn ? 'Failed to save mentorship session record.' : 'Gagal menyimpan rekod sesi bimbingan mentor.');
     } finally {
       setIsSaving(false);
     }
@@ -1175,10 +1233,14 @@ export const EditMentorshipModal: React.FC<EditMentorshipModalProps> = ({
             </div>
             <div className="min-w-0">
               <h3 className="text-sm sm:text-base font-bold text-black dark:text-white truncate">
-                {isEditing ? 'Edit Sesi Bimbingan Usahawan' : 'Tambah Sesi Bimbingan Baharu'}
+                {isEditing
+                  ? (isEn ? 'Edit Entrepreneurship Coaching Session' : 'Edit Sesi Bimbingan Usahawan')
+                  : (isEn ? 'Add New Coaching Session' : 'Tambah Sesi Bimbingan Baharu')}
               </h3>
               <p className="text-[0.875rem] text-black/70 dark:text-white/75 truncate">
-                Tugaskan mentor, tetapkan tarikh, mod pertemuan dan status sesi.
+                {isEn
+                  ? 'Assign mentor, set session date, meeting mode, and status.'
+                  : 'Tugaskan mentor, tetapkan tarikh, mod pertemuan dan status sesi.'}
               </p>
             </div>
           </div>
@@ -1202,7 +1264,7 @@ export const EditMentorshipModal: React.FC<EditMentorshipModalProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2">
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Mentor Ditugaskan</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">{isEn ? 'Assigned Mentor' : 'Mentor Ditugaskan'}</label>
               <select
                 value={mentorId}
                 onChange={(e) => setMentorId(e.target.value)}
@@ -1217,7 +1279,7 @@ export const EditMentorshipModal: React.FC<EditMentorshipModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Nama Usahawan *</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">{isEn ? 'Entrepreneur Name *' : 'Nama Usahawan *'}</label>
               <input
                 type="text"
                 required
@@ -1228,7 +1290,7 @@ export const EditMentorshipModal: React.FC<EditMentorshipModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Nama Perniagaan *</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">{isEn ? 'Business Name *' : 'Nama Perniagaan *'}</label>
               <input
                 type="text"
                 required
@@ -1239,7 +1301,7 @@ export const EditMentorshipModal: React.FC<EditMentorshipModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Nombor Telefon</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">{isEn ? 'Phone Number' : 'Nombor Telefon'}</label>
               <input
                 type="text"
                 value={entrepreneurPhone}
@@ -1249,7 +1311,7 @@ export const EditMentorshipModal: React.FC<EditMentorshipModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Emel</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">{isEn ? 'Email' : 'Emel'}</label>
               <input
                 type="email"
                 value={entrepreneurEmail}
@@ -1259,7 +1321,7 @@ export const EditMentorshipModal: React.FC<EditMentorshipModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Daerah</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">{isEn ? 'District' : 'Daerah'}</label>
               <select
                 value={district}
                 onChange={(e) => setDistrict(e.target.value as KelantanDistrict)}
@@ -1272,32 +1334,32 @@ export const EditMentorshipModal: React.FC<EditMentorshipModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Status Sesi</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">{isEn ? 'Session Status' : 'Status Sesi'}</label>
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value as MentorshipRegistration['status'])}
                 className={`${inputClass} cursor-pointer font-semibold`}
               >
-                <option value="pending">Menunggu</option>
-                <option value="confirmed">Disahkan</option>
-                <option value="completed">Selesai</option>
-                <option value="cancelled">Dibatalkan</option>
+                <option value="pending">{isEn ? 'Pending' : 'Menunggu'}</option>
+                <option value="confirmed">{isEn ? 'Confirmed' : 'Disahkan'}</option>
+                <option value="completed">{isEn ? 'Completed' : 'Selesai'}</option>
+                <option value="cancelled">{isEn ? 'Cancelled' : 'Dibatalkan'}</option>
               </select>
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Tarikh Sesi</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">{isEn ? 'Session Date' : 'Tarikh Sesi'}</label>
               <ModernDatePicker
                 value={preferredDate}
                 onChange={setPreferredDate}
                 valueFormat="iso"
                 accentColor="amber"
-                placeholder="Pilih tarikh sesi"
+                placeholder={isEn ? 'Select session date' : 'Pilih tarikh sesi'}
               />
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Masa Sesi</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">{isEn ? 'Session Time' : 'Masa Sesi'}</label>
               <ModernTimePicker
                 value={preferredTime}
                 onChange={setPreferredTime}
@@ -1306,24 +1368,24 @@ export const EditMentorshipModal: React.FC<EditMentorshipModalProps> = ({
                 formatStyle="12h-pg"
                 defaultDurationMinutes={60}
                 accentColor="amber"
-                placeholder="Pilih masa sesi"
+                placeholder={isEn ? 'Select session time' : 'Pilih masa sesi'}
               />
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Mod Pertemuan</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">{isEn ? 'Meeting Mode' : 'Mod Pertemuan'}</label>
               <select
                 value={mode}
                 onChange={(e) => setMode(e.target.value as MentorshipRegistration['mode'])}
                 className={`${inputClass} cursor-pointer`}
               >
-                <option value="Bersemuka di Kampus">Bersemuka di Hab Usahawan</option>
+                <option value="Bersemuka di Kampus">{isEn ? 'In-Person at Hub' : 'Bersemuka di Hab Usahawan'}</option>
                 <option value="Google Meet">Google Meet</option>
               </select>
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Topik Bimbingan *</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">{isEn ? 'Coaching Topic *' : 'Topik Bimbingan *'}</label>
               <input
                 type="text"
                 required
@@ -1334,7 +1396,7 @@ export const EditMentorshipModal: React.FC<EditMentorshipModalProps> = ({
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Cabaran atau Catatan</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">{isEn ? 'Challenges or Notes' : 'Cabaran atau Catatan'}</label>
               <textarea
                 rows={2}
                 value={challenges}
@@ -1344,7 +1406,7 @@ export const EditMentorshipModal: React.FC<EditMentorshipModalProps> = ({
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">Pautan Mesyuarat atau Nota Mentor</label>
+              <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">{isEn ? 'Meeting Link or Mentor Notes' : 'Pautan Mesyuarat atau Nota Mentor'}</label>
               <input
                 type="text"
                 value={meetingLink || notes}
@@ -1352,7 +1414,7 @@ export const EditMentorshipModal: React.FC<EditMentorshipModalProps> = ({
                   setMeetingLink(e.target.value);
                   setNotes(e.target.value);
                 }}
-                placeholder="Pautan Google Meet atau nota bimbingan"
+                placeholder={isEn ? 'Google Meet link or coaching notes' : 'Pautan Google Meet atau nota bimbingan'}
                 className={inputClass}
               />
             </div>
@@ -1365,7 +1427,7 @@ export const EditMentorshipModal: React.FC<EditMentorshipModalProps> = ({
               onClick={onClose}
               className={`w-full sm:w-auto px-5 py-2.5 rounded-xl text-sm font-semibold cursor-pointer transition-colors ${adminTheme.secondaryButtonClass}`}
             >
-              Batal
+              {isEn ? 'Cancel' : 'Batal'}
             </button>
             <button
               type="submit"
@@ -1373,7 +1435,13 @@ export const EditMentorshipModal: React.FC<EditMentorshipModalProps> = ({
               className={`w-full sm:w-auto px-6 py-2.5 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer transition-colors disabled:opacity-60 ${adminTheme.primaryButtonClass}`}
             >
               {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-              <span>{isSaving ? 'Menyimpan...' : isEditing ? 'Simpan Perubahan' : 'Simpan Sesi'}</span>
+              <span>
+                {isSaving
+                  ? (isEn ? 'Saving...' : 'Menyimpan...')
+                  : isEditing
+                  ? (isEn ? 'Save Changes' : 'Simpan Perubahan')
+                  : (isEn ? 'Save Session' : 'Simpan Sesi')}
+              </span>
             </button>
           </div>
         </form>
@@ -1400,6 +1468,8 @@ export const ManageBusinessProductsModal: React.FC<ManageBusinessProductsModalPr
   onClose,
   onRefresh
 }) => {
+  const { language } = useLanguage();
+  const isEn = language === 'en';
   const { confirmDelete } = useConfirmDelete();
   const [editingProd, setEditingProd] = useState<ProductItem | null>(null);
   const [showForm, setShowForm] = useState(false);
@@ -1470,12 +1540,17 @@ export const ManageBusinessProductsModal: React.FC<ManageBusinessProductsModalPr
         imageUrl,
         inStock
       });
-      showToast(editingProd ? 'Produk berjaya dikemas kini!' : 'Produk baharu berjaya ditambah!', 'success');
+      showToast(
+        editingProd
+          ? (isEn ? 'Product updated successfully!' : 'Produk berjaya dikemas kini!')
+          : (isEn ? 'New product added successfully!' : 'Produk baharu berjaya ditambah!'),
+        'success'
+      );
       setShowForm(false);
       setEditingProd(null);
       onRefresh();
     } catch {
-      showToast('Gagal menyimpan maklumat produk.', 'error');
+      showToast(isEn ? 'Failed to save product information.' : 'Gagal menyimpan maklumat produk.', 'error');
     } finally {
       setIsSaving(false);
     }
@@ -1484,10 +1559,10 @@ export const ManageBusinessProductsModal: React.FC<ManageBusinessProductsModalPr
   const handleDeleteProd = async (prodId: string) => {
     try {
       await deleteProduct(prodId);
-      showToast('Produk telah dipadam daripada katalog perniagaan.', 'info');
+      showToast(isEn ? 'Product deleted from business catalog.' : 'Produk telah dipadam daripada katalog perniagaan.', 'info');
       onRefresh();
     } catch {
-      showToast('Gagal memadam produk.', 'error');
+      showToast(isEn ? 'Failed to delete product.' : 'Gagal memadam produk.', 'error');
     }
   };
 
@@ -1511,10 +1586,12 @@ export const ManageBusinessProductsModal: React.FC<ManageBusinessProductsModalPr
             </div>
             <div className="min-w-0">
               <h3 className="text-sm sm:text-base font-bold text-stone-900 dark:text-[#F5F2EC] truncate">
-                Katalog Produk: {business.businessName}
+                {isEn ? `Product Catalog: ${business.businessName}` : `Katalog Produk: ${business.businessName}`}
               </h3>
               <p className="text-[0.875rem] text-stone-600 dark:text-stone-300 truncate">
-                Tambah, sunting atau padam produk jualan usahawan ini.
+                {isEn
+                  ? 'Add, edit, or delete products sold by this entrepreneur.'
+                  : 'Tambah, sunting atau padam produk jualan usahawan ini.'}
               </p>
             </div>
           </div>
@@ -1526,14 +1603,14 @@ export const ManageBusinessProductsModal: React.FC<ManageBusinessProductsModalPr
                 className={`px-3 py-1.5 rounded-xl text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer ${adminTheme.primaryButtonClass}`}
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>Tambah</span>
+                <span>{isEn ? 'Add' : 'Tambah'}</span>
               </button>
             )}
             <button
               type="button"
               disabled={isSaving}
               onClick={onClose}
-              aria-label="Tutup tetingkap katalog produk"
+              aria-label={isEn ? 'Close product catalog modal' : 'Tutup tetingkap katalog produk'}
               className="kbelia-hit-target p-2 rounded-xl text-stone-600 dark:text-stone-300 hover:bg-stone-200/70 dark:hover:bg-stone-800 cursor-pointer disabled:opacity-40"
             >
               <X className="w-4 h-4" />
@@ -1546,20 +1623,22 @@ export const ManageBusinessProductsModal: React.FC<ManageBusinessProductsModalPr
             <form onSubmit={handleSaveProduct} className={`space-y-4 p-4 rounded-2xl border ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
               <div className="flex items-center justify-between">
                 <h4 className="font-bold text-sm text-black dark:text-white">
-                  {editingProd ? 'Sunting Produk' : 'Tambah Produk Baharu'}
+                  {editingProd
+                    ? (isEn ? 'Edit Product' : 'Sunting Produk')
+                    : (isEn ? 'Add New Product' : 'Tambah Produk Baharu')}
                 </h4>
                 <button
                   type="button"
                   onClick={() => setShowForm(false)}
                   className="text-sm font-semibold text-black/70 dark:text-white/75 hover:underline cursor-pointer"
                 >
-                  Kembali ke Senarai
+                  {isEn ? 'Back to List' : 'Kembali ke Senarai'}
                 </button>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-semibold text-black dark:text-white mb-1">Nama Produk *</label>
+                  <label className="block text-sm font-semibold text-black dark:text-white mb-1">{isEn ? 'Product Name *' : 'Nama Produk *'}</label>
                   <input
                     type="text"
                     required
@@ -1569,7 +1648,7 @@ export const ManageBusinessProductsModal: React.FC<ManageBusinessProductsModalPr
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-semibold text-black dark:text-white mb-1">Harga (RM) *</label>
+                  <label className="block text-sm font-semibold text-black dark:text-white mb-1">{isEn ? 'Price (RM) *' : 'Harga (RM) *'}</label>
                   <input
                     type="number"
                     step="0.01"
@@ -1581,7 +1660,7 @@ export const ManageBusinessProductsModal: React.FC<ManageBusinessProductsModalPr
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-semibold text-black dark:text-white mb-1">Kategori</label>
+                  <label className="block text-sm font-semibold text-black dark:text-white mb-1">{isEn ? 'Category' : 'Kategori'}</label>
                   <input
                     type="text"
                     value={category}
@@ -1590,18 +1669,18 @@ export const ManageBusinessProductsModal: React.FC<ManageBusinessProductsModalPr
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-semibold text-black dark:text-white mb-1">Status Stok</label>
+                  <label className="block text-sm font-semibold text-black dark:text-white mb-1">{isEn ? 'Stock Status' : 'Status Stok'}</label>
                   <select
                     value={inStock ? 'yes' : 'no'}
                     onChange={(e) => setInStock(e.target.value === 'yes')}
                     className={`${inputClass} cursor-pointer`}
                   >
-                    <option value="yes">Ada Stok</option>
-                    <option value="no">Kehabisan Stok</option>
+                    <option value="yes">{isEn ? 'In Stock' : 'Ada Stok'}</option>
+                    <option value="no">{isEn ? 'Out of Stock' : 'Kehabisan Stok'}</option>
                   </select>
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="block text-sm font-semibold text-black dark:text-white mb-1">Keterangan</label>
+                  <label className="block text-sm font-semibold text-black dark:text-white mb-1">{isEn ? 'Description' : 'Keterangan'}</label>
                   <textarea
                     rows={2}
                     value={description}
@@ -1611,7 +1690,7 @@ export const ManageBusinessProductsModal: React.FC<ManageBusinessProductsModalPr
                 </div>
                 <div className="sm:col-span-2">
                   <ImageDropzone
-                    label="Gambar Produk"
+                    label={isEn ? 'Product Image' : 'Gambar Produk'}
                     value={imageUrl}
                     onChange={(val) => setImageUrl(val)}
                     aspectRatio="1:1"
@@ -1625,20 +1704,22 @@ export const ManageBusinessProductsModal: React.FC<ManageBusinessProductsModalPr
                   onClick={() => setShowForm(false)}
                   className={`px-4 py-2 rounded-xl text-sm font-semibold cursor-pointer transition-colors ${adminTheme.secondaryButtonClass}`}
                 >
-                  Batal
+                  {isEn ? 'Cancel' : 'Batal'}
                 </button>
                 <button
                   type="submit"
                   disabled={isSaving}
                   className={`px-5 py-2 rounded-xl text-sm font-bold cursor-pointer transition-colors disabled:opacity-50 ${adminTheme.primaryButtonClass}`}
                 >
-                  {isSaving ? 'Menyimpan...' : 'Simpan'}
+                  {isSaving ? (isEn ? 'Saving...' : 'Menyimpan...') : (isEn ? 'Save' : 'Simpan')}
                 </button>
               </div>
             </form>
           ) : businessProducts.length === 0 ? (
             <div className={`p-8 text-center rounded-2xl border border-dashed text-sm text-stone-600 dark:text-stone-300 ${adminTheme.dividerClass}`}>
-              Tiada produk didaftarkan bagi perniagaan ini. Klik &ldquo;Tambah Produk&rdquo; untuk memulakan katalog.
+              {isEn
+                ? 'No products registered for this business yet. Click "Add" to start the catalog.'
+                : 'Tiada produk didaftarkan bagi perniagaan ini. Klik "Tambah" untuk memulakan katalog.'}
             </div>
           ) : (
             <div className={`divide-y rounded-2xl border overflow-hidden ${adminTheme.dividerClass} ${adminTheme.surfaceClass}`}>
@@ -1656,7 +1737,7 @@ export const ManageBusinessProductsModal: React.FC<ManageBusinessProductsModalPr
                     <div className="min-w-0">
                       <div className="font-bold text-sm text-stone-900 dark:text-[#F5F2EC] truncate">{prod.name}</div>
                       <div className="text-sm text-stone-600 dark:text-stone-300 tabular-nums">
-                        RM{Number(prod.price).toFixed(2)} · {prod.inStock ? 'Ada Stok' : 'Habis'}
+                        RM{Number(prod.price).toFixed(2)} · {prod.inStock ? (isEn ? 'In Stock' : 'Ada Stok') : (isEn ? 'Out of Stock' : 'Habis')}
                       </div>
                     </div>
                   </div>
@@ -1667,21 +1748,21 @@ export const ManageBusinessProductsModal: React.FC<ManageBusinessProductsModalPr
                       className={`px-2.5 py-1.5 rounded-xl border text-[0.8125rem] font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap transition-colors ${adminTheme.activeMiniBtnClass}`}
                     >
                       <Edit3 className="w-3.5 h-3.5" />
-                      <span>Sunting</span>
+                      <span>{isEn ? 'Edit' : 'Sunting'}</span>
                     </button>
                     <button
                       type="button"
                       onClick={() =>
                         confirmDelete({
                           itemName: prod.name,
-                          itemType: 'Produk Perniagaan',
+                          itemType: isEn ? 'Business Product' : 'Produk Perniagaan',
                           onConfirm: () => handleDeleteProd(prod.id)
                         })
                       }
                       className={`px-2.5 py-1.5 rounded-xl text-[0.8125rem] font-semibold inline-flex items-center gap-1 whitespace-nowrap ${adminTheme.dangerOutlineButtonClass}`}
                     >
                       <Trash2 className="w-3.5 h-3.5" />
-                      <span>Padam</span>
+                      <span>{isEn ? 'Delete' : 'Padam'}</span>
                     </button>
                   </div>
                 </div>

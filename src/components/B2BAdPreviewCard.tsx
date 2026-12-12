@@ -1,6 +1,7 @@
 import React from 'react';
 import { MapPin, MessageCircle, Eye, CheckCircle2 } from 'lucide-react';
 import { KelantanDistrict } from '../types';
+import { useLanguage } from '../context/LanguageContext';
 import { PortalImage } from './PortalImage';
 import { resolveB2BImage } from '../utils/visualAssets';
 
@@ -23,8 +24,10 @@ export const B2BAdPreviewCard: React.FC<B2BAdPreviewCardProps> = ({
   district,
   description,
   imageUrl,
-  isEn = false
+  isEn: isEnProp
 }) => {
+  const { language } = useLanguage();
+  const isEn = isEnProp ?? language === 'en';
   const hasCustomImage = Boolean(imageUrl && imageUrl.trim().length > 0);
   const previewSrc = hasCustomImage
     ? imageUrl

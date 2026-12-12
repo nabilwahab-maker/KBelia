@@ -22,6 +22,7 @@ import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { Tooltip } from './MotionPrimitives';
 import { useModalDismiss } from '../hooks/useModalDismiss';
+import { localizeNotificationDisplay, localizeSlotDisplay } from '../utils/i18nHelpers';
 import type { KioskPageView } from './KioskBookingPage';
 
 export interface HeaderNotificationContext {
@@ -285,13 +286,31 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({
     if (!isAdmin && !isMentor) {
       const approvedBookings = (smartContext.myBookings || []).filter((b) => b.status === 'approved');
       approvedBookings.forEach((b) => {
+        const localizedHub = b.hubLocation
+          ? localizeSlotDisplay(
+              {
+                id: b.slotId || '',
+                code: b.slotCode || '',
+                name: b.hubLocation,
+                hubLocation: b.hubLocation,
+                district: 'Kota Bharu',
+                size: '20 kaki x 10 kaki',
+                dailyRate: 0,
+                monthlyRate: b.monthlyRate || 150,
+                status: 'occupied',
+                amenities: []
+              },
+              language
+            ).hubLocation
+          : b.hubLocation;
+
         if (b.paymentStatus !== 'paid') {
           const id = `smart-rent-unpaid-${b.id}`;
           alerts.push({
             id,
             title: isEn ? 'Kiosk Rent Payment Due' : 'Bil Sewa Kiosk Perlu Dibayar',
             message: isEn
-              ? `Monthly rent RM ${Number(b.monthlyRate || 150).toLocaleString()} for ${b.hubLocation} is awaiting payment.`
+              ? `Monthly rent RM ${Number(b.monthlyRate || 150).toLocaleString()} for ${localizedHub} is awaiting payment.`
               : `Sewa bulanan RM ${Number(b.monthlyRate || 150).toLocaleString()} di ${b.hubLocation} menunggu bayaran.`,
             category: 'reminder',
             senderRole: 'system',
@@ -308,7 +327,7 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({
             id,
             title: isEn ? 'Sign Tenancy Agreement' : 'Sahkan Perjanjian Kiosk',
             message: isEn
-              ? `Digital tenancy agreement for ${b.hubLocation} is ready for signature.`
+              ? `Digital tenancy agreement for ${localizedHub} is ready for signature.`
               : `Perjanjian digital kiosk di ${b.hubLocation} sedia untuk disahkan.`,
             category: 'status',
             senderRole: 'system',
@@ -329,10 +348,10 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({
             message:
               remaining <= 0
                 ? isEn
-                  ? `Lease term for ${b.hubLocation} has reached its end date.`
+                  ? `Lease term for ${localizedHub} has reached its end date.`
                   : `Tempoh sewa kiosk di ${b.hubLocation} telah tamat.`
                 : isEn
-                  ? `${remaining} days remaining on your ${b.hubLocation} lease.`
+                  ? `${remaining} days remaining on your ${localizedHub} lease.`
                   : `Baki ${remaining} hari lagi bagi sewa di ${b.hubLocation}.`,
             category: 'reminder',
             senderRole: 'system',
@@ -628,8 +647,9 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({
                 </div>
               ) : (
                 filteredNotifications.map((n, index) => {
-                  const displayTitle = formatNotificationTitle(n.title) || n.title;
-                  const displayTime = formatNotificationTimestamp(n, isEn, index);
+                  const localizedNotif = localizeNotificationDisplay(n, language);
+                  const displayTitle = formatNotificationTitle(localizedNotif.title) || localizedNotif.title;
+                  const displayTime = formatNotificationTimestamp(localizedNotif, isEn, index);
                   return (
                     <div
                       key={n.id}
@@ -663,7 +683,7 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({
                       </div>
 
                       <p className="text-[0.8125rem] text-black/75 dark:text-white/75 leading-snug line-clamp-1">
-                        {n.message}
+                        {localizedNotif.message}
                       </p>
                     </div>
                   );

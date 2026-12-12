@@ -25,7 +25,9 @@ import {
   subscribeDemoSyncCollection
 } from '../services/realtimeSync';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import { useConfirmDelete } from '../context/ConfirmDeleteContext';
+import { localizeB2BDisplay } from '../utils/i18nHelpers';
 import { ImageDropzone } from './ImageDropzone';
 import { PortalImage } from './PortalImage';
 import { B2BAdPreviewCard } from './B2BAdPreviewCard';
@@ -61,6 +63,8 @@ const DISTRICTS: KelantanDistrict[] = [
 
 export const AdminB2BManager: React.FC = () => {
   const { user, userProfile, isAdmin, isDemoSession, firebaseAuthUid } = useAuth();
+  const { language } = useLanguage();
+  const isEn = language === 'en';
   const { confirmDelete } = useConfirmDelete();
 
   const [listings, setListings] = useState<B2BListing[]>(INITIAL_B2B_LISTINGS);
@@ -146,37 +150,46 @@ export const AdminB2BManager: React.FC = () => {
     () =>
       buildStandardSortOptions(
         [
-          { value: 'supply_first', label: 'Jenis Iklan (Membekal Dahulu)' },
-          { value: 'demand_first', label: 'Jenis Iklan (Mencari Dahulu)' },
-          { value: 'district_asc', label: 'Daerah (A - Z)' }
+          {
+            value: 'supply_first',
+            label: isEn ? 'Ad Type (Supplying First)' : 'Jenis Iklan (Membekal Dahulu)'
+          },
+          {
+            value: 'demand_first',
+            label: isEn ? 'Ad Type (Seeking First)' : 'Jenis Iklan (Mencari Dahulu)'
+          },
+          { value: 'district_asc', label: isEn ? 'District (A - Z)' : 'Daerah (A - Z)' }
         ],
-        false,
+        isEn,
         {
-          asc: 'Tajuk Iklan (A - Z)',
-          desc: 'Tajuk Iklan (Z - A)'
+          asc: isEn ? 'Ad Title (A - Z)' : 'Tajuk Iklan (A - Z)',
+          desc: isEn ? 'Ad Title (Z - A)' : 'Tajuk Iklan (Z - A)'
         }
       ),
-    []
+    [isEn]
   );
 
   const filteredListings = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     const filtered = listings.filter((item) => {
+      const display = localizeB2BDisplay(item, language);
       if (filterType !== 'all' && item.type !== filterType) return false;
       if (districtFilter !== 'Semua' && item.district !== districtFilter) return false;
       if (!q) return true;
       return (
+        display.title.toLowerCase().includes(q) ||
         item.title.toLowerCase().includes(q) ||
         item.authorBusiness.toLowerCase().includes(q) ||
         item.authorName.toLowerCase().includes(q) ||
         item.district.toLowerCase().includes(q) ||
+        display.description.toLowerCase().includes(q) ||
         item.description.toLowerCase().includes(q)
       );
     });
 
     return sortRecords(filtered, {
       sortBy,
-      getName: (item) => item.title || item.authorBusiness || '',
+      getName: (item) => localizeB2BDisplay(item, language).title || item.authorBusiness || '',
       customCompare: (a, b, mode) => {
         if (mode === 'supply_first') return (a.type === 'supply' ? 0 : 1) - (b.type === 'supply' ? 0 : 1);
         if (mode === 'demand_first') return (a.type === 'demand' ? 0 : 1) - (b.type === 'demand' ? 0 : 1);
@@ -184,7 +197,7 @@ export const AdminB2BManager: React.FC = () => {
         return null;
       }
     });
-  }, [listings, searchQuery, filterType, districtFilter, sortBy]);
+  }, [listings, searchQuery, filterType, districtFilter, sortBy, language]);
 
   const b2bPagination = usePagination(filteredListings, 7, [
     searchQuery,
@@ -203,6 +216,11 @@ export const AdminB2BManager: React.FC = () => {
     [filteredListings, selectedB2BId, b2bPagination.paginatedItems]
   );
 
+  const displaySelectedListing = useMemo(
+    () => (selectedListing ? localizeB2BDisplay(selectedListing, language) : null),
+    [selectedListing, language]
+  );
+
   const activeFilterCount =
     (filterType !== 'all' ? 1 : 0) +
     (districtFilter !== 'Semua' ? 1 : 0) +
@@ -215,7 +233,7 @@ export const AdminB2BManager: React.FC = () => {
     setTitle('');
     setType('supply');
     setAuthorBusiness('');
-    setAuthorName(userProfile?.fullName || 'Urusetia KBelia');
+    setAuthorName(userProfile?.fullName || (isEn ? 'KBelia Secretariat' : 'Urusetia KBelia'));
     setDistrict('Kota Bharu');
     setWhatsapp('01123456789');
     setDescription('');
@@ -242,28 +260,47 @@ export const AdminB2BManager: React.FC = () => {
 
   const handleApplySampleTemplate = () => {
     setType('supply');
-    setTitle('Pembekal Biji Kopi Sangai Segar & Pek Kiosk Belia');
-    setAuthorBusiness('Koperasi Kopi Pantai Timur');
-    setAuthorName(userProfile?.fullName || 'Urusetia Ruang Niaga');
+    setTitle(
+      isEn
+        ? 'Fresh Local Roasted Coffee Beans & Youth Kiosk Packs Supplier'
+        : 'Pembekal Biji Kopi Sangai Segar & Pek Kiosk Belia'
+    );
+    setAuthorBusiness(isEn ? 'East Coast Coffee Cooperative' : 'Koperasi Kopi Pantai Timur');
+    setAuthorName(userProfile?.fullName || (isEn ? 'B2B Network Secretariat' : 'Urusetia Ruang Niaga'));
     setDistrict('Kota Bharu');
     setWhatsapp('0123456789');
     setDescription(
-      'Menyediakan bekalan borong biji kopi sangai tempatan (1kg–20kg seminggu) dengan harga istimewa usahawan kiosk belia serta penghantaran sekitar Kelantan.'
+      isEn
+        ? 'Supplying wholesale local roasted coffee beans (1kg–20kg weekly) at special youth kiosk entrepreneur rates with delivery across Kelantan.'
+        : 'Menyediakan bekalan borong biji kopi sangai tempatan (1kg–20kg seminggu) dengan harga istimewa usahawan kiosk belia serta penghantaran sekitar Kelantan.'
     );
     setImageUrl(b2bKopiSangaiImg);
-    showToast('Contoh iklan bergambar diisikan pada borang & pratonton.', 'info');
+    showToast(
+      isEn
+        ? 'Sample illustrated ad populated into the form and preview.'
+        : 'Contoh iklan bergambar diisikan pada borang & pratonton.',
+      'info'
+    );
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || !authorBusiness.trim() || !whatsapp.trim()) {
-      showToast('Sila lengkapkan tajuk iklan, nama perniagaan, dan nombor WhatsApp.', 'warning');
+      showToast(
+        isEn
+          ? 'Please complete the ad title, business name, and WhatsApp number.'
+          : 'Sila lengkapkan tajuk iklan, nama perniagaan, dan nombor WhatsApp.',
+        'warning'
+      );
       return;
     }
 
     const cleanPhone = whatsapp.replace(/\D/g, '');
     if (cleanPhone.length < 9) {
-      showToast('Sila masukkan nombor WhatsApp yang sah.', 'error');
+      showToast(
+        isEn ? 'Please enter a valid WhatsApp number.' : 'Sila masukkan nombor WhatsApp yang sah.',
+        'error'
+      );
       return;
     }
 
@@ -276,7 +313,7 @@ export const AdminB2BManager: React.FC = () => {
     const item: B2BListing = {
       id: editingId || `b2b-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
       ownerId: existing?.ownerId || user?.uid || 'admin',
-      authorName: authorName.trim() || userProfile?.fullName || 'Urusetia KBelia',
+      authorName: authorName.trim() || userProfile?.fullName || (isEn ? 'KBelia Secretariat' : 'Urusetia KBelia'),
       authorBusiness: authorBusiness.trim(),
       district,
       type,
@@ -292,24 +329,28 @@ export const AdminB2BManager: React.FC = () => {
       setListings((prev) => [saved, ...prev.filter((x) => x.id !== saved.id)]);
       showToast(
         editingId
-          ? 'Iklan Ruang Niaga berjaya dikemas kini.'
-          : 'Iklan bergambar baharu berjaya diterbitkan ke Ruang Niaga.',
+          ? (isEn ? 'B2B Business Network ad updated.' : 'Iklan Ruang Niaga berjaya dikemas kini.')
+          : (isEn ? 'New B2B ad published to Business Network.' : 'Iklan bergambar baharu berjaya diterbitkan ke Ruang Niaga.'),
         'success'
       );
       setShowForm(false);
       resetForm();
     } catch (err) {
       console.error(err);
-      showToast('Gagal menyimpan iklan Ruang Niaga.', 'error');
+      showToast(
+        isEn ? 'Failed to save Business Network ad.' : 'Gagal menyimpan iklan Ruang Niaga.',
+        'error'
+      );
     } finally {
       setSaving(false);
     }
   };
 
   const handleDelete = (item: B2BListing) => {
+    const display = localizeB2BDisplay(item, language);
     confirmDelete({
-      itemName: item.title,
-      itemType: 'Iklan Ruang Niaga',
+      itemName: display.title,
+      itemType: isEn ? 'Business Network Ad' : 'Iklan Ruang Niaga',
       onConfirm: async () => {
         try {
           await deleteB2BListingRecord(item.id);
@@ -318,9 +359,15 @@ export const AdminB2BManager: React.FC = () => {
             setShowForm(false);
             resetForm();
           }
-          showToast('Iklan Ruang Niaga berjaya dipadam.', 'success');
+          showToast(
+            isEn ? 'Business Network ad deleted.' : 'Iklan Ruang Niaga berjaya dipadam.',
+            'success'
+          );
         } catch {
-          showToast('Gagal memadam iklan Ruang Niaga.', 'error');
+          showToast(
+            isEn ? 'Failed to delete Business Network ad.' : 'Gagal memadam iklan Ruang Niaga.',
+            'error'
+          );
         }
       }
     });
@@ -333,8 +380,12 @@ export const AdminB2BManager: React.FC = () => {
       <WorkspaceHeaderCard
         role="admin"
         icon={<Megaphone className="w-5 h-5" />}
-        title="Urus Pembekal B2B"
-        subtitle="Pantau tawaran pembekal bahan mentah serta keperluan perniagaan usahawan belia."
+        title={isEn ? 'Manage B2B Suppliers' : 'Urus Pembekal B2B'}
+        subtitle={
+          isEn
+            ? 'Oversee raw-material supplier offers and youth entrepreneur sourcing needs.'
+            : 'Pantau tawaran pembekal bahan mentah serta keperluan perniagaan usahawan belia.'
+        }
         rightActions={
           <button
             id="btn-admin-add-b2b"
@@ -343,12 +394,12 @@ export const AdminB2BManager: React.FC = () => {
             className={`px-3.5 py-2 rounded-xl text-sm font-bold inline-flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer whitespace-nowrap shrink-0 ${adminTheme.primaryButtonClass}`}
           >
             {showForm ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
-            <span>{showForm ? 'Tutup' : 'Tambah'}</span>
+            <span>{showForm ? (isEn ? 'Close' : 'Tutup') : (isEn ? 'Add' : 'Tambah')}</span>
           </button>
         }
         searchValue={searchQuery}
         onSearchChange={setSearchQuery}
-        searchPlaceholder="Cari iklan, syarikat atau daerah..."
+        searchPlaceholder={isEn ? 'Search ads, company, or district...' : 'Cari iklan, syarikat atau daerah...'}
         filterCount={activeFilterCount}
         onResetFilters={() => {
           setFilterType('all');
@@ -362,14 +413,14 @@ export const AdminB2BManager: React.FC = () => {
           <>
             <div>
               <span className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1.5">
-                Jenis Iklan
+                {isEn ? 'Listing Type' : 'Jenis Iklan'}
               </span>
               <div className="grid grid-cols-3 gap-1.5">
                 {(
                   [
-                    { id: 'all', label: 'Semua' },
-                    { id: 'supply', label: 'Membekal' },
-                    { id: 'demand', label: 'Mencari' }
+                    { id: 'all', label: isEn ? 'All' : 'Semua' },
+                    { id: 'supply', label: isEn ? 'Supplying' : 'Membekal' },
+                    { id: 'demand', label: isEn ? 'Seeking' : 'Mencari' }
                   ] as const
                 ).map((opt) => (
                   <button
@@ -393,14 +444,14 @@ export const AdminB2BManager: React.FC = () => {
 
             <div>
               <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1.5">
-                Daerah
+                {isEn ? 'District' : 'Daerah'}
               </label>
               <select
                 value={districtFilter}
                 onChange={(e) => setDistrictFilter(e.target.value)}
                 className={`w-full px-3 py-2 rounded-xl text-sm font-medium cursor-pointer focus:outline-none ${adminTheme.inputClass}`}
               >
-                <option value="Semua">Semua Daerah</option>
+                <option value="Semua">{isEn ? 'All Districts' : 'Semua Daerah'}</option>
                 {DISTRICTS.map((d) => (
                   <option key={d} value={d}>{d}</option>
                 ))}
@@ -419,7 +470,11 @@ export const AdminB2BManager: React.FC = () => {
           <div className={`px-4 sm:px-5 py-3.5 border-b flex flex-wrap items-center justify-between gap-2 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
             <h4 className="text-base sm:text-lg font-extrabold text-black dark:text-white tracking-tight flex items-center gap-2">
               <Megaphone className={`w-4 h-4 ${adminTheme.accentTextClass}`} />
-              <span>{editingId ? 'Edit Iklan Ruang Niaga' : 'Cipta Iklan Ruang Niaga Bergambar'}</span>
+              <span>
+                {editingId
+                  ? (isEn ? 'Edit B2B Ad' : 'Edit Iklan Ruang Niaga')
+                  : (isEn ? 'Create Illustrated B2B Ad' : 'Cipta Iklan Ruang Niaga Bergambar')}
+              </span>
             </h4>
 
             <div className="flex items-center gap-2">
@@ -430,7 +485,7 @@ export const AdminB2BManager: React.FC = () => {
                   className={`px-3 py-1.5 rounded-xl text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer ${adminTheme.secondaryButtonClass}`}
                 >
                   <Sparkles className={`w-3.5 h-3.5 ${adminTheme.accentTextClass}`} />
-                  <span>Contoh</span>
+                  <span>{isEn ? 'Example' : 'Contoh'}</span>
                 </button>
               )}
               <button
@@ -440,7 +495,7 @@ export const AdminB2BManager: React.FC = () => {
                   resetForm();
                 }}
                 className="p-1.5 rounded-xl text-black/70 dark:text-white/75 hover:text-black dark:hover:text-white cursor-pointer"
-                aria-label="Tutup borang"
+                aria-label={isEn ? 'Close form' : 'Tutup borang'}
               >
                 <X className="w-4 h-4" />
               </button>
@@ -452,7 +507,7 @@ export const AdminB2BManager: React.FC = () => {
             <div className="lg:col-span-7 space-y-4">
               <div>
                 <label className="block text-sm font-bold text-black dark:text-white mb-1.5">
-                  Jenis Iklan
+                  {isEn ? 'Listing Type' : 'Jenis Iklan'}
                 </label>
                 <div className="grid grid-cols-2 gap-2.5">
                   <button
@@ -464,7 +519,7 @@ export const AdminB2BManager: React.FC = () => {
                         : adminTheme.secondaryButtonClass
                     }`}
                   >
-                    Membekal (Tawaran)
+                    {isEn ? 'Supplying (Offer)' : 'Membekal (Tawaran)'}
                   </button>
                   <button
                     type="button"
@@ -475,14 +530,14 @@ export const AdminB2BManager: React.FC = () => {
                         : adminTheme.secondaryButtonClass
                     }`}
                   >
-                    Mencari Bekalan
+                    {isEn ? 'Seeking Supply' : 'Mencari Bekalan'}
                   </button>
                 </div>
               </div>
 
               <div>
                 <label className="block text-sm font-bold text-black dark:text-white mb-1.5">
-                  Tajuk Iklan <span className="text-black dark:text-white">*</span>
+                  {isEn ? 'Ad Title' : 'Tajuk Iklan'} <span className="text-black dark:text-white">*</span>
                 </label>
                 <input
                   type="text"
@@ -490,7 +545,7 @@ export const AdminB2BManager: React.FC = () => {
                   maxLength={200}
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="Masukkan tajuk iklan"
+                  placeholder={isEn ? 'Enter ad title' : 'Masukkan tajuk iklan'}
                   className={`w-full px-3.5 py-2.5 rounded-xl text-sm font-semibold focus:outline-none ${adminTheme.inputClass}`}
                 />
               </div>
@@ -498,7 +553,7 @@ export const AdminB2BManager: React.FC = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
                   <label className="block text-sm font-bold text-black dark:text-white mb-1.5">
-                    Nama Perniagaan <span className="text-black dark:text-white">*</span>
+                    {isEn ? 'Business Name' : 'Nama Perniagaan'} <span className="text-black dark:text-white">*</span>
                   </label>
                   <input
                     type="text"
@@ -506,14 +561,14 @@ export const AdminB2BManager: React.FC = () => {
                     maxLength={150}
                     value={authorBusiness}
                     onChange={(e) => setAuthorBusiness(e.target.value)}
-                    placeholder="Masukkan nama perniagaan"
+                    placeholder={isEn ? 'Enter business name' : 'Masukkan nama perniagaan'}
                     className={`w-full px-3.5 py-2.5 rounded-xl text-sm focus:outline-none ${adminTheme.inputClass}`}
                   />
                 </div>
 
                 <div>
                   <label className="block text-sm font-bold text-black dark:text-white mb-1.5">
-                    Daerah
+                    {isEn ? 'District' : 'Daerah'}
                   </label>
                   <select
                     value={district}
@@ -530,21 +585,21 @@ export const AdminB2BManager: React.FC = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
                   <label className="block text-sm font-bold text-black dark:text-white mb-1.5">
-                    Nama Wakil
+                    {isEn ? 'Representative Name' : 'Nama Wakil'}
                   </label>
                   <input
                     type="text"
                     maxLength={120}
                     value={authorName}
                     onChange={(e) => setAuthorName(e.target.value)}
-                    placeholder="Masukkan nama wakil"
+                    placeholder={isEn ? 'Enter representative name' : 'Masukkan nama wakil'}
                     className={`w-full px-3.5 py-2.5 rounded-xl text-sm focus:outline-none ${adminTheme.inputClass}`}
                   />
                 </div>
 
                 <div>
                   <label className="block text-sm font-bold text-black dark:text-white mb-1.5">
-                    Nombor Telefon <span className="text-black dark:text-white">*</span>
+                    {isEn ? 'Phone Number' : 'Nombor Telefon'} <span className="text-black dark:text-white">*</span>
                   </label>
                   <input
                     type="tel"
@@ -552,7 +607,7 @@ export const AdminB2BManager: React.FC = () => {
                     maxLength={30}
                     value={whatsapp}
                     onChange={(e) => setWhatsapp(e.target.value)}
-                    placeholder="Masukkan nombor telefon"
+                    placeholder={isEn ? 'Enter phone number' : 'Masukkan nombor telefon'}
                     className={`w-full px-3.5 py-2.5 rounded-xl text-sm font-mono focus:outline-none ${adminTheme.inputClass}`}
                   />
                 </div>
@@ -560,20 +615,20 @@ export const AdminB2BManager: React.FC = () => {
 
               <div>
                 <label className="block text-sm font-bold text-black dark:text-white mb-1.5">
-                  Keterangan Iklan
+                  {isEn ? 'Ad Description' : 'Keterangan Iklan'}
                 </label>
                 <textarea
                   rows={3}
                   maxLength={1500}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Masukkan keterangan iklan"
+                  placeholder={isEn ? 'Enter ad description' : 'Masukkan keterangan iklan'}
                   className={`w-full px-3.5 py-2.5 rounded-xl text-sm resize-none focus:outline-none ${adminTheme.inputClass}`}
                 />
               </div>
 
               <ImageDropzone
-                label="Gambar Iklan"
+                label={isEn ? 'Ad Image' : 'Gambar Iklan'}
                 value={imageUrl}
                 onChange={setImageUrl}
                 aspectRatio="landscape"
@@ -588,7 +643,7 @@ export const AdminB2BManager: React.FC = () => {
                   }}
                   className={`px-4 py-2.5 rounded-xl text-sm font-semibold cursor-pointer ${adminTheme.secondaryButtonClass}`}
                 >
-                  Batal
+                  {isEn ? 'Cancel' : 'Batal'}
                 </button>
                 <button
                   type="submit"
@@ -598,10 +653,10 @@ export const AdminB2BManager: React.FC = () => {
                   <Save className="w-4 h-4" />
                   <span>
                     {saving
-                      ? 'Menyimpan...'
+                      ? (isEn ? 'Saving...' : 'Menyimpan...')
                       : editingId
-                        ? 'Simpan'
-                        : 'Siar'}
+                        ? (isEn ? 'Save' : 'Simpan')
+                        : (isEn ? 'Publish' : 'Siar')}
                   </span>
                 </button>
               </div>
@@ -617,6 +672,7 @@ export const AdminB2BManager: React.FC = () => {
                 district={district}
                 description={description}
                 imageUrl={imageUrl}
+                isEn={isEn}
               />
             </div>
           </div>
@@ -627,7 +683,9 @@ export const AdminB2BManager: React.FC = () => {
         <div className={`rounded-2xl border backdrop-blur-xs py-14 px-6 text-center space-y-2 ${adminTheme.surfaceClass}`}>
           <Megaphone className="w-10 h-10 text-black/30 dark:text-white/30 mx-auto" />
           <p className="text-sm font-bold text-black dark:text-white kbelia-trim">
-            Tiada iklan Ruang Niaga sepadan dengan carian anda
+            {isEn
+              ? 'No Business Network ads match your search'
+              : 'Tiada iklan Ruang Niaga sepadan dengan carian anda'}
           </p>
           {hasActiveFilters && (
             <button
@@ -640,19 +698,23 @@ export const AdminB2BManager: React.FC = () => {
               }}
               className={`mt-1 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold cursor-pointer ${adminTheme.secondaryButtonClass}`}
             >
-              Set Semula
+              {isEn ? 'Reset' : 'Set Semula'}
             </button>
           )}
         </div>
       ) : (
         <GoogleWorkspaceSplitPane
           role="admin"
-          mobileOpen={mobilePreviewOpen && Boolean(selectedListing)}
+          mobileOpen={mobilePreviewOpen && Boolean(displaySelectedListing)}
           onMobileClose={() => setMobilePreviewOpen(false)}
-          mobileTitle={selectedListing?.title}
+          mobileTitle={displaySelectedListing?.title}
           leftHeader={
             <div className={`px-4 py-2.5 border-b flex items-center justify-between text-xs font-semibold text-black/65 dark:text-white/70 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
-              <span>{filteredListings.length} iklan dipaparkan</span>
+              <span>
+                {isEn
+                  ? `${filteredListings.length} ads displayed`
+                  : `${filteredListings.length} iklan dipaparkan`}
+              </span>
               {hasActiveFilters && (
                 <button
                   type="button"
@@ -664,12 +726,13 @@ export const AdminB2BManager: React.FC = () => {
                   }}
                   className={`font-bold hover:underline cursor-pointer ${adminTheme.accentTextClass}`}
                 >
-                  Set Semula
+                  {isEn ? 'Reset' : 'Set Semula'}
                 </button>
               )}
             </div>
           }
           leftContent={b2bPagination.paginatedItems.map((item) => {
+            const displayItem = localizeB2BDisplay(item, language);
             const isSelected = selectedListing?.id === item.id;
             return (
               <div
@@ -694,16 +757,16 @@ export const AdminB2BManager: React.FC = () => {
                 <div className={`w-12 h-12 rounded-xl overflow-hidden shrink-0 border ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
                   <PortalImage
                     src={resolveB2BImage(item)}
-                    alt={item.title}
+                    alt={displayItem.title}
                     fallbackType="b2b"
-                    fallbackLabel={item.authorBusiness}
+                    fallbackLabel={displayItem.authorBusiness}
                     className="w-full h-full object-cover"
                   />
                 </div>
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex items-start justify-between gap-2">
                     <p className="text-sm font-bold text-black dark:text-white leading-snug line-clamp-2 kbelia-trim">
-                      {item.title}
+                      {displayItem.title}
                     </p>
                     <span
                       className={`text-[11px] font-bold shrink-0 px-2 py-0.5 rounded-lg ${
@@ -712,11 +775,13 @@ export const AdminB2BManager: React.FC = () => {
                           : 'bg-[#9A5628]/12 text-[#9A5628] dark:bg-[#D98A4E]/15 dark:text-[#D98A4E]'
                       }`}
                     >
-                      {item.type === 'supply' ? 'Membekal' : 'Mencari'}
+                      {item.type === 'supply'
+                        ? (isEn ? 'Supplying' : 'Membekal')
+                        : (isEn ? 'Seeking' : 'Mencari')}
                     </span>
                   </div>
                   <div className="text-xs text-black/65 dark:text-white/65 truncate">
-                    {item.authorBusiness} · {item.district} · {item.date}
+                    {displayItem.authorBusiness} · {displayItem.district} · {displayItem.date}
                   </div>
                 </div>
               </div>
@@ -728,16 +793,16 @@ export const AdminB2BManager: React.FC = () => {
               totalItems={b2bPagination.totalItems}
               itemsPerPage={7}
               onPageChange={b2bPagination.setCurrentPage}
-              itemLabel="iklan"
+              itemLabel={isEn ? 'ads' : 'iklan'}
               accent="amber"
             />
           }
           rightContent={
-            selectedListing ? (
+            selectedListing && displaySelectedListing ? (
               <div>
                 <SidePreviewHeader
                   role="admin"
-                  title={selectedListing.title}
+                  title={displaySelectedListing.title}
                   status={
                     <span
                       className={`px-2.5 py-0.5 rounded-lg text-[11px] font-bold ${
@@ -746,33 +811,35 @@ export const AdminB2BManager: React.FC = () => {
                           : 'bg-[#9A5628]/15 text-[#9A5628] dark:bg-[#D98A4E]/20 dark:text-[#D98A4E]'
                       }`}
                     >
-                      {selectedListing.type === 'supply' ? 'Membekal' : 'Mencari'}
+                      {selectedListing.type === 'supply'
+                        ? (isEn ? 'Supplying' : 'Membekal')
+                        : (isEn ? 'Seeking' : 'Mencari')}
                     </span>
                   }
-                  subtitle={selectedListing.authorBusiness}
+                  subtitle={displaySelectedListing.authorBusiness}
                   meta={
                     <>
-                      <span>{selectedListing.authorName}</span>
+                      <span>{displaySelectedListing.authorName}</span>
                       <span>·</span>
-                      <span>{selectedListing.district}</span>
+                      <span>{displaySelectedListing.district}</span>
                       <span>·</span>
-                      <span>{selectedListing.date}</span>
+                      <span>{displaySelectedListing.date}</span>
                     </>
                   }
                   actions={
                     <RowActionMenu
                       buttonClassName={adminTheme.iconButtonClass}
                       menuWidthClass="w-48"
-                      ariaLabel={`Tindakan untuk ${selectedListing.title}`}
+                      ariaLabel={isEn ? `Actions for ${displaySelectedListing.title}` : `Tindakan untuk ${displaySelectedListing.title}`}
                       items={[
                         {
-                          label: 'Edit Iklan',
+                          label: isEn ? 'Edit Ad' : 'Edit Iklan',
                           icon: <Edit3 className="w-3.5 h-3.5" />,
                           tone: 'accent',
                           onClick: () => handleOpenEdit(selectedListing)
                         },
                         {
-                          label: 'Padam Iklan',
+                          label: isEn ? 'Delete Ad' : 'Padam Iklan',
                           icon: <Trash2 className="w-3.5 h-3.5" />,
                           tone: 'danger',
                           dividerBefore: true,
@@ -787,9 +854,9 @@ export const AdminB2BManager: React.FC = () => {
                   <div className={`w-full h-48 sm:h-56 rounded-xl overflow-hidden border ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
                     <PortalImage
                       src={resolveB2BImage(selectedListing)}
-                      alt={selectedListing.title}
+                      alt={displaySelectedListing.title}
                       fallbackType="b2b"
-                      fallbackLabel={selectedListing.authorBusiness}
+                      fallbackLabel={displaySelectedListing.authorBusiness}
                       className="w-full h-full object-cover"
                     />
                   </div>
@@ -798,13 +865,13 @@ export const AdminB2BManager: React.FC = () => {
                     role="admin"
                     columns={3}
                     items={[
-                      { label: 'Wakil Perniagaan', value: selectedListing.authorName || '-' },
-                      { label: 'Daerah', value: selectedListing.district },
+                      { label: isEn ? 'Business Rep' : 'Wakil Perniagaan', value: displaySelectedListing.authorName || '-' },
+                      { label: isEn ? 'District' : 'Daerah', value: displaySelectedListing.district },
                       {
-                        label: 'WhatsApp Hubungan',
+                        label: isEn ? 'WhatsApp Contact' : 'WhatsApp Hubungan',
                         value: (
                           <span className="inline-flex items-center gap-1 font-mono">
-                            <Phone className="w-3.5 h-3.5" />+{selectedListing.whatsapp}
+                            <Phone className="w-3.5 h-3.5" />+{displaySelectedListing.whatsapp}
                           </span>
                         ),
                         accent: true
@@ -814,10 +881,10 @@ export const AdminB2BManager: React.FC = () => {
 
                   <div className={`p-4 rounded-xl border ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
                     <span className="text-[11px] kbelia-small-caps text-slate-500 dark:text-stone-400 block mb-1.5">
-                      Keterangan Iklan
+                      {isEn ? 'Ad Description' : 'Keterangan Iklan'}
                     </span>
                     <p className="text-sm text-black/85 dark:text-white/90 leading-relaxed whitespace-pre-line kbelia-prose">
-                      {selectedListing.description || 'Tiada keterangan tambahan disertakan.'}
+                      {displaySelectedListing.description || (isEn ? 'No additional description provided.' : 'Tiada keterangan tambahan disertakan.')}
                     </p>
                   </div>
                 </div>
@@ -825,8 +892,8 @@ export const AdminB2BManager: React.FC = () => {
             ) : (
               <SidePreviewEmptyState
                 icon={<Megaphone className="w-10 h-10" />}
-                title="Tiada Iklan Dipilih"
-                description="Butiran iklan pembekal dan pilihan suntingan akan dipaparkan di sini."
+                title={isEn ? 'No Ad Selected' : 'Tiada Iklan Dipilih'}
+                description={isEn ? 'Supplier ad details and edit options will appear here.' : 'Butiran iklan pembekal dan pilihan suntingan akan dipaparkan di sini.'}
               />
             )
           }

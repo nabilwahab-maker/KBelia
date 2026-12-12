@@ -13,6 +13,7 @@ import {
 import { KioskDailySale } from '../types';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
+import { localizeCashflowDisplay } from '../utils/i18nHelpers';
 import { useConfirmDelete } from '../context/ConfirmDeleteContext';
 import {
   getDeletedIds,
@@ -191,11 +192,13 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
     const q = salesSearch.trim().toLowerCase();
     const filtered = salesRecords.filter((r) => {
       const dailyTotal = r.cashSales + r.qrSales;
+      const displayRecord = localizeCashflowDisplay(r, language);
       const matchesSearch =
         !q ||
         (r.date || '').toLowerCase().includes(q) ||
         formatSaleDate(r.date, language).toLowerCase().includes(q) ||
-        (r.notes || '').toLowerCase().includes(q);
+        (r.notes || '').toLowerCase().includes(q) ||
+        (displayRecord.notes || '').toLowerCase().includes(q);
       const matchesMonth =
         monthFilter === 'Semua' || (r.date || '').startsWith(monthFilter);
       const matchesCategory =
@@ -234,7 +237,7 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
 
     return sortRecords(filtered, {
       sortBy,
-      getName: (r) => r.notes || formatSaleDate(r.date, language) || r.date || '',
+      getName: (r) => localizeCashflowDisplay(r, language).notes || formatSaleDate(r.date, language) || r.date || '',
       customCompare: (a, b, mode) => {
         if (mode === 'date_desc') return (b.date || '').localeCompare(a.date || '');
         if (mode === 'date_asc') return (a.date || '').localeCompare(b.date || '');
@@ -816,6 +819,7 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
             </div>
           ) : (
             salesPagination.paginatedItems.map((r) => {
+              const displayRecord = localizeCashflowDisplay(r, language);
               const dailyTotal = r.cashSales + r.qrSales;
               const dailyNet = dailyTotal - r.expenses;
               const isChecked = selectedIds.includes(r.id);
@@ -877,7 +881,7 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
                       {isEn ? 'Expenses' : 'Belanja'} RM {r.expenses.toFixed(2)}
                     </p>
                     <p className="text-xs text-slate-500 dark:text-stone-400 truncate">
-                      {r.notes || (isEn ? 'Daily sales record' : 'Rekod jualan harian')}
+                      {displayRecord.notes || (isEn ? 'Daily sales record' : 'Rekod jualan harian')}
                     </p>
                   </div>
                 </div>
@@ -909,6 +913,7 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
               }
             />
           ) : (() => {
+            const displayActiveSale = localizeCashflowDisplay(activeSale, language);
             const totalSale = activeSale.cashSales + activeSale.qrSales;
             const net = totalSale - activeSale.expenses;
             return (
@@ -1003,7 +1008,7 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
                       {isEn ? 'Daily Notes' : 'Catatan Harian'}
                     </h5>
                     <div className={`p-3.5 rounded-xl border text-sm text-slate-800 dark:text-stone-200 leading-relaxed whitespace-pre-line ${beliaTheme.surfaceMutedClass} ${beliaTheme.dividerClass}`}>
-                      {activeSale.notes ||
+                      {displayActiveSale.notes ||
                         (isEn
                           ? 'No additional notes recorded for this date.'
                           : 'Tiada catatan tambahan direkodkan untuk tarikh ini.')}

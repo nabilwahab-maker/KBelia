@@ -22,27 +22,26 @@ import {
   Clock,
   Download
 } from 'lucide-react';
-import { CapsuleBooking, GrantApplication, GrantEndorsement, CapsuleSlot, KelantanDistrict, YouthProgram, MaintenanceTicket, BookingStatus } from '../types';
-import { formatDisplayDate, calculateOperationEndDate, generateMentorEndorsementOfficialHtml } from '../utils/printUtils';
+import {
+  CapsuleBooking,
+  GrantApplication,
+  GrantEndorsement,
+  CapsuleSlot,
+  KelantanDistrict,
+  MaintenanceTicket,
+  AdminSubTab
+} from '../types';
+import { generateMentorEndorsementOfficialHtml } from '../utils/printUtils';
 import { downloadHtmlAsPdf } from '../utils/pdfGenerator';
 import { OfficialApprovalReportModal } from './OfficialApprovalReportModal';
 import {
-  saveCapsuleSlot,
-  saveProgram,
-  deleteCapsuleSlot,
   deleteCapsuleBooking,
   deleteGrantApplication,
-  updateBookingStatus,
   updateGrantApplicationStatus,
   updateMaintenanceTicketStatus,
   deleteMaintenanceTicket
 } from '../services/dataService';
-import { emitAdminOrMentorNotification } from '../services/notificationStore';
-import { ImageDropzone } from './ImageDropzone';
 import { showToast } from './ToastNotification';
-import { ModernDatePicker } from './ModernDateTimePicker';
-import { PortalImage } from './PortalImage';
-import { DEFAULT_KIOSK_IMAGE, resolveBookingKioskImage, resolveSlotImage } from '../utils/visualAssets';
 import { PaginationBar, usePagination } from './PaginationBar';
 import {
   DEFAULT_SORT_VALUE,
@@ -53,9 +52,10 @@ import {
   sortRecords
 } from '../utils/sortUtils';
 import { useConfirmDelete } from '../context/ConfirmDeleteContext';
-import { EditSlotModal } from './EditSlotModal';
+import { useLanguage } from '../context/LanguageContext';
 import { EditBookingModal, EditGrantModal, EditMaintenanceTicketModal } from './AdminEditModals';
 import { getRoleTheme } from '../utils/roleTheme';
+import { localizeBusinessCategory, localizeTicketStatus } from '../utils/i18nHelpers';
 import { AcronymText, MiddleTruncate, TabLabel } from './TypographyPrimitives';
 import {
   GoogleWorkspaceSplitPane,
@@ -80,8 +80,8 @@ interface AdminApprovalQueueProps {
   onRejectBooking: (bookingId: string, notes?: string) => Promise<void>;
   onApproveGrant: (grantId: string, notes?: string) => Promise<void>;
   onRejectGrant: (grantId: string, notes?: string) => Promise<void>;
-  onUpdateSlotStatus?: (slotId: string, newStatus: 'available' | 'occupied' | 'maintenance') => Promise<void>;
   onUpdateTicketStatus?: (ticketId: string, status: MaintenanceTicket['status'], adminNotes?: string) => Promise<void>;
+  onNavigateAdminTab?: (subTab: AdminSubTab) => void;
   onRefresh?: () => void;
 }
 
@@ -95,12 +95,14 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
   onRejectBooking,
   onApproveGrant,
   onRejectGrant,
-  onUpdateSlotStatus,
   onUpdateTicketStatus,
+  onNavigateAdminTab,
   onRefresh
 }) => {
   const { confirmDelete } = useConfirmDelete();
-  const [activeTab, setActiveTab] = useState<'overview' | 'kiosks' | 'grants' | 'facility' | 'audit'>('overview');
+  const { language } = useLanguage();
+  const isEn = language === 'en';
+  const [activeTab, setActiveTab] = useState<'overview' | 'grants' | 'facility' | 'audit'>('overview');
   const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'approved' | 'rejected'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [adminNoteInput, setAdminNoteInput] = useState<{ [key: string]: string }>({});
@@ -108,14 +110,12 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
 
   // Admin Edit / Create Modals
   const [editingBooking, setEditingBooking] = useState<CapsuleBooking | null>(null);
-  const [showCreateBooking, setShowCreateBooking] = useState(false);
   const [editingGrant, setEditingGrant] = useState<GrantApplication | null>(null);
   const [showCreateGrant, setShowCreateGrant] = useState(false);
-  const [editingSlot, setEditingSlot] = useState<CapsuleSlot | null>(null);
   const [editingTicket, setEditingTicket] = useState<MaintenanceTicket | null>(null);
   const [showCreateTicket, setShowCreateTicket] = useState(false);
 
-  // Reject Confirmation Modal State: "Adakah anda ingin tolak? Ya / Tidak"
+  // Reject Confirmation Modal State
   const [rejectModalData, setRejectModalData] = useState<{
     type: 'kiosk' | 'grant';
     id: string;
@@ -125,64 +125,35 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
   } | null>(null);
 
   // Selection states for Google Workspace Split-Pane previews
-  const [selectedBookingId, setSelectedBookingId] = useState<string | null>(null);
-  const [mobileBookingOpen, setMobileBookingOpen] = useState(false);
-
   const [selectedGrantId, setSelectedGrantId] = useState<string | null>(null);
   const [mobileGrantOpen, setMobileGrantOpen] = useState(false);
-
-  const [selectedSlotId, setSelectedSlotId] = useState<string | null>(null);
-  const [mobileSlotOpen, setMobileSlotOpen] = useState(false);
 
   const [selectedTicketId, setSelectedTicketId] = useState<string | null>(null);
   const [mobileTicketOpen, setMobileTicketOpen] = useState(false);
 
-  const [bookingSortPreset, setBookingSortPreset] = useState<string>(DEFAULT_SORT_VALUE);
   const [grantSortPreset, setGrantSortPreset] = useState<string>(DEFAULT_SORT_VALUE);
-
-  const [slotSearch, setSlotSearch] = useState('');
-  const [slotStatusFilter, setSlotStatusFilter] = useState<'all' | 'available' | 'occupied' | 'maintenance'>('all');
-  const [slotSortPreset, setSlotSortPreset] = useState<string>(DEFAULT_SORT_VALUE);
 
   const [ticketSearch, setTicketSearch] = useState('');
   const [ticketStatusFilter, setTicketStatusFilter] = useState<'all' | 'received' | 'in_progress' | 'resolved'>('all');
   const [ticketSortPreset, setTicketSortPreset] = useState<string>(DEFAULT_SORT_VALUE);
 
-  const bookingSortOptions: ToolbarSortOption[] = buildStandardSortOptions([
-    { value: 'status_pending', label: 'Status (Menunggu Dahulu)' },
-    { value: 'hub_asc', label: 'Hab Lokasi (A - Z)' },
-    { value: 'category_asc', label: 'Kategori Perniagaan (A - Z)' }
-  ]);
+  const grantSortOptions: ToolbarSortOption[] = buildStandardSortOptions(
+    [
+      { value: 'status_pending', label: isEn ? 'Status (Pending First)' : 'Status (Menunggu Dahulu)' },
+      { value: 'amount_desc', label: isEn ? 'Grant Amount (Highest)' : 'Jumlah Geran (Tertinggi)' },
+      { value: 'program_asc', label: isEn ? 'Program Name (A - Z)' : 'Nama Program (A - Z)' }
+    ],
+    isEn
+  );
 
-  const grantSortOptions: ToolbarSortOption[] = buildStandardSortOptions([
-    { value: 'status_pending', label: 'Status (Menunggu Dahulu)' },
-    { value: 'amount_desc', label: 'Jumlah Geran (Tertinggi)' },
-    { value: 'program_asc', label: 'Nama Program (A - Z)' }
-  ]);
-
-  const slotSortOptions: ToolbarSortOption[] = buildStandardSortOptions([
-    { value: 'rate_asc', label: 'Kadar Sewa (Terendah)' },
-    { value: 'rate_desc', label: 'Kadar Sewa (Tertinggi)' },
-    { value: 'district_asc', label: 'Jajahan (A - Z)' },
-    { value: 'status_available', label: 'Status (Tersedia Dahulu)' }
-  ]);
-
-  const ticketSortOptions: ToolbarSortOption[] = buildStandardSortOptions([
-    { value: 'status_received', label: 'Status (Diterima Dahulu)' },
-    { value: 'slot_asc', label: 'Kod Kiosk (A - Z)' },
-    { value: 'category_asc', label: 'Kategori Aduan (A - Z)' }
-  ]);
-
-  // Filter Bookings directly by statusFilter so real-time updates reflect consistently across tabs
-  const filteredBookings = bookings.filter((b) => {
-    const matchStatus = statusFilter === 'all' ? true : b.status === statusFilter;
-    const matchSearch =
-      (b.applicantName || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (b.businessName || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (b.slotCode || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (b.hubLocation || '').toLowerCase().includes(searchQuery.toLowerCase());
-    return matchStatus && matchSearch;
-  });
+  const ticketSortOptions: ToolbarSortOption[] = buildStandardSortOptions(
+    [
+      { value: 'status_received', label: isEn ? 'Status (Received First)' : 'Status (Diterima Dahulu)' },
+      { value: 'slot_asc', label: isEn ? 'Kiosk Code (A - Z)' : 'Kod Kiosk (A - Z)' },
+      { value: 'category_asc', label: isEn ? 'Issue Category (A - Z)' : 'Kategori Aduan (A - Z)' }
+    ],
+    isEn
+  );
 
   // Filter Grants directly by statusFilter
   const filteredGrants = grantApplications.filter((g) => {
@@ -195,17 +166,6 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
   });
 
   const statusOrder: Record<string, number> = { pending: 0, approved: 1, rejected: 2, cancelled: 3 };
-  const sortedBookings = sortRecords(filteredBookings, {
-    sortBy: bookingSortPreset,
-    getName: (b) => b.businessName || b.applicantName || b.slotCode || '',
-    customCompare: (a, b, mode) => {
-      if (mode === 'status_pending') return (statusOrder[a.status] ?? 3) - (statusOrder[b.status] ?? 3);
-      if (mode === 'hub_asc') return compareText(a.hubLocation, b.hubLocation);
-      if (mode === 'category_asc') return compareText(a.businessCategory, b.businessCategory);
-      return null;
-    }
-  });
-
   const sortedGrants = sortRecords(filteredGrants, {
     sortBy: grantSortPreset,
     getName: (g) => g.businessName || g.applicantName || g.programTitle || '',
@@ -213,31 +173,6 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
       if (mode === 'status_pending') return (statusOrder[a.status] ?? 3) - (statusOrder[b.status] ?? 3);
       if (mode === 'amount_desc') return parseNumericAmount(b.grantAmount) - parseNumericAmount(a.grantAmount);
       if (mode === 'program_asc') return compareText(a.programTitle, b.programTitle);
-      return null;
-    }
-  });
-
-  const baseFacilitySlots = slots.filter((s) => {
-    if (slotStatusFilter !== 'all' && s.status !== slotStatusFilter) return false;
-    const q = slotSearch.trim().toLowerCase();
-    if (!q) return true;
-    return (
-      (s.code || '').toLowerCase().includes(q) ||
-      (s.name || '').toLowerCase().includes(q) ||
-      (s.hubLocation || '').toLowerCase().includes(q) ||
-      (s.district || '').toLowerCase().includes(q)
-    );
-  });
-
-  const slotStatusOrder: Record<string, number> = { available: 0, occupied: 1, maintenance: 2 };
-  const filteredFacilitySlots = sortRecords(baseFacilitySlots, {
-    sortBy: slotSortPreset,
-    getName: (s) => `${s.code || ''} ${s.name || ''}`.trim(),
-    customCompare: (a, b, mode) => {
-      if (mode === 'rate_asc') return (Number(a.monthlyRate) || 0) - (Number(b.monthlyRate) || 0);
-      if (mode === 'rate_desc') return (Number(b.monthlyRate) || 0) - (Number(a.monthlyRate) || 0);
-      if (mode === 'district_asc') return compareText(a.district, b.district);
-      if (mode === 'status_available') return (slotStatusOrder[a.status] ?? 3) - (slotStatusOrder[b.status] ?? 3);
       return null;
     }
   });
@@ -267,23 +202,11 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
     }
   });
 
-  const bookingsPagination = usePagination(sortedBookings, 7, [
-    statusFilter,
-    searchQuery,
-    bookingSortPreset,
-    sortedBookings.length
-  ]);
   const grantsPagination = usePagination(sortedGrants, 7, [
     statusFilter,
     searchQuery,
     grantSortPreset,
     sortedGrants.length
-  ]);
-  const facilitySlotsPagination = usePagination(filteredFacilitySlots, 7, [
-    slotSearch,
-    slotStatusFilter,
-    slotSortPreset,
-    filteredFacilitySlots.length
   ]);
   const ticketsPagination = usePagination(sortedTickets, 7, [
     ticketSearch,
@@ -292,15 +215,6 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
     sortedTickets.length
   ]);
 
-  const selectedBooking = useMemo(
-    () =>
-      sortedBookings.find((b) => b.id === selectedBookingId) ||
-      bookingsPagination.paginatedItems[0] ||
-      sortedBookings[0] ||
-      null,
-    [sortedBookings, selectedBookingId, bookingsPagination.paginatedItems]
-  );
-
   const selectedGrant = useMemo(
     () =>
       sortedGrants.find((g) => g.id === selectedGrantId) ||
@@ -308,15 +222,6 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
       sortedGrants[0] ||
       null,
     [sortedGrants, selectedGrantId, grantsPagination.paginatedItems]
-  );
-
-  const selectedSlot = useMemo(
-    () =>
-      filteredFacilitySlots.find((s) => s.id === selectedSlotId) ||
-      facilitySlotsPagination.paginatedItems[0] ||
-      filteredFacilitySlots[0] ||
-      null,
-    [filteredFacilitySlots, selectedSlotId, facilitySlotsPagination.paginatedItems]
   );
 
   const selectedTicket = useMemo(
@@ -386,16 +291,27 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
     const html = generateMentorEndorsementOfficialHtml(letterPayload);
     const ok = await downloadHtmlAsPdf(html, `Surat_Sokongan_Mentor_${letterPayload.endorsementCode}`);
     if (ok) {
-      showToast('Surat Sokongan Mentor berjaya dimuat turun sebagai PDF.', 'success');
+      showToast(
+        isEn ? 'Mentor Endorsement Letter downloaded as PDF.' : 'Surat Sokongan Mentor berjaya dimuat turun sebagai PDF.',
+        'success'
+      );
     } else {
-      showToast('Gagal menjana PDF Surat Sokongan Mentor.', 'error');
+      showToast(
+        isEn ? 'Failed to generate Mentor Endorsement Letter PDF.' : 'Gagal menjana PDF Surat Sokongan Mentor.',
+        'error'
+      );
     }
   };
 
   const handleApproveGrant = async (id: string) => {
     const targetGrant = grantApplications.find((g) => g.id === id);
     if (!targetGrant?.mentorEndorsed) {
-      showToast('Sokongan Mentor diperlukan terlebih dahulu sebelum Pentadbir boleh meluluskan geran ini.', 'warning');
+      showToast(
+        isEn
+          ? 'Mentor endorsement is required first before Admin can approve this grant.'
+          : 'Sokongan Mentor diperlukan terlebih dahulu sebelum Pentadbir boleh meluluskan geran ini.',
+        'warning'
+      );
       return;
     }
     setActionLoading(id);
@@ -403,9 +319,14 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
       await onApproveGrant(id, adminNoteInput[id] || 'Bantuan dana geran diluluskan oleh panel penilai Hab Usahawan KBelia.');
     } catch (err: any) {
       if (err?.message === 'MENTOR_ENDORSEMENT_REQUIRED') {
-        showToast('Sokongan Mentor wajib diterima dahulu sebelum kelulusan Pentadbir.', 'warning');
+        showToast(
+          isEn
+            ? 'Mentor endorsement must be received first before Admin approval.'
+            : 'Sokongan Mentor wajib diterima dahulu sebelum kelulusan Pentadbir.',
+          'warning'
+        );
       } else {
-        showToast('Gagal meluluskan permohonan geran.', 'error');
+        showToast(isEn ? 'Failed to approve grant application.' : 'Gagal meluluskan permohonan geran.', 'error');
       }
     } finally {
       setActionLoading(null);
@@ -421,7 +342,7 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
     }
   };
 
-  // Confirmation actions for popup modal ("Ya" / "Tidak")
+  // Confirmation actions for popup modal
   const handleConfirmReject = async () => {
     if (!rejectModalData) return;
     const target = rejectModalData;
@@ -438,52 +359,45 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
     setRejectModalData(null);
   };
 
-  const handleDirectBookingStatus = async (booking: CapsuleBooking, nextStatus: BookingStatus) => {
-    setActionLoading(booking.id);
-    try {
-      await updateBookingStatus(
-        booking.id,
-        nextStatus,
-        booking.adminNotes || '',
-        booking.slotId,
-        booking.businessName,
-        booking.applicantId,
-        booking
-      );
-      showToast(`Status permohonan ${booking.businessName} ditukar kepada ${nextStatus}.`, 'success');
-      onRefresh?.();
-    } catch {
-      showToast('Gagal menukar status permohonan kiosk.', 'error');
-    } finally {
-      setActionLoading(null);
-    }
-  };
-
   const handleDeleteBookingRecord = async (booking: CapsuleBooking) => {
     try {
       await deleteCapsuleBooking(booking);
-      showToast(`Permohonan ${booking.businessName} telah dipadam.`, 'info');
+      showToast(
+        isEn ? `Application for ${booking.businessName} deleted.` : `Permohonan ${booking.businessName} telah dipadam.`,
+        'info'
+      );
       onRefresh?.();
     } catch {
-      showToast('Gagal memadam permohonan kiosk.', 'error');
+      showToast(isEn ? 'Failed to delete kiosk application.' : 'Gagal memadam permohonan kiosk.', 'error');
     }
   };
 
   const handleDirectGrantStatus = async (grant: GrantApplication, nextStatus: GrantApplication['status']) => {
     if (nextStatus === 'approved' && !grant.mentorEndorsed) {
-      showToast('Permohonan geran ini wajib disokong Mentor terlebih dahulu sebelum diluluskan.', 'warning');
+      showToast(
+        isEn
+          ? 'This grant application must be endorsed by a Mentor before approval.'
+          : 'Permohonan geran ini wajib disokong Mentor terlebih dahulu sebelum diluluskan.',
+        'warning'
+      );
       return;
     }
     setActionLoading(grant.id);
     try {
       await updateGrantApplicationStatus(grant.id, nextStatus, grant.adminNotes || '', grant);
-      showToast(`Status permohonan geran ${grant.businessName} dikemas kini.`, 'success');
+      showToast(
+        isEn ? `Grant status for ${grant.businessName} updated.` : `Status permohonan geran ${grant.businessName} dikemas kini.`,
+        'success'
+      );
       onRefresh?.();
     } catch (err: any) {
       if (err?.message === 'MENTOR_ENDORSEMENT_REQUIRED') {
-        showToast('Permohonan geran belum mendapat sokongan Mentor.', 'warning');
+        showToast(
+          isEn ? 'Grant application has not received Mentor endorsement yet.' : 'Permohonan geran belum mendapat sokongan Mentor.',
+          'warning'
+        );
       } else {
-        showToast('Gagal menukar status permohonan geran.', 'error');
+        showToast(isEn ? 'Failed to update grant application status.' : 'Gagal menukar status permohonan geran.', 'error');
       }
     } finally {
       setActionLoading(null);
@@ -493,10 +407,13 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
   const handleDeleteGrantRecord = async (grant: GrantApplication) => {
     try {
       await deleteGrantApplication(grant.id);
-      showToast(`Permohonan geran ${grant.businessName} telah dipadam.`, 'info');
+      showToast(
+        isEn ? `Grant application for ${grant.businessName} deleted.` : `Permohonan geran ${grant.businessName} telah dipadam.`,
+        'info'
+      );
       onRefresh?.();
     } catch {
-      showToast('Gagal memadam permohonan geran.', 'error');
+      showToast(isEn ? 'Failed to delete grant application.' : 'Gagal memadam permohonan geran.', 'error');
     }
   };
 
@@ -504,10 +421,13 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
     setActionLoading(ticket.id);
     try {
       await updateMaintenanceTicketStatus(ticket.id, nextStatus, ticket.adminNotes, ticket);
-      showToast(`Status tiket aduan ${ticket.slotCode} dikemas kini.`, 'success');
+      showToast(
+        isEn ? `Ticket status for ${ticket.slotCode} updated.` : `Status tiket aduan ${ticket.slotCode} dikemas kini.`,
+        'success'
+      );
       onRefresh?.();
     } catch {
-      showToast('Gagal menukar status tiket aduan.', 'error');
+      showToast(isEn ? 'Failed to update ticket status.' : 'Gagal menukar status tiket aduan.', 'error');
     } finally {
       setActionLoading(null);
     }
@@ -516,149 +436,24 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
   const handleDeleteTicketRecord = async (ticket: MaintenanceTicket) => {
     try {
       await deleteMaintenanceTicket(ticket.id);
-      showToast(`Tiket aduan ${ticket.slotCode} telah dipadam.`, 'info');
+      showToast(
+        isEn ? `Ticket ${ticket.slotCode} deleted.` : `Tiket aduan ${ticket.slotCode} telah dipadam.`,
+        'info'
+      );
       onRefresh?.();
     } catch {
-      showToast('Gagal memadam tiket aduan.', 'error');
-    }
-  };
-
-  const handleDeleteSlotRecord = async (slot: CapsuleSlot) => {
-    try {
-      await deleteCapsuleSlot(slot.id);
-      showToast(`Slot kiosk ${slot.code} telah dipadam.`, 'info');
-      onRefresh?.();
-    } catch {
-      showToast('Gagal memadam slot kiosk.', 'error');
+      showToast(isEn ? 'Failed to delete maintenance ticket.' : 'Gagal memadam tiket aduan.', 'error');
     }
   };
 
   // State for Official Approval Report Modal
   const [showOfficialReport, setShowOfficialReport] = useState(false);
 
-  // State for Add Capsule Slot Modal
-  const [showAddSlotModal, setShowAddSlotModal] = useState(false);
-  const [slotCode, setSlotCode] = useState('');
-  const [slotName, setSlotName] = useState('');
-  const [slotHub, setSlotHub] = useState('Hab Usahawan Bachok');
-  const [slotDistrict, setSlotDistrict] = useState<KelantanDistrict>('Bachok');
-  const [slotSize, setSlotSize] = useState('10ft x 10ft Kapsul Standard');
-  const [slotMonthlyRate, setSlotMonthlyRate] = useState('150');
-  const [slotAmenities, setSlotAmenities] = useState('Palam Elektrik 13A, WiFi 500Mbps, Rak Paparan Bertingkat');
-  const [slotImageUrl, setSlotImageUrl] = useState(DEFAULT_KIOSK_IMAGE);
-  const [savingSlot, setSavingSlot] = useState(false);
-
-  // State for Add Program Modal
-  const [showAddProgramModal, setShowAddProgramModal] = useState(false);
-  const [progTitle, setProgTitle] = useState('');
-  const [progCategory, setProgCategory] = useState<YouthProgram['category']>('Geran & Dana');
-  const [progDate, setProgDate] = useState('Sepanjang Bulan');
-  const [progLocation, setProgLocation] = useState('Hub Keusahawanan Belia Kelantan');
-  const [progAmount, setProgAmount] = useState('RM3,000');
-  const [progDesc, setProgDesc] = useState('');
-  const [progOrganizer, setProgOrganizer] = useState('Unit Keusahawanan Belia Kelantan');
-  const [savingProgram, setSavingProgram] = useState(false);
-
-  const { handleBackdropClick: handleAddSlotBackdropClick } = useModalDismiss(
-    showAddSlotModal,
-    () => setShowAddSlotModal(false),
-    savingSlot
-  );
-  const { handleBackdropClick: handleAddProgramBackdropClick } = useModalDismiss(
-    showAddProgramModal,
-    () => setShowAddProgramModal(false),
-    savingProgram
-  );
   const { handleBackdropClick: handleRejectBackdropClick } = useModalDismiss(
     Boolean(rejectModalData),
     handleCancelReject,
     Boolean(actionLoading)
   );
-
-  // Handle Save New Slot Directly by Admin
-  const handleCreateSlot = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!slotCode.trim() || !slotName.trim()) {
-      showToast('Sila lengkapkan kod dan nama unit kiosk.', 'error');
-      return;
-    }
-    try {
-      setSavingSlot(true);
-      const amenitiesList = slotAmenities.split(',').map(s => s.trim()).filter(Boolean);
-      await saveCapsuleSlot({
-        code: slotCode.toUpperCase(),
-        name: slotName,
-        hubLocation: slotHub,
-        district: slotDistrict,
-        size: slotSize,
-        monthlyRate: parseFloat(slotMonthlyRate) || 150,
-        dailyRate: Math.round((parseFloat(slotMonthlyRate) || 150) / 10),
-        status: 'available',
-        amenities: amenitiesList,
-        imageUrl: slotImageUrl
-      });
-
-      emitAdminOrMentorNotification({
-        title: `Kiosk Niaga Baharu: ${slotCode.toUpperCase()}`,
-        message: `${slotName} di jajahan ${slotDistrict} kini dibuka untuk permohonan usahawan belia Kelantan (RM${slotMonthlyRate} sebulan).`,
-        type: 'kiosk',
-        senderRole: 'admin',
-        sender: 'Pentadbir KBelia'
-      });
-
-      setShowAddSlotModal(false);
-      setSlotCode('');
-      setSlotName('');
-      showToast('Kiosk baharu berjaya didaftarkan!', 'success');
-      if (onRefresh) onRefresh();
-    } catch (err) {
-      console.error(err);
-      showToast('Gagal menambah kiosk baharu.', 'error');
-    } finally {
-      setSavingSlot(false);
-    }
-  };
-
-  // Handle Save New Program Directly by Admin
-  const handleCreateProgram = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!progTitle.trim()) {
-      showToast('Sila lengkapkan tajuk program atau geran.', 'error');
-      return;
-    }
-    try {
-      setSavingProgram(true);
-      await saveProgram({
-        title: progTitle,
-        category: progCategory,
-        date: progDate || 'Sepanjang Bulan',
-        location: progLocation,
-        grantAmount: progAmount,
-        description: progDesc,
-        organizer: progOrganizer,
-        isFeatured: true
-      });
-
-      emitAdminOrMentorNotification({
-        title: `Pengumuman Geran & Program: ${progTitle}`,
-        message: `${progTitle} (${progAmount}) kini dibuka untuk penyertaan usahawan belia Kelantan.`,
-        type: 'grant',
-        senderRole: 'admin',
-        sender: 'Pentadbir KBelia'
-      });
-
-      setShowAddProgramModal(false);
-      setProgTitle('');
-      setProgDesc('');
-      showToast('Program & geran baharu berjaya diterbitkan!', 'success');
-      if (onRefresh) onRefresh();
-    } catch (err) {
-      console.error(err);
-      showToast('Gagal menambah program geran baharu.', 'error');
-    } finally {
-      setSavingProgram(false);
-    }
-  };
 
   // District Demand Calculation
   const districtDemandCount: { [key: string]: number } = {};
@@ -672,13 +467,13 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
       {/* Top Header */}
       <div className={`-mx-5 -mt-5 md:-mx-6 md:-mt-6 px-5 pt-5 md:px-6 md:pt-6 pb-4 mb-4 border-b rounded-t-3xl ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
         <h2 className="text-xl sm:text-2xl font-extrabold text-stone-900 dark:text-[#F5F2EC] tracking-tight">
-          Pusat Semakan Permohonan &amp; Pengurusan Kiosk
+          {isEn ? 'Application Review & Kiosk Management Center' : 'Pusat Semakan Permohonan & Pengurusan Kiosk'}
         </h2>
       </div>
 
-      {/* Main Tab Segmented Controls + Quick Actions */}
+      {/* Main Tab Segmented Controls + Report Action */}
       <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
-        <div className="flex items-center gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Kategori semakan pentadbir">
+        <div className="flex items-center gap-2 overflow-x-auto pb-1" role="tablist" aria-label={isEn ? 'Admin review categories' : 'Kategori semakan pentadbir'}>
           <button
             type="button"
             role="tab"
@@ -691,22 +486,7 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
             }`}
           >
             <LayoutDashboard className="w-3.5 h-3.5" />
-            <TabLabel text="Ringkasan 3-Kolum" />
-          </button>
-
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'kiosks'}
-            onClick={() => setActiveTab('kiosks')}
-            className={`px-4 py-2 rounded-xl text-sm transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${
-              activeTab === 'kiosks'
-                ? `${adminTheme.segmentedActiveClass} font-bold`
-                : `${adminTheme.secondaryButtonClass} font-semibold`
-            }`}
-          >
-            <Store className="w-3.5 h-3.5" />
-            <TabLabel text="Kiosk" />
+            <TabLabel text={isEn ? 'Overview' : 'Ringkasan'} />
           </button>
 
           <button
@@ -721,7 +501,7 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
             }`}
           >
             <Coins className="w-3.5 h-3.5" />
-            <TabLabel text="Geran" />
+            <TabLabel text={isEn ? 'Grants' : 'Geran'} />
           </button>
 
           <button
@@ -736,7 +516,7 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
             }`}
           >
             <Wrench className="w-3.5 h-3.5" />
-            <TabLabel text="Fasiliti" />
+            <TabLabel text={isEn ? 'Facility Issues' : 'Aduan Fasiliti'} />
           </button>
 
           <button
@@ -751,37 +531,19 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
             }`}
           >
             <TrendingUp className="w-3.5 h-3.5" />
-            <TabLabel text="Peta Audit" />
+            <TabLabel text={isEn ? 'Audit Map' : 'Peta Audit'} />
           </button>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => setShowAddSlotModal(true)}
-            className={`px-3.5 py-2 rounded-xl text-sm font-bold flex items-center gap-1.5 transition-all shadow-xs cursor-pointer ${adminTheme.primaryButtonClass}`}
-          >
-            <Building2 className="w-3.5 h-3.5" />
-            <span>Daftar Kiosk Niaga</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setShowAddProgramModal(true)}
-            className={`px-3.5 py-2 rounded-xl text-sm font-bold flex items-center gap-1.5 transition-all shadow-xs cursor-pointer ${adminTheme.secondaryButtonClass}`}
-          >
-            <Award className={`w-3.5 h-3.5 ${adminTheme.accentTextClass}`} />
-            <span>Terbit Program</span>
-          </button>
-
-          <button
-            type="button"
             onClick={() => setShowOfficialReport(true)}
             className={`px-3.5 py-2 rounded-xl text-sm font-bold flex items-center gap-1.5 transition-all shadow-xs cursor-pointer ${adminTheme.secondaryButtonClass}`}
-            title="Muat turun ringkasan rasmi kelulusan"
+            title={isEn ? 'Download official approval summary' : 'Muat turun ringkasan rasmi kelulusan'}
           >
             <Printer className="w-3.5 h-3.5 opacity-80" />
-            <span>Laporan PDF</span>
+            <span>{isEn ? 'PDF Report' : 'Laporan PDF'}</span>
           </button>
         </div>
       </div>
@@ -799,7 +561,7 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
               <div className={`flex items-center gap-2.5 pb-3 mb-2 border-b ${adminTheme.dividerClass}`}>
                 <Store className={`w-4.5 h-4.5 shrink-0 ${adminTheme.accentTextClass}`} />
                 <h4 className="text-base sm:text-lg font-extrabold text-stone-900 dark:text-[#F5F2EC] tracking-tight">
-                  Permohonan Sewa Kiosk
+                  {isEn ? 'Kiosk Rental Applications' : 'Permohonan Sewa Kiosk'}
                 </h4>
               </div>
 
@@ -808,8 +570,12 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                 {bookings.filter(b => b.status === 'pending').length === 0 ? (
                   <div className={`text-center py-10 border border-dashed rounded-xl mt-2 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
                     <CheckCircle2 className="w-8 h-8 text-stone-400 dark:text-stone-500 mx-auto mb-1" />
-                    <p className="text-sm font-bold text-stone-900 dark:text-[#F5F2EC]">Semua Permohonan Selesai Disemak</p>
-                    <p className="text-[0.9375rem] text-stone-600 dark:text-stone-300 mt-0.5">Tiada permohonan baru menunggu kelulusan.</p>
+                    <p className="text-sm font-bold text-stone-900 dark:text-[#F5F2EC]">
+                      {isEn ? 'All Applications Reviewed' : 'Semua Permohonan Selesai Disemak'}
+                    </p>
+                    <p className="text-[0.9375rem] text-stone-600 dark:text-stone-300 mt-0.5">
+                      {isEn ? 'No new applications awaiting approval.' : 'Tiada permohonan baru menunggu kelulusan.'}
+                    </p>
                   </div>
                 ) : (
                   bookings.filter(b => b.status === 'pending').slice(0, 5).map(b => (
@@ -821,25 +587,29 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                             <span className="text-sm text-stone-600 dark:text-stone-300">· {b.hubLocation.split(' ')[0]}</span>
                           </div>
                           <h5 className="text-sm font-bold text-stone-900 dark:text-[#F5F2EC]">{b.businessName}</h5>
-                          <p className="text-[0.9375rem] text-stone-600 dark:text-stone-300">{b.applicantName} · {b.businessCategory}</p>
+                          <p className="text-[0.9375rem] text-stone-600 dark:text-stone-300">
+                            {b.applicantName} · {localizeBusinessCategory(b.businessCategory, language)}
+                          </p>
                         </div>
-                        <span className="text-[0.8125rem] font-semibold text-amber-700 dark:text-amber-300 shrink-0">Menunggu</span>
+                        <span className="text-[0.8125rem] font-semibold text-amber-700 dark:text-amber-300 shrink-0">
+                          {isEn ? 'Pending' : 'Menunggu'}
+                        </span>
                       </div>
 
                       <div className="flex items-center justify-end pt-1">
                         <RowActionMenu
                           buttonClassName={adminTheme.iconButtonClass}
                           menuWidthClass="w-52"
-                          ariaLabel={`Tindakan untuk ${b.businessName}`}
+                          ariaLabel={`${isEn ? 'Actions for' : 'Tindakan untuk'} ${b.businessName}`}
                           items={[
                             {
-                              label: 'Luluskan Permohonan',
+                              label: isEn ? 'Approve Application' : 'Luluskan Permohonan',
                               icon: <Check className="w-3.5 h-3.5" />,
                               tone: 'accent',
                               onClick: () => handleApproveBooking(b.id)
                             },
                             {
-                              label: 'Tolak Permohonan',
+                              label: isEn ? 'Reject Application' : 'Tolak Permohonan',
                               icon: <XCircle className="w-3.5 h-3.5" />,
                               tone: 'danger',
                               onClick: () =>
@@ -852,19 +622,19 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                                 })
                             },
                             {
-                              label: 'Sunting Rekod',
+                              label: isEn ? 'Edit Record' : 'Sunting Rekod',
                               icon: <Edit3 className="w-3.5 h-3.5" />,
                               onClick: () => setEditingBooking(b)
                             },
                             {
-                              label: 'Padam Rekod',
+                              label: isEn ? 'Delete Record' : 'Padam Rekod',
                               icon: <Trash2 className="w-3.5 h-3.5" />,
                               tone: 'danger',
                               dividerBefore: true,
                               onClick: () =>
                                 confirmDelete({
                                   itemName: `${b.businessName} (${b.slotCode})`,
-                                  itemType: 'Permohonan Kiosk',
+                                  itemType: isEn ? 'Kiosk Application' : 'Permohonan Kiosk',
                                   onConfirm: () => handleDeleteBookingRecord(b)
                                 })
                             }
@@ -887,7 +657,7 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
               <div className={`flex items-center gap-2.5 pb-3 mb-2 border-b ${adminTheme.dividerClass}`}>
                 <Coins className={`w-4.5 h-4.5 shrink-0 ${adminTheme.accentStrongTextClass}`} />
                 <h4 className="text-base sm:text-lg font-extrabold text-stone-900 dark:text-[#F5F2EC] tracking-tight">
-                  Permohonan Geran &amp; Pembiayaan
+                  {isEn ? 'Grant & Funding Applications' : 'Permohonan Geran & Pembiayaan'}
                 </h4>
               </div>
 
@@ -896,8 +666,12 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                 {grantApplications.filter(g => g.status === 'pending').length === 0 ? (
                   <div className={`text-center py-10 border border-dashed rounded-xl mt-2 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
                     <Award className="w-8 h-8 text-stone-400 dark:text-stone-500 mx-auto mb-1" />
-                    <p className="text-sm font-bold text-stone-900 dark:text-[#F5F2EC]">Tiada Permohonan Geran Tertangguh</p>
-                    <p className="text-[0.9375rem] text-stone-600 dark:text-stone-300 mt-0.5">Semua semakan kelayakan pembiayaan telah diproses.</p>
+                    <p className="text-sm font-bold text-stone-900 dark:text-[#F5F2EC]">
+                      {isEn ? 'No Pending Grant Applications' : 'Tiada Permohonan Geran Tertangguh'}
+                    </p>
+                    <p className="text-[0.9375rem] text-stone-600 dark:text-stone-300 mt-0.5">
+                      {isEn ? 'All funding eligibility reviews have been processed.' : 'Semua semakan kelayakan pembiayaan telah diproses.'}
+                    </p>
                   </div>
                 ) : (
                   grantApplications.filter(g => g.status === 'pending').slice(0, 5).map(g => (
@@ -906,7 +680,7 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                         <div>
                           <div className="flex items-center gap-1.5">
                             <span className="font-mono text-[0.8125rem] font-bold text-stone-900 dark:text-[#F5F2EC]">{g.grantAmount || 'RM 3,000'}</span>
-                            <span className="text-sm text-stone-600 dark:text-stone-300">· {g.district || g.businessCategory || 'Kelantan'}</span>
+                            <span className="text-sm text-stone-600 dark:text-stone-300">· {g.district || localizeBusinessCategory(g.businessCategory, language) || 'Kelantan'}</span>
                           </div>
                           <h5 className="text-sm font-bold text-stone-900 dark:text-[#F5F2EC]">{g.programTitle}</h5>
                           <p className="text-[0.9375rem] text-stone-600 dark:text-stone-300">{g.applicantName} ({g.businessName})</p>
@@ -916,12 +690,18 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                               : 'text-amber-700 dark:text-amber-300'
                           }`}>
                             {g.mentorEndorsed
-                              ? `Disokong Mentor: ${g.endorsedByMentorName || 'Panel Mentor'}${g.endorsementCode ? ` (${g.endorsementCode})` : ''}`
+                              ? isEn
+                                ? `Mentor Endorsed: ${g.endorsedByMentorName || 'Mentor Panel'}${g.endorsementCode ? ` (${g.endorsementCode})` : ''}`
+                                : `Disokong Mentor: ${g.endorsedByMentorName || 'Panel Mentor'}${g.endorsementCode ? ` (${g.endorsementCode})` : ''}`
+                              : isEn
+                              ? 'Awaiting Mentor Endorsement'
                               : 'Menunggu Sokongan Mentor'}
                           </p>
                         </div>
                         <span className="text-[0.8125rem] font-semibold text-amber-700 dark:text-amber-300 shrink-0">
-                          {g.mentorEndorsed ? 'Sedia Lulus' : 'Semakan Mentor'}
+                          {g.mentorEndorsed
+                            ? isEn ? 'Ready to Approve' : 'Sedia Lulus'
+                            : isEn ? 'Mentor Review' : 'Semakan Mentor'}
                         </span>
                       </div>
 
@@ -929,19 +709,19 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                         <RowActionMenu
                           buttonClassName={adminTheme.iconButtonClass}
                           menuWidthClass="w-56"
-                          ariaLabel={`Tindakan untuk ${g.businessName}`}
+                          ariaLabel={`${isEn ? 'Actions for' : 'Tindakan untuk'} ${g.businessName}`}
                           items={[
                             {
                               label: g.mentorEndorsed
-                                ? 'Luluskan Permohonan'
-                                : 'Lulus (Perlu Sokongan Mentor)',
+                                ? isEn ? 'Approve Application' : 'Luluskan Permohonan'
+                                : isEn ? 'Approve (Requires Mentor Endorsement)' : 'Lulus (Perlu Sokongan Mentor)',
                               icon: <Check className="w-3.5 h-3.5" />,
                               tone: 'accent',
                               disabled: !g.mentorEndorsed || actionLoading === g.id,
                               onClick: () => handleApproveGrant(g.id)
                             },
                             {
-                              label: 'Tolak Permohonan',
+                              label: isEn ? 'Reject Application' : 'Tolak Permohonan',
                               icon: <XCircle className="w-3.5 h-3.5" />,
                               tone: 'danger',
                               onClick: () =>
@@ -956,26 +736,26 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                             ...(g.mentorEndorsed
                               ? [
                                   {
-                                    label: 'Muat Turun Surat Sokongan (PDF)',
+                                    label: isEn ? 'Download Endorsement Letter (PDF)' : 'Muat Turun Surat Sokongan (PDF)',
                                     icon: <Download className="w-3.5 h-3.5" />,
                                     onClick: () => void handleDownloadGrantEndorsementPdf(g)
                                   }
                                 ]
                               : []),
                             {
-                              label: 'Sunting Rekod',
+                              label: isEn ? 'Edit Record' : 'Sunting Rekod',
                               icon: <Edit3 className="w-3.5 h-3.5" />,
                               onClick: () => setEditingGrant(g)
                             },
                             {
-                              label: 'Padam Rekod',
+                              label: isEn ? 'Delete Record' : 'Padam Rekod',
                               icon: <Trash2 className="w-3.5 h-3.5" />,
                               tone: 'danger',
                               dividerBefore: true,
                               onClick: () =>
                                 confirmDelete({
                                   itemName: `${g.businessName} (${g.programTitle})`,
-                                  itemType: 'Permohonan Geran',
+                                  itemType: isEn ? 'Grant Application' : 'Permohonan Geran',
                                   onConfirm: () => handleDeleteGrantRecord(g)
                                 })
                             }
@@ -989,434 +769,93 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
             </div>
           </div>
 
-          {/* Kolum 3: Kawalan Fasiliti Kiosk & Tindakan Pantas */}
+          {/* Kolum 3: Kawalan Fasiliti & Navigasi Pantas */}
           <div
             style={{ '--stagger': 2 } as React.CSSProperties}
-            className={`animate-dashboard-card relative overflow-hidden min-w-0 rounded-2xl border p-4 sm:p-5 shadow-2xs flex flex-col justify-start h-full ${adminTheme.surfaceClass}`}
+            className={`animate-dashboard-card relative overflow-hidden min-w-0 rounded-2xl border p-4 sm:p-5 shadow-2xs flex flex-col justify-between h-full ${adminTheme.surfaceClass}`}
           >
             <div>
               <div className={`flex items-center gap-2.5 pb-3 mb-3 border-b ${adminTheme.dividerClass}`}>
                 <Wrench className={`w-4.5 h-4.5 shrink-0 ${adminTheme.accentTextClass}`} />
                 <h4 className="text-base sm:text-lg font-extrabold text-stone-900 dark:text-[#F5F2EC] tracking-tight">
-                  Fasiliti &amp; Tindakan Pantas
+                  {isEn ? 'Facilities & Quick Shortcuts' : 'Fasiliti & Pautan Pengurusan'}
                 </h4>
               </div>
 
-              {/* Action Buttons */}
+              {/* Clean Navigation Shortcuts to Dedicated Pages */}
               <div className="space-y-2 mb-4">
                 <button
                   type="button"
-                  onClick={() => setShowAddSlotModal(true)}
+                  onClick={() => onNavigateAdminTab?.('bookings')}
                   className={`w-full py-2 px-3 rounded-xl text-sm font-bold flex items-center justify-center gap-1.5 transition-all shadow-2xs cursor-pointer ${adminTheme.primaryButtonClass}`}
                 >
-                  <Building2 className="w-3.5 h-3.5" />
-                  <span>Daftar Kiosk</span>
+                  <Store className="w-3.5 h-3.5" />
+                  <span>{isEn ? 'Review All Kiosk Applications' : 'Semak Semua Mohon Kiosk'}</span>
                 </button>
 
                 <button
                   type="button"
-                  onClick={() => setShowAddProgramModal(true)}
+                  onClick={() => onNavigateAdminTab?.('slots')}
+                  className={`w-full py-2 px-3 rounded-xl text-sm font-bold flex items-center justify-center gap-1.5 transition-all shadow-2xs cursor-pointer ${adminTheme.secondaryButtonClass}`}
+                >
+                  <Building2 className={`w-3.5 h-3.5 ${adminTheme.accentTextClass}`} />
+                  <span>{isEn ? `Manage Kiosk Slots (${slots.length})` : `Urus Slot Kiosk (${slots.length})`}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => onNavigateAdminTab?.('programs')}
                   className={`w-full py-2 px-3 rounded-xl text-sm font-bold flex items-center justify-center gap-1.5 transition-all shadow-2xs cursor-pointer ${adminTheme.secondaryButtonClass}`}
                 >
                   <Award className={`w-3.5 h-3.5 ${adminTheme.accentTextClass}`} />
-                  <span>Terbit Program</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setShowOfficialReport(true)}
-                  className={`w-full py-2 px-3 rounded-xl text-sm font-bold flex items-center justify-center gap-1.5 transition-all shadow-2xs cursor-pointer ${adminTheme.secondaryButtonClass}`}
-                >
-                  <Printer className="w-3.5 h-3.5 opacity-80" />
-                  <span>Laporan PDF</span>
+                  <span>{isEn ? 'Manage Programs & Grants' : 'Urus Program & Geran'}</span>
                 </button>
               </div>
 
               {/* Recent Slots snippet */}
               <div className={`divide-y max-h-[180px] overflow-y-auto pr-1 ${adminTheme.dividerClass}`}>
-                <span className="text-[0.8125rem] font-bold text-stone-500 dark:text-stone-400 kbelia-small-caps block pb-1.5">Kiosk Diurus:</span>
+                <span className="text-[0.8125rem] font-bold text-stone-500 dark:text-stone-400 kbelia-small-caps block pb-1.5">
+                  {isEn
+                    ? `Kiosk Units Summary (${slots.filter((s) => s.status === 'available').length} available):`
+                    : `Ringkasan Unit Kiosk (${slots.filter((s) => s.status === 'available').length} kosong):`}
+                </span>
                 {slots.slice(0, 4).map(slot => (
                   <div key={slot.id} className="flex items-center justify-between text-sm py-2">
                     <span className="font-semibold text-stone-900 dark:text-[#F5F2EC] truncate pr-2">{slot.name} ({slot.code})</span>
                     <span className={`text-[0.8125rem] font-semibold shrink-0 ${slot.status === 'available' ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-300'}`}>
-                      {slot.status === 'available' ? 'Kosong' : 'Disewa'}
+                      {slot.status === 'available'
+                        ? isEn ? 'Available' : 'Kosong'
+                        : slot.status === 'maintenance'
+                        ? isEn ? 'Maintenance' : 'Pembaikan'
+                        : isEn ? 'Occupied' : 'Disewa'}
                     </span>
                   </div>
                 ))}
               </div>
             </div>
+
+            {maintenanceTickets.filter((t) => t.status !== 'resolved').length > 0 && (
+              <button
+                type="button"
+                onClick={() => setActiveTab('facility')}
+                className={`mt-4 w-full py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-between transition-colors cursor-pointer ${adminTheme.surfaceMutedClass} border ${adminTheme.dividerClass} hover:opacity-90`}
+              >
+                <span className="flex items-center gap-1.5 text-amber-700 dark:text-amber-300">
+                  <Wrench className="w-3.5 h-3.5" />
+                  <span>
+                    {maintenanceTickets.filter((t) => t.status !== 'resolved').length}{' '}
+                    {isEn ? 'Active Facility Tickets' : 'Aduan Fasiliti Aktif'}
+                  </span>
+                </span>
+                <span className={adminTheme.accentTextClass}>{isEn ? 'Review' : 'Semak'} &rarr;</span>
+              </button>
+            )}
           </div>
 
         </div>
       )}
 
-      {/* TAB 1: KIOSK BOOKINGS (Google Workspace Split-Pane) */}
-      {activeTab === 'kiosks' && (
-        <div key="kiosks" className="space-y-4 animate-dashboard-tab">
-          <WorkspaceHeaderCard
-            role="admin"
-            icon={<Store className="w-5 h-5" />}
-            title="Permohonan Kiosk"
-            subtitle="Semak cadangan perniagaan, tempoh sewaan, dan catatan kelulusan kiosk."
-            rightActions={
-              <button
-                type="button"
-                onClick={() => {
-                  setEditingBooking(null);
-                  setShowCreateBooking(true);
-                }}
-                className={`px-3.5 py-2 rounded-xl text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${adminTheme.primaryButtonClass}`}
-              >
-                <Plus className="w-4 h-4" />
-                <span>Tambah</span>
-              </button>
-            }
-            searchValue={searchQuery}
-            onSearchChange={setSearchQuery}
-            searchPlaceholder="Cari pemohon, syarikat atau kod..."
-            filterCount={(statusFilter !== 'all' ? 1 : 0) + (bookingSortPreset !== DEFAULT_SORT_VALUE ? 1 : 0)}
-            onResetFilters={() => {
-              setStatusFilter('all');
-              setBookingSortPreset(DEFAULT_SORT_VALUE);
-              setMobileBookingOpen(false);
-            }}
-            sortOptions={bookingSortOptions}
-            sortValue={bookingSortPreset}
-            onSortChange={setBookingSortPreset}
-            filterContent={
-              <div>
-                <span className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1.5">
-                  Status Permohonan
-                </span>
-                <div className="grid grid-cols-2 gap-1.5">
-                  {(
-                    [
-                      { id: 'all', label: 'Semua' },
-                      { id: 'pending', label: 'Menunggu' },
-                      { id: 'approved', label: 'Lulus' },
-                      { id: 'rejected', label: 'Ditolak' }
-                    ] as const
-                  ).map((opt) => (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => {
-                        setStatusFilter(opt.id);
-                        setMobileBookingOpen(false);
-                      }}
-                      className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer transition-colors ${
-                        statusFilter === opt.id
-                          ? adminTheme.activeMiniBtnClass
-                          : adminTheme.secondaryButtonClass
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            }
-          />
 
-          {sortedBookings.length === 0 ? (
-            <div className={`rounded-2xl border py-12 px-6 text-center space-y-2 ${adminTheme.surfaceClass}`}>
-              <Store className="w-9 h-9 text-black/30 dark:text-white/30 mx-auto" />
-              <p className="text-sm font-bold text-black dark:text-white kbelia-trim">
-                Tiada rekod permohonan kiosk sepadan dengan tapisan semasa.
-              </p>
-              {(searchQuery || statusFilter !== 'all' || bookingSortPreset !== DEFAULT_SORT_VALUE) && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSearchQuery('');
-                    setStatusFilter('all');
-                    setBookingSortPreset(DEFAULT_SORT_VALUE);
-                  }}
-                  className={`mt-1 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold cursor-pointer ${adminTheme.secondaryButtonClass}`}
-                >
-                  Set Semula
-                </button>
-              )}
-            </div>
-          ) : (
-            <GoogleWorkspaceSplitPane
-              role="admin"
-              mobileOpen={mobileBookingOpen && Boolean(selectedBooking)}
-              onMobileClose={() => setMobileBookingOpen(false)}
-              mobileTitle={selectedBooking ? `${selectedBooking.slotCode} · ${selectedBooking.businessName}` : undefined}
-              leftHeader={
-                <div className={`px-4 py-2.5 border-b flex items-center justify-between text-xs font-semibold text-stone-600 dark:text-stone-300 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
-                  <span>{sortedBookings.length} permohonan dipaparkan</span>
-                  {(searchQuery || statusFilter !== 'all' || bookingSortPreset !== DEFAULT_SORT_VALUE) && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSearchQuery('');
-                        setStatusFilter('all');
-                        setBookingSortPreset(DEFAULT_SORT_VALUE);
-                      }}
-                      className={`font-bold hover:underline cursor-pointer ${adminTheme.accentTextClass}`}
-                    >
-                      Set Semula
-                    </button>
-                  )}
-                </div>
-              }
-              leftContent={bookingsPagination.paginatedItems.map((booking) => {
-                const isSelected = selectedBooking?.id === booking.id;
-                return (
-                  <div
-                    key={booking.id}
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => {
-                      setSelectedBookingId(booking.id);
-                      setMobileBookingOpen(true);
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        setSelectedBookingId(booking.id);
-                        setMobileBookingOpen(true);
-                      }
-                    }}
-                    className={`px-4 py-3.5 cursor-pointer transition-colors flex items-start gap-3 ${
-                      isSelected ? getWorkspaceActiveRowClass('admin') : adminTheme.rowHoverClass
-                    }`}
-                  >
-                    <div className={`w-20 h-20 rounded-xl overflow-hidden border shrink-0 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
-                      <PortalImage
-                        src={resolveBookingKioskImage(booking, slots)}
-                        alt={`Reka bentuk kiosk ${booking.slotName}`}
-                        fallbackType="kiosk"
-                        fallbackLabel={booking.slotCode}
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <div className="flex items-start justify-between gap-2">
-                        <p className="text-sm font-bold text-stone-900 dark:text-[#F5F2EC] leading-snug truncate kbelia-trim">
-                          {booking.slotCode} · {booking.businessName}
-                        </p>
-                        <span
-                          className={`text-[11px] font-bold shrink-0 px-2 py-0.5 rounded-lg ${
-                            booking.status === 'approved'
-                              ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300'
-                              : booking.status === 'rejected'
-                              ? 'bg-rose-500/12 text-rose-700 dark:text-rose-300'
-                              : booking.status === 'cancelled'
-                              ? 'bg-stone-500/12 text-stone-600 dark:text-stone-400'
-                              : 'bg-amber-500/12 text-amber-700 dark:text-amber-300'
-                          }`}
-                        >
-                          {booking.status === 'approved'
-                            ? 'Diluluskan'
-                            : booking.status === 'rejected'
-                            ? 'Ditolak'
-                            : booking.status === 'cancelled'
-                            ? 'Dibatalkan'
-                            : 'Menunggu'}
-                        </span>
-                      </div>
-                      <p className="text-xs text-stone-500 dark:text-stone-400 truncate">
-                        {booking.applicantName} · {booking.hubLocation}
-                      </p>
-                    </div>
-                  </div>
-                );
-              })}
-              leftFooter={
-                <PaginationBar
-                  currentPage={bookingsPagination.currentPage}
-                  totalItems={bookingsPagination.totalItems}
-                  itemsPerPage={7}
-                  onPageChange={bookingsPagination.setCurrentPage}
-                  itemLabel="permohonan kiosk"
-                  accent="amber"
-                />
-              }
-              rightContent={
-                selectedBooking ? (
-                  <div>
-                    <SidePreviewHeader
-                      role="admin"
-                      media={
-                        <div className={`w-24 h-24 rounded-xl overflow-hidden border ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
-                          <PortalImage
-                            src={resolveBookingKioskImage(selectedBooking, slots)}
-                            alt={selectedBooking.slotName}
-                            fallbackType="kiosk"
-                            fallbackLabel={selectedBooking.slotCode}
-                            className="w-full h-full object-cover"
-                          />
-                        </div>
-                      }
-                      title={`${selectedBooking.slotCode} · ${selectedBooking.businessName}`}
-                      status={
-                        <span
-                          className={`px-2.5 py-0.5 rounded-lg text-[11px] font-bold ${
-                            selectedBooking.status === 'approved'
-                              ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                              : selectedBooking.status === 'rejected'
-                              ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
-                              : selectedBooking.status === 'cancelled'
-                              ? 'bg-stone-500/15 text-stone-600 dark:text-stone-300'
-                              : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
-                          }`}
-                        >
-                          {selectedBooking.status === 'approved'
-                            ? 'Diluluskan'
-                            : selectedBooking.status === 'rejected'
-                            ? 'Ditolak'
-                            : selectedBooking.status === 'cancelled'
-                            ? 'Dibatalkan'
-                            : 'Menunggu Semakan'}
-                        </span>
-                      }
-                      subtitle={selectedBooking.applicantName}
-                      meta={
-                        <>
-                          <span>{selectedBooking.businessCategory === 'Makanan & Minuman (F&B)' ? 'Makanan & Minuman' : selectedBooking.businessCategory}</span>
-                          <span>·</span>
-                          <span>{selectedBooking.hubLocation}</span>
-                        </>
-                      }
-                      actions={
-                        <RowActionMenu
-                          buttonClassName={adminTheme.iconButtonClass}
-                          menuWidthClass="w-52"
-                          ariaLabel={`Tindakan untuk ${selectedBooking.businessName}`}
-                          items={[
-                            {
-                              label: 'Luluskan Permohonan',
-                              icon: <CheckCircle2 className="w-3.5 h-3.5" />,
-                              tone: 'accent',
-                              disabled: actionLoading === selectedBooking.id || selectedBooking.status === 'approved',
-                              onClick: () => handleApproveBooking(selectedBooking.id)
-                            },
-                            {
-                              label: 'Tolak Permohonan',
-                              icon: <XCircle className="w-3.5 h-3.5" />,
-                              tone: 'danger',
-                              disabled: actionLoading === selectedBooking.id || selectedBooking.status === 'rejected',
-                              onClick: () =>
-                                setRejectModalData({
-                                  type: 'kiosk',
-                                  id: selectedBooking.id,
-                                  name: selectedBooking.applicantName,
-                                  business: selectedBooking.businessName,
-                                  slotOrProgram: `${selectedBooking.slotCode} (${selectedBooking.hubLocation})`
-                                })
-                            },
-                            ...(selectedBooking.status !== 'pending'
-                              ? [
-                                  {
-                                    label: 'Set Menunggu',
-                                    icon: <Clock className="w-3.5 h-3.5" />,
-                                    disabled: actionLoading === selectedBooking.id,
-                                    onClick: () => handleDirectBookingStatus(selectedBooking, 'pending')
-                                  }
-                                ]
-                              : []),
-                            {
-                              label: 'Sunting Rekod',
-                              icon: <Edit3 className="w-3.5 h-3.5" />,
-                              onClick: () => setEditingBooking(selectedBooking)
-                            },
-                            {
-                              label: 'Padam Rekod',
-                              icon: <Trash2 className="w-3.5 h-3.5" />,
-                              tone: 'danger',
-                              dividerBefore: true,
-                              onClick: () =>
-                                confirmDelete({
-                                  itemName: `${selectedBooking.businessName} (${selectedBooking.slotCode})`,
-                                  itemType: 'Permohonan Kiosk',
-                                  onConfirm: () => handleDeleteBookingRecord(selectedBooking)
-                                })
-                            }
-                          ] as RowActionItem[]}
-                        />
-                      }
-                    />
-
-                    <div className="p-4 sm:p-5 space-y-4">
-                      <SidePreviewMetricsStrip
-                        role="admin"
-                        columns={3}
-                        items={[
-                          { label: 'Tempoh Operasi', value: `${selectedBooking.durationMonths} Bulan`, accent: true },
-                          { label: 'Tarikh Mula', value: formatDisplayDate(selectedBooking.startDate) },
-                          { label: 'Tarikh Akhir', value: calculateOperationEndDate(selectedBooking.startDate, selectedBooking.durationMonths) }
-                        ]}
-                      />
-
-                      {selectedBooking.pitchNotes && (
-                        <div className={`p-3.5 rounded-xl border ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
-                          <span className="text-[11px] font-semibold kbelia-small-caps text-stone-500 dark:text-stone-400 block mb-1">
-                            Penerangan Perniagaan &amp; Cadangan Jualan
-                          </span>
-                          <p className="text-sm text-stone-900 dark:text-[#F5F2EC] leading-relaxed kbelia-prose">
-                            {selectedBooking.pitchNotes}
-                          </p>
-                        </div>
-                      )}
-
-                      <div className={`p-3.5 rounded-xl border space-y-2.5 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
-                        <label className="text-[11px] font-semibold kbelia-small-caps text-stone-500 dark:text-stone-400 block">
-                          Catatan Pegawai
-                        </label>
-                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                          <input
-                            type="text"
-                            placeholder="Masukkan catatan pegawai"
-                            value={adminNoteInput[selectedBooking.id] ?? (selectedBooking.adminNotes || '')}
-                            onChange={(e) => setAdminNoteInput({ ...adminNoteInput, [selectedBooking.id]: e.target.value })}
-                            className={`flex-1 px-3 py-2 rounded-xl text-sm focus:outline-none ${adminTheme.inputClass}`}
-                          />
-                          <div className="flex items-center gap-2 shrink-0">
-                            <button
-                              type="button"
-                              disabled={actionLoading === selectedBooking.id}
-                              onClick={() => handleApproveBooking(selectedBooking.id)}
-                              className={`py-2 px-3.5 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center gap-1 cursor-pointer ${adminTheme.primaryButtonClass}`}
-                            >
-                              <CheckCircle2 className="w-3.5 h-3.5" />
-                              <span>Lulus</span>
-                            </button>
-                            <button
-                              type="button"
-                              disabled={actionLoading === selectedBooking.id}
-                              onClick={() =>
-                                setRejectModalData({
-                                  type: 'kiosk',
-                                  id: selectedBooking.id,
-                                  name: selectedBooking.applicantName,
-                                  business: selectedBooking.businessName,
-                                  slotOrProgram: `${selectedBooking.slotCode} (${selectedBooking.hubLocation})`
-                                })
-                              }
-                              className={`py-2 px-3.5 rounded-xl text-xs sm:text-sm font-bold cursor-pointer ${adminTheme.dangerOutlineButtonClass}`}
-                            >
-                              Tolak
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                ) : (
-                  <SidePreviewEmptyState
-                    icon={<Store className="w-10 h-10" />}
-                    title="Tiada Permohonan Dipilih"
-                    description="Butiran permohonan sewaan kiosk dan tindakan kelulusan akan dipaparkan di sini."
-                  />
-                )
-              }
-            />
-          )}
-        </div>
-      )}
 
       {/* TAB 2: GRANT APPLICATIONS (Google Workspace Split-Pane) */}
       {activeTab === 'grants' && (
@@ -1424,8 +863,8 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
           <WorkspaceHeaderCard
             role="admin"
             icon={<Coins className="w-5 h-5" />}
-            title="Permohonan Geran Belia"
-            subtitle="Semak kelayakan pemohon, maklumat akaun bank, dan cadangan penggunaan dana geran."
+            title={isEn ? 'Youth Grant Applications' : 'Permohonan Geran Belia'}
+            subtitle={isEn ? 'Review applicant eligibility, bank account details, and proposed grant fund usage.' : 'Semak kelayakan pemohon, maklumat akaun bank, dan cadangan penggunaan dana geran.'}
             rightActions={
               <button
                 type="button"
@@ -1436,12 +875,12 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                 className={`px-3.5 py-2 rounded-xl text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${adminTheme.primaryButtonClass}`}
               >
                 <Plus className="w-4 h-4" />
-                <span>Tambah</span>
+                <span>{isEn ? 'Add' : 'Tambah'}</span>
               </button>
             }
             searchValue={searchQuery}
             onSearchChange={setSearchQuery}
-            searchPlaceholder="Cari pemohon, syarikat atau geran..."
+            searchPlaceholder={isEn ? 'Search applicant, business, or grant...' : 'Cari pemohon, syarikat atau geran...'}
             filterCount={(statusFilter !== 'all' ? 1 : 0) + (grantSortPreset !== DEFAULT_SORT_VALUE ? 1 : 0)}
             onResetFilters={() => {
               setStatusFilter('all');
@@ -1454,15 +893,15 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
             filterContent={
               <div>
                 <span className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1.5">
-                  Status Permohonan
+                  {isEn ? 'Application Status' : 'Status Permohonan'}
                 </span>
                 <div className="grid grid-cols-2 gap-1.5">
                   {(
                     [
-                      { id: 'all', label: 'Semua' },
-                      { id: 'pending', label: 'Menunggu' },
-                      { id: 'approved', label: 'Lulus' },
-                      { id: 'rejected', label: 'Ditolak' }
+                      { id: 'all', label: isEn ? 'All' : 'Semua' },
+                      { id: 'pending', label: isEn ? 'Pending' : 'Menunggu' },
+                      { id: 'approved', label: isEn ? 'Approved' : 'Lulus' },
+                      { id: 'rejected', label: isEn ? 'Rejected' : 'Ditolak' }
                     ] as const
                   ).map((opt) => (
                     <button
@@ -1490,7 +929,7 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
             <div className={`rounded-2xl border py-12 px-6 text-center space-y-2 ${adminTheme.surfaceClass}`}>
               <Coins className="w-9 h-9 text-stone-400 dark:text-stone-500 mx-auto" />
               <p className="text-sm font-bold text-stone-900 dark:text-[#F5F2EC] kbelia-trim">
-                Tiada rekod permohonan dana geran sepadan dengan tapisan semasa.
+                {isEn ? 'No grant applications match the current filters.' : 'Tiada rekod permohonan dana geran sepadan dengan tapisan semasa.'}
               </p>
               {(searchQuery || statusFilter !== 'all' || grantSortPreset !== DEFAULT_SORT_VALUE) && (
                 <button
@@ -1502,7 +941,7 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                   }}
                   className={`mt-1 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold cursor-pointer ${adminTheme.secondaryButtonClass}`}
                 >
-                  Set Semula
+                  {isEn ? 'Reset' : 'Set Semula'}
                 </button>
               )}
             </div>
@@ -1514,7 +953,7 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
               mobileTitle={selectedGrant?.businessName}
               leftHeader={
                 <div className={`px-4 py-2.5 border-b flex items-center justify-between text-xs font-semibold text-stone-600 dark:text-stone-300 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
-                  <span>{sortedGrants.length} permohonan geran dipaparkan</span>
+                  <span>{isEn ? `${sortedGrants.length} grant applications shown` : `${sortedGrants.length} permohonan geran dipaparkan`}</span>
                   {(searchQuery || statusFilter !== 'all' || grantSortPreset !== DEFAULT_SORT_VALUE) && (
                     <button
                       type="button"
@@ -1525,7 +964,7 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                       }}
                       className={`font-bold hover:underline cursor-pointer ${adminTheme.accentTextClass}`}
                     >
-                      Set Semula
+                      {isEn ? 'Reset' : 'Set Semula'}
                     </button>
                   )}
                 </div>
@@ -1572,12 +1011,12 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                           }`}
                         >
                           {grant.status === 'approved'
-                            ? 'Diluluskan'
+                            ? (isEn ? 'Approved' : 'Diluluskan')
                             : grant.status === 'rejected'
-                            ? 'Ditolak'
+                            ? (isEn ? 'Rejected' : 'Ditolak')
                             : grant.status === 'cancelled'
-                            ? 'Dibatalkan'
-                            : 'Menunggu'}
+                            ? (isEn ? 'Cancelled' : 'Dibatalkan')
+                            : (isEn ? 'Pending' : 'Menunggu')}
                         </span>
                       </div>
                       <p className="text-xs text-stone-500 dark:text-stone-400 truncate tabular-nums">
@@ -1589,8 +1028,8 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                           : 'text-amber-700 dark:text-amber-300'
                       }`}>
                         {grant.mentorEndorsed
-                          ? `Sokongan Mentor Sah (${grant.endorsedByMentorName || 'Mentor'})`
-                          : 'Menunggu Sokongan Mentor'}
+                          ? (isEn ? `Valid Mentor Endorsement (${grant.endorsedByMentorName || 'Mentor'})` : `Sokongan Mentor Sah (${grant.endorsedByMentorName || 'Mentor'})`)
+                          : (isEn ? 'Awaiting Mentor Endorsement' : 'Menunggu Sokongan Mentor')}
                       </p>
                     </div>
                   </div>
@@ -1602,7 +1041,7 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                   totalItems={grantsPagination.totalItems}
                   itemsPerPage={7}
                   onPageChange={grantsPagination.setCurrentPage}
-                  itemLabel="permohonan geran"
+                  itemLabel={isEn ? 'grant applications' : 'permohonan geran'}
                   accent="amber"
                 />
               }
@@ -1630,12 +1069,12 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                           }`}
                         >
                           {selectedGrant.status === 'approved'
-                            ? 'Diluluskan'
+                            ? (isEn ? 'Approved' : 'Diluluskan')
                             : selectedGrant.status === 'rejected'
-                            ? 'Ditolak'
+                            ? (isEn ? 'Rejected' : 'Ditolak')
                             : selectedGrant.status === 'cancelled'
-                            ? 'Dibatalkan'
-                            : 'Menunggu Semakan'}
+                            ? (isEn ? 'Cancelled' : 'Dibatalkan')
+                            : (isEn ? 'Pending Review' : 'Menunggu Semakan')}
                         </span>
                       }
                       subtitle={selectedGrant.programTitle}
@@ -1643,14 +1082,14 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                         <>
                           <span>{selectedGrant.applicantName}</span>
                           <span>·</span>
-                          <span><AcronymText text={selectedGrant.businessCategory} /></span>
+                          <span><AcronymText text={localizeBusinessCategory(selectedGrant.businessCategory, language)} /></span>
                           <span>·</span>
                           <span>
                             <span className="kbelia-acro">SSM</span>:{' '}
                             {selectedGrant.ssmNumber ? (
                               <MiddleTruncate text={selectedGrant.ssmNumber} startChars={8} endChars={5} />
                             ) : (
-                              'Dikecualikan'
+                              (isEn ? 'Exempted' : 'Dikecualikan')
                             )}
                           </span>
                         </>
@@ -1659,12 +1098,12 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                         <RowActionMenu
                           buttonClassName={adminTheme.iconButtonClass}
                           menuWidthClass="w-56"
-                          ariaLabel={`Tindakan untuk ${selectedGrant.businessName}`}
+                          ariaLabel={isEn ? `Actions for ${selectedGrant.businessName}` : `Tindakan untuk ${selectedGrant.businessName}`}
                           items={[
                             {
                               label: selectedGrant.mentorEndorsed
-                                ? 'Luluskan Permohonan Geran'
-                                : 'Lulus (Perlu Sokongan Mentor)',
+                                ? (isEn ? 'Approve Grant Application' : 'Luluskan Permohonan Geran')
+                                : (isEn ? 'Approve (Requires Mentor Support)' : 'Lulus (Perlu Sokongan Mentor)'),
                               icon: <CheckCircle2 className="w-3.5 h-3.5" />,
                               tone: 'accent',
                               disabled:
@@ -1674,7 +1113,7 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                               onClick: () => handleApproveGrant(selectedGrant.id)
                             },
                             {
-                              label: 'Tolak Permohonan',
+                              label: isEn ? 'Reject Application' : 'Tolak Permohonan',
                               icon: <XCircle className="w-3.5 h-3.5" />,
                               tone: 'danger',
                               disabled: actionLoading === selectedGrant.id || selectedGrant.status === 'rejected',
@@ -1690,7 +1129,7 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                             ...(selectedGrant.status !== 'pending'
                               ? [
                                   {
-                                    label: 'Set Menunggu',
+                                    label: isEn ? 'Set Pending' : 'Set Menunggu',
                                     icon: <Clock className="w-3.5 h-3.5" />,
                                     disabled: actionLoading === selectedGrant.id,
                                     onClick: () => handleDirectGrantStatus(selectedGrant, 'pending')
@@ -1698,19 +1137,19 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                                 ]
                               : []),
                             {
-                              label: 'Sunting Rekod',
+                              label: isEn ? 'Edit Record' : 'Sunting Rekod',
                               icon: <Edit3 className="w-3.5 h-3.5" />,
                               onClick: () => setEditingGrant(selectedGrant)
                             },
                             {
-                              label: 'Padam Rekod',
+                              label: isEn ? 'Delete Record' : 'Padam Rekod',
                               icon: <Trash2 className="w-3.5 h-3.5" />,
                               tone: 'danger',
                               dividerBefore: true,
                               onClick: () =>
                                 confirmDelete({
                                   itemName: `${selectedGrant.businessName} (${selectedGrant.programTitle})`,
-                                  itemType: 'Permohonan Geran',
+                                  itemType: isEn ? 'Grant Application' : 'Permohonan Geran',
                                   onConfirm: () => handleDeleteGrantRecord(selectedGrant)
                                 })
                             }
@@ -1737,18 +1176,24 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                             )}
                             <span>
                               {selectedGrant.mentorEndorsed
-                                ? `Disokong Oleh Mentor: ${selectedGrant.endorsedByMentorName || 'Panel Mentor'}`
-                                : 'Menunggu Sokongan Mentor (Langkah 1 Wajib)'}
+                                ? (isEn
+                                    ? `Endorsed by Mentor: ${selectedGrant.endorsedByMentorName || 'Mentor Panel'}`
+                                    : `Disokong Oleh Mentor: ${selectedGrant.endorsedByMentorName || 'Panel Mentor'}`)
+                                : (isEn ? 'Awaiting Mentor Endorsement (Mandatory Step 1)' : 'Menunggu Sokongan Mentor (Langkah 1 Wajib)')}
                             </span>
                           </div>
                           {selectedGrant.mentorEndorsed ? (
                             <p className="text-xs text-stone-700 dark:text-stone-300 leading-relaxed">
-                              {selectedGrant.endorsementCode ? `Kod Perakuan: ${selectedGrant.endorsementCode} · ` : ''}
-                              {selectedGrant.mentorSupportNotes || 'Sokongan Mentor telah disahkan. Pentadbir kini boleh meluluskan geran ini.'}
+                              {selectedGrant.endorsementCode ? `${isEn ? 'Verification Code' : 'Kod Perakuan'}: ${selectedGrant.endorsementCode} · ` : ''}
+                              {selectedGrant.mentorSupportNotes || (isEn ? 'Mentor endorsement verified. Administrator may now approve this grant.' : 'Sokongan Mentor telah disahkan. Pentadbir kini boleh meluluskan geran ini.')}
                             </p>
                           ) : (
                             <p className="text-xs text-stone-700 dark:text-stone-300 leading-relaxed">
-                              Butang <strong>Lulus</strong> dinyahaktifkan sementara sehingga pihak Mentor menyemak dan mengeluarkan Surat Sokongan Geran.
+                              {isEn ? (
+                                <>The <strong>Approve</strong> button is temporarily disabled until a Mentor reviews and issues a Grant Endorsement Letter.</>
+                              ) : (
+                                <>Butang <strong>Lulus</strong> dinyahaktifkan sementara sehingga pihak Mentor menyemak dan mengeluarkan Surat Sokongan Geran.</>
+                              )}
                             </p>
                           )}
                         </div>
@@ -1760,7 +1205,7 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                             className={`px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 shrink-0 cursor-pointer ${adminTheme.secondaryButtonClass}`}
                           >
                             <Download className="w-3.5 h-3.5" />
-                            <span>Muat Turun Surat Sokongan (PDF)</span>
+                            <span>{isEn ? 'Download Endorsement Letter (PDF)' : 'Muat Turun Surat Sokongan (PDF)'}</span>
                           </button>
                         )}
                       </div>
@@ -1769,16 +1214,16 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                         role="admin"
                         columns={3}
                         items={[
-                          { label: 'Nilai Geran Dimohon', value: selectedGrant.grantAmount, accent: true, mono: true },
-                          { label: 'Bank Penerima', value: selectedGrant.bankName || '-' },
-                          { label: 'Nombor Akaun Bank', value: selectedGrant.bankAccountNumber || '-', mono: true }
+                          { label: isEn ? 'Requested Grant Amount' : 'Nilai Geran Dimohon', value: selectedGrant.grantAmount, accent: true, mono: true },
+                          { label: isEn ? 'Recipient Bank' : 'Bank Penerima', value: selectedGrant.bankName || '-' },
+                          { label: isEn ? 'Bank Account No.' : 'Nombor Akaun Bank', value: selectedGrant.bankAccountNumber || '-', mono: true }
                         ]}
                       />
 
                       {selectedGrant.fundPurpose && (
                         <div className={`p-3.5 rounded-xl border ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
                           <span className="text-[11px] font-semibold kbelia-small-caps text-stone-500 dark:text-stone-400 block mb-1">
-                            Cadangan Penggunaan Dana
+                            {isEn ? 'Proposed Fund Usage' : 'Cadangan Penggunaan Dana'}
                           </span>
                           <p className="text-sm text-stone-900 dark:text-[#F5F2EC] leading-relaxed kbelia-prose">
                             {selectedGrant.fundPurpose}
@@ -1788,12 +1233,12 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
 
                       <div className={`p-3.5 rounded-xl border space-y-2.5 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
                         <label className="text-[11px] font-semibold kbelia-small-caps text-stone-500 dark:text-stone-400 block">
-                          Catatan Pegawai
+                          {isEn ? 'Officer Remarks' : 'Catatan Pegawai'}
                         </label>
                         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                           <input
                             type="text"
-                            placeholder="Masukkan catatan pegawai"
+                            placeholder={isEn ? 'Enter officer remarks' : 'Masukkan catatan pegawai'}
                             value={adminNoteInput[selectedGrant.id] ?? (selectedGrant.adminNotes || '')}
                             onChange={(e) => setAdminNoteInput({ ...adminNoteInput, [selectedGrant.id]: e.target.value })}
                             className={`flex-1 px-3 py-2 rounded-xl text-sm border focus:outline-none ${adminTheme.inputClass}`}
@@ -1802,12 +1247,12 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                             <button
                               type="button"
                               disabled={actionLoading === selectedGrant.id || selectedGrant.status === 'approved' || !selectedGrant.mentorEndorsed}
-                              title={selectedGrant.mentorEndorsed ? 'Luluskan permohonan geran' : 'Wajib menerima sokongan Mentor dahulu sebelum diluluskan'}
+                              title={selectedGrant.mentorEndorsed ? (isEn ? 'Approve grant application' : 'Luluskan permohonan geran') : (isEn ? 'Mentor endorsement required before approval' : 'Wajib menerima sokongan Mentor dahulu sebelum diluluskan')}
                               onClick={() => handleApproveGrant(selectedGrant.id)}
                               className={`py-2 px-3.5 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center gap-1 cursor-pointer disabled:bg-slate-200 disabled:text-slate-500 dark:disabled:bg-zinc-800 dark:disabled:text-zinc-500 disabled:border disabled:border-slate-300 dark:disabled:border-zinc-700 disabled:opacity-70 disabled:cursor-not-allowed ${adminTheme.primaryButtonClass}`}
                             >
                               <CheckCircle2 className="w-3.5 h-3.5" />
-                              <span>Lulus</span>
+                              <span>{isEn ? 'Approve' : 'Lulus'}</span>
                             </button>
                             <button
                               type="button"
@@ -1823,7 +1268,7 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                               }
                               className={`py-2 px-3.5 rounded-xl text-xs sm:text-sm font-bold cursor-pointer ${adminTheme.dangerOutlineButtonClass}`}
                             >
-                              Tolak
+                              {isEn ? 'Reject' : 'Tolak'}
                             </button>
                           </div>
                         </div>
@@ -1833,8 +1278,8 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                 ) : (
                   <SidePreviewEmptyState
                     icon={<Coins className="w-10 h-10" />}
-                    title="Tiada Permohonan Dipilih"
-                    description="Butiran permohonan geran dan keputusan kelulusan akan dipaparkan di sini."
+                    title={isEn ? 'No Application Selected' : 'Tiada Permohonan Dipilih'}
+                    description={isEn ? 'Grant application details and approval decisions will be displayed here.' : 'Butiran permohonan geran dan keputusan kelulusan akan dipaparkan di sini.'}
                   />
                 )
               }
@@ -1843,326 +1288,16 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
         </div>
       )}
 
-      {/* TAB 3: FACILITY & KIOSK MAINTENANCE CONTROL (Google Workspace Split-Panes) */}
+      {/* TAB 2: FACILITY MAINTENANCE TICKETS (Google Workspace Split-Pane) */}
       {activeTab === 'facility' && (
         <div key="facility" className="space-y-6 animate-dashboard-tab">
-          {/* Section A: Unit Kiosk */}
+          {/* Tiket Aduan Penyelenggaraan Penyewa */}
           <div className="space-y-4">
             <WorkspaceHeaderCard
               role="admin"
-              icon={<Building2 className="w-5 h-5" />}
-              title={`Kawalan Fasiliti & Status Unit Kiosk (${slots.length})`}
-              subtitle="Kemas kini status ketersediaan, penyelenggaraan dan butiran unit kiosk."
-              rightActions={
-                <button
-                  type="button"
-                  onClick={() => setShowAddSlotModal(true)}
-                  className={`px-3.5 py-2 rounded-xl text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer ${adminTheme.primaryButtonClass}`}
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>Tambah Unit</span>
-                </button>
-              }
-              searchValue={slotSearch}
-              onSearchChange={setSlotSearch}
-              searchPlaceholder="Cari kod kiosk, nama atau daerah..."
-              filterCount={(slotStatusFilter !== 'all' ? 1 : 0) + (slotSortPreset !== DEFAULT_SORT_VALUE ? 1 : 0)}
-              onResetFilters={() => {
-                setSlotStatusFilter('all');
-                setSlotSortPreset(DEFAULT_SORT_VALUE);
-                setMobileSlotOpen(false);
-              }}
-              sortOptions={slotSortOptions}
-              sortValue={slotSortPreset}
-              onSortChange={setSlotSortPreset}
-              filterContent={
-                <div>
-                  <span className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1.5">
-                    Status Unit
-                  </span>
-                  <div className="grid grid-cols-2 gap-1.5">
-                    {(
-                      [
-                        { id: 'all', label: 'Semua' },
-                        { id: 'available', label: 'Tersedia' },
-                        { id: 'occupied', label: 'Diduduki' },
-                        { id: 'maintenance', label: 'Pembaikan' }
-                      ] as const
-                    ).map((opt) => (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        onClick={() => {
-                          setSlotStatusFilter(opt.id);
-                          setMobileSlotOpen(false);
-                        }}
-                        className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer transition-colors ${
-                          slotStatusFilter === opt.id
-                            ? adminTheme.activeMiniBtnClass
-                            : adminTheme.secondaryButtonClass
-                        }`}
-                      >
-                        {opt.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              }
-            />
-
-            {filteredFacilitySlots.length === 0 ? (
-              <div className={`rounded-2xl border py-10 px-6 text-center space-y-2 ${adminTheme.surfaceClass}`}>
-                <Building2 className="w-9 h-9 text-stone-400 dark:text-stone-500 mx-auto" />
-                <p className="text-sm font-bold text-stone-900 dark:text-[#F5F2EC] kbelia-trim">
-                  Tiada unit kiosk sepadan dengan carian atau penapis.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSlotSearch('');
-                    setSlotStatusFilter('all');
-                    setSlotSortPreset(DEFAULT_SORT_VALUE);
-                  }}
-                  className={`mt-1 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold border cursor-pointer ${adminTheme.secondaryButtonClass}`}
-                >
-                  Set Semula
-                </button>
-              </div>
-            ) : (
-              <GoogleWorkspaceSplitPane
-                role="admin"
-                mobileOpen={mobileSlotOpen && Boolean(selectedSlot)}
-                onMobileClose={() => setMobileSlotOpen(false)}
-                mobileTitle={selectedSlot ? `${selectedSlot.code} · ${selectedSlot.name}` : undefined}
-                leftHeader={
-                  <div className={`px-4 py-2.5 border-b flex items-center justify-between text-xs font-semibold text-stone-600 dark:text-stone-300 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
-                    <span>{filteredFacilitySlots.length} unit kiosk dipaparkan</span>
-                    {(slotSearch || slotStatusFilter !== 'all' || slotSortPreset !== DEFAULT_SORT_VALUE) && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSlotSearch('');
-                          setSlotStatusFilter('all');
-                          setSlotSortPreset(DEFAULT_SORT_VALUE);
-                        }}
-                        className={`font-bold hover:underline cursor-pointer ${adminTheme.accentTextClass}`}
-                      >
-                        Set Semula
-                      </button>
-                    )}
-                  </div>
-                }
-                leftContent={facilitySlotsPagination.paginatedItems.map((slot) => {
-                  const isSelected = selectedSlot?.id === slot.id;
-                  return (
-                    <div
-                      key={slot.id}
-                      role="button"
-                      tabIndex={0}
-                      onClick={() => {
-                        setSelectedSlotId(slot.id);
-                        setMobileSlotOpen(true);
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          setSelectedSlotId(slot.id);
-                          setMobileSlotOpen(true);
-                        }
-                      }}
-                      className={`px-4 py-3.5 cursor-pointer transition-colors flex items-start gap-3 ${
-                        isSelected ? getWorkspaceActiveRowClass('admin') : adminTheme.rowHoverClass
-                      }`}
-                    >
-                      <div className={`w-20 h-20 rounded-xl overflow-hidden border shrink-0 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
-                        <PortalImage
-                          src={resolveSlotImage(slot)}
-                          alt={slot.name}
-                          fallbackType="kiosk"
-                          fallbackLabel={slot.code}
-                          className="w-full h-full object-cover"
-                        />
-                      </div>
-                      <div className="min-w-0 flex-1 space-y-1">
-                        <div className="flex items-start justify-between gap-2">
-                          <p className="text-sm font-bold text-stone-900 dark:text-[#F5F2EC] leading-snug truncate kbelia-trim">
-                            {slot.code} · {slot.name}
-                          </p>
-                          <span
-                            className={`text-[11px] font-bold shrink-0 px-2 py-0.5 rounded-lg ${
-                              slot.status === 'available'
-                                ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300'
-                                : slot.status === 'maintenance'
-                                ? 'bg-amber-500/12 text-amber-700 dark:text-amber-300'
-                                : 'bg-stone-500/12 text-stone-600 dark:text-stone-400'
-                            }`}
-                          >
-                            {slot.status === 'available'
-                              ? 'Tersedia'
-                              : slot.status === 'maintenance'
-                              ? 'Pembaikan'
-                              : 'Diduduki'}
-                          </span>
-                        </div>
-                        <p className="text-xs text-stone-500 dark:text-stone-400 truncate tabular-nums">
-                          {slot.hubLocation} · {slot.district} · RM{slot.monthlyRate} sebulan
-                        </p>
-                      </div>
-                    </div>
-                  );
-                })}
-                leftFooter={
-                  <PaginationBar
-                    currentPage={facilitySlotsPagination.currentPage}
-                    totalItems={facilitySlotsPagination.totalItems}
-                    itemsPerPage={7}
-                    onPageChange={facilitySlotsPagination.setCurrentPage}
-                    itemLabel="unit kiosk"
-                    accent="amber"
-                  />
-                }
-                rightContent={
-                  selectedSlot ? (
-                    <div>
-                      <SidePreviewHeader
-                        role="admin"
-                        title={`${selectedSlot.code} · ${selectedSlot.name}`}
-                        status={
-                          <span
-                            className={`px-2.5 py-0.5 rounded-lg text-[11px] font-bold ${
-                              selectedSlot.status === 'available'
-                                ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                                : selectedSlot.status === 'maintenance'
-                                ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
-                                : 'bg-stone-500/15 text-stone-600 dark:text-stone-300'
-                            }`}
-                          >
-                            {selectedSlot.status === 'available'
-                              ? 'Tersedia'
-                              : selectedSlot.status === 'maintenance'
-                              ? 'Dalam Pembaikan'
-                              : 'Diduduki'}
-                          </span>
-                        }
-                        subtitle={selectedSlot.hubLocation}
-                        meta={
-                          <>
-                            <span>{selectedSlot.district}</span>
-                            <span>·</span>
-                            <span>{selectedSlot.size}</span>
-                          </>
-                        }
-                        actions={
-                          <RowActionMenu
-                            buttonClassName={adminTheme.iconButtonClass}
-                            menuWidthClass="w-52"
-                            ariaLabel={`Tindakan untuk ${selectedSlot.code}`}
-                            items={[
-                              {
-                                label: 'Sunting Unit Kiosk',
-                                icon: <Edit3 className="w-3.5 h-3.5" />,
-                                tone: 'accent',
-                                onClick: () => setEditingSlot(selectedSlot)
-                              },
-                              ...(onUpdateSlotStatus
-                                ? [
-                                    {
-                                      label: 'Set Tersedia',
-                                      icon: <CheckCircle2 className="w-3.5 h-3.5" />,
-                                      disabled: selectedSlot.status === 'available',
-                                      dividerBefore: true,
-                                      onClick: () => onUpdateSlotStatus(selectedSlot.id, 'available')
-                                    },
-                                    {
-                                      label: 'Set Pembaikan',
-                                      icon: <Wrench className="w-3.5 h-3.5" />,
-                                      disabled: selectedSlot.status === 'maintenance',
-                                      onClick: () => onUpdateSlotStatus(selectedSlot.id, 'maintenance')
-                                    },
-                                    {
-                                      label: 'Set Diduduki',
-                                      icon: <Store className="w-3.5 h-3.5" />,
-                                      disabled: selectedSlot.status === 'occupied',
-                                      onClick: () => onUpdateSlotStatus(selectedSlot.id, 'occupied')
-                                    }
-                                  ]
-                                : []),
-                              {
-                                label: 'Padam Slot',
-                                icon: <Trash2 className="w-3.5 h-3.5" />,
-                                tone: 'danger',
-                                dividerBefore: true,
-                                onClick: () =>
-                                  confirmDelete({
-                                    itemName: `${selectedSlot.code} · ${selectedSlot.name}`,
-                                    itemType: 'Slot Kiosk',
-                                    onConfirm: () => handleDeleteSlotRecord(selectedSlot)
-                                  })
-                              }
-                            ] as RowActionItem[]}
-                          />
-                        }
-                      />
-
-                      <div className="p-4 sm:p-5 space-y-4">
-                        <div className={`w-full h-44 sm:h-52 rounded-xl overflow-hidden border ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
-                          <PortalImage
-                            src={resolveSlotImage(selectedSlot)}
-                            alt={selectedSlot.name}
-                            fallbackType="kiosk"
-                            fallbackLabel={selectedSlot.code}
-                            className="w-full h-full object-cover"
-                          />
-                        </div>
-
-                        <SidePreviewMetricsStrip
-                          role="admin"
-                          columns={3}
-                          items={[
-                            { label: 'Kadar Sewa Bulanan', value: `RM${selectedSlot.monthlyRate} sebulan`, accent: true, mono: true },
-                            { label: 'Daerah', value: selectedSlot.district },
-                            { label: 'Saiz Kapsul', value: selectedSlot.size }
-                          ]}
-                        />
-
-                        {selectedSlot.amenities && selectedSlot.amenities.length > 0 && (
-                          <div className={`p-3.5 rounded-xl border ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
-                            <span className="text-[11px] font-semibold kbelia-small-caps text-stone-500 dark:text-stone-400 block mb-2">
-                              Kemudahan Disediakan
-                            </span>
-                            <div className="flex flex-wrap gap-1.5">
-                              {selectedSlot.amenities.map((am, idx) => (
-                                <span
-                                  key={idx}
-                                  className={`px-2.5 py-1 rounded-lg text-xs font-medium border ${adminTheme.surfaceClass} ${adminTheme.dividerClass}`}
-                                >
-                                  {am}
-                                </span>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  ) : (
-                    <SidePreviewEmptyState
-                      icon={<Building2 className="w-10 h-10" />}
-                      title="Tiada Unit Kiosk Dipilih"
-                      description="Gambar kiosk, status semasa dan maklumat kemudahan akan dipaparkan di sini."
-                    />
-                  )
-                }
-              />
-            )}
-          </div>
-
-          {/* Section B: Tiket Aduan Penyelenggaraan Penyewa */}
-          <div className="space-y-4 pt-2">
-            <WorkspaceHeaderCard
-              role="admin"
               icon={<Wrench className="w-5 h-5" />}
-              title={`Tiket Aduan Penyelenggaraan Penyewa (${maintenanceTickets.length})`}
-              subtitle="Pantau laporan kerosakan daripada penyewa kiosk dan tugaskan kerja baik pulih."
+              title={isEn ? `Tenant Maintenance Tickets (${maintenanceTickets.length})` : `Tiket Aduan Penyelenggaraan Penyewa (${maintenanceTickets.length})`}
+              subtitle={isEn ? 'Monitor damage reports from kiosk tenants and assign repair tasks.' : 'Pantau laporan kerosakan daripada penyewa kiosk dan tugaskan kerja baik pulih.'}
               rightActions={
                 <button
                   type="button"
@@ -2173,12 +1308,12 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                   className={`px-3.5 py-2 rounded-xl text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer ${adminTheme.primaryButtonClass}`}
                 >
                   <Plus className="w-4 h-4" />
-                  <span>Tambah Tiket</span>
+                  <span>{isEn ? 'Add Ticket' : 'Tambah Tiket'}</span>
                 </button>
               }
               searchValue={ticketSearch}
               onSearchChange={setTicketSearch}
-              searchPlaceholder="Cari kiosk, pelapor atau aduan..."
+              searchPlaceholder={isEn ? 'Search kiosk, reporter, or issue...' : 'Cari kiosk, pelapor atau aduan...'}
               filterCount={(ticketStatusFilter !== 'all' ? 1 : 0) + (ticketSortPreset !== DEFAULT_SORT_VALUE ? 1 : 0)}
               onResetFilters={() => {
                 setTicketStatusFilter('all');
@@ -2191,15 +1326,15 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
               filterContent={
                 <div>
                   <span className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1.5">
-                    Status Tiket
+                    {isEn ? 'Ticket Status' : 'Status Tiket'}
                   </span>
                   <div className="grid grid-cols-2 gap-1.5">
                     {(
                       [
-                        { id: 'all', label: 'Semua' },
-                        { id: 'received', label: 'Diterima' },
-                        { id: 'in_progress', label: 'Sedang Dibaiki' },
-                        { id: 'resolved', label: 'Selesai' }
+                        { id: 'all', label: isEn ? 'All' : 'Semua' },
+                        { id: 'received', label: isEn ? 'Received' : 'Diterima' },
+                        { id: 'in_progress', label: isEn ? 'In Progress' : 'Sedang Dibaiki' },
+                        { id: 'resolved', label: isEn ? 'Resolved' : 'Selesai' }
                       ] as const
                     ).map((opt) => (
                       <button
@@ -2225,13 +1360,13 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
 
             {maintenanceTickets.length === 0 ? (
               <div className={`p-8 text-center rounded-2xl border border-dashed text-sm text-stone-600 dark:text-stone-300 ${adminTheme.surfaceClass}`}>
-                Tiada aduan kerosakan aktif diterima daripada penyewa buat masa ini.
+                {isEn ? 'No active maintenance tickets received from tenants at this time.' : 'Tiada aduan kerosakan aktif diterima daripada penyewa buat masa ini.'}
               </div>
             ) : sortedTickets.length === 0 ? (
               <div className={`rounded-2xl border py-10 px-6 text-center space-y-2 ${adminTheme.surfaceClass}`}>
                 <Wrench className="w-8 h-8 text-stone-400 dark:text-stone-500 mx-auto" />
                 <p className="text-sm font-bold text-stone-900 dark:text-[#F5F2EC] kbelia-trim">
-                  Tiada tiket aduan sepadan dengan carian atau penapis.
+                  {isEn ? 'No tickets match your search or filters.' : 'Tiada tiket aduan sepadan dengan carian atau penapis.'}
                 </p>
                 <button
                   type="button"
@@ -2242,7 +1377,7 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                   }}
                   className={`mt-1 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold border cursor-pointer ${adminTheme.secondaryButtonClass}`}
                 >
-                  Set Semula
+                  {isEn ? 'Reset' : 'Set Semula'}
                 </button>
               </div>
             ) : (
@@ -2253,7 +1388,7 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                 mobileTitle={selectedTicket ? `${selectedTicket.slotCode} · ${selectedTicket.issueCategory}` : undefined}
                 leftHeader={
                   <div className={`px-4 py-2.5 border-b flex items-center justify-between text-xs font-semibold text-stone-600 dark:text-stone-300 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
-                    <span>{sortedTickets.length} tiket aduan dipaparkan</span>
+                    <span>{isEn ? `${sortedTickets.length} tickets shown` : `${sortedTickets.length} tiket aduan dipaparkan`}</span>
                     {(ticketSearch || ticketStatusFilter !== 'all' || ticketSortPreset !== DEFAULT_SORT_VALUE) && (
                       <button
                         type="button"
@@ -2264,7 +1399,7 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                         }}
                         className={`font-bold hover:underline cursor-pointer ${adminTheme.accentTextClass}`}
                       >
-                        Set Semula
+                        {isEn ? 'Reset' : 'Set Semula'}
                       </button>
                     )}
                   </div>
@@ -2308,11 +1443,7 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                                 : 'bg-amber-500/12 text-amber-700 dark:text-amber-300'
                             }`}
                           >
-                            {ticket.status === 'resolved'
-                              ? 'Selesai'
-                              : ticket.status === 'in_progress'
-                              ? 'Sedang Dibaiki'
-                              : 'Diterima'}
+                            {localizeTicketStatus(ticket.status, language)}
                           </span>
                         </div>
                         <p className="text-xs text-stone-500 dark:text-stone-400 truncate">
@@ -2328,7 +1459,7 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                     totalItems={ticketsPagination.totalItems}
                     itemsPerPage={7}
                     onPageChange={ticketsPagination.setCurrentPage}
-                    itemLabel="tiket aduan"
+                    itemLabel={isEn ? 'tickets' : 'tiket aduan'}
                     accent="amber"
                   />
                 }
@@ -2353,17 +1484,13 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                                 : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
                             }`}
                           >
-                            {selectedTicket.status === 'resolved'
-                              ? 'Selesai'
-                              : selectedTicket.status === 'in_progress'
-                              ? 'Sedang Dibaiki'
-                              : 'Diterima'}
+                            {localizeTicketStatus(selectedTicket.status, language)}
                           </span>
                         }
                         subtitle={selectedTicket.issueCategory}
                         meta={
                           <>
-                            <span>Pelapor: {selectedTicket.reporterName}</span>
+                            <span>{isEn ? 'Reporter' : 'Pelapor'}: {selectedTicket.reporterName}</span>
                             {selectedTicket.reporterPhone && (
                               <>
                                 <span>·</span>
@@ -2376,10 +1503,10 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                           <RowActionMenu
                             buttonClassName={adminTheme.iconButtonClass}
                             menuWidthClass="w-52"
-                            ariaLabel={`Tindakan untuk tiket ${selectedTicket.slotCode}`}
+                            ariaLabel={isEn ? `Actions for ticket ${selectedTicket.slotCode}` : `Tindakan untuk tiket ${selectedTicket.slotCode}`}
                             items={[
                               {
-                                label: 'Tandakan Selesai',
+                                label: isEn ? 'Mark Resolved' : 'Tandakan Selesai',
                                 icon: <CheckCircle2 className="w-3.5 h-3.5" />,
                                 tone: 'accent',
                                 disabled: actionLoading === selectedTicket.id || selectedTicket.status === 'resolved',
@@ -2388,27 +1515,27 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                                     ? onUpdateTicketStatus(
                                         selectedTicket.id,
                                         'resolved',
-                                        'Kerja baik pulih selesai dan disahkan.'
+                                        isEn ? 'Repair work completed and verified.' : 'Kerja baik pulih selesai dan disahkan.'
                                       )
                                     : handleDirectTicketStatus(selectedTicket, 'resolved')
                               },
                               ...(onUpdateTicketStatus && selectedTicket.status === 'received'
                                 ? [
                                     {
-                                      label: 'Tugaskan Juruteknik',
+                                      label: isEn ? 'Assign Technician' : 'Tugaskan Juruteknik',
                                       icon: <Wrench className="w-3.5 h-3.5" />,
                                       disabled: actionLoading === selectedTicket.id,
                                       onClick: () =>
                                         onUpdateTicketStatus(
                                           selectedTicket.id,
                                           'in_progress',
-                                          'Juruteknik telah ditugaskan untuk pemeriksaan.'
+                                          isEn ? 'A technician has been assigned for inspection.' : 'Juruteknik telah ditugaskan untuk pemeriksaan.'
                                         )
                                     }
                                   ]
                                 : []),
                               {
-                                label: 'Set Sedang Dibaiki',
+                                label: isEn ? 'Set In Progress' : 'Set Sedang Dibaiki',
                                 icon: <Wrench className="w-3.5 h-3.5" />,
                                 disabled: actionLoading === selectedTicket.id || selectedTicket.status === 'in_progress',
                                 onClick: () => handleDirectTicketStatus(selectedTicket, 'in_progress')
@@ -2416,7 +1543,7 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                               ...(selectedTicket.status !== 'received'
                                 ? [
                                     {
-                                      label: 'Set Diterima',
+                                      label: isEn ? 'Set Received' : 'Set Diterima',
                                       icon: <Clock className="w-3.5 h-3.5" />,
                                       disabled: actionLoading === selectedTicket.id,
                                       onClick: () => handleDirectTicketStatus(selectedTicket, 'received')
@@ -2424,20 +1551,20 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                                   ]
                                 : []),
                               {
-                                label: 'Sunting Tiket',
+                                label: isEn ? 'Edit Ticket' : 'Sunting Tiket',
                                 icon: <Edit3 className="w-3.5 h-3.5" />,
                                 dividerBefore: true,
                                 onClick: () => setEditingTicket(selectedTicket)
                               },
                               {
-                                label: 'Padam Tiket',
+                                label: isEn ? 'Delete Ticket' : 'Padam Tiket',
                                 icon: <Trash2 className="w-3.5 h-3.5" />,
                                 tone: 'danger',
                                 dividerBefore: true,
                                 onClick: () =>
                                   confirmDelete({
                                     itemName: `${selectedTicket.slotCode} · ${selectedTicket.issueCategory}`,
-                                    itemType: 'Tiket Aduan Fasiliti',
+                                    itemType: isEn ? 'Facility Issue Ticket' : 'Tiket Aduan Fasiliti',
                                     onConfirm: () => handleDeleteTicketRecord(selectedTicket)
                                   })
                               }
@@ -2451,15 +1578,15 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                           role="admin"
                           columns={3}
                           items={[
-                            { label: 'Kod Kiosk', value: selectedTicket.slotCode, mono: true },
-                            { label: 'Kategori Aduan', value: selectedTicket.issueCategory },
-                            { label: 'Pelapor', value: `${selectedTicket.reporterName}${selectedTicket.reporterPhone ? ` (${selectedTicket.reporterPhone})` : ''}` }
+                            { label: isEn ? 'Kiosk Code' : 'Kod Kiosk', value: selectedTicket.slotCode, mono: true },
+                            { label: isEn ? 'Issue Category' : 'Kategori Aduan', value: selectedTicket.issueCategory },
+                            { label: isEn ? 'Reporter' : 'Pelapor', value: `${selectedTicket.reporterName}${selectedTicket.reporterPhone ? ` (${selectedTicket.reporterPhone})` : ''}` }
                           ]}
                         />
 
                         <div className={`p-4 rounded-xl border ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
                           <span className="text-[11px] font-semibold kbelia-small-caps text-stone-500 dark:text-stone-400 block mb-1.5">
-                            Butiran Kerosakan dan Aduan
+                            {isEn ? 'Damage & Complaint Details' : 'Butiran Kerosakan dan Aduan'}
                           </span>
                           <p className="text-sm text-stone-900 dark:text-[#F5F2EC] leading-relaxed whitespace-pre-line kbelia-prose">
                             {selectedTicket.description}
@@ -2470,8 +1597,8 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                   ) : (
                     <SidePreviewEmptyState
                       icon={<Wrench className="w-10 h-10" />}
-                      title="Tiada Tiket Aduan Dipilih"
-                      description="Laporan kerosakan dan status penyelenggaraan akan dipaparkan di sini."
+                      title={isEn ? 'No Ticket Selected' : 'Tiada Tiket Aduan Dipilih'}
+                      description={isEn ? 'Damage reports and maintenance status will be displayed here.' : 'Laporan kerosakan dan status penyelenggaraan akan dipaparkan di sini.'}
                     />
                   )
                 }
@@ -2491,7 +1618,7 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
             <div>
               <span className="text-sm font-bold text-stone-900 dark:text-[#F5F2EC] mb-3 flex items-center gap-1.5">
                 <MapPin className={`w-3.5 h-3.5 ${adminTheme.accentTextClass}`} />
-                Peta Haba Permintaan Lokasi Kiosk (Berdasarkan Carian &amp; Permohonan Belia)
+                {isEn ? 'Kiosk Location Demand Heatmap (Based on Youth Searches & Applications)' : 'Peta Haba Permintaan Lokasi Kiosk (Berdasarkan Carian & Permohonan Belia)'}
               </span>
               <div className={`divide-y border-t ${adminTheme.dividerClass}`}>
                 {Object.entries(districtDemandCount).map(([location, count]) => (
@@ -2500,7 +1627,7 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                       {location}
                     </span>
                     <span className={`font-bold tabular-nums ${adminTheme.accentTextClass}`}>
-                      {count} Permohonan
+                      {isEn ? `${count} Applications` : `${count} Permohonan`}
                     </span>
                   </div>
                 ))}
@@ -2515,14 +1642,18 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
             <div>
               <span className="text-sm font-bold text-stone-900 dark:text-[#F5F2EC] mb-3 flex items-center gap-1.5">
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
-                Integriti &amp; Garis Panduan Tatakelola Negeri
+                {isEn ? 'State Integrity & Governance Guidelines' : 'Integriti & Garis Panduan Tatakelola Negeri'}
               </span>
               <p className="text-[0.9375rem] text-stone-700 dark:text-stone-300 leading-relaxed mb-4">
-                Setiap kelulusan yang dibuat oleh pegawai direkodkan dengan cap masa antarabangsa, alamat sesi pentadbir, dan terikat dengan Akta Perlindungan Data Peribadi (PDPA 2010).
+                {isEn
+                  ? 'Every approval made by an officer is recorded with an international timestamp, administrator session log, and bound by the Personal Data Protection Act (PDPA 2010).'
+                  : 'Setiap kelulusan yang dibuat oleh pegawai direkodkan dengan cap masa antarabangsa, alamat sesi pentadbir, dan terikat dengan Akta Perlindungan Data Peribadi (PDPA 2010).'}
               </p>
             </div>
             <div className={`p-3.5 rounded-xl border text-sm text-stone-800 dark:text-stone-200 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
-              ✓ Semua permohonan yang diluluskan secara automatik menjana Surat Tawaran Digital rasmi berkod QR untuk semakan pihak berkuasa tempatan (PBT).
+              {isEn
+                ? '✓ All approved applications automatically generate an official QR-coded Digital Offer Letter for verification by local authorities (PBT).'
+                : '✓ Semua permohonan yang diluluskan secara automatik menjana Surat Tawaran Digital rasmi berkod QR untuk semakan pihak berkuasa tempatan (PBT).'}
             </div>
           </div>
         </div>
@@ -2536,292 +1667,7 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
         grantApplications={grantApplications}
       />
 
-      {/* MODAL 2: TAMBAH KAPSUL NIAGA OLEH PENTADBIR */}
-      {showAddSlotModal && (
-        <div
-          onClick={handleAddSlotBackdropClick}
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/60 backdrop-blur-xs animate-in fade-in duration-200"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className={`w-full max-w-lg rounded-3xl shadow-2xl border max-h-[90vh] overflow-y-auto overflow-hidden ${adminTheme.surfaceClass}`}
-          >
-            <div className={`px-6 py-5 sm:px-7 flex items-center justify-between border-b ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
-              <div className="flex items-center gap-2.5">
-                <div className={`w-9 h-9 rounded-xl border flex items-center justify-center font-bold ${adminTheme.activeMiniBtnClass}`}>
-                  <Store className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-stone-900 dark:text-[#F5F2EC]">Tambah Kiosk Baharu</h3>
-                  <p className="text-[0.9375rem] text-stone-600 dark:text-stone-300">Daftarkan kiosk untuk permohonan belia Kelantan</p>
-                </div>
-              </div>
-              <button
-                type="button"
-                aria-label="Tutup"
-                onClick={() => !savingSlot && setShowAddSlotModal(false)}
-                className={adminTheme.iconButtonClass}
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
 
-            <form onSubmit={handleCreateSlot} className="p-6 sm:p-7 space-y-4 text-sm">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-bold text-stone-900 dark:text-[#F5F2EC] mb-1">Kod Kiosk <span className="text-rose-600 dark:text-rose-400">*</span></label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="Masukkan kod kiosk"
-                    value={slotCode}
-                    onChange={(e) => setSlotCode(e.target.value)}
-                    className={`w-full p-2.5 rounded-xl border font-mono focus:outline-none ${adminTheme.inputClass}`}
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold text-stone-900 dark:text-[#F5F2EC] mb-1">Daerah <span className="text-rose-600 dark:text-rose-400">*</span></label>
-                  <select
-                    value={slotDistrict}
-                    onChange={(e) => setSlotDistrict(e.target.value as KelantanDistrict)}
-                    className={`w-full p-2.5 rounded-xl border focus:outline-none ${adminTheme.inputClass}`}
-                  >
-                    {(['Kota Bharu', 'Bachok', 'Pasir Mas', 'Tumpat', 'Tanah Merah', 'Machang', 'Pasir Puteh', 'Kuala Krai', 'Gua Musang', 'Jeli'] as KelantanDistrict[]).map(d => (
-                      <option key={d} value={d}>{d}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label className="block font-bold text-stone-900 dark:text-[#F5F2EC] mb-1">Nama Kiosk <span className="text-rose-600 dark:text-rose-400">*</span></label>
-                <input
-                  type="text"
-                  required
-                  placeholder="Contoh: Kiosk Belia Bachok 02"
-                  value={slotName}
-                  onChange={(e) => setSlotName(e.target.value)}
-                  className={`w-full p-2.5 rounded-xl border focus:outline-none ${adminTheme.inputClass}`}
-                />
-              </div>
-
-              <div>
-                <label className="block font-bold text-stone-900 dark:text-[#F5F2EC] mb-1">Lokasi Hab</label>
-                <input
-                  type="text"
-                  placeholder="Masukkan lokasi hab"
-                  value={slotHub}
-                  onChange={(e) => setSlotHub(e.target.value)}
-                  className={`w-full p-2.5 rounded-xl border focus:outline-none ${adminTheme.inputClass}`}
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-bold text-stone-900 dark:text-[#F5F2EC] mb-1">Kadar Sewa Bulanan <span className="text-rose-600 dark:text-rose-400">*</span></label>
-                  <input
-                    type="number"
-                    required
-                    min="50"
-                    placeholder="Masukkan kadar sewa bulanan"
-                    value={slotMonthlyRate}
-                    onChange={(e) => setSlotMonthlyRate(e.target.value)}
-                    className={`w-full p-2.5 rounded-xl border font-mono focus:outline-none ${adminTheme.inputClass}`}
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold text-stone-900 dark:text-[#F5F2EC] mb-1">Saiz Kiosk</label>
-                  <input
-                    type="text"
-                    placeholder="Masukkan saiz kiosk"
-                    value={slotSize}
-                    onChange={(e) => setSlotSize(e.target.value)}
-                    className={`w-full p-2.5 rounded-xl border focus:outline-none ${adminTheme.inputClass}`}
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block font-bold text-stone-900 dark:text-[#F5F2EC] mb-1">Kemudahan Disediakan</label>
-                <input
-                  type="text"
-                  placeholder="Masukkan senarai kemudahan"
-                  value={slotAmenities}
-                  onChange={(e) => setSlotAmenities(e.target.value)}
-                  className={`w-full p-2.5 rounded-xl border focus:outline-none ${adminTheme.inputClass}`}
-                />
-              </div>
-
-              <div>
-                <ImageDropzone
-                  label="Gambar Kiosk"
-                  value={slotImageUrl}
-                  onChange={(val) => setSlotImageUrl(val)}
-                  aspectRatio="landscape"
-                />
-              </div>
-
-              <div className="pt-3 flex gap-3">
-                <button
-                  type="button"
-                  onClick={() => setShowAddSlotModal(false)}
-                  className={`w-1/2 py-2.5 rounded-xl border font-bold transition-colors cursor-pointer ${adminTheme.secondaryButtonClass}`}
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  disabled={savingSlot}
-                  className={`w-1/2 py-2.5 rounded-xl font-bold transition-colors cursor-pointer shadow-xs disabled:opacity-50 ${adminTheme.primaryButtonClass}`}
-                >
-                  {savingSlot ? 'Menyimpan...' : 'Terbit'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* MODAL 3: TAMBAH PROGRAM & GERAN OLEH PENTADBIR */}
-      {showAddProgramModal && (
-        <div
-          onClick={handleAddProgramBackdropClick}
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/60 backdrop-blur-xs animate-in fade-in duration-200"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className={`w-full max-w-lg rounded-3xl shadow-2xl border max-h-[90vh] overflow-y-auto overflow-hidden ${adminTheme.surfaceClass}`}
-          >
-            <div className={`px-6 py-5 sm:px-7 flex items-center justify-between border-b ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
-              <div className="flex items-center gap-2.5">
-                <div className={`w-9 h-9 rounded-xl border flex items-center justify-center font-bold ${adminTheme.activeMiniBtnClass}`}>
-                  <Coins className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-stone-900 dark:text-[#F5F2EC]">Tambah Program dan Geran Baharu</h3>
-                  <p className="text-[0.9375rem] text-stone-600 dark:text-stone-300">Buka permohonan dana dan inisiatif latihan belia</p>
-                </div>
-              </div>
-              <button
-                type="button"
-                aria-label="Tutup"
-                onClick={() => !savingProgram && setShowAddProgramModal(false)}
-                className={adminTheme.iconButtonClass}
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleCreateProgram} className="p-6 sm:p-7 space-y-4 text-sm">
-              <div>
-                <label className="block font-bold text-stone-900 dark:text-[#F5F2EC] mb-1">Tajuk Program <span className="text-rose-600 dark:text-rose-400">*</span></label>
-                <input
-                  type="text"
-                  required
-                  placeholder="Masukkan tajuk program"
-                  value={progTitle}
-                  onChange={(e) => setProgTitle(e.target.value)}
-                  className={`w-full p-2.5 rounded-xl border focus:outline-none ${adminTheme.inputClass}`}
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-bold text-stone-900 dark:text-[#F5F2EC] mb-1">Kategori Program</label>
-                  <select
-                    value={progCategory}
-                    onChange={(e) => setProgCategory(e.target.value as YouthProgram['category'])}
-                    className={`w-full p-2.5 rounded-xl border focus:outline-none ${adminTheme.inputClass}`}
-                  >
-                    <option value="Geran & Dana">Geran &amp; Dana</option>
-                    <option value="Bengkel & Latihan">Bengkel &amp; Latihan</option>
-                    <option value="Inkubator Perniagaan">Inkubator Perniagaan</option>
-                    <option value="Bimbingan Mentor">Bimbingan Mentor</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block font-bold text-stone-900 dark:text-[#F5F2EC] mb-1">Peruntukan Dana</label>
-                  <input
-                    type="text"
-                    placeholder="Masukkan peruntukan dana"
-                    value={progAmount}
-                    onChange={(e) => setProgAmount(e.target.value)}
-                    className={`w-full p-2.5 rounded-xl border font-mono focus:outline-none ${adminTheme.inputClass}`}
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-bold text-stone-900 dark:text-[#F5F2EC] mb-1">Tarikh Pelaksanaan</label>
-                  <ModernDatePicker
-                    value={progDate}
-                    onChange={setProgDate}
-                    valueFormat="program-date"
-                    allowRange
-                    allowOngoingPreset
-                    accentColor="amber"
-                    placeholder="Pilih tarikh atau tempoh"
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold text-stone-900 dark:text-[#F5F2EC] mb-1">Penganjur</label>
-                  <input
-                    type="text"
-                    placeholder="Masukkan nama penganjur"
-                    value={progOrganizer}
-                    onChange={(e) => setProgOrganizer(e.target.value)}
-                    className={`w-full p-2.5 rounded-xl border focus:outline-none ${adminTheme.inputClass}`}
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block font-bold text-stone-900 dark:text-[#F5F2EC] mb-1">Lokasi</label>
-                <input
-                  type="text"
-                  placeholder="Masukkan lokasi"
-                  value={progLocation}
-                  onChange={(e) => setProgLocation(e.target.value)}
-                  className={`w-full p-2.5 rounded-xl border focus:outline-none ${adminTheme.inputClass}`}
-                />
-              </div>
-
-              <div>
-                <label className="block font-bold text-stone-900 dark:text-[#F5F2EC] mb-1">Keterangan Program</label>
-                <textarea
-                  rows={3}
-                  placeholder="Masukkan keterangan program"
-                  value={progDesc}
-                  onChange={(e) => setProgDesc(e.target.value)}
-                  className={`w-full p-2.5 rounded-xl border focus:outline-none ${adminTheme.inputClass}`}
-                />
-              </div>
-
-              <div className="pt-3 flex gap-3">
-                <button
-                  type="button"
-                  onClick={() => setShowAddProgramModal(false)}
-                  className={`w-1/2 py-2.5 rounded-xl border font-bold transition-colors cursor-pointer ${adminTheme.secondaryButtonClass}`}
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  disabled={savingProgram}
-                  className={`w-1/2 py-2.5 rounded-xl font-bold transition-colors cursor-pointer shadow-xs disabled:opacity-50 ${adminTheme.primaryButtonClass}`}
-                >
-                  {savingProgram ? 'Menyimpan...' : 'Terbit'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
 
       {/* ========================================================================= */}
       {/* POPUP MODAL PENGESAHAN: "Adakah anda ingin tolak? Ya / Tidak"              */}
@@ -2845,19 +1691,19 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                 </div>
                 <div>
                   <h3 className="text-base sm:text-lg font-black text-stone-900 dark:text-[#F5F2EC] leading-tight">
-                    Adakah anda ingin tolak?
+                    {isEn ? 'Reject this application?' : 'Adakah anda ingin tolak?'}
                   </h3>
                   <p className="text-[0.875rem] text-stone-600 dark:text-stone-300 mt-0.5">
-                    Pengesahan Pengurusan Kiosk Pentadbiran Niaga Belia
+                    {isEn ? 'Youth Niaga Kiosk Admin Confirmation' : 'Pengesahan Pengurusan Kiosk Pentadbiran Niaga Belia'}
                   </p>
                 </div>
               </div>
               <button
                 type="button"
-                aria-label="Tutup"
+                aria-label={isEn ? 'Close' : 'Tutup'}
                 onClick={handleCancelReject}
                 className={adminTheme.iconButtonClass}
-                title="Tutup & Kembali"
+                title={isEn ? 'Close & Return' : 'Tutup & Kembali'}
               >
                 <X className="w-5 h-5" />
               </button>
@@ -2867,23 +1713,27 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
               {/* Target Application Summary Box */}
               <div className={`p-3.5 rounded-2xl border space-y-2 mb-4 text-sm ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
                 <div className="flex justify-between items-center">
-                  <span className="text-stone-600 dark:text-stone-300">Nama Pemohon:</span>
+                  <span className="text-stone-600 dark:text-stone-300">{isEn ? 'Applicant Name:' : 'Nama Pemohon:'}</span>
                   <span className="font-bold text-stone-900 dark:text-[#F5F2EC]">{rejectModalData.name}</span>
                 </div>
                 <div className="flex justify-between items-center">
-                  <span className="text-stone-600 dark:text-stone-300">Perniagaan:</span>
+                  <span className="text-stone-600 dark:text-stone-300">{isEn ? 'Business:' : 'Perniagaan:'}</span>
                   <span className="font-semibold text-stone-900 dark:text-[#F5F2EC]">{rejectModalData.business}</span>
                 </div>
                 {rejectModalData.slotOrProgram && (
                   <div className="flex justify-between items-center">
-                    <span className="text-stone-600 dark:text-stone-300">Kiosk dan Lokasi:</span>
+                    <span className="text-stone-600 dark:text-stone-300">{isEn ? 'Kiosk & Location:' : 'Kiosk dan Lokasi:'}</span>
                     <span className="font-mono text-stone-900 dark:text-[#F5F2EC] font-bold">{rejectModalData.slotOrProgram}</span>
                   </div>
                 )}
               </div>
 
               <p className="text-[0.9375rem] text-stone-700 dark:text-stone-200 leading-relaxed mb-6">
-                Adakah anda pasti ingin menolak permohonan ini? Jika anda memilih <strong>Ya</strong>, permohonan ini akan ditolak dan dikeluarkan serta-merta daripada senarai permohonan ini.
+                {isEn ? (
+                  <>Are you sure you want to reject this application? If you select <strong>Yes</strong>, it will be rejected and removed immediately from this active list.</>
+                ) : (
+                  <>Adakah anda pasti ingin menolak permohonan ini? Jika anda memilih <strong>Ya</strong>, permohonan ini akan ditolak dan dikeluarkan serta-merta daripada senarai permohonan ini.</>
+                )}
               </p>
 
               {/* "Ya" atau "Tidak" Buttons */}
@@ -2893,14 +1743,14 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                   onClick={handleCancelReject}
                   className={`w-full py-2.5 px-4 rounded-xl text-sm sm:text-[0.9375rem] font-bold border transition-colors flex items-center justify-center cursor-pointer ${adminTheme.secondaryButtonClass}`}
                 >
-                  Tidak
+                  {isEn ? 'No' : 'Tidak'}
                 </button>
                 <button
                   type="button"
                   onClick={handleConfirmReject}
                   className="w-full py-2.5 px-4 rounded-xl text-sm sm:text-[0.9375rem] font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-md transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
                 >
-                  <span>Ya</span>
+                  <span>{isEn ? 'Yes' : 'Ya'}</span>
                 </button>
               </div>
             </div>
@@ -2910,17 +1760,13 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
 
       {/* ADMIN EDIT / CREATE MODALS FOR APPROVAL QUEUE */}
       <EditBookingModal
-        isOpen={Boolean(editingBooking) || showCreateBooking}
-        booking={showCreateBooking ? null : editingBooking}
+        isOpen={Boolean(editingBooking)}
+        booking={editingBooking}
         slots={slots}
-        onClose={() => {
-          setEditingBooking(null);
-          setShowCreateBooking(false);
-        }}
+        onClose={() => setEditingBooking(null)}
         onSaved={() => {
-          showToast(showCreateBooking ? 'Permohonan kiosk baharu ditambah!' : 'Permohonan kiosk dikemas kini!', 'success');
+          showToast(isEn ? 'Kiosk application updated!' : 'Permohonan kiosk dikemas kini!', 'success');
           setEditingBooking(null);
-          setShowCreateBooking(false);
           onRefresh?.();
         }}
       />
@@ -2933,7 +1779,12 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
           setShowCreateGrant(false);
         }}
         onSaved={() => {
-          showToast(showCreateGrant ? 'Permohonan geran baharu ditambah!' : 'Permohonan geran dikemas kini!', 'success');
+          showToast(
+            showCreateGrant
+              ? (isEn ? 'New grant application added!' : 'Permohonan geran baharu ditambah!')
+              : (isEn ? 'Grant application updated!' : 'Permohonan geran dikemas kini!'),
+            'success'
+          );
           setEditingGrant(null);
           setShowCreateGrant(false);
           onRefresh?.();
@@ -2949,20 +1800,14 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
           setShowCreateTicket(false);
         }}
         onSaved={() => {
-          showToast(showCreateTicket ? 'Tiket aduan baharu ditambah!' : 'Tiket aduan dikemas kini!', 'success');
+          showToast(
+            showCreateTicket
+              ? (isEn ? 'New issue ticket added!' : 'Tiket aduan baharu ditambah!')
+              : (isEn ? 'Issue ticket updated!' : 'Tiket aduan dikemas kini!'),
+            'success'
+          );
           setEditingTicket(null);
           setShowCreateTicket(false);
-          onRefresh?.();
-        }}
-      />
-
-      <EditSlotModal
-        isOpen={Boolean(editingSlot)}
-        slot={editingSlot}
-        onClose={() => setEditingSlot(null)}
-        onSaved={() => {
-          showToast('Maklumat slot kiosk berjaya dikemas kini!', 'success');
-          setEditingSlot(null);
           onRefresh?.();
         }}
       />

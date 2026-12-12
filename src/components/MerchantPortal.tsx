@@ -60,7 +60,9 @@ import { useLanguage } from '../context/LanguageContext';
 import {
   localizeBusinessCategory,
   localizeMentorshipMode,
-  localizeProductDisplay
+  localizeProductDisplay,
+  localizeProgramDisplay,
+  localizeSlotDisplay
 } from '../utils/i18nHelpers';
 import { 
   saveBusinessListing, 
@@ -312,7 +314,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
   const [prodName, setProdName] = useState('');
   const [prodPrice, setProdPrice] = useState('');
   const [prodDesc, setProdDesc] = useState('');
-  const [prodCategory, setProdCategory] = useState('Menu Utama');
+  const [prodCategory, setProdCategory] = useState(isMs ? 'Menu Utama' : 'Main Menu');
   const [prodImageUrl, setProdImageUrl] = useState(DEFAULT_PRODUCT_IMAGE);
   const [prodInStock, setProdInStock] = useState(true);
   const [editingProduct, setEditingProduct] = useState<ProductItem | null>(null);
@@ -377,25 +379,28 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
   const productCategories = React.useMemo(() => {
     const set = new Set<string>();
     safeProducts.forEach((p) => {
-      const cat = (p.category || 'Umum').trim();
+      const dispProd = localizeProductDisplay(p, language);
+      const cat = (dispProd.category || (isMs ? 'Umum' : 'General')).trim();
       if (cat) set.add(cat);
     });
     return ['Semua', ...Array.from(set).sort((a, b) => a.localeCompare(b))];
-  }, [safeProducts]);
+  }, [safeProducts, language, isMs]);
 
   const filteredSortedProducts = React.useMemo(() => {
     const q = prodSearch.trim().toLowerCase();
     const filtered = safeProducts.filter((p) => {
-      const cat = (p.category || 'Umum').trim();
       const dispProd = localizeProductDisplay(p, language);
+      const dispCat = (dispProd.category || (isMs ? 'Umum' : 'General')).trim();
+      const rawCat = (p.category || 'Umum').trim();
       const matchSearch =
         !q ||
         p.name.toLowerCase().includes(q) ||
         dispProd.name.toLowerCase().includes(q) ||
-        cat.toLowerCase().includes(q) ||
+        rawCat.toLowerCase().includes(q) ||
+        dispCat.toLowerCase().includes(q) ||
         (p.description || '').toLowerCase().includes(q) ||
         (dispProd.description || '').toLowerCase().includes(q);
-      const matchCategory = prodCategoryFilter === 'Semua' || cat === prodCategoryFilter;
+      const matchCategory = prodCategoryFilter === 'Semua' || dispCat === prodCategoryFilter || rawCat === prodCategoryFilter;
       const isAvail = p.inStock !== false;
       const matchStock =
         prodStockFilter === 'all' ||
@@ -775,6 +780,51 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
         const primaryBooking = approvedBooking || pendingBooking || null;
         const activeSlotInfo = primaryBooking ? safeSlots.find(s => s.id === primaryBooking.slotId || s.code === primaryBooking.slotCode) : null;
 
+        const resolveHubLocation = (b?: CapsuleBooking | null) => {
+          if (!b) return '';
+          const matchedSlot = safeSlots.find((s) => s.id === b.slotId || s.code === b.slotCode);
+          if (matchedSlot) return localizeSlotDisplay(matchedSlot, language).hubLocation;
+          return isMs
+            ? b.hubLocation
+            : b.hubLocation
+                .replace(/Hab Usahawan/gi, 'Entrepreneur Hub')
+                .replace(/Hub Niaga Belia/gi, 'Youth Business Hub')
+                .replace(/Pusat Transformasi Belia/gi, 'Youth Transformation Center');
+        };
+
+        const resolveGrantTitle = (g: GrantApplication) => {
+          if (isMs || !g.programId) return g.programTitle;
+          return localizeProgramDisplay(
+            {
+              id: g.programId,
+              title: g.programTitle,
+              category: 'Geran & Dana',
+              date: '',
+              location: '',
+              description: '',
+              organizer: '',
+              createdAt: ''
+            },
+            language
+          ).title;
+        };
+
+        const translateTicketCategory = (cat: string) => {
+          if (isMs) return cat;
+          switch (cat) {
+            case 'Elektrik & Suis':
+              return 'Electrical & Switches';
+            case 'Pintu & Kunci':
+              return 'Doors & Locks';
+            case 'Paip & Air':
+              return 'Plumbing & Water';
+            case 'Lain-lain':
+              return 'Others';
+            default:
+              return cat;
+          }
+        };
+
         // Real Grant Computation
         const activeGrants = grantApplications.filter(g => g.status !== 'cancelled');
         const latestGrant = activeGrants[0] || null;
@@ -1103,8 +1153,8 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
             status: isBookingApproved ? 'completed' : hasBooking ? 'current' : 'upcoming',
             desc: primaryBooking
               ? isMs
-                ? `Permohonan kiosk di ${primaryBooking.hubLocation} kini berstatus: ${primaryBooking.status === 'approved' ? 'Diluluskan' : primaryBooking.status === 'rejected' ? 'Ditolak' : 'Dalam Semakan'}.`
-                : `Kiosk application at ${primaryBooking.hubLocation} status: ${primaryBooking.status === 'approved' ? 'Approved' : primaryBooking.status === 'rejected' ? 'Rejected' : 'Under Review'}.`
+                ? `Permohonan kiosk di ${resolveHubLocation(primaryBooking)} kini berstatus: ${primaryBooking.status === 'approved' ? 'Diluluskan' : primaryBooking.status === 'rejected' ? 'Ditolak' : 'Dalam Semakan'}.`
+                : `Kiosk application at ${resolveHubLocation(primaryBooking)} status: ${primaryBooking.status === 'approved' ? 'Approved' : primaryBooking.status === 'rejected' ? 'Rejected' : 'Under Review'}.`
               : isMs
                 ? 'Pilih lokasi kiosk yang masih kosong untuk mula berniaga.'
                 : 'Pick an available kiosk location to start selling.'
@@ -1164,7 +1214,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
             .map((b) => ({
               id: `booking-${b.id}`,
               category: isMs ? 'Sewa Kiosk' : 'Kiosk Rental',
-              title: `${b.hubLocation}`,
+              title: resolveHubLocation(b),
               subtitle: isMs
                 ? `${b.businessName} · Tempoh ${b.durationMonths} bulan`
                 : `${b.businessName} · ${b.durationMonths}-month term`,
@@ -1179,7 +1229,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
             .map((g) => ({
               id: `grant-${g.id}`,
               category: isMs ? 'Geran Belia' : 'Youth Grant',
-              title: g.programTitle,
+              title: resolveGrantTitle(g),
               subtitle: `${g.businessName} · ${g.grantAmount || g.amount || (isMs ? 'Dalam Semakan' : 'Under Review')}`,
               statusLabel: g.mentorEndorsed
                 ? (isMs ? 'Disokong Mentor · Menunggu Admin' : 'Mentor Endorsed · Pending Admin')
@@ -1207,7 +1257,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
             .map((t) => ({
               id: `ticket-${t.id}`,
               category: isMs ? 'Aduan Kiosk' : 'Kiosk Support',
-              title: `${t.issueCategory}`,
+              title: translateTicketCategory(t.issueCategory),
               subtitle: `${t.kioskName} · ${t.description}`,
               statusLabel: t.status === 'in_progress' ? (isMs ? 'Sedang Diurus' : 'In Progress') : (isMs ? 'Diterima' : 'Received'),
               dateLabel: t.createdAt ? formatDisplayDate(t.createdAt.split('T')[0], language) : (isMs ? 'Baharu' : 'New'),
@@ -1233,15 +1283,13 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
               {
                 id: 'sales',
                 label: isMs ? 'Jumlah Jualan' : 'Total Sales',
-                value: `RM ${totalSalesAll.toLocaleString('ms-MY', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`,
+                value: `RM ${totalSalesAll.toLocaleString(isMs ? 'ms-MY' : 'en-MY', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`,
                 summary:
                   safeCashflow.length > 0
                     ? isMs
                       ? `Purata harian RM ${avgDailySales.toLocaleString()}`
                       : `Daily avg RM ${avgDailySales.toLocaleString()}`
-                    : isMs
-                      ? 'Mula catat jualan harian anda'
-                      : 'Start logging daily sales',
+                    : undefined,
                 highlightTone: 'primary',
                 visualKind: 'sales',
                 onClick: () => setActiveTab('cashflow')
@@ -1252,11 +1300,9 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                 value: primaryBooking ? primaryBooking.slotCode : (isMs ? 'Belum Mohon' : 'Not Applied'),
                 summary: primaryBooking
                   ? isMs
-                    ? `${primaryBooking.hubLocation} · ${primaryBooking.durationMonths} bulan`
-                    : `${primaryBooking.hubLocation} · ${primaryBooking.durationMonths} mo`
-                  : isMs
-                    ? 'Pilih unit & kemukakan permohonan'
-                    : 'Select unit & submit application',
+                    ? `${resolveHubLocation(primaryBooking)} · ${primaryBooking.durationMonths} bulan`
+                    : `${resolveHubLocation(primaryBooking)} · ${primaryBooking.durationMonths} mo`
+                  : undefined,
                 highlightTone: 'secondary',
                 visualKind: 'kiosk',
                 onClick: () =>
@@ -1265,8 +1311,8 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
               {
                 id: 'support',
                 label: isMs ? 'Geran Belia' : 'Youth Grants',
-                value: `RM ${totalGrantValue.toLocaleString('ms-MY')}`,
-                summary: latestGrant ? latestGrant.programTitle : (isMs ? 'Semak senarai geran belia' : 'Explore youth grant schemes'),
+                value: `RM ${totalGrantValue.toLocaleString(isMs ? 'ms-MY' : 'en-MY')}`,
+                summary: latestGrant ? resolveGrantTitle(latestGrant) : undefined,
                 highlightTone: 'neutral',
                 visualKind: 'grant',
                 onClick: () => setActiveTab('vault')
@@ -1277,9 +1323,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                 value: upcomingMentor ? upcomingMentor.preferredDate : (isMs ? 'Belum Tempah' : 'Not Booked'),
                 summary: upcomingMentor
                   ? `${upcomingMentor.mentorName} · ${upcomingMentor.preferredTime}`
-                  : isMs
-                    ? 'Tempah sesi bersama mentor'
-                    : 'Book a mentoring session',
+                  : undefined,
                 highlightTone: 'neutral',
                 visualKind: 'mentor',
                 onClick: onOpenMentorshipClinic
@@ -1881,7 +1925,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
 
                     <div className="px-5 py-3.5 flex flex-wrap items-center justify-between gap-2.5">
                       <div className="text-[0.8125rem] text-slate-600 dark:text-stone-300 min-w-0">
-                        <span className="font-semibold text-slate-900 dark:text-[#F4F1EA]">{activeKioskBooking.hubLocation}</span>
+                        <span className="font-semibold text-slate-900 dark:text-[#F4F1EA]">{resolveHubLocation(activeKioskBooking)}</span>
                         <span className="mx-1.5" aria-hidden="true">·</span>
                         <span>
                           {activeKioskBooking.tenancySigned
@@ -2067,7 +2111,8 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                           {isMs ? 'Stok Tersedia' : 'In Stock'}
                         </span>
                         <span className="font-mono font-bold text-sm text-slate-900 dark:text-[#F4F1EA] tabular-nums">
-                          <LivingNumber value={inStockProducts.length} role="belia" highlight="primary" durationMs={480} /> {isMs ? 'daripada' : 'of'} <LivingNumber value={safeProducts.length} role="belia" durationMs={480} />
+                          <LivingNumber value={inStockProducts.length} role="belia" highlight="primary" durationMs={480} />{' '}
+                          {isMs ? 'item tersedia' : 'items available'}
                         </span>
                       </div>
                       <div className="py-2.5 px-2">
@@ -2492,17 +2537,6 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
 
         return (
         <div key="products" className="mt-4 space-y-4 animate-dashboard-tab">
-          <div className="px-1">
-            <h3 className="text-lg sm:text-xl font-semibold text-slate-900 dark:text-[#F4F1EA] tracking-tight">
-              {isMs ? 'Senarai Produk & Perkhidmatan' : 'Products & Services List'}
-            </h3>
-            <p className="text-xs sm:text-sm text-slate-600 dark:text-stone-400 mt-0.5">
-              {isMs
-                ? 'Urus pilihan tawaran, harga, dan ketersediaan stok perniagaan anda.'
-                : 'Manage your business offerings, pricing, and stock availability.'}
-            </p>
-          </div>
-
           {/* Add Product Form */}
           {showAddProduct && (
             <div className={`relative rounded-2xl border overflow-hidden animate-dashboard-tab transition-colors ${beliaTheme.surfaceClass}`}>
@@ -3187,11 +3221,21 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                 <div className="space-y-4 w-full">
                   <div className={`w-32 h-32 sm:w-36 sm:h-36 rounded-2xl mx-auto border overflow-hidden shadow-xs ${beliaTheme.dividerClass} ${beliaTheme.surfaceMutedClass}`}>
                     <PortalImage
-                      src={myBusiness?.logoUrl || user.photoURL || ''}
+                      src={
+                        myBusiness?.logoUrl && !isLegacyAvatarUrl(myBusiness.logoUrl)
+                          ? myBusiness.logoUrl
+                          : user.photoURL && !isLegacyAvatarUrl(user.photoURL)
+                            ? user.photoURL
+                            : getUniqueDemoAvatarUrl({
+                                id: myBusiness?.ownerId || user.uid,
+                                fullName: myBusiness?.ownerName || userProfile?.fullName || 'Usahawan',
+                                role: 'user'
+                              })
+                      }
                       alt={myBusiness?.businessName || (isMs ? 'Logo Perniagaan' : 'Business Logo')}
                       fallbackType="business"
                       fallbackLabel={myBusiness?.businessName || userProfile?.fullName || 'KB'}
-                      className="w-full h-full object-cover"
+                      className="w-full h-full object-cover object-top"
                     />
                   </div>
                   <h3 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-[#F4F1EA] tracking-tight">

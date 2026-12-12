@@ -95,26 +95,13 @@
     -webkit-hyphens: none;
   }
 
-  /* 2. Optical vertical centering & tactile 150ms scale press on buttons */
-  button,
-  label {
-    text-box-trim: trim-both;
-    text-box-edge: cap alphabetic;
-  }
-
+  /* 2. Tactile 150ms scale press on buttons (preserve full descender box for g, j, p, q, y) */
   button {
     transition: scale 150ms ease-out;
   }
 
   button:active:not(:disabled) {
     scale: 0.97;
-  }
-
-  @supports (text-box: trim-both cap alphabetic) {
-    button,
-    label {
-      text-box: trim-both cap alphabetic;
-    }
   }
 
   /* 3. Clean Links with 0.2em underline offset clearing descenders (g, y, p, q) */
@@ -247,27 +234,27 @@ button:active:not(:disabled):not(.no-scale-press) {
 
 .text-fluid-hero {
   font-size: var(--text-fluid-hero);
-  line-height: 1.24;
+  line-height: 1.28;
 }
 
 .text-fluid-title {
   font-size: var(--text-fluid-title);
-  line-height: 1.28;
+  line-height: 1.34;
 }
 
 .text-fluid-portal {
   font-size: var(--text-fluid-portal);
-  line-height: 1.3;
+  line-height: 1.38;
 }
 
 .text-fluid-card {
   font-size: var(--text-fluid-card);
-  line-height: 1.38;
+  line-height: 1.45;
 }
 
 .text-fluid-lead {
   font-size: var(--text-fluid-lead);
-  line-height: 1.62;
+  line-height: 1.65;
 }
 
 /* Consistent numbers everywhere */
@@ -317,20 +304,16 @@ button:active:not(:disabled):not(.no-scale-press) {
   justify-items: start;
 }
 
-/* 2. Text-Box Trim: cap alphabetic vertical centering on labels & buttons */
+/* 2. Text-Box Spacing: preserve full descenders (g, j, p, q, y) across labels, buttons & headings */
 .kbelia-trim,
-.kbelia-trim-numeric,
 .kbelia-label-trim {
-  text-box-trim: trim-both;
-  text-box-edge: cap alphabetic;
+  line-height: 1.45;
+  padding-top: 0.03em;
+  padding-bottom: 0.14em;
 }
 
-@supports (text-box: trim-both cap alphabetic) {
-  .kbelia-trim,
-  .kbelia-trim-numeric,
-  .kbelia-label-trim {
-    text-box: trim-both cap alphabetic;
-  }
+.kbelia-trim-numeric {
+  line-height: 1.25;
 }
 
 /* 3. Editorial Link Utility with 0.2em underline offset clearing g and y */
@@ -386,6 +369,8 @@ button:active:not(:disabled):not(.no-scale-press) {
   text-overflow: ellipsis;
   white-space: nowrap;
   min-width: 0;
+  line-height: 1.45;
+  padding-bottom: 0.16em;
 }
 
 .kbelia-file-row .ext {
@@ -400,15 +385,18 @@ button:active:not(:disabled):not(.no-scale-press) {
   -webkit-hyphens: auto;
   hyphenate-limit-chars: 6 3 2;
   overflow-wrap: break-word;
+  line-height: 1.5;
 }
 
-/* 10. Card Titles: capped cleanly without negative margins that cause multi-line overlap */
+/* 10. Card Titles: generous line height and descender clearance so g, j, p, q, y never clip */
 .kbelia-clamp-1 {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 1;
   overflow: hidden;
-  padding-bottom: 0.08em;
+  line-height: 1.48;
+  padding-top: 0.04em;
+  padding-bottom: 0.18em;
 }
 
 .kbelia-clamp-2 {
@@ -416,14 +404,23 @@ button:active:not(:disabled):not(.no-scale-press) {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
-  padding-bottom: 0.08em;
+  line-height: 1.48;
+  padding-top: 0.04em;
+  padding-bottom: 0.18em;
 }
 
-.truncate,
+.truncate {
+  line-height: 1.45;
+  padding-top: 0.03em;
+  padding-bottom: 0.18em;
+}
+
 .line-clamp-1,
 .line-clamp-2,
 .line-clamp-3 {
-  padding-bottom: 0.06em;
+  line-height: 1.48;
+  padding-top: 0.04em;
+  padding-bottom: 0.18em;
 }
 
 /* Signature Landing Canvas: Soft Warm Obsidian-Charcoal + Blended Emerald & Songket Gold */

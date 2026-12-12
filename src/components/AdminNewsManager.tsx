@@ -39,6 +39,7 @@ import {
 } from './GoogleWorkspaceSplitPane';
 import { RowActionMenu } from './ReferenceTableKit';
 import { resolveMediaUrl } from '../utils/visualAssets';
+import { localizeNewsCategory, localizeNewsDisplay } from '../utils/i18nHelpers';
 
 const adminTheme = getRoleTheme('admin');
 
@@ -92,17 +93,17 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
     () =>
       buildStandardSortOptions(
         [
-          { value: 'pinned_first', label: 'Sorotan Dipin Dahulu' },
-          { value: 'status_published', label: 'Status (Disiar Dahulu)' },
-          { value: 'category_asc', label: 'Kategori (A - Z)' }
+          { value: 'pinned_first', label: isEn ? 'Pinned Highlights First' : 'Sorotan Dipin Dahulu' },
+          { value: 'status_published', label: isEn ? 'Status (Published First)' : 'Status (Disiar Dahulu)' },
+          { value: 'category_asc', label: isEn ? 'Category (A - Z)' : 'Kategori (A - Z)' }
         ],
-        false,
+        isEn,
         {
-          asc: 'Tajuk Berita (A - Z)',
-          desc: 'Tajuk Berita (Z - A)'
+          asc: isEn ? 'Article Title (A - Z)' : 'Tajuk Berita (A - Z)',
+          desc: isEn ? 'Article Title (Z - A)' : 'Tajuk Berita (Z - A)'
         }
       ),
-    []
+    [isEn]
   );
 
   const filteredList = useMemo(() => {
@@ -279,13 +280,17 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
       });
       showToast(
         nextStatus === 'published'
-          ? 'Berita kini disiarkan kepada semua pengguna.'
+          ? isEn
+            ? 'News is now published to all portal users.'
+            : 'Berita kini disiarkan kepada semua pengguna.'
+          : isEn
+          ? 'Article switched to Draft (Admin only).'
           : 'Berita ditukar kepada Draf (Admin sahaja).',
         'success'
       );
       onRefresh();
     } catch {
-      showToast('Gagal mengemaskini status berita.', 'error');
+      showToast(isEn ? 'Failed to update news status.' : 'Gagal mengemaskini status berita.', 'error');
     }
   };
 
@@ -296,12 +301,18 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
         isPinned: !item.isPinned
       });
       showToast(
-        !item.isPinned ? 'Berita dipin sebagai Berita Utama.' : 'Berita dinyahpin dari sorotan utama.',
+        !item.isPinned
+          ? isEn
+            ? 'Article pinned as Featured News.'
+            : 'Berita dipin sebagai Berita Utama.'
+          : isEn
+          ? 'Article unpinned from featured highlights.'
+          : 'Berita dinyahpin dari sorotan utama.',
         'info'
       );
       onRefresh();
     } catch {
-      showToast('Gagal mengubah status pin berita.', 'error');
+      showToast(isEn ? 'Failed to update pin status.' : 'Gagal mengubah status pin berita.', 'error');
     }
   };
 
@@ -312,17 +323,17 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
         setShowForm(false);
         resetForm();
       }
-      showToast('Berita telah dipadam.', 'success');
+      showToast(isEn ? 'Article deleted.' : 'Berita telah dipadam.', 'success');
       onRefresh();
     } catch {
-      showToast('Gagal memadam berita.', 'error');
+      showToast(isEn ? 'Failed to delete article.' : 'Gagal memadam berita.', 'error');
     }
   };
 
   const formatDate = (iso?: string) => {
-    if (!iso) return 'Belum disiar';
+    if (!iso) return isEn ? 'Unpublished' : 'Belum disiar';
     try {
-      return new Intl.DateTimeFormat('ms-MY', {
+      return new Intl.DateTimeFormat(isEn ? 'en-MY' : 'ms-MY', {
         day: '2-digit',
         month: 'short',
         year: 'numeric'
@@ -339,8 +350,12 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
       <WorkspaceHeaderCard
         role="admin"
         icon={<Newspaper className="w-5 h-5" />}
-        title={<span className={compactHeader ? 'text-base sm:text-lg' : ''}>Urus Berita Portal</span>}
-        subtitle="Terbitkan berita, pengumuman rasmi dan hebahan utama portal."
+        title={<span className={compactHeader ? 'text-base sm:text-lg' : ''}>{isEn ? 'Manage Portal News' : 'Urus Berita Portal'}</span>}
+        subtitle={
+          isEn
+            ? 'Publish news, official announcements, and featured portal broadcasts.'
+            : 'Terbitkan berita, pengumuman rasmi dan hebahan utama portal.'
+        }
         rightActions={
           <button
             id="btn-admin-add-news"
@@ -349,12 +364,12 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
             className={`px-3.5 py-2 rounded-xl text-sm font-bold inline-flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer whitespace-nowrap shrink-0 ${adminTheme.primaryButtonClass}`}
           >
             {showForm ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
-            <span>{showForm ? 'Tutup' : 'Tambah'}</span>
+            <span>{showForm ? (isEn ? 'Close' : 'Tutup') : (isEn ? 'Add' : 'Tambah')}</span>
           </button>
         }
         searchValue={searchQuery}
         onSearchChange={setSearchQuery}
-        searchPlaceholder="Cari tajuk atau kategori..."
+        searchPlaceholder={isEn ? 'Search title or category...' : 'Cari tajuk atau kategori...'}
         filterCount={activeFilterCount}
         onResetFilters={() => {
           setStatusFilter('all');
@@ -369,14 +384,14 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
           <>
             <div>
               <span className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1.5">
-                Status Siaran
+                {isEn ? 'Publish Status' : 'Status Siaran'}
               </span>
               <div className="grid grid-cols-3 gap-1.5">
                 {(
                   [
-                    { id: 'all', label: 'Semua' },
-                    { id: 'published', label: 'Disiar' },
-                    { id: 'draft', label: 'Draf' }
+                    { id: 'all', label: isEn ? 'All' : 'Semua' },
+                    { id: 'published', label: isEn ? 'Published' : 'Disiar' },
+                    { id: 'draft', label: isEn ? 'Draft' : 'Draf' }
                   ] as const
                 ).map((opt) => (
                   <button
@@ -400,30 +415,30 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
 
             <div>
               <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1.5">
-                Kategori Berita
+                {isEn ? 'News Category' : 'Kategori Berita'}
               </label>
               <select
                 value={categoryFilter}
                 onChange={(e) => setCategoryFilter(e.target.value as 'all' | NewsCategory)}
                 className={`w-full px-3 py-2 rounded-xl text-sm font-medium cursor-pointer focus:outline-none ${adminTheme.inputClass}`}
               >
-                <option value="all">Semua Kategori</option>
+                <option value="all">{isEn ? 'All Categories' : 'Semua Kategori'}</option>
                 {NEWS_CATEGORIES.map((cat) => (
-                  <option key={cat} value={cat}>{cat}</option>
+                  <option key={cat} value={cat}>{localizeNewsCategory(cat, language)}</option>
                 ))}
               </select>
             </div>
 
             <div>
               <span className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1.5">
-                Sorotan
+                {isEn ? 'Highlight' : 'Sorotan'}
               </span>
               <div className="grid grid-cols-3 gap-1.5">
                 {(
                   [
-                    { id: 'all', label: 'Semua' },
-                    { id: 'pinned', label: 'Dipin' },
-                    { id: 'normal', label: 'Biasa' }
+                    { id: 'all', label: isEn ? 'All' : 'Semua' },
+                    { id: 'pinned', label: isEn ? 'Pinned' : 'Dipin' },
+                    { id: 'normal', label: isEn ? 'Regular' : 'Biasa' }
                   ] as const
                 ).map((opt) => (
                   <button
@@ -455,7 +470,15 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
           <div className={`px-4 sm:px-5 py-3.5 border-b flex items-center justify-between ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
             <h4 className="text-base sm:text-lg font-extrabold text-black dark:text-white tracking-tight flex items-center gap-2">
               <Newspaper className={`w-4 h-4 ${adminTheme.accentTextClass}`} />
-              <span>{editingId ? 'Edit Artikel Berita' : 'Tambah Berita & Pengumuman'}</span>
+              <span>
+                {editingId
+                  ? isEn
+                    ? 'Edit News Article'
+                    : 'Edit Artikel Berita'
+                  : isEn
+                  ? 'Add News & Announcement'
+                  : 'Tambah Berita & Pengumuman'}
+              </span>
             </h4>
             <button
               type="button"
@@ -487,7 +510,7 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
             <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
               <div className="md:col-span-6">
                 <label className="block text-sm font-bold text-black dark:text-white mb-1.5">
-                  Tajuk Berita <span className="text-black dark:text-white">*</span>
+                  {isEn ? 'Article Title' : 'Tajuk Berita'} <span className="text-black dark:text-white">*</span>
                 </label>
                 <input
                   type="text"
@@ -500,7 +523,7 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
                   }}
                   onBlur={() => newsValidation.handleFieldBlur('title', title, { title, summary, content })}
                   aria-invalid={Boolean(newsValidation.errors.title)}
-                  placeholder="Masukkan tajuk berita"
+                  placeholder={isEn ? 'Enter article title' : 'Masukkan tajuk berita'}
                   className={`w-full px-3.5 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] font-semibold focus:outline-none ${adminTheme.inputClass}`}
                 />
                 {newsValidation.errors.title && (
@@ -510,7 +533,7 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
 
               <div className="md:col-span-3">
                 <label className="block text-sm font-bold text-black dark:text-white mb-1.5">
-                  Kategori
+                  {isEn ? 'Category' : 'Kategori'}
                 </label>
                 <select
                   value={category}
@@ -518,29 +541,29 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
                   className={`w-full px-3.5 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] cursor-pointer focus:outline-none ${adminTheme.inputClass}`}
                 >
                   {NEWS_CATEGORIES.map(cat => (
-                    <option key={cat} value={cat}>{cat}</option>
+                    <option key={cat} value={cat}>{localizeNewsCategory(cat, language)}</option>
                   ))}
                 </select>
               </div>
 
               <div className="md:col-span-3">
                 <label className="block text-sm font-bold text-black dark:text-white mb-1.5">
-                  Status Penerbitan
+                  {isEn ? 'Publish Status' : 'Status Penerbitan'}
                 </label>
                 <select
                   value={status}
                   onChange={(e) => setStatus(e.target.value as NewsStatus)}
                   className={`w-full px-3.5 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] cursor-pointer focus:outline-none ${adminTheme.inputClass}`}
                 >
-                  <option value="published">Siar (Semua Pengguna)</option>
-                  <option value="draft">Draf (Admin Sahaja)</option>
+                  <option value="published">{isEn ? 'Published (All Users)' : 'Siar (Semua Pengguna)'}</option>
+                  <option value="draft">{isEn ? 'Draft (Admin Only)' : 'Draf (Admin Sahaja)'}</option>
                 </select>
               </div>
             </div>
 
             <div>
               <label className="block text-sm font-bold text-black dark:text-white mb-1.5">
-                Ringkasan Berita <span className="text-black dark:text-white">*</span>
+                {isEn ? 'Article Summary' : 'Ringkasan Berita'} <span className="text-black dark:text-white">*</span>
               </label>
               <textarea
                 rows={2}
@@ -553,7 +576,7 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
                 }}
                 onBlur={() => newsValidation.handleFieldBlur('summary', summary, { title, summary, content })}
                 aria-invalid={Boolean(newsValidation.errors.summary)}
-                placeholder="Masukkan ringkasan berita"
+                placeholder={isEn ? 'Enter brief summary' : 'Masukkan ringkasan berita'}
                 className={`w-full px-3.5 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] focus:outline-none ${adminTheme.inputClass}`}
               />
               {newsValidation.errors.summary && (
@@ -563,7 +586,7 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
 
             <div>
               <label className="block text-sm font-bold text-black dark:text-white mb-1.5">
-                Kandungan Berita <span className="text-black dark:text-white">*</span>
+                {isEn ? 'Article Content' : 'Kandungan Berita'} <span className="text-black dark:text-white">*</span>
               </label>
               <textarea
                 rows={6}
@@ -576,7 +599,7 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
                 }}
                 onBlur={() => newsValidation.handleFieldBlur('content', content, { title, summary, content })}
                 aria-invalid={Boolean(newsValidation.errors.content)}
-                placeholder="Masukkan kandungan berita"
+                placeholder={isEn ? 'Enter full article content' : 'Masukkan kandungan berita'}
                 className={`w-full px-3.5 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] leading-relaxed focus:outline-none ${adminTheme.inputClass}`}
               />
               {newsValidation.errors.content && (
@@ -585,7 +608,7 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
             </div>
 
             <ImageDropzone
-              label="Gambar Berita"
+              label={isEn ? 'Article Cover Image' : 'Gambar Berita'}
               value={imageUrl}
               onChange={(val) => setImageUrl(val)}
               aspectRatio="16:9"
@@ -600,7 +623,11 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
                   onChange={(e) => setIsPinned(e.target.checked)}
                   className="w-4 h-4 rounded border-stone-300 text-[#9A5628] focus:ring-[#D98A4E]/30"
                 />
-                <span>Pin sebagai Berita Utama di bahagian atas halaman Berita</span>
+                <span>
+                  {isEn
+                    ? 'Pin as Featured News at top of News page'
+                    : 'Pin sebagai Berita Utama di bahagian atas halaman Berita'}
+                </span>
               </label>
 
               {status === 'published' && (
@@ -611,7 +638,11 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
                     onChange={(e) => setNotifyAllUsers(e.target.checked)}
                     className="w-4 h-4 rounded border-stone-300 text-[#9A5628] focus:ring-[#D98A4E]/30"
                   />
-                  <span>Hantar notifikasi hebahan kepada Belia &amp; Mentor</span>
+                  <span>
+                    {isEn
+                      ? 'Send broadcast notification to Youth & Mentors'
+                      : 'Hantar notifikasi hebahan kepada Belia & Mentor'}
+                  </span>
                 </label>
               )}
             </div>
@@ -625,7 +656,7 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
                 }}
                 className={`px-4 py-2.5 rounded-xl text-sm font-semibold cursor-pointer ${adminTheme.secondaryButtonClass}`}
               >
-                Batal
+                {isEn ? 'Cancel' : 'Batal'}
               </button>
               <button
                 type="submit"
@@ -663,9 +694,13 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
       {filteredList.length === 0 ? (
         <div className={`rounded-2xl border backdrop-blur-xs p-10 text-center space-y-3 ${adminTheme.surfaceClass}`}>
           <Newspaper className="w-8 h-8 text-black/35 dark:text-white/35 mx-auto" />
-          <p className="text-sm font-bold text-black dark:text-white kbelia-trim">Tiada artikel ditemui</p>
+          <p className="text-sm font-bold text-black dark:text-white kbelia-trim">
+            {isEn ? 'No articles found' : 'Tiada artikel ditemui'}
+          </p>
           <p className="text-xs sm:text-sm text-black/70 dark:text-white/75">
-            Cipta berita baharu atau ubah tapisan carian di atas.
+            {isEn
+              ? 'Create a new article or adjust the search filters above.'
+              : 'Cipta berita baharu atau ubah tapisan carian di atas.'}
           </p>
           <div className="flex flex-wrap items-center justify-center gap-2">
             {hasActiveFilters && (
@@ -680,7 +715,7 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
                 }}
                 className={`px-4 py-2 rounded-xl text-sm font-semibold cursor-pointer ${adminTheme.secondaryButtonClass}`}
               >
-                Set Semula Penapis
+                {isEn ? 'Reset Filters' : 'Set Semula Penapis'}
               </button>
             )}
             <button
@@ -689,7 +724,7 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
               className={`px-4 py-2 rounded-xl text-sm font-bold cursor-pointer inline-flex items-center gap-1.5 ${adminTheme.primaryButtonClass}`}
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>Tambah Berita Pertama</span>
+              <span>{isEn ? 'Add First Article' : 'Tambah Berita Pertama'}</span>
             </button>
           </div>
         </div>
@@ -698,10 +733,12 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
           role="admin"
           mobileOpen={mobilePreviewOpen && Boolean(selectedNews)}
           onMobileClose={() => setMobilePreviewOpen(false)}
-          mobileTitle={selectedNews?.title}
+          mobileTitle={selectedNews ? localizeNewsDisplay(selectedNews, language).title : undefined}
           leftHeader={
             <div className={`px-4 py-2.5 border-b flex items-center justify-between text-xs font-semibold text-black/65 dark:text-white/70 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
-              <span>{filteredList.length} artikel dipaparkan</span>
+              <span>
+                {filteredList.length} {isEn ? 'articles shown' : 'artikel dipaparkan'}
+              </span>
               {hasActiveFilters && (
                 <button
                   type="button"
@@ -714,13 +751,14 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
                   }}
                   className={`font-bold hover:underline cursor-pointer ${adminTheme.accentTextClass}`}
                 >
-                  Set Semula
+                  {isEn ? 'Reset' : 'Set Semula'}
                 </button>
               )}
             </div>
           }
           leftContent={newsPagination.paginatedItems.map((item) => {
             const isSelected = selectedNews?.id === item.id;
+            const dispItem = localizeNewsDisplay(item, language);
             return (
               <div
                 key={item.id}
@@ -745,7 +783,7 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
                   {item.imageUrl ? (
                     <img
                       src={resolveMediaUrl(item.imageUrl)}
-                      alt={item.title}
+                      alt={dispItem.title}
                       width={80}
                       height={80}
                       decoding="async"
@@ -761,7 +799,7 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex items-start justify-between gap-2">
                     <p className="text-sm font-bold text-black dark:text-white leading-snug line-clamp-2 kbelia-trim">
-                      {item.title}
+                      {dispItem.title}
                     </p>
                     <span
                       className={`text-[11px] font-bold shrink-0 px-2 py-0.5 rounded-lg ${
@@ -770,14 +808,14 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
                           : 'bg-amber-500/12 text-amber-700 dark:text-amber-300'
                       }`}
                     >
-                      {item.status === 'published' ? 'Disiar' : 'Draf'}
+                      {item.status === 'published' ? (isEn ? 'Published' : 'Disiar') : (isEn ? 'Draft' : 'Draf')}
                     </span>
                   </div>
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-black/65 dark:text-white/65">
-                    <span>{item.category}</span>
+                    <span>{localizeNewsCategory(item.category, language)}</span>
                     {item.isPinned && (
                       <span className={`font-bold inline-flex items-center gap-1 ${adminTheme.accentTextClass}`}>
-                        · <Pin className="w-3 h-3" /> Utama
+                        · <Pin className="w-3 h-3" /> {isEn ? 'Featured' : 'Utama'}
                       </span>
                     )}
                     <span className="tabular-nums">· {formatDate(item.publishedAt || item.updatedAt)}</span>
@@ -792,16 +830,19 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
               totalItems={newsPagination.totalItems}
               itemsPerPage={7}
               onPageChange={newsPagination.setCurrentPage}
-              itemLabel="artikel"
+              itemLabel={isEn ? 'articles' : 'artikel'}
               accent="amber"
             />
           }
           rightContent={
             selectedNews ? (
+              (() => {
+                const dispSelected = localizeNewsDisplay(selectedNews, language);
+                return (
               <div>
                 <SidePreviewHeader
                   role="admin"
-                  title={selectedNews.title}
+                  title={dispSelected.title}
                   status={
                     <span
                       className={`px-2.5 py-0.5 rounded-lg text-[11px] font-bold ${
@@ -810,19 +851,21 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
                           : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
                       }`}
                     >
-                      {selectedNews.status === 'published' ? 'Disiar' : 'Draf'}
+                      {selectedNews.status === 'published' ? (isEn ? 'Published' : 'Disiar') : (isEn ? 'Draft' : 'Draf')}
                     </span>
                   }
-                  subtitle={selectedNews.category}
+                  subtitle={localizeNewsCategory(selectedNews.category, language)}
                   meta={
                     <>
-                      <span>Oleh {selectedNews.authorName || 'Pentadbir KBelia'}</span>
+                      <span>{isEn ? 'By' : 'Oleh'} {dispSelected.authorName || (isEn ? 'KBelia Admin' : 'Pentadbir KBelia')}</span>
                       <span>·</span>
                       <span className="tabular-nums">{formatDate(selectedNews.publishedAt || selectedNews.updatedAt)}</span>
                       {selectedNews.isPinned && (
                         <>
                           <span>·</span>
-                          <span className={`font-bold ${adminTheme.accentTextClass}`}>Berita Utama Dipin</span>
+                          <span className={`font-bold ${adminTheme.accentTextClass}`}>
+                            {isEn ? 'Pinned Featured News' : 'Berita Utama Dipin'}
+                          </span>
                         </>
                       )}
                     </>
@@ -831,33 +874,45 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
                     <RowActionMenu
                       buttonClassName={adminTheme.iconButtonClass}
                       menuWidthClass="w-52"
-                      ariaLabel={`Tindakan untuk ${selectedNews.title}`}
+                      ariaLabel={`${isEn ? 'Actions for' : 'Tindakan untuk'} ${dispSelected.title}`}
                       items={[
                         {
-                          label: 'Edit Berita',
+                          label: isEn ? 'Edit Article' : 'Edit Berita',
                           icon: <Edit3 className="w-3.5 h-3.5" />,
                           tone: 'accent',
                           onClick: () => handleOpenEdit(selectedNews)
                         },
                         {
-                          label: selectedNews.isPinned ? 'Nyahpin Berita' : 'Pin Berita Utama',
+                          label: selectedNews.isPinned
+                            ? isEn
+                              ? 'Unpin Article'
+                              : 'Nyahpin Berita'
+                            : isEn
+                            ? 'Pin as Featured'
+                            : 'Pin Berita Utama',
                           icon: selectedNews.isPinned ? <PinOff className="w-3.5 h-3.5" /> : <Pin className="w-3.5 h-3.5" />,
                           onClick: () => handleQuickTogglePin(selectedNews)
                         },
                         {
-                          label: selectedNews.status === 'published' ? 'Jadikan Draf' : 'Siarkan Berita',
+                          label: selectedNews.status === 'published'
+                            ? isEn
+                              ? 'Move to Draft'
+                              : 'Jadikan Draf'
+                            : isEn
+                            ? 'Publish Article'
+                            : 'Siarkan Berita',
                           icon: selectedNews.status === 'published' ? <FileEdit className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />,
                           onClick: () => handleQuickToggleStatus(selectedNews)
                         },
                         {
-                          label: 'Padam Berita',
+                          label: isEn ? 'Delete Article' : 'Padam Berita',
                           icon: <Trash2 className="w-3.5 h-3.5" />,
                           tone: 'danger',
                           dividerBefore: true,
                           onClick: () =>
                             confirmDelete({
-                              itemName: selectedNews.title,
-                              itemType: 'Berita Portal',
+                              itemName: dispSelected.title,
+                              itemType: isEn ? 'Portal News' : 'Berita Portal',
                               onConfirm: () => handleDelete(selectedNews.id)
                             })
                         }
@@ -871,7 +926,7 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
                     <div className={`w-full h-48 sm:h-56 rounded-xl overflow-hidden border ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
                       <img
                         src={resolveMediaUrl(selectedNews.imageUrl)}
-                        alt={selectedNews.title}
+                        alt={dispSelected.title}
                         width={768}
                         height={224}
                         decoding="async"
@@ -885,36 +940,52 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
                     role="admin"
                     columns={3}
                     items={[
-                      { label: 'Kategori', value: selectedNews.category },
-                      { label: 'Sorotan Utama', value: selectedNews.isPinned ? 'Dipin di Atas' : 'Artikel Biasa', accent: selectedNews.isPinned },
-                      { label: 'Tarikh Kemas Kini', value: formatDate(selectedNews.publishedAt || selectedNews.updatedAt) }
+                      { label: isEn ? 'Category' : 'Kategori', value: localizeNewsCategory(selectedNews.category, language) },
+                      {
+                        label: isEn ? 'Highlight' : 'Sorotan Utama',
+                        value: selectedNews.isPinned
+                          ? isEn
+                            ? 'Pinned on Top'
+                            : 'Dipin di Atas'
+                          : isEn
+                          ? 'Standard Article'
+                          : 'Artikel Biasa',
+                        accent: selectedNews.isPinned
+                      },
+                      { label: isEn ? 'Updated Date' : 'Tarikh Kemas Kini', value: formatDate(selectedNews.publishedAt || selectedNews.updatedAt) }
                     ]}
                   />
 
                   <div className={`p-3.5 rounded-xl border ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
                     <span className="text-[11px] kbelia-small-caps text-slate-500 dark:text-stone-400 block mb-1">
-                      Ringkasan Berita
+                      {isEn ? 'Article Summary' : 'Ringkasan Berita'}
                     </span>
                     <p className="text-sm font-medium text-black/85 dark:text-white/90 leading-relaxed kbelia-prose">
-                      {selectedNews.summary}
+                      {dispSelected.summary}
                     </p>
                   </div>
 
                   <div className={`p-4 rounded-xl border ${adminTheme.surfaceClass} ${adminTheme.dividerClass}`}>
                     <span className="text-[11px] kbelia-small-caps text-slate-500 dark:text-stone-400 block mb-2">
-                      Kandungan Penuh
+                      {isEn ? 'Full Content' : 'Kandungan Penuh'}
                     </span>
                     <div className="text-sm text-black/85 dark:text-white/90 leading-relaxed whitespace-pre-line kbelia-prose">
-                      {selectedNews.content}
+                      {dispSelected.content}
                     </div>
                   </div>
                 </div>
               </div>
+                );
+              })()
             ) : (
               <SidePreviewEmptyState
                 icon={<Newspaper className="w-10 h-10" />}
-                title="Tiada Artikel Dipilih"
-                description="Kandungan berita dan tetapan siaran akan dipaparkan di sini."
+                title={isEn ? 'No Article Selected' : 'Tiada Artikel Dipilih'}
+                description={
+                  isEn
+                    ? 'Article content and publishing settings will appear here.'
+                    : 'Kandungan berita dan tetapan siaran akan dipaparkan di sini.'
+                }
               />
             )
           }

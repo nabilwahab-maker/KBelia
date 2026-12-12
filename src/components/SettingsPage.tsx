@@ -64,6 +64,7 @@ import { ErrorRetryPanel } from './ErrorRetryPanel';
 import { validateMalaysianPhone, validateMyKad } from '../utils/securityUtils';
 import { CardHeaderSvgEmblem } from './PortalSvgArtwork';
 import { LivingNumber } from './LivingNumber';
+import { getUniqueDemoAvatarUrl, isLegacyAvatarUrl, resolveMediaUrl } from '../utils/visualAssets';
 
 interface SettingsPageProps {
   myBusiness: BusinessListing | null;
@@ -841,14 +842,22 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
                 <div
                   className={`w-24 h-24 rounded-full overflow-hidden border-2 ring-4 ring-black/[0.04] dark:ring-white/[0.05] ${roleTheme.dividerClass} ${roleTheme.surfaceMutedClass} flex items-center justify-center`}
                 >
-                  {settingsAvatarUrl ? (
+                  {settingsAvatarUrl || settingsFullName ? (
                     <img
-                      src={settingsAvatarUrl}
+                      src={
+                        settingsAvatarUrl && !isLegacyAvatarUrl(settingsAvatarUrl)
+                          ? resolveMediaUrl(settingsAvatarUrl)
+                          : getUniqueDemoAvatarUrl({
+                              id: userProfile?.userId || user?.uid || settingsFullName || 'user',
+                              fullName: settingsFullName || 'Usahawan Belia',
+                              role: isAdmin ? 'admin' : isMentor ? 'mentor' : 'user'
+                            })
+                      }
                       alt={settingsFullName || (isEn ? 'Profile Avatar' : 'Avatar Profil')}
                       width={96}
                       height={96}
                       decoding="async"
-                      className="w-full h-full object-cover aspect-square"
+                      className="w-full h-full object-cover object-top aspect-square"
                     />
                   ) : (
                     <div
@@ -937,8 +946,14 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
                     <span>{isEn ? 'Profile Completeness' : 'Kelengkapan Profil'}</span>
                   </span>
                   <span className={`font-mono font-extrabold tabular-nums ${roleTheme.accentTextClass}`}>
-                    <LivingNumber value={completeness.completedCount} role={dashboardRole} /> {isEn ? 'of' : 'daripada'}{' '}
-                    <LivingNumber value={completeness.totalCount} role={dashboardRole} highlight="secondary" />
+                    {completeness.percent === 100 ? (
+                      <span>{isEn ? 'Complete' : 'Lengkap Sepenuhnya'}</span>
+                    ) : (
+                      <>
+                        <LivingNumber value={completeness.percent} role={dashboardRole} />%{' '}
+                        {isEn ? 'complete' : 'lengkap'}
+                      </>
+                    )}
                   </span>
                 </div>
                 <div

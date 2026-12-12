@@ -9,6 +9,11 @@ import avatarBeliaDanielImg from '../assets/images/avatar_belia_daniel_pastel_17
 import avatarBeliaMeiImg from '../assets/images/avatar_belia_mei_pastel_1796297150388.jpg';
 import avatarMentorHarunImg from '../assets/images/avatar_mentor_harun_pastel_1796297150485.jpg';
 import avatarMentorSalmaImg from '../assets/images/avatar_mentor_salma_pastel_1796297151157.jpg';
+import portraitMentorKhairulImg from '../assets/images/portrait_mentor_khairul_1796906137716.jpg';
+import portraitMentorNorazilaImg from '../assets/images/portrait_mentor_norazila_1796906137992.jpg';
+import portraitMentorZulkarnainImg from '../assets/images/portrait_mentor_zulkarnain_1796906138244.jpg';
+import portraitMentorFarahImg from '../assets/images/portrait_mentor_farah_1796906138606.jpg';
+import portraitMentorShahrilImg from '../assets/images/portrait_mentor_shahril_1796906138471.jpg';
 import cleanKopiNissemImg from '../assets/images/clean_kopi_nissem.jpg';
 import cleanBatikCantingImg from '../assets/images/clean_batik_canting_1796391008475.jpg';
 import cleanMaduKelulutImg from '../assets/images/clean_madu_kelulut_1796391007469.jpg';
@@ -50,6 +55,11 @@ export {
   avatarBeliaMeiImg,
   avatarMentorHarunImg,
   avatarMentorSalmaImg,
+  portraitMentorKhairulImg,
+  portraitMentorNorazilaImg,
+  portraitMentorZulkarnainImg,
+  portraitMentorFarahImg,
+  portraitMentorShahrilImg,
   cleanKopiNissemImg,
   cleanBatikCantingImg,
   cleanMaduKelulutImg,
@@ -60,67 +70,6 @@ export {
   b2bKopiSangaiImg,
   b2bBatikSeragamImg
 };
-
-const PASTEL_STUDIO_BACKDROPS = [
-  '#F4ECE1',
-  '#DDE7DC',
-  '#DDE5ED',
-  '#EFE3CE',
-  '#E8E3DC',
-  '#DFEAE8',
-  '#EFE2E0',
-  '#E2E9DF',
-  '#E7E5F0',
-  '#F0E9D8',
-  '#DDE8EC',
-  '#ECE5DA',
-  '#E3E7EE',
-  '#EFE6DC'
-];
-
-const SHIRT_PALETTES = [
-  '#23395B',
-  '#355E4B',
-  '#4A5568',
-  '#5B4B49',
-  '#2C5282',
-  '#6B4F4B',
-  '#3B4D61',
-  '#4F6352',
-  '#5E4B56',
-  '#3A506B',
-  '#625849',
-  '#2E4756'
-];
-
-const HIJAB_PALETTES = [
-  '#7D938A',
-  '#D8CBB8',
-  '#8EA1B2',
-  '#B69C8E',
-  '#6F8496',
-  '#9AA89B',
-  '#C4B3A4',
-  '#8C7E8B',
-  '#A59482',
-  '#758A83'
-];
-
-const SKIN_TONES = [
-  '#F1C7A8',
-  '#E6B490',
-  '#DAA17B',
-  '#F5D2B8',
-  '#CE936D'
-];
-
-const HAIR_TONES = [
-  '#1F242B',
-  '#2D2926',
-  '#36312E',
-  '#242B35',
-  '#464A52'
-];
 
 function stableHash(seed: string): number {
   let h = 2166136261;
@@ -137,15 +86,42 @@ function inferFemaleFromName(name?: string): boolean {
   );
 }
 
-function inferMuslimFemaleFromName(name?: string): boolean {
-  return /\b(binti|bt|siti|nur|nurul|syafiqah|aminah|izzah|farah|aisyah|aina|nadia|hajar|wani|farisha|anis|nadhirah|balqis|husna|sofia|syahirah|hazirah|mardiah|norazila|rosmawati|fazlin|iman|khadijah|mariam|afiqah|izyan|zulaikha|huda)\b/i.test(
-    name || ''
-  );
-}
+const REAL_FEMALE_PORTRAIT_POOL = [
+  avatarBeliaAisyahImg,
+  avatarBeliaMeiImg,
+  portraitMentorFarahImg,
+  portraitMentorNorazilaImg,
+  avatarMentorSalmaImg
+];
+
+const REAL_MALE_PORTRAIT_POOL = [
+  avatarBeliaFaizulImg,
+  avatarBeliaDanielImg,
+  portraitMentorKhairulImg,
+  portraitMentorShahrilImg,
+  portraitMentorZulkarnainImg,
+  avatarMentorHarunImg
+];
+
+const REAL_FEMALE_MENTOR_POOL = [
+  avatarMentorSalmaImg,
+  portraitMentorNorazilaImg,
+  portraitMentorFarahImg,
+  avatarBeliaAisyahImg
+];
+
+const REAL_MALE_MENTOR_POOL = [
+  avatarMentorHarunImg,
+  portraitMentorKhairulImg,
+  portraitMentorZulkarnainImg,
+  portraitMentorShahrilImg,
+  avatarBeliaFaizulImg,
+  avatarBeliaDanielImg
+];
 
 /**
- * Generates a lightweight, uncluttered flat single-color pastel studio portrait
- * SVG data URL so every demo profile displays a visually distinct, simple avatar.
+ * Selects a real human studio portrait deterministically by name, role, and gender
+ * so every mentor and youth entrepreneur profile shows an authentic photograph.
  */
 export function createUniqueMinimalPortraitDataUrl(options: {
   id?: string;
@@ -154,83 +130,16 @@ export function createUniqueMinimalPortraitDataUrl(options: {
   role?: 'user' | 'mentor' | 'admin';
 }): string {
   const key = `${options.id || 'kbelia'}::${options.fullName || 'Ahli KBelia'}::${options.role || 'user'}`;
-  const h1 = stableHash(key);
-  const h2 = stableHash(`${key}#alt`);
-  const h3 = stableHash(`${key}#detail`);
-
-  const bg = PASTEL_STUDIO_BACKDROPS[h1 % PASTEL_STUDIO_BACKDROPS.length];
-  const shirt = SHIRT_PALETTES[h2 % SHIRT_PALETTES.length];
-  const skin = SKIN_TONES[h3 % SKIN_TONES.length];
-  const hair = HAIR_TONES[(h1 >> 4) % HAIR_TONES.length];
-  const hijab = HIJAB_PALETTES[(h2 >> 3) % HIJAB_PALETTES.length];
-
+  const h = stableHash(key);
   const isFemale = options.gender ? options.gender === 'F' : inferFemaleFromName(options.fullName);
-  const usesHijab = isFemale && (inferMuslimFemaleFromName(options.fullName) || (h3 % 3 !== 0));
-  const hasGlasses = options.role === 'mentor' ? h1 % 2 === 0 : h1 % 7 === 0;
-  const hasBeard = !isFemale && (options.role === 'mentor' ? h2 % 2 === 0 : h2 % 4 === 0);
 
-  const headX = 128;
-  const headY = 104;
-  const rx = 34 + (h3 % 4);
-  const ry = 41 + (h2 % 4);
+  if (options.role === 'mentor') {
+    const pool = isFemale ? REAL_FEMALE_MENTOR_POOL : REAL_MALE_MENTOR_POOL;
+    return pool[h % pool.length];
+  }
 
-  const hairLayer = usesHijab
-    ? `<path d="M74 128 C74 68 182 68 182 128 L187 190 C187 204 168 214 128 214 C88 214 69 204 69 190 Z" fill="${hijab}" />
-       <ellipse cx="${headX}" cy="${headY + 2}" rx="${rx}" ry="${ry}" fill="${skin}" />
-       <path d="M84 152 Q128 192 172 152 L176 196 Q128 216 80 196 Z" fill="${hijab}" opacity="0.92" />`
-    : isFemale
-      ? (() => {
-          const style = h1 % 3;
-          const backHair =
-            style === 0
-              ? `<path d="M82 108 C82 54 174 54 174 108 L178 168 C178 176 164 178 156 172 L100 172 C92 178 78 176 78 168 Z" fill="${hair}" />`
-              : style === 1
-                ? `<circle cx="128" cy="70" r="22" fill="${hair}" /><ellipse cx="${headX}" cy="98" rx="${rx + 7}" ry="${ry + 6}" fill="${hair}" />`
-                : `<path d="M84 108 C84 56 172 56 172 108 L168 150 L88 150 Z" fill="${hair}" />`;
-          const bangs =
-            style === 2
-              ? `<path d="M90 92 Q118 62 164 88 Q144 74 126 78 Q106 82 90 92 Z" fill="${hair}" />`
-              : `<path d="M91 90 Q128 60 165 90 Q146 72 128 76 Q110 72 91 90 Z" fill="${hair}" />`;
-          return `${backHair}<ellipse cx="${headX}" cy="${headY}" rx="${rx}" ry="${ry}" fill="${skin}" />${bangs}`;
-        })()
-      : (() => {
-          const style = h1 % 4;
-          const topHair =
-            style === 0
-              ? `<path d="M88 98 C88 54 168 54 168 98 C156 76 100 76 88 98 Z" fill="${hair}" />`
-              : style === 1
-                ? `<path d="M86 102 C86 52 170 50 170 98 C160 68 134 62 114 70 C98 76 90 88 86 102 Z" fill="${hair}" />`
-                : style === 2
-                  ? `<path d="M88 96 C90 50 166 50 168 96 C158 82 142 74 128 76 C114 74 98 82 88 96 Z" fill="${hair}" />`
-                  : `<path d="M89 100 C89 58 167 58 167 100 C150 74 106 74 89 100 Z" fill="${hair}" />`;
-          return `<ellipse cx="${headX}" cy="${headY}" rx="${rx}" ry="${ry}" fill="${skin}" />${topHair}`;
-        })();
-
-  const glassesLayer = hasGlasses
-    ? `<g stroke="#2C333E" stroke-width="2.4" fill="none" opacity="0.82">
-         <rect x="99" y="94" width="23" height="15" rx="4" />
-         <rect x="134" y="94" width="23" height="15" rx="4" />
-         <line x1="122" y1="101" x2="134" y2="101" />
-       </g>`
-    : '';
-
-  const beardLayer = hasBeard
-    ? `<path d="M98 118 Q128 148 158 118 Q154 142 128 146 Q102 142 98 118 Z" fill="${hair}" opacity="0.28" />`
-    : '';
-
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
-    <rect width="256" height="256" fill="${bg}" />
-    <path d="M44 256 C48 198 82 176 128 176 C174 176 208 198 212 256 Z" fill="${shirt}" />
-    <rect x="113" y="140" width="30" height="40" rx="12" fill="${skin}" />
-    ${hairLayer}
-    <circle cx="113" cy="102" r="3.1" fill="#23262B" />
-    <circle cx="143" cy="102" r="3.1" fill="#23262B" />
-    <path d="M117 123 Q128 131 139 123" stroke="#7E4F3D" stroke-width="2.6" stroke-linecap="round" fill="none" />
-    ${beardLayer}
-    ${glassesLayer}
-  </svg>`;
-
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg.replace(/\s+/g, ' ').trim())}`;
+  const pool = isFemale ? REAL_FEMALE_PORTRAIT_POOL : REAL_MALE_PORTRAIT_POOL;
+  return pool[h % pool.length];
 }
 
 export const FLAGSHIP_AVATAR_BY_ID: Record<string, string> = {
@@ -241,7 +150,23 @@ export const FLAGSHIP_AVATAR_BY_ID: Record<string, string> = {
   'mentor-1': avatarMentorHarunImg,
   'user-mentor-1': avatarMentorHarunImg,
   'mentor-2': avatarMentorSalmaImg,
-  'user-mentor-2': avatarMentorSalmaImg
+  'user-mentor-2': avatarMentorSalmaImg,
+  'mentor-3': portraitMentorKhairulImg,
+  'user-mentor-3': portraitMentorKhairulImg,
+  'mentor-4': portraitMentorNorazilaImg,
+  'user-mentor-4': portraitMentorNorazilaImg,
+  'mentor-5': portraitMentorZulkarnainImg,
+  'user-mentor-5': portraitMentorZulkarnainImg,
+  'mentor-6': portraitMentorFarahImg,
+  'user-mentor-6': portraitMentorFarahImg,
+  'mentor-7': portraitMentorShahrilImg,
+  'user-mentor-7': portraitMentorShahrilImg,
+  'mentor-8': avatarBeliaAisyahImg,
+  'user-mentor-8': avatarBeliaAisyahImg,
+  'mentor-9': avatarBeliaFaizulImg,
+  'user-mentor-9': avatarBeliaFaizulImg,
+  'mentor-10': avatarBeliaDanielImg,
+  'user-mentor-10': avatarBeliaDanielImg
 };
 
 export function getUniqueDemoAvatarUrl(info: {
@@ -546,7 +471,9 @@ const LEGACY_AVATAR_IMAGE_KEYWORDS = [
 
 export const isLegacyAvatarUrl = (url?: string): boolean => {
   if (!url) return false;
-  return LEGACY_AVATAR_IMAGE_KEYWORDS.some((key) => url.includes(key));
+  const trimmed = url.trim();
+  if (trimmed.startsWith('data:image/svg+xml')) return true;
+  return LEGACY_AVATAR_IMAGE_KEYWORDS.some((key) => trimmed.includes(key));
 };
 
 const hydratedDataUrlByMediaId = new Map<string, string>();

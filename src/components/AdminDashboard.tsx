@@ -100,6 +100,18 @@ import { UserTypeReportSection } from './UserTypeReportSection';
 import { EditorialMetricStrip } from './EditorialMetricStrip';
 import { getRoleTheme } from '../utils/roleTheme';
 import { getAdminHeaderParts } from '../utils/portalLabels';
+import {
+  localizeApprovalStatus,
+  localizeBusinessCategory,
+  localizeBusinessDisplay,
+  localizeMentorDisplay,
+  localizeMentorshipMode,
+  localizeMentorshipStatus,
+  localizeProgramCategory,
+  localizeProgramDisplay,
+  localizeSlotDisplay,
+  localizeSlotStatus
+} from '../utils/i18nHelpers';
 import { RoleDonutCard } from './RoleDonutCard';
 import { DashboardHeroSvgArtwork, EmptyStateSvgArtwork, CardHeaderSvgEmblem } from './PortalSvgArtwork';
 import { LivingNumber } from './LivingNumber';
@@ -290,11 +302,20 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         portalAnnouncement: portalAnnouncement.trim()
       });
       confetti({ particleCount: 50, spread: 60 });
-      setAdminSettingsSuccess('Tetapan sistem pentadbir & operasi portal berjaya disimpan!');
-      showToast('Tetapan sistem & parameter operasi portal disimpan!', 'success');
+      setAdminSettingsSuccess(
+        isMs
+          ? 'Tetapan sistem pentadbir & operasi portal berjaya disimpan!'
+          : 'Admin system & portal operation settings saved successfully!'
+      );
+      showToast(
+        isMs
+          ? 'Tetapan sistem & parameter operasi portal disimpan!'
+          : 'System settings & portal operation parameters saved!',
+        'success'
+      );
     } catch (err) {
       console.error(err);
-      showToast('Gagal menyimpan tetapan portal.', 'error');
+      showToast(isMs ? 'Gagal menyimpan tetapan portal.' : 'Failed to save portal settings.', 'error');
     } finally {
       setSavingAdminSettings(false);
     }
@@ -308,8 +329,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       if (adminSession) {
         localStorage.setItem('niagabelia_auth_session', adminSession);
       }
-      setAdminSettingsSuccess('Cache sesi tempatan telah dibersihkan!');
-      showToast('Cache sesi tempatan telah dibersihkan.', 'info');
+      setAdminSettingsSuccess(
+        isMs ? 'Cache sesi tempatan telah dibersihkan!' : 'Local session cache cleared!'
+      );
+      showToast(isMs ? 'Cache sesi tempatan telah dibersihkan.' : 'Local session cache cleared.', 'info');
     } catch (err) {
       console.error(err);
     }
@@ -358,44 +381,62 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [selectedMentorshipId, setSelectedMentorshipId] = useState<string | null>(null);
   const [mobileMentorshipOpen, setMobileMentorshipOpen] = useState(false);
 
-  const adminBookingSortOptions: ToolbarSortOption[] = buildStandardSortOptions([
-    { value: 'status_pending', label: 'Status (Menunggu Dahulu)' },
-    { value: 'hub_asc', label: 'Hab Lokasi (A - Z)' },
-    { value: 'category_asc', label: 'Kategori Perniagaan (A - Z)' }
-  ]);
+  const adminBookingSortOptions: ToolbarSortOption[] = buildStandardSortOptions(
+    [
+      { value: 'status_pending', label: isMs ? 'Status (Menunggu Dahulu)' : 'Status (Pending First)' },
+      { value: 'hub_asc', label: isMs ? 'Hab Lokasi (A - Z)' : 'Hub Location (A - Z)' },
+      { value: 'category_asc', label: isMs ? 'Kategori Perniagaan (A - Z)' : 'Business Category (A - Z)' }
+    ],
+    !isMs
+  );
 
-  const bizSortOptions: ToolbarSortOption[] = buildStandardSortOptions([
-    { value: 'featured_first', label: 'Perniagaan Pilihan Dahulu' },
-    { value: 'district_asc', label: 'Daerah (A - Z)' },
-    { value: 'category_asc', label: 'Kategori (A - Z)' },
-    { value: 'status_approved', label: 'Status (Aktif Dahulu)' }
-  ]);
+  const bizSortOptions: ToolbarSortOption[] = buildStandardSortOptions(
+    [
+      { value: 'featured_first', label: isMs ? 'Perniagaan Pilihan Dahulu' : 'Featured Businesses First' },
+      { value: 'district_asc', label: isMs ? 'Daerah (A - Z)' : 'District (A - Z)' },
+      { value: 'category_asc', label: isMs ? 'Kategori (A - Z)' : 'Category (A - Z)' },
+      { value: 'status_approved', label: isMs ? 'Status (Aktif Dahulu)' : 'Status (Active First)' }
+    ],
+    !isMs
+  );
 
-  const adminSlotSortOptions: ToolbarSortOption[] = buildStandardSortOptions([
-    { value: 'rate_asc', label: 'Kadar Sewa (Terendah)' },
-    { value: 'rate_desc', label: 'Kadar Sewa (Tertinggi)' },
-    { value: 'district_asc', label: 'Daerah (A - Z)' },
-    { value: 'status_available', label: 'Status (Tersedia Dahulu)' }
-  ]);
+  const adminSlotSortOptions: ToolbarSortOption[] = buildStandardSortOptions(
+    [
+      { value: 'rate_asc', label: isMs ? 'Kadar Sewa (Terendah)' : 'Monthly Rent (Lowest)' },
+      { value: 'rate_desc', label: isMs ? 'Kadar Sewa (Tertinggi)' : 'Monthly Rent (Highest)' },
+      { value: 'district_asc', label: isMs ? 'Daerah (A - Z)' : 'District (A - Z)' },
+      { value: 'status_available', label: isMs ? 'Status (Tersedia Dahulu)' : 'Status (Available First)' }
+    ],
+    !isMs
+  );
 
-  const progSortOptions: ToolbarSortOption[] = buildStandardSortOptions([
-    { value: 'amount_desc', label: 'Nilai Bantuan (Tertinggi)' },
-    { value: 'category_asc', label: 'Kategori Program (A - Z)' },
-    { value: 'date_asc', label: 'Tarikh Program (Terawal)' }
-  ]);
+  const progSortOptions: ToolbarSortOption[] = buildStandardSortOptions(
+    [
+      { value: 'amount_desc', label: isMs ? 'Nilai Bantuan (Tertinggi)' : 'Funding Value (Highest)' },
+      { value: 'category_asc', label: isMs ? 'Kategori Program (A - Z)' : 'Program Category (A - Z)' },
+      { value: 'date_asc', label: isMs ? 'Tarikh Program (Terawal)' : 'Program Date (Earliest)' }
+    ],
+    !isMs
+  );
 
-  const mentorListSortOptions: ToolbarSortOption[] = buildStandardSortOptions([
-    { value: 'mentees_desc', label: 'Usahawan Diselia (Tertinggi)' },
-    { value: 'agency_asc', label: 'Agensi (A - Z)' },
-    { value: 'title_asc', label: 'Jawatan (A - Z)' }
-  ]);
+  const mentorListSortOptions: ToolbarSortOption[] = buildStandardSortOptions(
+    [
+      { value: 'mentees_desc', label: isMs ? 'Usahawan Diselia (Tertinggi)' : 'Assigned Mentees (Highest)' },
+      { value: 'agency_asc', label: isMs ? 'Agensi (A - Z)' : 'Agency (A - Z)' },
+      { value: 'title_asc', label: isMs ? 'Jawatan (A - Z)' : 'Role / Title (A - Z)' }
+    ],
+    !isMs
+  );
 
-  const mentorshipSortOptions: ToolbarSortOption[] = buildStandardSortOptions([
-    { value: 'status_pending', label: 'Status (Menunggu Dahulu)' },
-    { value: 'session_date_asc', label: 'Tarikh Sesi (Terawal)' },
-    { value: 'mentor_asc', label: 'Nama Mentor (A - Z)' },
-    { value: 'district_asc', label: 'Daerah (A - Z)' }
-  ]);
+  const mentorshipSortOptions: ToolbarSortOption[] = buildStandardSortOptions(
+    [
+      { value: 'status_pending', label: isMs ? 'Status (Menunggu Dahulu)' : 'Status (Pending First)' },
+      { value: 'session_date_asc', label: isMs ? 'Tarikh Sesi (Terawal)' : 'Session Date (Earliest)' },
+      { value: 'mentor_asc', label: isMs ? 'Nama Mentor (A - Z)' : 'Mentor Name (A - Z)' },
+      { value: 'district_asc', label: isMs ? 'Daerah (A - Z)' : 'District (A - Z)' }
+    ],
+    !isMs
+  );
 
   const [adminChartMode, setAdminChartMode] = useState<'districts' | 'pipeline'>('districts');
   const [selectedDistrictFilter, setSelectedDistrictFilter] = useState<KelantanDistrict | null>(null);
@@ -436,7 +477,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
   // Handle Booking Approval
   const handleApproveBooking = async (booking: CapsuleBooking) => {
-    const notes = reviewNoteInput[booking.id] || 'Permohonan diluluskan. Sila hadir ke pejabat pentadbiran hab untuk penerimaan kunci dan orientasi premis.';
+    const notes =
+      reviewNoteInput[booking.id] ||
+      (isMs
+        ? 'Permohonan diluluskan. Sila hadir ke pejabat pentadbiran hab untuk penerimaan kunci dan orientasi premis.'
+        : 'Application approved. Please visit the hub administration office for key handover and premises orientation.');
     try {
       setLoading(true);
       await updateBookingStatus(
@@ -449,21 +494,31 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         booking
       );
       confetti({ particleCount: 50 });
-      setMessage({ type: 'success', text: `Permohonan bagi ${booking.businessName} berjaya diluluskan!` });
+      setMessage({
+        type: 'success',
+        text: isMs
+          ? `Permohonan bagi ${booking.businessName} berjaya diluluskan!`
+          : `Application for ${booking.businessName} approved successfully!`
+      });
       emitAdminOrMentorNotification({
-        title: `Kelulusan Kiosk: ${booking.slotCode}`,
-        message: `Permohonan sewaan kiosk bagi ${booking.businessName} telah diluluskan secara rasmi oleh Admin KBelia.`,
+        title: isMs ? `Kelulusan Kiosk: ${booking.slotCode}` : `Kiosk Approved: ${booking.slotCode}`,
+        message: isMs
+          ? `Permohonan sewaan kiosk bagi ${booking.businessName} telah diluluskan secara rasmi oleh Admin KBelia.`
+          : `Kiosk rental application for ${booking.businessName} has been officially approved by KBelia Admin.`,
         type: 'kiosk',
         senderRole: 'admin',
         targetRole: 'youth',
         targetUserId: booking.applicantId,
-        sender: 'Admin KBelia',
+        sender: isMs ? 'Admin KBelia' : 'KBelia Admin',
         actionTab: 'merchant'
       });
       onRefresh();
     } catch (err) {
       console.error(err);
-      setMessage({ type: 'error', text: 'Gagal mengemaskini status permohonan.' });
+      setMessage({
+        type: 'error',
+        text: isMs ? 'Gagal mengemaskini status permohonan.' : 'Failed to update application status.'
+      });
     } finally {
       setLoading(false);
     }
@@ -471,7 +526,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
   // Handle Booking Rejection
   const handleRejectBooking = async (booking: CapsuleBooking) => {
-    const reason = reviewNoteInput[booking.id] || booking.adminNotes || 'Maaf, permohonan tidak dapat diluluskan kerana kekosongan slot tidak mencukupi atau kriteria perniagaan belum lengkap.';
+    const reason =
+      reviewNoteInput[booking.id] ||
+      booking.adminNotes ||
+      (isMs
+        ? 'Maaf, permohonan tidak dapat diluluskan kerana kekosongan slot tidak mencukupi atau kriteria perniagaan belum lengkap.'
+        : 'Sorry, the application could not be approved due to limited slot availability or incomplete business criteria.');
     try {
       setLoading(true);
       await updateBookingStatus(
@@ -483,21 +543,26 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         booking.applicantId,
         booking
       );
-      setMessage({ type: 'success', text: `Permohonan ${booking.businessName} ditolak.` });
+      setMessage({
+        type: 'success',
+        text: isMs ? `Permohonan ${booking.businessName} ditolak.` : `Application for ${booking.businessName} rejected.`
+      });
       emitAdminOrMentorNotification({
-        title: `Status Permohonan Kiosk: ${booking.slotCode}`,
-        message: `Permohonan sewaan kiosk bagi ${booking.businessName} tidak diluluskan. Catatan: ${reason}`,
+        title: isMs ? `Status Permohonan Kiosk: ${booking.slotCode}` : `Kiosk Application Status: ${booking.slotCode}`,
+        message: isMs
+          ? `Permohonan sewaan kiosk bagi ${booking.businessName} tidak diluluskan. Catatan: ${reason}`
+          : `Kiosk rental application for ${booking.businessName} was not approved. Note: ${reason}`,
         type: 'kiosk',
         senderRole: 'admin',
         targetRole: 'youth',
         targetUserId: booking.applicantId,
-        sender: 'Admin KBelia',
+        sender: isMs ? 'Admin KBelia' : 'KBelia Admin',
         actionTab: 'merchant'
       });
       onRefresh();
     } catch (err) {
       console.error(err);
-      setMessage({ type: 'error', text: 'Gagal menolak permohonan.' });
+      setMessage({ type: 'error', text: isMs ? 'Gagal menolak permohonan.' : 'Failed to reject application.' });
     } finally {
       setLoading(false);
     }
@@ -507,7 +572,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const handleSaveSlot = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!slotCode.trim() || !slotName.trim()) {
-      setMessage({ type: 'error', text: 'Sila lengkapkan kod dan nama kapsul.' });
+      setMessage({
+        type: 'error',
+        text: isMs ? 'Sila lengkapkan kod dan nama kapsul.' : 'Please enter both the kiosk code and name.'
+      });
       return;
     }
 
@@ -529,23 +597,25 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       });
 
       emitAdminOrMentorNotification({
-        title: `Slot Kiosk Baharu: ${slotCode}`,
-        message: `${slotName} di jajahan ${slotDistrict} kini dibuka untuk permohonan sewaan usahawan (RM${slotMonthlyRate} sebulan).`,
+        title: isMs ? `Slot Kiosk Baharu: ${slotCode}` : `New Kiosk Slot: ${slotCode}`,
+        message: isMs
+          ? `${slotName} di jajahan ${slotDistrict} kini dibuka untuk permohonan sewaan usahawan (RM${slotMonthlyRate} sebulan).`
+          : `${slotName} in ${slotDistrict} is now open for youth entrepreneur applications (RM${slotMonthlyRate}/month).`,
         type: 'kiosk',
         senderRole: 'admin',
         targetRole: 'youth',
-        sender: 'Admin KBelia',
+        sender: isMs ? 'Admin KBelia' : 'KBelia Admin',
         actionTab: 'academic'
       });
 
       setShowSlotForm(false);
       setSlotCode('');
       setSlotName('');
-      setMessage({ type: 'success', text: 'Slot kapsul berjaya ditambah!' });
+      setMessage({ type: 'success', text: isMs ? 'Slot kapsul berjaya ditambah!' : 'Kiosk slot added successfully!' });
       onRefresh();
     } catch (err) {
       console.error(err);
-      setMessage({ type: 'error', text: 'Gagal menyimpan slot kapsul.' });
+      setMessage({ type: 'error', text: isMs ? 'Gagal menyimpan slot kapsul.' : 'Failed to save kiosk slot.' });
     } finally {
       setLoading(false);
     }
@@ -554,11 +624,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const handleDeleteSlot = async (id: string) => {
     try {
       await deleteCapsuleSlot(id);
-      setMessage({ type: 'success', text: 'Slot kapsul telah berjaya dipadam.' });
+      setMessage({ type: 'success', text: isMs ? 'Slot kapsul telah berjaya dipadam.' : 'Kiosk slot deleted successfully.' });
       onRefresh();
     } catch (err) {
       console.error(err);
-      setMessage({ type: 'error', text: 'Ralat ketika memadam slot.' });
+      setMessage({ type: 'error', text: isMs ? 'Ralat ketika memadam slot.' : 'Error deleting kiosk slot.' });
     }
   };
 
@@ -566,7 +636,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const handleSaveProgram = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!progTitle.trim()) {
-      setMessage({ type: 'error', text: 'Sila lengkapkan tajuk program.' });
+      setMessage({ type: 'error', text: isMs ? 'Sila lengkapkan tajuk program.' : 'Please enter a program title.' });
       return;
     }
 
@@ -575,7 +645,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       await saveProgram({
         title: progTitle,
         category: progCategory,
-        date: progDate || 'Sepanjang Bulan',
+        date: progDate || (isMs ? 'Sepanjang Bulan' : 'All Month'),
         location: progLocation,
         grantAmount: progAmount,
         description: progDesc,
@@ -585,12 +655,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       });
 
       emitAdminOrMentorNotification({
-        title: `Program Baharu: ${progTitle}`,
-        message: `${progTitle} (${progAmount || 'Percuma'}) kini diterbitkan untuk penyertaan usahawan belia Kelantan.`,
+        title: isMs ? `Program Baharu: ${progTitle}` : `New Program: ${progTitle}`,
+        message: isMs
+          ? `${progTitle} (${progAmount || 'Percuma'}) kini diterbitkan untuk penyertaan usahawan belia Kelantan.`
+          : `${progTitle} (${progAmount || 'Free'}) is now open for Kelantan youth entrepreneurs.`,
         type: 'grant',
         senderRole: 'admin',
         targetRole: 'youth',
-        sender: 'Admin KBelia',
+        sender: isMs ? 'Admin KBelia' : 'KBelia Admin',
         actionTab: 'ceed'
       });
 
@@ -598,11 +670,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       setProgTitle('');
       setProgDesc('');
       setProgImageUrl('');
-      setMessage({ type: 'success', text: 'Program geran dan latihan baharu berjaya diterbitkan!' });
+      setMessage({
+        type: 'success',
+        text: isMs ? 'Program geran dan latihan baharu berjaya diterbitkan!' : 'New grant & training program published!'
+      });
       onRefresh();
     } catch (err) {
       console.error(err);
-      setMessage({ type: 'error', text: 'Gagal menyimpan program.' });
+      setMessage({ type: 'error', text: isMs ? 'Gagal menyimpan program.' : 'Failed to save program.' });
     } finally {
       setLoading(false);
     }
@@ -611,11 +686,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const handleDeleteProg = async (id: string) => {
     try {
       await deleteProgram(id);
-      setMessage({ type: 'success', text: 'Program telah berjaya dipadam.' });
+      setMessage({ type: 'success', text: isMs ? 'Program telah berjaya dipadam.' : 'Program deleted successfully.' });
       onRefresh();
     } catch (err) {
       console.error(err);
-      setMessage({ type: 'error', text: 'Gagal memadam program.' });
+      setMessage({ type: 'error', text: isMs ? 'Gagal memadam program.' : 'Failed to delete program.' });
     }
   };
 
@@ -641,13 +716,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       });
       showToast(
         !biz.isApproved
-          ? `${biz.businessName} kini dipaparkan dalam direktori portal Belia.`
-          : `${biz.businessName} disembunyikan daripada direktori portal Belia.`,
+          ? isMs
+            ? `${biz.businessName} kini dipaparkan dalam direktori portal Belia.`
+            : `${biz.businessName} is now visible in the Youth directory.`
+          : isMs
+            ? `${biz.businessName} disembunyikan daripada direktori portal Belia.`
+            : `${biz.businessName} hidden from the Youth directory.`,
         'info'
       );
       onRefresh();
     } catch {
-      showToast('Gagal menukar status paparan perniagaan.', 'error');
+      showToast(isMs ? 'Gagal menukar status paparan perniagaan.' : 'Failed to update business visibility.', 'error');
     }
   };
 
@@ -655,11 +734,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const handleDeleteBusiness = async (id: string, name?: string) => {
     try {
       await deleteBusinessListing(id);
-      setMessage({ type: 'success', text: `Penyenaraian perniagaan ${name ? `“${name}”` : ''} telah berjaya dipadam.` });
+      setMessage({
+        type: 'success',
+        text: isMs
+          ? `Penyenaraian perniagaan ${name ? `“${name}”` : ''} telah berjaya dipadam.`
+          : `Business listing ${name ? `“${name}”` : ''} deleted successfully.`
+      });
       onRefresh();
     } catch (err) {
       console.error(err);
-      setMessage({ type: 'error', text: 'Gagal memadam penyenaraian perniagaan.' });
+      setMessage({ type: 'error', text: isMs ? 'Gagal memadam penyenaraian perniagaan.' : 'Failed to delete business listing.' });
     }
   };
 
@@ -675,10 +759,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         booking.applicantId,
         booking
       );
-      showToast(`Status tempahan ${booking.businessName} ditukar.`, 'success');
+      showToast(
+        isMs ? `Status tempahan ${booking.businessName} ditukar.` : `Booking status for ${booking.businessName} updated.`,
+        'success'
+      );
       onRefresh();
     } catch {
-      showToast('Gagal menukar status tempahan.', 'error');
+      showToast(isMs ? 'Gagal menukar status tempahan.' : 'Failed to update booking status.', 'error');
     } finally {
       setLoading(false);
     }
@@ -687,50 +774,67 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const handleDeleteAdminBooking = async (booking: CapsuleBooking) => {
     try {
       await deleteCapsuleBooking(booking);
-      showToast(`Permohonan sewaan ${booking.businessName} telah dipadam.`, 'info');
+      showToast(
+        isMs ? `Permohonan sewaan ${booking.businessName} telah dipadam.` : `Rental application for ${booking.businessName} deleted.`,
+        'info'
+      );
       onRefresh();
     } catch {
-      showToast('Gagal memadam permohonan sewaan.', 'error');
+      showToast(isMs ? 'Gagal memadam permohonan sewaan.' : 'Failed to delete rental application.', 'error');
     }
   };
 
   const handleDirectSlotStatusChange = async (slot: CapsuleSlot, nextStatus: SlotStatus) => {
     try {
       await saveCapsuleSlot({ ...slot, status: nextStatus });
-      showToast(`Status slot ${slot.code} dikemas kini.`, 'success');
+      showToast(
+        isMs ? `Status slot ${slot.code} dikemas kini.` : `Status for slot ${slot.code} updated.`,
+        'success'
+      );
       onRefresh();
     } catch {
-      showToast('Gagal menukar status slot kiosk.', 'error');
+      showToast(isMs ? 'Gagal menukar status slot kiosk.' : 'Failed to update kiosk slot status.', 'error');
     }
   };
 
   const handleDeleteMentor = async (mentor: MentorProfile) => {
     try {
       await deleteMentorProfileRecord(mentor.id);
-      showToast(`Profil mentor ${mentor.name} telah dipadam.`, 'info');
+      showToast(
+        isMs ? `Profil mentor ${mentor.name} telah dipadam.` : `Mentor profile ${mentor.name} deleted.`,
+        'info'
+      );
       onRefresh();
     } catch {
-      showToast('Gagal memadam profil mentor.', 'error');
+      showToast(isMs ? 'Gagal memadam profil mentor.' : 'Failed to delete mentor profile.', 'error');
     }
   };
 
   const handleDirectMentorshipStatus = async (reg: MentorshipRegistration, nextStatus: MentorshipRegistration['status']) => {
     try {
       await saveMentorshipRegistrationRecord({ ...reg, status: nextStatus });
-      showToast(`Status sesi bimbingan ${reg.entrepreneurName} dikemas kini.`, 'success');
+      showToast(
+        isMs
+          ? `Status sesi bimbingan ${reg.entrepreneurName} dikemas kini.`
+          : `Advisory session status for ${reg.entrepreneurName} updated.`,
+        'success'
+      );
       onRefresh();
     } catch {
-      showToast('Gagal menukar status sesi bimbingan.', 'error');
+      showToast(isMs ? 'Gagal menukar status sesi bimbingan.' : 'Failed to update advisory session status.', 'error');
     }
   };
 
   const handleDeleteMentorship = async (reg: MentorshipRegistration) => {
     try {
       await deleteMentorshipRegistrationRecord(reg.id);
-      showToast(`Sesi bimbingan ${reg.entrepreneurName} telah dipadam.`, 'info');
+      showToast(
+        isMs ? `Sesi bimbingan ${reg.entrepreneurName} telah dipadam.` : `Advisory session for ${reg.entrepreneurName} deleted.`,
+        'info'
+      );
       onRefresh();
     } catch {
-      showToast('Gagal memadam sesi bimbingan.', 'error');
+      showToast(isMs ? 'Gagal memadam sesi bimbingan.' : 'Failed to delete advisory session.', 'error');
     }
   };
 
@@ -747,11 +851,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         confetti({ particleCount: 60 });
         setMessage({
           type: 'success',
-          text: `Berjaya segerak ke Firebase (${result.mediaCount} gambar terkompres & ${result.recordCount} rekod modul: 50 Belia, 10 Mentor, 1 Admin).`
+          text: isMs
+            ? `Berjaya segerak ke Firebase (${result.mediaCount} gambar terkompres & ${result.recordCount} rekod modul: 50 Belia, 10 Mentor, 1 Admin).`
+            : `Synced to Firebase successfully (${result.mediaCount} compressed images & ${result.recordCount} module records: 50 Youth, 10 Mentors, 1 Admin).`
         });
         onRefresh();
       } else {
-        setMessage({ type: 'error', text: result.error || 'Ralat memuat data awal ke Firebase.' });
+        setMessage({
+          type: 'error',
+          text: result.error || (isMs ? 'Ralat memuat data awal ke Firebase.' : 'Error seeding initial data to Firebase.')
+        });
       }
     } finally {
       setLoading(false);
@@ -987,10 +1096,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           <Shield className="w-6 h-6" />
         </div>
         <h3 className="text-base font-bold text-stone-900 dark:text-[#F5F2EC]">
-          Akses Khusus Pentadbir Sistem Sahaja
+          {isMs ? 'Akses Khusus Pentadbir Sistem Sahaja' : 'System Administrator Access Only'}
         </h3>
         <p className="text-[0.9375rem] text-stone-600 dark:text-stone-300 max-w-md mx-auto">
-          Modul kawalan pentadbiran dan kelulusan permohonan hanya dibenarkan untuk akaun Pentadbir Sistem yang disahkan.
+          {isMs
+            ? 'Modul kawalan pentadbiran dan kelulusan permohonan hanya dibenarkan untuk akaun Pentadbir Sistem yang disahkan.'
+            : 'Administrative controls and application approval modules are restricted to verified System Administrator accounts.'}
         </p>
       </div>
     );
@@ -1414,6 +1525,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           return (a.createdAt || '').localeCompare(b.createdAt || '');
         });
 
+        const unpaidGlobalRentCount = Math.max(0, allApprovedBookings.length - globalPaidBookings.length);
+        const availableGlobalSlotCount = Math.max(0, safeSlots.length - occupiedSlotsCount);
+
         return (
           <>
             {/* Ringkasan Ekosistem & Jalur Ringkas Utama: Hanya dipaparkan pada tab Utama (queue), tiada di sub-halaman */}
@@ -1426,9 +1540,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       id: 'admin-rent',
                       label: isMs ? 'Kutipan Sewa Bulanan' : 'Monthly Rent Collection',
                       value: `RM ${globalPaidMonthlyRm.toLocaleString(isMs ? 'ms-MY' : 'en-MY')}`,
-                      summary: isMs
-                        ? `${globalPaidBookings.length} daripada ${allApprovedBookings.length} sewa telah dibayar`
-                        : `${globalPaidBookings.length} of ${allApprovedBookings.length} rents paid`,
+                      summary:
+                        allApprovedBookings.length > 0 && unpaidGlobalRentCount > 0
+                          ? isMs
+                            ? `${unpaidGlobalRentCount} akaun belum dijelaskan`
+                            : `${unpaidGlobalRentCount} accounts pending`
+                          : undefined,
                       highlightTone: 'primary',
                       visualKind: 'rent',
                       onClick: () => setAdminTab('bookings')
@@ -1437,9 +1554,20 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       id: 'admin-review',
                       label: isMs ? 'Perlu Semakan' : 'Pending Review',
                       value: pendingBookingsCount,
-                      summary: isMs
-                        ? `${globalPendingGrantsCount} geran & ${globalOpenTicketsCount} aduan aktif`
-                        : `${globalPendingGrantsCount} grants & ${globalOpenTicketsCount} open tickets`,
+                      summary:
+                        globalPendingGrantsCount > 0 && globalOpenTicketsCount > 0
+                          ? isMs
+                            ? `${globalPendingGrantsCount} geran · ${globalOpenTicketsCount} aduan aktif`
+                            : `${globalPendingGrantsCount} grants · ${globalOpenTicketsCount} open tickets`
+                          : globalPendingGrantsCount > 0
+                            ? isMs
+                              ? `${globalPendingGrantsCount} permohonan geran`
+                              : `${globalPendingGrantsCount} grant applications`
+                            : globalOpenTicketsCount > 0
+                              ? isMs
+                                ? `${globalOpenTicketsCount} aduan fasiliti aktif`
+                                : `${globalOpenTicketsCount} open facility tickets`
+                              : undefined,
                       highlightTone: 'secondary',
                       visualKind: 'review',
                       onClick: () => setAdminTab('bookings')
@@ -1448,9 +1576,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       id: 'admin-community',
                       label: isMs ? 'Komuniti Niaga' : 'Business Community',
                       value: businesses.length,
-                      summary: isMs
-                        ? `${unapprovedBusinessesList.length} menunggu pengesahan direktori`
-                        : `${unapprovedBusinessesList.length} awaiting directory approval`,
+                      summary:
+                        unapprovedBusinessesList.length > 0
+                          ? isMs
+                            ? `${unapprovedBusinessesList.length} menunggu pengesahan direktori`
+                            : `${unapprovedBusinessesList.length} awaiting directory approval`
+                          : undefined,
                       highlightTone: 'neutral',
                       visualKind: 'community',
                       onClick: () => setAdminTab('businesses')
@@ -1459,9 +1590,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       id: 'admin-spaces',
                       label: isMs ? 'Kiosk Beroperasi' : 'Active Kiosks',
                       value: `${occupiedSlotsCount} ${isMs ? 'Kiosk' : 'Kiosks'}`,
-                      summary: isMs
-                        ? `Daripada ${safeSlots.length} kiosk keseluruhan`
-                        : `Out of ${safeSlots.length} total kiosks`,
+                      summary:
+                        availableGlobalSlotCount > 0
+                          ? isMs
+                            ? `${availableGlobalSlotCount} unit kosong sedia dimohon`
+                            : `${availableGlobalSlotCount} units open for application`
+                          : undefined,
                       highlightTone: 'neutral',
                       visualKind: 'kiosk',
                       onClick: () => setAdminTab('slots')
@@ -1932,9 +2066,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           <span className="text-base sm:text-lg font-bold font-mono tabular-nums">
                             <LivingNumber value={`RM ${paidRentRm.toLocaleString(isMs ? 'ms-MY' : 'en-MY')}`} tone="emerald" durationMs={520} />
                           </span>
-                          <span className="text-xs font-mono text-slate-500 dark:text-stone-400 tabular-nums">
-                            <LivingNumber value={paidScopedBookings.length} role="admin" durationMs={460} /> {isMs ? 'daripada' : 'of'} <LivingNumber value={scopedApprovedBookings.length} role="admin" durationMs={460} /> {isMs ? 'lunas' : 'paid'}
-                          </span>
+                          {scopedApprovedBookings.length > 0 && paidScopedBookings.length > 0 && paidScopedBookings.length < scopedApprovedBookings.length && (
+                            <span className="text-xs font-mono text-slate-500 dark:text-stone-400 tabular-nums">
+                              <LivingNumber value={paidScopedBookings.length} role="admin" durationMs={460} />{' '}
+                              {isMs ? 'akaun lunas' : 'accounts settled'}
+                            </span>
+                          )}
                         </div>
                       </div>
 
@@ -1950,9 +2087,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                               durationMs={520}
                             />
                           </span>
-                          <span className="text-xs font-mono text-slate-500 dark:text-stone-400 tabular-nums">
-                            <LivingNumber value={unpaidScopedBookings.length} role="admin" durationMs={460} /> {isMs ? 'akaun' : 'accts'}
-                          </span>
+                          {unpaidScopedBookings.length > 0 && (
+                            <span className="text-xs font-mono text-slate-500 dark:text-stone-400 tabular-nums">
+                              <LivingNumber value={unpaidScopedBookings.length} role="admin" durationMs={460} /> {isMs ? 'akaun' : 'accts'}
+                            </span>
+                          )}
                         </div>
                       </div>
 
@@ -1965,9 +2104,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             <LivingNumber value={`RM ${vacantPotentialRm.toLocaleString(isMs ? 'ms-MY' : 'en-MY')}`} role="admin" highlight="primary" durationMs={520} />{' '}
                             <span className="text-xs font-medium text-slate-600 dark:text-stone-300">{isMs ? 'sebulan' : 'monthly'}</span>
                           </span>
-                          <span className="text-xs font-mono text-slate-500 dark:text-stone-400 tabular-nums">
-                            <LivingNumber value={expiringWithin14DaysCount} role="admin" durationMs={460} /> {isMs ? 'tamat dalam 14 hari' : 'ending in 14d'}
-                          </span>
+                          {expiringWithin14DaysCount > 0 && (
+                            <span className="text-xs font-mono text-slate-500 dark:text-stone-400 tabular-nums">
+                              <LivingNumber value={expiringWithin14DaysCount} role="admin" durationMs={460} /> {isMs ? 'tamat dalam 14 hari' : 'ending in 14d'}
+                            </span>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -2044,7 +2185,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           <div className="flex items-center justify-between text-[0.8125rem] text-slate-600 dark:text-stone-300">
                             <span>{isMs ? 'Bilangan Kiosk Diisi' : 'Kiosks Occupied'}</span>
                             <span className="font-mono font-bold text-slate-900 dark:text-[#F5F2EC] tabular-nums">
-                              <LivingNumber value={scopedOccupiedCount} role="admin" highlight="primary" durationMs={480} /> {isMs ? 'daripada' : 'of'} <LivingNumber value={scopedSlots.length} role="admin" durationMs={480} />
+                              <LivingNumber value={scopedOccupiedCount} role="admin" highlight="primary" durationMs={480} />{' '}
+                              {isMs ? 'unit aktif' : 'active'} ({scopedOccupancyRate}%)
                             </span>
                           </div>
                           <div className="w-full h-2 rounded-full bg-[#E5DFD5] dark:bg-[#2E2A26] overflow-hidden">
@@ -2053,19 +2195,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                               style={{ width: `${Math.min(100, Math.max(0, scopedOccupancyRate))}%` }}
                             />
                           </div>
-                          <p className="text-xs text-slate-600 dark:text-stone-300">
-                            {topFaultEntry
-                              ? isMs
+                          {topFaultEntry && (
+                            <p className="text-xs text-slate-600 dark:text-stone-300">
+                              {isMs
                                 ? `Kerosakan tertinggi: ${topFaultEntry[0]} (${topFaultEntry[1]} tiket)`
-                                : `Top fault category: ${topFaultEntry[0]} (${topFaultEntry[1]} tickets)`
-                              : isMs
-                                ? 'Tiada rekod kerosakan fasiliti aktif.'
-                                : 'No active facility fault records.'}
-                          </p>
-                          <p className="text-xs text-slate-500 dark:text-stone-400 tabular-nums">
-                            {scopedPendingBookingsCount + pendingGrantsCount}{' '}
-                            {isMs ? 'permohonan menunggu semakan.' : 'applications awaiting review.'}
-                          </p>
+                                : `Top fault category: ${topFaultEntry[0]} (${topFaultEntry[1]} tickets)`}
+                            </p>
+                          )}
+                          {scopedPendingBookingsCount + pendingGrantsCount > 0 && (
+                            <p className="text-xs text-slate-500 dark:text-stone-400 tabular-nums">
+                              {scopedPendingBookingsCount + pendingGrantsCount}{' '}
+                              {isMs ? 'permohonan menunggu semakan.' : 'applications awaiting review.'}
+                            </p>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -2245,28 +2387,45 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           onApproveGrant={async (gId, notes) => {
             const targetGrant = (grantApplications || []).find(g => g.id === gId);
             if (!targetGrant?.mentorEndorsed) {
-              showToast('Permohonan geran ini wajib menerima sokongan Mentor dahulu sebelum diluluskan.', 'warning');
+              showToast(
+                isMs
+                  ? 'Permohonan geran ini wajib menerima sokongan Mentor dahulu sebelum diluluskan.'
+                  : 'This grant application requires Mentor endorsement before approval.',
+                'warning'
+              );
               return;
             }
             try {
               await updateGrantApplicationStatus(gId, 'approved', notes, targetGrant);
               emitAdminOrMentorNotification({
-                title: `Geran Belia Diluluskan: ${targetGrant.grantAmount}`,
-                message: `Tahniah! Permohonan ${targetGrant.programTitle} bagi ${targetGrant.businessName} telah diluluskan rasmi.`,
+                title: isMs
+                  ? `Geran Belia Diluluskan: ${targetGrant.grantAmount}`
+                  : `Youth Grant Approved: ${targetGrant.grantAmount}`,
+                message: isMs
+                  ? `Tahniah! Permohonan ${targetGrant.programTitle} bagi ${targetGrant.businessName} telah diluluskan rasmi.`
+                  : `Congratulations! The ${targetGrant.programTitle} application for ${targetGrant.businessName} has been officially approved.`,
                 type: 'grant',
                 senderRole: 'admin',
                 targetRole: 'youth',
                 targetUserId: targetGrant.applicantId,
-                sender: 'Admin KBelia',
+                sender: isMs ? 'Admin KBelia' : 'KBelia Admin',
                 actionTab: 'merchant'
               });
               confetti({ particleCount: 50 });
               onRefresh();
             } catch (err: any) {
               if (err?.message === 'MENTOR_ENDORSEMENT_REQUIRED') {
-                showToast('Permohonan geran ini belum disokong oleh Mentor.', 'warning');
+                showToast(
+                  isMs
+                    ? 'Permohonan geran ini belum disokong oleh Mentor.'
+                    : 'This grant application has not been endorsed by a Mentor yet.',
+                  'warning'
+                );
               } else {
-                showToast('Gagal meluluskan permohonan geran.', 'error');
+                showToast(
+                  isMs ? 'Gagal meluluskan permohonan geran.' : 'Failed to approve grant application.',
+                  'error'
+                );
               }
             }
           }}
@@ -2275,44 +2434,59 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             await updateGrantApplicationStatus(gId, 'rejected', notes, targetGrant);
             if (targetGrant) {
               emitAdminOrMentorNotification({
-                title: `Status Permohonan Geran: ${targetGrant.businessName}`,
-                message: `Permohonan ${targetGrant.programTitle} tidak dapat diluluskan. Catatan: ${notes || 'Dokumen sokongan tidak lengkap.'}`,
+                title: isMs
+                  ? `Status Permohonan Geran: ${targetGrant.businessName}`
+                  : `Grant Application Status: ${targetGrant.businessName}`,
+                message: isMs
+                  ? `Permohonan ${targetGrant.programTitle} tidak dapat diluluskan. Catatan: ${notes || 'Dokumen sokongan tidak lengkap.'}`
+                  : `The ${targetGrant.programTitle} application was not approved. Note: ${notes || 'Incomplete supporting documents.'}`,
                 type: 'grant',
                 senderRole: 'admin',
                 targetRole: 'youth',
                 targetUserId: targetGrant.applicantId,
-                sender: 'Admin KBelia',
+                sender: isMs ? 'Admin KBelia' : 'KBelia Admin',
                 actionTab: 'merchant'
               });
             }
             onRefresh();
-          }}
-          onUpdateSlotStatus={async (sId, newStatus) => {
-            const slot = safeSlots.find(s => s.id === sId);
-            if (slot) {
-              await saveCapsuleSlot({ ...slot, status: newStatus });
-              onRefresh();
-            }
           }}
           onUpdateTicketStatus={async (ticketId, status, adminNotes) => {
             const targetTicket = (maintenanceTickets || []).find(t => t.id === ticketId);
             await updateMaintenanceTicketStatus(ticketId, status, adminNotes, targetTicket);
             if (targetTicket?.ownerId) {
-              const statusText = status === 'resolved' ? 'Diselesaikan' : status === 'in_progress' ? 'Sedang Dibaiki' : 'Diterima';
+              const statusText = isMs
+                ? status === 'resolved'
+                  ? 'Diselesaikan'
+                  : status === 'in_progress'
+                  ? 'Sedang Dibaiki'
+                  : 'Diterima'
+                : status === 'resolved'
+                ? 'Resolved'
+                : status === 'in_progress'
+                ? 'In Progress'
+                : 'Received';
               emitAdminOrMentorNotification({
-                title: `Kemas Kini Aduan ${targetTicket.slotCode}: ${statusText}`,
-                message: `Tiket aduan fasiliti anda bagi ${targetTicket.kioskName} kini berstatus ${statusText}.`,
+                title: isMs
+                  ? `Kemas Kini Aduan ${targetTicket.slotCode}: ${statusText}`
+                  : `Ticket Update ${targetTicket.slotCode}: ${statusText}`,
+                message: isMs
+                  ? `Tiket aduan fasiliti anda bagi ${targetTicket.kioskName} kini berstatus ${statusText}.`
+                  : `Your facility maintenance ticket for ${targetTicket.kioskName} is now ${statusText}.`,
                 type: 'kiosk',
                 senderRole: 'admin',
                 targetRole: 'youth',
                 targetUserId: targetTicket.ownerId,
-                sender: 'Unit Teknikal & Fasiliti KBelia',
+                sender: isMs ? 'Unit Teknikal & Fasiliti KBelia' : 'KBelia Technical & Facilities Unit',
                 actionTab: 'merchant'
               });
             }
-            showToast('Status aduan fasiliti dikemaskini!', 'success');
+            showToast(
+              isMs ? 'Status aduan fasiliti dikemaskini!' : 'Facility ticket status updated!',
+              'success'
+            );
             onRefresh();
           }}
+          onNavigateAdminTab={setAdminTab}
           onRefresh={onRefresh}
         />
       )}
@@ -2335,12 +2509,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 className={`px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors ${adminTheme.primaryButtonClass}`}
               >
                 <Plus className="w-4 h-4" />
-                <span>Tambah</span>
+                <span>{isMs ? 'Tambah' : 'Add'}</span>
               </button>
             }
             searchValue={adminBookingSearch}
             onSearchChange={setAdminBookingSearch}
-            searchPlaceholder="Cari pemohon, syarikat atau kod..."
+            searchPlaceholder={isMs ? 'Cari pemohon, syarikat atau kod...' : 'Search applicant, business or code...'}
             filterCount={(bookingFilter !== 'all' ? 1 : 0) + (adminBookingSortPreset !== DEFAULT_SORT_VALUE ? 1 : 0)}
             onResetFilters={() => {
               setBookingFilter('all');
@@ -2353,15 +2527,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             filterContent={
               <div>
                 <span className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1.5">
-                  Status Permohonan
+                  {isMs ? 'Status Permohonan' : 'Application Status'}
                 </span>
                 <div className="grid grid-cols-2 gap-1.5">
                   {(
                     [
-                      { id: 'all', label: 'Semua' },
-                      { id: 'pending', label: 'Menunggu' },
-                      { id: 'approved', label: 'Diluluskan' },
-                      { id: 'rejected', label: 'Ditolak' }
+                      { id: 'all', label: isMs ? 'Semua' : 'All' },
+                      { id: 'pending', label: isMs ? 'Menunggu' : 'Pending' },
+                      { id: 'approved', label: isMs ? 'Diluluskan' : 'Approved' },
+                      { id: 'rejected', label: isMs ? 'Ditolak' : 'Rejected' }
                     ] as const
                   ).map((opt) => (
                     <button
@@ -2389,7 +2563,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             <div className={`rounded-2xl border backdrop-blur-xs py-12 px-6 text-center space-y-2 ${adminTheme.surfaceClass}`}>
               <Clock className="w-10 h-10 text-stone-400 dark:text-stone-500 mx-auto" />
               <p className="text-sm font-bold text-stone-900 dark:text-[#F5F2EC] kbelia-trim">
-                Tiada Permohonan Dalam Kategori Ini
+                {isMs ? 'Tiada Permohonan Dalam Kategori Ini' : 'No Applications in This Category'}
               </p>
               {(adminBookingSearch || bookingFilter !== 'all' || adminBookingSortPreset !== DEFAULT_SORT_VALUE) && (
                 <button
@@ -2401,7 +2575,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   }}
                   className={`mt-1 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border cursor-pointer ${adminTheme.secondaryButtonClass}`}
                 >
-                  Set Semula
+                  {isMs ? 'Set Semula' : 'Reset'}
                 </button>
               )}
             </div>
@@ -2413,7 +2587,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               mobileTitle={selectedBooking ? `${selectedBooking.slotCode} · ${selectedBooking.businessName}` : undefined}
               leftHeader={
                 <div className={`px-4 py-2.5 border-b flex items-center justify-between text-xs font-semibold text-stone-600 dark:text-stone-300 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
-                  <span>{sortedBookings.length} permohonan sewaan</span>
+                  <span>
+                    {sortedBookings.length} {isMs ? 'permohonan sewaan' : 'rental applications'}
+                  </span>
                   {(adminBookingSearch || bookingFilter !== 'all' || adminBookingSortPreset !== DEFAULT_SORT_VALUE) && (
                     <button
                       type="button"
@@ -2424,21 +2600,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       }}
                       className={`font-bold hover:underline cursor-pointer ${adminTheme.accentTextClass}`}
                     >
-                      Set Semula
+                      {isMs ? 'Set Semula' : 'Reset'}
                     </button>
                   )}
                 </div>
               }
               leftContent={adminBookingsPagination.paginatedItems.map((b) => {
                 const isSelected = selectedBooking?.id === b.id;
-                const statusLabel =
-                  b.status === 'approved'
-                    ? 'Diluluskan'
-                    : b.status === 'rejected'
-                    ? 'Ditolak'
-                    : b.status === 'cancelled'
-                    ? 'Dibatalkan'
-                    : 'Menunggu';
+                const statusLabel = localizeApprovalStatus(b.status, language);
                 const statusColor =
                   b.status === 'approved'
                     ? 'text-emerald-700 dark:text-emerald-400'
@@ -2471,7 +2640,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     <div className={`w-12 h-12 rounded-xl overflow-hidden border shrink-0 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
                       <PortalImage
                         src={resolveBookingKioskImage(b, safeSlots)}
-                        alt={`Reka bentuk kiosk ${b.slotName}`}
+                        alt={isMs ? `Reka bentuk kiosk ${b.slotName}` : `Kiosk layout ${b.slotName}`}
                         fallbackType="kiosk"
                         fallbackLabel={b.slotCode}
                         className="w-full h-full object-cover"
@@ -2487,7 +2656,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         </span>
                       </div>
                       <p className="text-xs text-stone-600 dark:text-stone-400 truncate tabular-nums">
-                        {b.applicantName} · {b.hubLocation} · {b.durationMonths} bln
+                        {b.applicantName} · {b.hubLocation} · {b.durationMonths} {isMs ? 'bln' : 'mo'}
                       </p>
                     </div>
                   </div>
@@ -2499,7 +2668,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   totalItems={adminBookingsPagination.totalItems}
                   itemsPerPage={7}
                   onPageChange={adminBookingsPagination.setCurrentPage}
-                  itemLabel="permohonan sewaan"
+                  itemLabel={isMs ? 'permohonan sewaan' : 'rental applications'}
                   accent="amber"
                 />
               }
@@ -2512,7 +2681,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         <div className={`w-14 h-14 rounded-xl overflow-hidden border ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
                           <PortalImage
                             src={resolveBookingKioskImage(selectedBooking, safeSlots)}
-                            alt={`Reka bentuk kiosk ${selectedBooking.slotName}`}
+                            alt={isMs ? `Reka bentuk kiosk ${selectedBooking.slotName}` : `Kiosk layout ${selectedBooking.slotName}`}
                             fallbackType="kiosk"
                             fallbackLabel={selectedBooking.slotCode}
                             className="w-full h-full object-cover"
@@ -2532,22 +2701,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                               : adminTheme.activeNavClass
                           }`}
                         >
-                          {selectedBooking.status === 'approved'
-                            ? 'Diluluskan'
-                            : selectedBooking.status === 'rejected'
-                            ? 'Ditolak'
-                            : selectedBooking.status === 'cancelled'
-                            ? 'Dibatalkan'
-                            : 'Menunggu Kelulusan'}
+                          {localizeApprovalStatus(selectedBooking.status, language)}
                         </span>
                       }
                       subtitle={selectedBooking.slotName}
                       meta={
                         <>
                           <span>
-                            {selectedBooking.businessCategory === 'Makanan & Minuman (F&B)'
-                              ? 'Makanan & Minuman'
-                              : selectedBooking.businessCategory}
+                            {localizeBusinessCategory(
+                              formatBusinessCategory(selectedBooking.businessCategory),
+                              language
+                            )}
                           </span>
                           <span>·</span>
                           <span className="inline-flex items-center gap-1">
@@ -2560,17 +2724,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         <RowActionMenu
                           buttonClassName={adminTheme.iconButtonClass}
                           menuWidthClass="w-52"
-                          ariaLabel={`Tindakan untuk ${selectedBooking.businessName}`}
+                          ariaLabel={isMs ? `Tindakan untuk ${selectedBooking.businessName}` : `Actions for ${selectedBooking.businessName}`}
                           items={[
                             {
-                              label: 'Luluskan Permohonan',
+                              label: isMs ? 'Luluskan Permohonan' : 'Approve Application',
                               icon: <CheckCircle2 className="w-3.5 h-3.5" />,
                               tone: 'accent',
                               disabled: loading || selectedBooking.status === 'approved',
                               onClick: () => handleApproveBooking(selectedBooking)
                             },
                             {
-                              label: 'Tolak Permohonan',
+                              label: isMs ? 'Tolak Permohonan' : 'Reject Application',
                               icon: <XCircle className="w-3.5 h-3.5" />,
                               tone: 'danger',
                               disabled: loading || selectedBooking.status === 'rejected',
@@ -2579,7 +2743,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             ...(selectedBooking.status !== 'pending'
                               ? [
                                   {
-                                    label: 'Set Menunggu',
+                                    label: isMs ? 'Set Menunggu' : 'Set Pending',
                                     icon: <Clock className="w-3.5 h-3.5" />,
                                     disabled: loading,
                                     onClick: () => handleDirectAdminBookingStatus(selectedBooking, 'pending')
@@ -2587,7 +2751,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                 ]
                               : []),
                             {
-                              label: 'Sunting Rekod',
+                              label: isMs ? 'Sunting Rekod' : 'Edit Record',
                               icon: <Edit3 className="w-3.5 h-3.5" />,
                               onClick: () => {
                                 setIsCreatingBooking(false);
@@ -2595,14 +2759,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                               }
                             },
                             {
-                              label: 'Padam Rekod',
+                              label: isMs ? 'Padam Rekod' : 'Delete Record',
                               icon: <Trash2 className="w-3.5 h-3.5" />,
                               tone: 'danger',
                               dividerBefore: true,
                               onClick: () =>
                                 confirmDelete({
                                   itemName: `${selectedBooking.businessName} (${selectedBooking.slotCode})`,
-                                  itemType: 'Permohonan Sewaan Kiosk',
+                                  itemType: isMs ? 'Permohonan Sewaan Kiosk' : 'Kiosk Rental Application',
                                   onConfirm: () => handleDeleteAdminBooking(selectedBooking)
                                 })
                             }
@@ -2616,15 +2780,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         role="admin"
                         columns={3}
                         items={[
-                          { label: 'Pemohon', value: selectedBooking.applicantName },
+                          { label: isMs ? 'Pemohon' : 'Applicant', value: selectedBooking.applicantName },
                           {
-                            label: 'E-mel dan Telefon',
+                            label: isMs ? 'E-mel dan Telefon' : 'Email & Phone',
                             value: `${selectedBooking.applicantEmail || '-'} · ${selectedBooking.applicantPhone || '-'}`,
                             mono: true
                           },
                           {
-                            label: 'Tempoh & Tarikh Mula',
-                            value: `${selectedBooking.durationMonths} Bulan (Mulai ${selectedBooking.startDate})`
+                            label: isMs ? 'Tempoh & Tarikh Mula' : 'Duration & Start Date',
+                            value: isMs
+                              ? `${selectedBooking.durationMonths} Bulan (Mulai ${selectedBooking.startDate})`
+                              : `${selectedBooking.durationMonths} Months (From ${selectedBooking.startDate})`
                           }
                         ]}
                       />
@@ -2632,7 +2798,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       {selectedBooking.pitchNotes && (
                         <div className={`p-4 rounded-xl border space-y-1.5 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
                           <span className="text-[11px] kbelia-small-caps text-stone-500 dark:text-stone-400 block">
-                            Cadangan Pitching Usahawan
+                            {isMs ? 'Cadangan Pitching Usahawan' : 'Entrepreneur Pitch Proposal'}
                           </span>
                           <p className="text-sm text-stone-800 dark:text-stone-200 leading-relaxed whitespace-pre-line">
                             {selectedBooking.pitchNotes}
@@ -2644,11 +2810,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         <div className={`p-4 rounded-xl border space-y-3 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
                           <div>
                             <label className="block text-xs kbelia-small-caps text-stone-600 dark:text-stone-300 mb-1.5">
-                              Catatan Pentadbir
+                              {isMs ? 'Catatan Pentadbir' : 'Administrator Notes'}
                             </label>
                             <input
                               type="text"
-                              placeholder="Masukkan catatan pentadbir"
+                              placeholder={isMs ? 'Masukkan catatan pentadbir' : 'Enter administrator notes'}
                               value={reviewNoteInput[selectedBooking.id] || ''}
                               onChange={(e) =>
                                 setReviewNoteInput({ ...reviewNoteInput, [selectedBooking.id]: e.target.value })
@@ -2663,7 +2829,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                               disabled={loading}
                               className={`px-3.5 py-1.5 text-xs font-bold rounded-xl cursor-pointer ${adminTheme.dangerOutlineButtonClass}`}
                             >
-                              Tolak
+                              {isMs ? 'Tolak' : 'Reject'}
                             </button>
                             <button
                               type="button"
@@ -2672,7 +2838,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                               className={`px-4 py-1.5 font-bold text-xs rounded-xl shadow-xs inline-flex items-center gap-1.5 cursor-pointer ${adminTheme.primaryButtonClass}`}
                             >
                               <CheckCircle2 className="w-3.5 h-3.5" />
-                              <span>Lulus</span>
+                              <span>{isMs ? 'Lulus' : 'Approve'}</span>
                             </button>
                           </div>
                         </div>
@@ -2681,7 +2847,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       {selectedBooking.adminNotes && selectedBooking.status !== 'pending' && (
                         <div className={`p-4 rounded-xl border space-y-1 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
                           <span className="text-[11px] kbelia-small-caps text-stone-500 dark:text-stone-400 block">
-                            Catatan Pentadbir
+                            {isMs ? 'Catatan Pentadbir' : 'Administrator Notes'}
                           </span>
                           <p className="text-sm text-stone-800 dark:text-stone-200 leading-relaxed">
                             {selectedBooking.adminNotes}
@@ -2693,8 +2859,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 ) : (
                   <SidePreviewEmptyState
                     icon={<Clock className="w-10 h-10 text-stone-400" />}
-                    title="Tiada Permohonan Dipilih"
-                    description="Butiran permohonan kiosk akan dipaparkan di sini."
+                    title={isMs ? 'Tiada Permohonan Dipilih' : 'No Application Selected'}
+                    description={isMs ? 'Butiran permohonan kiosk akan dipaparkan di sini.' : 'Kiosk application details will be displayed here.'}
                   />
                 )
               }
@@ -2721,12 +2887,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 className={`px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors ${adminTheme.primaryButtonClass}`}
               >
                 <Plus className="w-4 h-4" />
-                <span>Tambah</span>
+                <span>{isMs ? 'Tambah' : 'Add'}</span>
               </button>
             }
             searchValue={bizSearch}
             onSearchChange={setBizSearch}
-            searchPlaceholder="Cari perniagaan atau kategori..."
+            searchPlaceholder={isMs ? 'Cari perniagaan atau kategori...' : 'Search business or category...'}
             filterCount={
               (bizStatusFilter !== 'all' ? 1 : 0) +
               (bizDistrictFilter !== 'Semua' ? 1 : 0) +
@@ -2745,15 +2911,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <>
                 <div>
                   <span className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1.5">
-                    Status Paparan
+                    {isMs ? 'Status Paparan' : 'Directory Status'}
                   </span>
                   <div className="grid grid-cols-2 gap-1.5">
                     {(
                       [
-                        { id: 'all', label: 'Semua' },
-                        { id: 'approved', label: 'Aktif' },
-                        { id: 'hidden', label: 'Tersembunyi' },
-                        { id: 'featured', label: 'Pilihan' }
+                        { id: 'all', label: isMs ? 'Semua' : 'All' },
+                        { id: 'approved', label: isMs ? 'Aktif' : 'Active' },
+                        { id: 'hidden', label: isMs ? 'Tersembunyi' : 'Hidden' },
+                        { id: 'featured', label: isMs ? 'Pilihan' : 'Featured' }
                       ] as const
                     ).map((opt) => (
                       <button
@@ -2777,15 +2943,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
                 <div>
                   <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1.5">
-                    Daerah
+                    {isMs ? 'Daerah' : 'District'}
                   </label>
                   <select
                     value={bizDistrictFilter}
                     onChange={(e) => setBizDistrictFilter(e.target.value)}
-                    aria-label="Tapis daerah perniagaan"
+                    aria-label={isMs ? 'Tapis daerah perniagaan' : 'Filter business district'}
                     className={`w-full px-3 py-2 rounded-xl text-sm font-medium cursor-pointer focus:outline-none ${adminTheme.inputClass}`}
                   >
-                    <option value="Semua">Semua Daerah</option>
+                    <option value="Semua">{isMs ? 'Semua Daerah' : 'All Districts'}</option>
                     {DISTRICTS.map((d) => (
                       <option key={d} value={d}>{d}</option>
                     ))}
@@ -2799,7 +2965,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             <div className={`rounded-2xl border backdrop-blur-xs py-12 px-6 text-center space-y-2 ${adminTheme.surfaceClass}`}>
               <Store className="w-10 h-10 text-stone-400 dark:text-stone-500 mx-auto" />
               <p className="text-sm font-bold text-stone-900 dark:text-[#F5F2EC] kbelia-trim">
-                Tiada perniagaan sepadan dengan carian atau penapis.
+                {isMs
+                  ? 'Tiada perniagaan sepadan dengan carian atau penapis.'
+                  : 'No businesses match your search or filters.'}
               </p>
               <button
                 type="button"
@@ -2811,7 +2979,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 }}
                 className={`mt-1 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border cursor-pointer ${adminTheme.secondaryButtonClass}`}
               >
-                Set Semula
+                {isMs ? 'Set Semula' : 'Reset'}
               </button>
             </div>
           ) : (
@@ -2822,7 +2990,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               mobileTitle={selectedBusiness?.businessName}
               leftHeader={
                 <div className={`px-4 py-2.5 border-b flex items-center justify-between text-xs font-semibold text-stone-600 dark:text-stone-300 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
-                  <span>{filteredBusinesses.length} perniagaan dipaparkan</span>
+                  <span>
+                    {filteredBusinesses.length} {isMs ? 'perniagaan dipaparkan' : 'businesses shown'}
+                  </span>
                   {(bizSearch || bizStatusFilter !== 'all' || bizDistrictFilter !== 'Semua' || bizSortPreset !== DEFAULT_SORT_VALUE) && (
                     <button
                       type="button"
@@ -2834,12 +3004,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       }}
                       className={`font-bold hover:underline cursor-pointer ${adminTheme.accentTextClass}`}
                     >
-                      Set Semula
+                      {isMs ? 'Set Semula' : 'Reset'}
                     </button>
                   )}
                 </div>
               }
-              leftContent={businessesPagination.paginatedItems.map((biz) => {
+              leftContent={businessesPagination.paginatedItems.map((rawBiz) => {
+                const biz = localizeBusinessDisplay(rawBiz, language);
                 const bizProductCount = products.filter(p => p.businessId === biz.id).length;
                 const isSelected = selectedBusiness?.id === biz.id;
                 return (
@@ -2863,12 +3034,20 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     }`}
                   >
                     <img
-                      src={resolveMediaUrl(biz.logoUrl || '/assets/generated/product_kelantan_delights_1793924253401.jpg')}
+                      src={
+                        biz.logoUrl && !isLegacyAvatarUrl(biz.logoUrl)
+                          ? resolveMediaUrl(biz.logoUrl)
+                          : getUniqueDemoAvatarUrl({
+                              id: biz.ownerId || biz.id,
+                              fullName: biz.ownerName || biz.businessName,
+                              role: 'user'
+                            })
+                      }
                       alt={biz.businessName}
                       width={80}
                       height={80}
                       decoding="async"
-                      className={`w-20 h-20 rounded-xl object-cover border shrink-0 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}
+                      className={`w-20 h-20 rounded-xl object-cover object-top border shrink-0 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}
                     />
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex items-start justify-between gap-2">
@@ -2880,11 +3059,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             biz.isApproved ? 'text-emerald-700 dark:text-emerald-400' : 'text-stone-500 dark:text-stone-400'
                           }`}
                         >
-                          {biz.isApproved ? 'Aktif' : 'Tersembunyi'}
+                          {biz.isApproved ? (isMs ? 'Aktif' : 'Active') : (isMs ? 'Tersembunyi' : 'Hidden')}
                         </span>
                       </div>
                       <p className="text-xs text-stone-600 dark:text-stone-400 truncate tabular-nums">
-                        {biz.ownerName} · {biz.district} · {bizProductCount} item{biz.isFeatured ? ' · Pilihan' : ''}
+                        {biz.ownerName} · {biz.district} · {bizProductCount} {isMs ? 'item' : 'items'}{biz.isFeatured ? (isMs ? ' · Pilihan' : ' · Featured') : ''}
                       </p>
                     </div>
                   </div>
@@ -2896,13 +3075,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   totalItems={businessesPagination.totalItems}
                   itemsPerPage={7}
                   onPageChange={businessesPagination.setCurrentPage}
-                  itemLabel="perniagaan"
+                  itemLabel={isMs ? 'perniagaan' : 'businesses'}
                   accent="amber"
                 />
               }
               rightContent={
                 selectedBusiness ? (
                   (() => {
+                    const displayBiz = localizeBusinessDisplay(selectedBusiness, language);
                     const selectedBizProductCount = products.filter(p => p.businessId === selectedBusiness.id).length;
                     return (
                       <div>
@@ -2910,15 +3090,23 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           role="admin"
                           media={
                             <img
-                              src={resolveMediaUrl(selectedBusiness.logoUrl || '/assets/generated/product_kelantan_delights_1793924253401.jpg')}
+                              src={
+                                selectedBusiness.logoUrl && !isLegacyAvatarUrl(selectedBusiness.logoUrl)
+                                  ? resolveMediaUrl(selectedBusiness.logoUrl)
+                                  : getUniqueDemoAvatarUrl({
+                                      id: selectedBusiness.ownerId || selectedBusiness.id,
+                                      fullName: selectedBusiness.ownerName || selectedBusiness.businessName,
+                                      role: 'user'
+                                    })
+                              }
                               alt={selectedBusiness.businessName}
                               width={96}
                               height={96}
                               decoding="async"
-                              className={`w-24 h-24 rounded-xl object-cover border ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}
+                              className={`w-24 h-24 rounded-xl object-cover object-top border ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}
                             />
                           }
-                          title={selectedBusiness.businessName}
+                          title={displayBiz.businessName}
                           status={
                             <div className="flex items-center gap-1.5">
                               <span
@@ -2928,19 +3116,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                     : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400'
                                 }`}
                               >
-                                {selectedBusiness.isApproved ? 'Aktif' : 'Tersembunyi'}
+                                {selectedBusiness.isApproved ? (isMs ? 'Aktif' : 'Active') : (isMs ? 'Tersembunyi' : 'Hidden')}
                               </span>
                               {selectedBusiness.isFeatured && (
                                 <span className={`px-2.5 py-0.5 rounded-lg text-[11px] font-bold ${adminTheme.activeNavClass}`}>
-                                  Pilihan
+                                  {isMs ? 'Pilihan' : 'Featured'}
                                 </span>
                               )}
                             </div>
                           }
-                          subtitle={selectedBusiness.ownerName}
+                          subtitle={displayBiz.ownerName}
                           meta={
                             <>
-                              <span>{formatBusinessCategory(selectedBusiness.category)}</span>
+                              <span>{localizeBusinessCategory(formatBusinessCategory(selectedBusiness.category), language)}</span>
                               <span>·</span>
                               <span className="inline-flex items-center gap-1">
                                 <MapPin className="w-3.5 h-3.5" />
@@ -2952,26 +3140,30 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             <RowActionMenu
                               buttonClassName={adminTheme.iconButtonClass}
                               menuWidthClass="w-56"
-                              ariaLabel={`Tindakan untuk ${selectedBusiness.businessName}`}
+                              ariaLabel={isMs ? `Tindakan untuk ${selectedBusiness.businessName}` : `Actions for ${selectedBusiness.businessName}`}
                               items={[
                                 {
-                                  label: `Urus Produk (${selectedBizProductCount})`,
+                                  label: isMs ? `Urus Produk (${selectedBizProductCount})` : `Manage Products (${selectedBizProductCount})`,
                                   icon: <Store className="w-3.5 h-3.5" />,
                                   tone: 'accent',
                                   onClick: () => setManagingProductsBusiness(selectedBusiness)
                                 },
                                 {
-                                  label: selectedBusiness.isFeatured ? 'Buang Pilihan Utama' : 'Jadikan Pilihan Utama',
+                                  label: selectedBusiness.isFeatured
+                                    ? (isMs ? 'Buang Pilihan Utama' : 'Remove Featured')
+                                    : (isMs ? 'Jadikan Pilihan Utama' : 'Mark as Featured'),
                                   icon: <Star className="w-3.5 h-3.5" />,
                                   onClick: () => handleToggleFeatured(selectedBusiness)
                                 },
                                 {
-                                  label: selectedBusiness.isApproved ? 'Sembunyikan Direktori' : 'Aktifkan Direktori',
+                                  label: selectedBusiness.isApproved
+                                    ? (isMs ? 'Sembunyikan Direktori' : 'Hide from Directory')
+                                    : (isMs ? 'Aktifkan Direktori' : 'Publish to Directory'),
                                   icon: selectedBusiness.isApproved ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />,
                                   onClick: () => handleToggleApprovedBusiness(selectedBusiness)
                                 },
                                 {
-                                  label: 'Sunting Perniagaan',
+                                  label: isMs ? 'Sunting Perniagaan' : 'Edit Business',
                                   icon: <Edit3 className="w-3.5 h-3.5" />,
                                   onClick: () => {
                                     setIsCreatingBusiness(false);
@@ -2979,14 +3171,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                   }
                                 },
                                 {
-                                  label: 'Padam Perniagaan',
+                                  label: isMs ? 'Padam Perniagaan' : 'Delete Business',
                                   icon: <Trash2 className="w-3.5 h-3.5" />,
                                   tone: 'danger',
                                   dividerBefore: true,
                                   onClick: () =>
                                     confirmDelete({
                                       itemName: selectedBusiness.businessName,
-                                      itemType: 'Senarai Perniagaan',
+                                      itemType: isMs ? 'Senarai Perniagaan' : 'Business Listing',
                                       onConfirm: () => handleDeleteBusiness(selectedBusiness.id, selectedBusiness.businessName)
                                     })
                                 }
@@ -3000,22 +3192,31 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             role="admin"
                             columns={3}
                             items={[
-                              { label: 'Pemilik', value: selectedBusiness.ownerName },
-                              { label: 'Kategori', value: formatBusinessCategory(selectedBusiness.category) },
-                              { label: 'Daerah', value: selectedBusiness.district },
+                              { label: isMs ? 'Pemilik' : 'Owner', value: selectedBusiness.ownerName },
                               {
-                                label: 'No. Pendaftaran SSM',
+                                label: isMs ? 'Kategori' : 'Category',
+                                value: localizeBusinessCategory(formatBusinessCategory(selectedBusiness.category), language)
+                              },
+                              { label: isMs ? 'Daerah' : 'District', value: selectedBusiness.district },
+                              {
+                                label: isMs ? 'No. Pendaftaran SSM' : 'SSM Reg. No.',
                                 value: selectedBusiness.ssmNumber ? (
                                   <MiddleTruncate text={selectedBusiness.ssmNumber} startChars={8} endChars={5} />
                                 ) : (
-                                  'Tiada'
+                                  isMs ? 'Tiada' : 'None'
                                 ),
                                 mono: true
                               },
-                              { label: 'Katalog Produk', value: `${selectedBizProductCount} item`, accent: true },
                               {
-                                label: 'Status Paparan',
-                                value: selectedBusiness.isApproved ? 'Aktif dalam Direktori' : 'Disembunyikan'
+                                label: isMs ? 'Katalog Produk' : 'Product Catalog',
+                                value: `${selectedBizProductCount} ${isMs ? 'item' : 'items'}`,
+                                accent: true
+                              },
+                              {
+                                label: isMs ? 'Status Paparan' : 'Listing Status',
+                                value: selectedBusiness.isApproved
+                                  ? (isMs ? 'Aktif dalam Direktori' : 'Live in Directory')
+                                  : (isMs ? 'Disembunyikan' : 'Hidden')
                               }
                             ]}
                           />
@@ -3026,8 +3227,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 ) : (
                   <SidePreviewEmptyState
                     icon={<Store className="w-10 h-10 text-stone-400" />}
-                    title="Tiada Perniagaan Dipilih"
-                    description="Maklumat perniagaan dan senarai produk akan dipaparkan di sini."
+                    title={isMs ? 'Tiada Perniagaan Dipilih' : 'No Business Selected'}
+                    description={isMs ? 'Maklumat perniagaan dan senarai produk akan dipaparkan di sini.' : 'Business details and product catalog will appear here.'}
                   />
                 )
               }
@@ -3079,13 +3280,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold shadow-xs transition-colors cursor-pointer whitespace-nowrap shrink-0 ${adminTheme.primaryButtonClass}`}
                 >
                   <Building2 className="w-4 h-4" />
-                  <span>{showSlotForm ? 'Tutup' : 'Tambah Kiosk'}</span>
+                  <span>{showSlotForm ? (isMs ? 'Tutup' : 'Close') : (isMs ? 'Tambah Kiosk' : 'Add Kiosk')}</span>
                 </button>
               </div>
             }
             searchValue={adminSlotSearch}
             onSearchChange={setAdminSlotSearch}
-            searchPlaceholder="Cari kod, nama, hab atau daerah..."
+            searchPlaceholder={isMs ? 'Cari kod, nama, hab atau daerah...' : 'Search code, name, hub or district...'}
             filterCount={
               (adminSlotStatusFilter !== 'all' ? 1 : 0) +
               (adminSlotDistrictFilter !== 'Semua' ? 1 : 0) +
@@ -3104,16 +3305,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <>
                 <div>
                   <span className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1.5">
-                    Status Unit
+                    {isMs ? 'Status Unit' : 'Unit Status'}
                   </span>
                   <div className="flex flex-wrap gap-1.5">
                     {(
                       [
-                        { id: 'all', label: 'Semua' },
-                        { id: 'available', label: 'Tersedia' },
-                        { id: 'occupied', label: 'Beroperasi' },
-                        { id: 'reserved', label: 'Ditempah' },
-                        { id: 'maintenance', label: 'Selenggara' }
+                        { id: 'all', label: isMs ? 'Semua' : 'All' },
+                        { id: 'available', label: isMs ? 'Tersedia' : 'Available' },
+                        { id: 'occupied', label: isMs ? 'Beroperasi' : 'Occupied' },
+                        { id: 'reserved', label: isMs ? 'Ditempah' : 'Reserved' },
+                        { id: 'maintenance', label: isMs ? 'Selenggara' : 'Maintenance' }
                       ] as const
                     ).map((opt) => (
                       <button
@@ -3137,15 +3338,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
                 <div>
                   <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1.5">
-                    Daerah
+                    {isMs ? 'Daerah' : 'District'}
                   </label>
                   <select
                     value={adminSlotDistrictFilter}
                     onChange={(e) => setAdminSlotDistrictFilter(e.target.value)}
-                    aria-label="Tapis daerah slot kapsul"
+                    aria-label={isMs ? 'Tapis daerah slot kapsul' : 'Filter kiosk slot district'}
                     className={`w-full px-3 py-2 rounded-xl text-sm font-medium cursor-pointer focus:outline-none ${adminTheme.inputClass}`}
                   >
-                    <option value="Semua">Semua Daerah</option>
+                    <option value="Semua">{isMs ? 'Semua Daerah' : 'All Districts'}</option>
                     {DISTRICTS.map((d) => (
                       <option key={d} value={d}>{d}</option>
                     ))}
@@ -3161,7 +3362,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <div className={`border-b py-3.5 px-5 flex items-center justify-between ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
                 <h4 className="font-extrabold text-base sm:text-lg text-stone-900 dark:text-[#F5F2EC] tracking-tight flex items-center gap-2">
                   <Building2 className={`w-4.5 h-4.5 ${adminTheme.accentTextClass}`} />
-                  <span>Borang Tambah Kiosk Baharu</span>
+                  <span>{isMs ? 'Borang Tambah Kiosk Baharu' : 'Add New Kiosk Slot'}</span>
                 </h4>
                 <button
                   type="button"
@@ -3176,12 +3377,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div>
                     <label className="block text-sm sm:text-[0.9375rem] font-medium text-stone-900 dark:text-[#F5F2EC] mb-2">
-                      Kod Kiosk <span className="text-rose-600 dark:text-rose-400">*</span>
+                      {isMs ? 'Kod Kiosk' : 'Kiosk Code'} <span className="text-rose-600 dark:text-rose-400">*</span>
                     </label>
                     <input
                       type="text"
                       required
-                      placeholder="Masukkan kod kiosk"
+                      placeholder={isMs ? 'Masukkan kod kiosk' : 'Enter kiosk code'}
                       value={slotCode}
                       onChange={(e) => setSlotCode(e.target.value)}
                       className={`w-full px-4.5 py-3 rounded-lg text-sm sm:text-[0.9375rem] border focus:outline-none transition-all font-mono ${adminTheme.inputClass}`}
@@ -3189,12 +3390,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   </div>
                   <div>
                     <label className="block text-sm sm:text-[0.9375rem] font-medium text-stone-900 dark:text-[#F5F2EC] mb-2">
-                      Nama Kiosk <span className="text-rose-600 dark:text-rose-400">*</span>
+                      {isMs ? 'Nama Kiosk' : 'Kiosk Name'} <span className="text-rose-600 dark:text-rose-400">*</span>
                     </label>
                     <input
                       type="text"
                       required
-                      placeholder="Contoh: Kiosk Belia Bachok 02"
+                      placeholder={isMs ? 'Contoh: Kiosk Belia Bachok 02' : 'e.g. Bachok Youth Kiosk 02'}
                       value={slotName}
                       onChange={(e) => setSlotName(e.target.value)}
                       className={`w-full px-4.5 py-3 rounded-lg text-sm sm:text-[0.9375rem] border focus:outline-none transition-all font-medium ${adminTheme.inputClass}`}
@@ -3202,12 +3403,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   </div>
                   <div>
                     <label className="block text-sm sm:text-[0.9375rem] font-medium text-stone-900 dark:text-[#F5F2EC] mb-2">
-                      Kadar Sewa Bulanan <span className="text-rose-600 dark:text-rose-400">*</span>
+                      {isMs ? 'Kadar Sewa Bulanan' : 'Monthly Rental Rate (RM)'} <span className="text-rose-600 dark:text-rose-400">*</span>
                     </label>
                     <input
                       type="number"
                       required
-                      placeholder="Masukkan kadar sewa bulanan"
+                      placeholder={isMs ? 'Masukkan kadar sewa bulanan' : 'Enter monthly rental rate'}
                       value={slotMonthlyRate}
                       onChange={(e) => setSlotMonthlyRate(e.target.value)}
                       className={`w-full px-4.5 py-3 rounded-lg text-sm sm:text-[0.9375rem] border focus:outline-none transition-all font-bold ${adminTheme.inputClass}`}
@@ -3218,11 +3419,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div>
                     <label className="block text-sm sm:text-[0.9375rem] font-medium text-stone-900 dark:text-[#F5F2EC] mb-2">
-                      Lokasi Hab
+                      {isMs ? 'Lokasi Hab' : 'Hub Location'}
                     </label>
                     <input
                       type="text"
-                      placeholder="Masukkan lokasi hab"
+                      placeholder={isMs ? 'Masukkan lokasi hab' : 'Enter hub location'}
                       value={slotHub}
                       onChange={(e) => setSlotHub(e.target.value)}
                       className={`w-full px-4.5 py-3 rounded-lg text-sm sm:text-[0.9375rem] border focus:outline-none transition-all ${adminTheme.inputClass}`}
@@ -3230,7 +3431,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   </div>
                   <div>
                     <label className="block text-sm sm:text-[0.9375rem] font-medium text-stone-900 dark:text-[#F5F2EC] mb-2">
-                      Daerah
+                      {isMs ? 'Daerah' : 'District'}
                     </label>
                     <select
                       value={slotDistrict}
@@ -3244,28 +3445,28 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   </div>
                   <div>
                     <label className="block text-sm sm:text-[0.9375rem] font-medium text-stone-900 dark:text-[#F5F2EC] mb-2">
-                      Status Kiosk
+                      {isMs ? 'Status Kiosk' : 'Kiosk Status'}
                     </label>
                     <select
                       value={slotStatus}
                       onChange={(e) => setSlotStatus(e.target.value as SlotStatus)}
                       className={`w-full px-4.5 py-3 rounded-lg text-sm sm:text-[0.9375rem] border font-medium focus:outline-none transition-all cursor-pointer ${adminTheme.inputClass}`}
                     >
-                      <option value="available">Tersedia (Kosong)</option>
-                      <option value="occupied">Sedang Beroperasi</option>
-                      <option value="reserved">Dalam Tempahan</option>
-                      <option value="maintenance">Penyelenggaraan</option>
+                      <option value="available">{isMs ? 'Tersedia (Kosong)' : 'Available (Vacant)'}</option>
+                      <option value="occupied">{isMs ? 'Sedang Beroperasi' : 'Occupied'}</option>
+                      <option value="reserved">{isMs ? 'Dalam Tempahan' : 'Reserved'}</option>
+                      <option value="maintenance">{isMs ? 'Penyelenggaraan' : 'Maintenance'}</option>
                     </select>
                   </div>
                 </div>
 
                 <div>
                   <label className="block text-sm sm:text-[0.9375rem] font-medium text-stone-900 dark:text-[#F5F2EC] mb-2">
-                    Kemudahan Disediakan
+                    {isMs ? 'Kemudahan Disediakan' : 'Included Amenities'}
                   </label>
                   <input
                     type="text"
-                    placeholder="Masukkan senarai kemudahan"
+                    placeholder={isMs ? 'Masukkan senarai kemudahan' : 'Enter comma-separated amenities'}
                     value={slotAmenities}
                     onChange={(e) => setSlotAmenities(e.target.value)}
                     className={`w-full px-4.5 py-3 rounded-lg text-sm sm:text-[0.9375rem] border focus:outline-none transition-all ${adminTheme.inputClass}`}
@@ -3276,7 +3477,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <ImageDropzone
                     value={slotImageUrl}
                     onChange={(val) => setSlotImageUrl(val)}
-                    label="Gambar Kiosk"
+                    label={isMs ? 'Gambar Kiosk' : 'Kiosk Photo'}
                     aspectRatio="16:9"
                   />
                 </div>
@@ -3287,14 +3488,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     onClick={() => setShowSlotForm(false)}
                     className={`py-2.5 px-5 rounded-xl text-sm sm:text-[0.9375rem] font-semibold border transition-all cursor-pointer ${adminTheme.secondaryButtonClass}`}
                   >
-                    Batal
+                    {isMs ? 'Batal' : 'Cancel'}
                   </button>
                   <button
                     type="submit"
                     disabled={loading}
                     className={`py-2.5 px-6 rounded-xl text-sm sm:text-[0.9375rem] font-semibold shadow-sm transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 ${adminTheme.primaryButtonClass}`}
                   >
-                    <span>{loading ? 'Menyimpan...' : 'Simpan'}</span>
+                    <span>{loading ? (isMs ? 'Menyimpan...' : 'Saving...') : (isMs ? 'Simpan' : 'Save')}</span>
                   </button>
                 </div>
               </form>
@@ -3326,7 +3527,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             <div className={`rounded-2xl border backdrop-blur-xs py-12 px-6 text-center space-y-2 ${adminTheme.surfaceClass}`}>
               <Building2 className="w-10 h-10 text-stone-400 dark:text-stone-500 mx-auto" />
               <p className="text-sm font-bold text-stone-900 dark:text-[#F5F2EC] kbelia-trim">
-                Tiada slot kapsul sepadan dengan carian atau penapis.
+                {isMs
+                  ? 'Tiada slot kapsul sepadan dengan carian atau penapis.'
+                  : 'No kiosk slots match your search or filters.'}
               </p>
               <button
                 type="button"
@@ -3338,7 +3541,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 }}
                 className={`mt-1 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border cursor-pointer ${adminTheme.secondaryButtonClass}`}
               >
-                Set Semula
+                {isMs ? 'Set Semula' : 'Reset'}
               </button>
             </div>
           ) : (
@@ -3346,10 +3549,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               role="admin"
               mobileOpen={mobileSlotOpen && Boolean(selectedSlot)}
               onMobileClose={() => setMobileSlotOpen(false)}
-              mobileTitle={selectedSlot ? `${selectedSlot.code} · ${selectedSlot.name}` : undefined}
+              mobileTitle={selectedSlot ? `${selectedSlot.code} · ${localizeSlotDisplay(selectedSlot, language).name}` : undefined}
               leftHeader={
                 <div className={`px-4 py-2.5 border-b flex items-center justify-between text-xs font-semibold text-stone-600 dark:text-stone-300 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
-                  <span>{filteredAdminSlots.length} unit kapsul</span>
+                  <span>
+                    {filteredAdminSlots.length} {isMs ? 'unit kapsul' : 'kiosk units'}
+                  </span>
                   {(adminSlotSearch || adminSlotStatusFilter !== 'all' || adminSlotDistrictFilter !== 'Semua' || adminSlotSortPreset !== DEFAULT_SORT_VALUE) && (
                     <button
                       type="button"
@@ -3361,21 +3566,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       }}
                       className={`font-bold hover:underline cursor-pointer ${adminTheme.accentTextClass}`}
                     >
-                      Set Semula
+                      {isMs ? 'Set Semula' : 'Reset'}
                     </button>
                   )}
                 </div>
               }
-              leftContent={slotsPagination.paginatedItems.map((s) => {
+              leftContent={slotsPagination.paginatedItems.map((rawSlot) => {
+                const s = localizeSlotDisplay(rawSlot, language);
                 const isSelected = selectedSlot?.id === s.id;
-                const slotStatusLabel =
-                  s.status === 'available'
-                    ? 'Tersedia'
-                    : s.status === 'occupied'
-                    ? 'Beroperasi'
-                    : s.status === 'reserved'
-                    ? 'Ditempah'
-                    : 'Selenggara';
+                const slotStatusLabel = localizeSlotStatus(s.status, language);
                 const slotStatusColor =
                   s.status === 'available'
                     ? 'text-emerald-700 dark:text-emerald-400'
@@ -3422,7 +3621,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         </span>
                       </div>
                       <p className="text-xs text-stone-600 dark:text-stone-400 truncate tabular-nums">
-                        {s.hubLocation} · {s.district} · RM{s.monthlyRate} sebulan
+                        {s.hubLocation} · {s.district} · RM{s.monthlyRate} {isMs ? 'sebulan' : '/mo'}
                       </p>
                     </div>
                   </div>
@@ -3434,146 +3633,153 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   totalItems={slotsPagination.totalItems}
                   itemsPerPage={7}
                   onPageChange={slotsPagination.setCurrentPage}
-                  itemLabel="slot kapsul"
+                  itemLabel={isMs ? 'slot kapsul' : 'kiosk slots'}
                   accent="amber"
                 />
               }
               rightContent={
                 selectedSlot ? (
-                  <div>
-                    <SidePreviewHeader
-                      role="admin"
-                      media={
-                        <div className={`w-14 h-14 rounded-xl overflow-hidden border ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
-                          <PortalImage
-                            src={resolveSlotImage(selectedSlot)}
-                            alt={selectedSlot.name}
-                            fallbackType="kiosk"
-                            fallbackLabel={selectedSlot.code}
-                            className="w-full h-full object-cover"
-                          />
-                        </div>
-                      }
-                      title={`${selectedSlot.code} · ${selectedSlot.name}`}
-                      status={
-                        <span
-                          className={`px-2.5 py-0.5 rounded-lg text-[11px] font-bold ${
-                            selectedSlot.status === 'available'
-                              ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400'
-                              : selectedSlot.status === 'occupied'
-                              ? adminTheme.activeNavClass
-                              : 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300'
-                          }`}
-                        >
-                          {selectedSlot.status === 'available'
-                            ? 'Tersedia'
-                            : selectedSlot.status === 'occupied'
-                            ? 'Beroperasi'
-                            : selectedSlot.status === 'reserved'
-                            ? 'Ditempah'
-                            : 'Selenggara'}
-                        </span>
-                      }
-                      subtitle={selectedSlot.hubLocation}
-                      meta={
-                        <>
-                          <span className="inline-flex items-center gap-1">
-                            <MapPin className="w-3.5 h-3.5" />
-                            {selectedSlot.district}
-                          </span>
-                          <span>·</span>
-                          <span>{selectedSlot.size}</span>
-                        </>
-                      }
-                      actions={
-                        <RowActionMenu
-                          buttonClassName={adminTheme.iconButtonClass}
-                          menuWidthClass="w-52"
-                          ariaLabel={`Tindakan untuk ${selectedSlot.code}`}
-                          items={[
-                            {
-                              label: 'Edit Slot Kapsul',
-                              icon: <Edit3 className="w-3.5 h-3.5" />,
-                              tone: 'accent',
-                              onClick: () => setEditingSlot(selectedSlot)
-                            },
-                            {
-                              label: 'Set Tersedia',
-                              icon: <CheckCircle2 className="w-3.5 h-3.5" />,
-                              disabled: selectedSlot.status === 'available',
-                              dividerBefore: true,
-                              onClick: () => handleDirectSlotStatusChange(selectedSlot, 'available')
-                            },
-                            {
-                              label: 'Set Beroperasi',
-                              icon: <Store className="w-3.5 h-3.5" />,
-                              disabled: selectedSlot.status === 'occupied',
-                              onClick: () => handleDirectSlotStatusChange(selectedSlot, 'occupied')
-                            },
-                            {
-                              label: 'Set Ditempah',
-                              icon: <Clock className="w-3.5 h-3.5" />,
-                              disabled: selectedSlot.status === 'reserved',
-                              onClick: () => handleDirectSlotStatusChange(selectedSlot, 'reserved')
-                            },
-                            {
-                              label: 'Set Selenggara',
-                              icon: <Wrench className="w-3.5 h-3.5" />,
-                              disabled: selectedSlot.status === 'maintenance',
-                              onClick: () => handleDirectSlotStatusChange(selectedSlot, 'maintenance')
-                            },
-                            {
-                              label: 'Padam Slot',
-                              icon: <Trash2 className="w-3.5 h-3.5" />,
-                              tone: 'danger',
-                              dividerBefore: true,
-                              onClick: () =>
-                                confirmDelete({
-                                  itemName: `${selectedSlot.code} · ${selectedSlot.name}`,
-                                  itemType: 'Slot Kiosk',
-                                  onConfirm: () => handleDeleteSlot(selectedSlot.id)
-                                })
-                            }
-                          ]}
-                        />
-                      }
-                    />
-
-                    <div className="p-4 sm:p-5 space-y-4">
-                      <SidePreviewMetricsStrip
-                        role="admin"
-                        columns={3}
-                        items={[
-                          { label: 'Kadar Sewa Bulanan', value: `RM${selectedSlot.monthlyRate} sebulan`, accent: true, mono: true },
-                          { label: 'Saiz Unit', value: selectedSlot.size },
-                          { label: 'Penyewa Semasa', value: selectedSlot.currentTenantBusinessName || 'Tiada Penyewa' }
-                        ]}
-                      />
-
-                      {selectedSlot.amenities && selectedSlot.amenities.length > 0 && (
-                        <div className={`p-4 rounded-xl border space-y-2 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
-                          <span className="text-[11px] kbelia-small-caps text-stone-500 dark:text-stone-400 block">
-                            Kemudahan Disediakan
-                          </span>
-                          <div className="flex flex-wrap gap-1.5">
-                            {selectedSlot.amenities.map((item, idx) => (
-                              <span
-                                key={idx}
-                                className={`px-2.5 py-1 rounded-lg text-xs font-semibold border ${adminTheme.surfaceClass} ${adminTheme.dividerClass} text-stone-700 dark:text-stone-300`}
-                              >
-                                {item}
+                  (() => {
+                    const displaySlot = localizeSlotDisplay(selectedSlot, language);
+                    return (
+                      <div>
+                        <SidePreviewHeader
+                          role="admin"
+                          media={
+                            <div className={`w-14 h-14 rounded-xl overflow-hidden border ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
+                              <PortalImage
+                                src={resolveSlotImage(selectedSlot)}
+                                alt={displaySlot.name}
+                                fallbackType="kiosk"
+                                fallbackLabel={selectedSlot.code}
+                                className="w-full h-full object-cover"
+                              />
+                            </div>
+                          }
+                          title={`${selectedSlot.code} · ${displaySlot.name}`}
+                          status={
+                            <span
+                              className={`px-2.5 py-0.5 rounded-lg text-[11px] font-bold ${
+                                selectedSlot.status === 'available'
+                                  ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400'
+                                  : selectedSlot.status === 'occupied'
+                                  ? adminTheme.activeNavClass
+                                  : 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300'
+                              }`}
+                            >
+                              {localizeSlotStatus(selectedSlot.status, language)}
+                            </span>
+                          }
+                          subtitle={displaySlot.hubLocation}
+                          meta={
+                            <>
+                              <span className="inline-flex items-center gap-1">
+                                <MapPin className="w-3.5 h-3.5" />
+                                {selectedSlot.district}
                               </span>
-                            ))}
-                          </div>
+                              <span>·</span>
+                              <span>{displaySlot.size}</span>
+                            </>
+                          }
+                          actions={
+                            <RowActionMenu
+                              buttonClassName={adminTheme.iconButtonClass}
+                              menuWidthClass="w-52"
+                              ariaLabel={isMs ? `Tindakan untuk ${selectedSlot.code}` : `Actions for ${selectedSlot.code}`}
+                              items={[
+                                {
+                                  label: isMs ? 'Edit Slot Kapsul' : 'Edit Kiosk Slot',
+                                  icon: <Edit3 className="w-3.5 h-3.5" />,
+                                  tone: 'accent',
+                                  onClick: () => setEditingSlot(selectedSlot)
+                                },
+                                {
+                                  label: isMs ? 'Set Tersedia' : 'Set Available',
+                                  icon: <CheckCircle2 className="w-3.5 h-3.5" />,
+                                  disabled: selectedSlot.status === 'available',
+                                  dividerBefore: true,
+                                  onClick: () => handleDirectSlotStatusChange(selectedSlot, 'available')
+                                },
+                                {
+                                  label: isMs ? 'Set Beroperasi' : 'Set Occupied',
+                                  icon: <Store className="w-3.5 h-3.5" />,
+                                  disabled: selectedSlot.status === 'occupied',
+                                  onClick: () => handleDirectSlotStatusChange(selectedSlot, 'occupied')
+                                },
+                                {
+                                  label: isMs ? 'Set Ditempah' : 'Set Reserved',
+                                  icon: <Clock className="w-3.5 h-3.5" />,
+                                  disabled: selectedSlot.status === 'reserved',
+                                  onClick: () => handleDirectSlotStatusChange(selectedSlot, 'reserved')
+                                },
+                                {
+                                  label: isMs ? 'Set Selenggara' : 'Set Maintenance',
+                                  icon: <Wrench className="w-3.5 h-3.5" />,
+                                  disabled: selectedSlot.status === 'maintenance',
+                                  onClick: () => handleDirectSlotStatusChange(selectedSlot, 'maintenance')
+                                },
+                                {
+                                  label: isMs ? 'Padam Slot' : 'Delete Slot',
+                                  icon: <Trash2 className="w-3.5 h-3.5" />,
+                                  tone: 'danger',
+                                  dividerBefore: true,
+                                  onClick: () =>
+                                    confirmDelete({
+                                      itemName: `${selectedSlot.code} · ${displaySlot.name}`,
+                                      itemType: isMs ? 'Slot Kiosk' : 'Kiosk Slot',
+                                      onConfirm: () => handleDeleteSlot(selectedSlot.id)
+                                    })
+                                }
+                              ]}
+                            />
+                          }
+                        />
+
+                        <div className="p-4 sm:p-5 space-y-4">
+                          <SidePreviewMetricsStrip
+                            role="admin"
+                            columns={3}
+                            items={[
+                              {
+                                label: isMs ? 'Kadar Sewa Bulanan' : 'Monthly Rent Rate',
+                                value: isMs ? `RM${selectedSlot.monthlyRate} sebulan` : `RM${selectedSlot.monthlyRate}/mo`,
+                                accent: true,
+                                mono: true
+                              },
+                              { label: isMs ? 'Saiz Unit' : 'Unit Size', value: displaySlot.size },
+                              {
+                                label: isMs ? 'Penyewa Semasa' : 'Current Tenant',
+                                value: selectedSlot.currentTenantBusinessName || (isMs ? 'Tiada Penyewa' : 'Vacant')
+                              }
+                            ]}
+                          />
+
+                          {displaySlot.amenities && displaySlot.amenities.length > 0 && (
+                            <div className={`p-4 rounded-xl border space-y-2 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
+                              <span className="text-[11px] kbelia-small-caps text-stone-500 dark:text-stone-400 block">
+                                {isMs ? 'Kemudahan Disediakan' : 'Included Amenities'}
+                              </span>
+                              <div className="flex flex-wrap gap-1.5">
+                                {displaySlot.amenities.map((item, idx) => (
+                                  <span
+                                    key={idx}
+                                    className={`px-2.5 py-1 rounded-lg text-xs font-semibold border ${adminTheme.surfaceClass} ${adminTheme.dividerClass} text-stone-700 dark:text-stone-300`}
+                                  >
+                                    {item}
+                                  </span>
+                                ))}
+                              </div>
+                            </div>
+                          )}
                         </div>
-                      )}
-                    </div>
-                  </div>
+                      </div>
+                    );
+                  })()
                 ) : (
                   <SidePreviewEmptyState
                     icon={<Building2 className="w-10 h-10 text-stone-400" />}
-                    title="Tiada Unit Kiosk Dipilih"
-                    description="Status dan maklumat unit kiosk akan dipaparkan di sini."
+                    title={isMs ? 'Tiada Unit Kiosk Dipilih' : 'No Kiosk Unit Selected'}
+                    description={isMs ? 'Status dan maklumat unit kiosk akan dipaparkan di sini.' : 'Kiosk unit status and specifications will appear here.'}
                   />
                 )
               }
@@ -3598,12 +3804,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold shadow-xs transition-colors cursor-pointer whitespace-nowrap shrink-0 ${adminTheme.primaryButtonClass}`}
               >
                 <Award className="w-4 h-4" />
-                <span>{showProgramForm ? 'Tutup' : 'Tambah Program'}</span>
+                <span>{showProgramForm ? (isMs ? 'Tutup' : 'Close') : (isMs ? 'Tambah Program' : 'Add Program')}</span>
               </button>
             }
             searchValue={progSearch}
             onSearchChange={setProgSearch}
-            searchPlaceholder="Cari tajuk atau kategori program..."
+            searchPlaceholder={isMs ? 'Cari tajuk atau kategori program...' : 'Search program title or category...'}
             filterCount={
               (progCategoryFilter !== 'Semua' ? 1 : 0) +
               (progSortPreset !== DEFAULT_SORT_VALUE ? 1 : 0)
@@ -3619,7 +3825,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             filterContent={
               <div>
                 <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1.5">
-                  Kategori Program
+                  {isMs ? 'Kategori Program' : 'Program Category'}
                 </label>
                 <select
                   value={progCategoryFilter}
@@ -3627,14 +3833,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     setProgCategoryFilter(e.target.value as 'Semua' | YouthProgram['category']);
                     setMobileProgramOpen(false);
                   }}
-                  aria-label="Tapis kategori program"
+                  aria-label={isMs ? 'Tapis kategori program' : 'Filter program category'}
                   className={`w-full px-3 py-2 rounded-xl text-sm font-medium cursor-pointer focus:outline-none ${adminTheme.inputClass}`}
                 >
-                  <option value="Semua">Semua Kategori</option>
-                  <option value="Geran & Dana">Geran &amp; Dana</option>
-                  <option value="Bengkel & Latihan">Bengkel &amp; Latihan</option>
-                  <option value="Pameran & Ekspo">Pameran &amp; Ekspo</option>
-                  <option value="Pitching & Inkubasi">Pitching &amp; Inkubasi</option>
+                  <option value="Semua">{isMs ? 'Semua Kategori' : 'All Categories'}</option>
+                  <option value="Geran & Dana">{localizeProgramCategory('Geran & Dana', language)}</option>
+                  <option value="Bengkel & Latihan">{localizeProgramCategory('Bengkel & Latihan', language)}</option>
+                  <option value="Pameran & Ekspo">{localizeProgramCategory('Pameran & Ekspo', language)}</option>
+                  <option value="Pitching & Inkubasi">{localizeProgramCategory('Pitching & Inkubasi', language)}</option>
                 </select>
               </div>
             }
@@ -3646,7 +3852,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <div className={`border-b py-3.5 px-5 flex items-center justify-between ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
                 <h4 className="font-extrabold text-base sm:text-lg text-stone-900 dark:text-[#F5F2EC] tracking-tight flex items-center gap-2">
                   <Award className={`w-4.5 h-4.5 ${adminTheme.accentTextClass}`} />
-                  <span>Borang Terbit Program Keusahawanan Baharu</span>
+                  <span>{isMs ? 'Borang Terbit Program Keusahawanan Baharu' : 'Publish New Entrepreneurship Program'}</span>
                 </h4>
                 <button
                   type="button"
@@ -3661,12 +3867,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-sm sm:text-[0.9375rem] font-medium text-stone-900 dark:text-[#F5F2EC] mb-2">
-                      Tajuk Program <span className="text-rose-600 dark:text-rose-400">*</span>
+                      {isMs ? 'Tajuk Program' : 'Program Title'} <span className="text-rose-600 dark:text-rose-400">*</span>
                     </label>
                     <input
                       type="text"
                       required
-                      placeholder="Masukkan tajuk program"
+                      placeholder={isMs ? 'Masukkan tajuk program' : 'Enter program title'}
                       value={progTitle}
                       onChange={(e) => setProgTitle(e.target.value)}
                       className={`w-full px-4.5 py-3 rounded-lg text-sm sm:text-[0.9375rem] border focus:outline-none transition-all font-bold ${adminTheme.inputClass}`}
@@ -3674,17 +3880,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   </div>
                   <div>
                     <label className="block text-sm sm:text-[0.9375rem] font-medium text-stone-900 dark:text-[#F5F2EC] mb-2">
-                      Kategori Program <span className="text-rose-600 dark:text-rose-400">*</span>
+                      {isMs ? 'Kategori Program' : 'Program Category'} <span className="text-rose-600 dark:text-rose-400">*</span>
                     </label>
                     <select
                       value={progCategory}
                       onChange={(e) => setProgCategory(e.target.value as YouthProgram['category'])}
                       className={`w-full px-4.5 py-3 rounded-lg text-sm sm:text-[0.9375rem] border font-medium focus:outline-none transition-all cursor-pointer ${adminTheme.inputClass}`}
                     >
-                      <option value="Geran & Dana">Geran &amp; Dana</option>
-                      <option value="Bengkel & Latihan">Bengkel &amp; Latihan</option>
-                      <option value="Pameran & Ekspo">Pameran &amp; Ekspo</option>
-                      <option value="Pitching & Inkubasi">Pitching &amp; Inkubasi</option>
+                      <option value="Geran & Dana">{localizeProgramCategory('Geran & Dana', language)}</option>
+                      <option value="Bengkel & Latihan">{localizeProgramCategory('Bengkel & Latihan', language)}</option>
+                      <option value="Pameran & Ekspo">{localizeProgramCategory('Pameran & Ekspo', language)}</option>
+                      <option value="Pitching & Inkubasi">{localizeProgramCategory('Pitching & Inkubasi', language)}</option>
                     </select>
                   </div>
                 </div>
@@ -3692,7 +3898,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div>
                     <label className="block text-sm sm:text-[0.9375rem] font-medium text-stone-900 dark:text-[#F5F2EC] mb-2">
-                      Tarikh Pelaksanaan
+                      {isMs ? 'Tarikh Pelaksanaan' : 'Program Date'}
                     </label>
                     <ModernDatePicker
                       value={progDate}
@@ -3701,16 +3907,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       allowRange
                       allowOngoingPreset
                       accentColor="amber"
-                      placeholder="Pilih tarikh atau tempoh"
+                      placeholder={isMs ? 'Pilih tarikh atau tempoh' : 'Select date or schedule'}
                     />
                   </div>
                   <div>
                     <label className="block text-sm sm:text-[0.9375rem] font-medium text-stone-900 dark:text-[#F5F2EC] mb-2">
-                      Lokasi
+                      {isMs ? 'Lokasi' : 'Location'}
                     </label>
                     <input
                       type="text"
-                      placeholder="Masukkan lokasi"
+                      placeholder={isMs ? 'Masukkan lokasi' : 'Enter location'}
                       value={progLocation}
                       onChange={(e) => setProgLocation(e.target.value)}
                       className={`w-full px-4.5 py-3 rounded-lg text-sm sm:text-[0.9375rem] border focus:outline-none transition-all ${adminTheme.inputClass}`}
@@ -3718,11 +3924,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   </div>
                   <div>
                     <label className="block text-sm sm:text-[0.9375rem] font-medium text-stone-900 dark:text-[#F5F2EC] mb-2">
-                      Nilai Bantuan
+                      {isMs ? 'Nilai Bantuan' : 'Grant / Fee Value'}
                     </label>
                     <input
                       type="text"
-                      placeholder="Masukkan nilai bantuan"
+                      placeholder={isMs ? 'Masukkan nilai bantuan' : 'Enter grant or fee value'}
                       value={progAmount}
                       onChange={(e) => setProgAmount(e.target.value)}
                       className={`w-full px-4.5 py-3 rounded-lg text-sm sm:text-[0.9375rem] border focus:outline-none transition-all font-bold ${adminTheme.inputClass}`}
@@ -3732,11 +3938,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
                 <div>
                   <label className="block text-sm sm:text-[0.9375rem] font-medium text-stone-900 dark:text-[#F5F2EC] mb-2">
-                    Keterangan Program
+                    {isMs ? 'Keterangan Program' : 'Program Description'}
                   </label>
                   <textarea
                     rows={3}
-                    placeholder="Masukkan keterangan program"
+                    placeholder={isMs ? 'Masukkan keterangan program' : 'Enter program description'}
                     value={progDesc}
                     onChange={(e) => setProgDesc(e.target.value)}
                     className={`w-full px-4.5 py-3 rounded-lg text-sm sm:text-[0.9375rem] border focus:outline-none transition-all ${adminTheme.inputClass}`}
@@ -3747,7 +3953,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <ImageDropzone
                     value={progImageUrl}
                     onChange={(val) => setProgImageUrl(val)}
-                    label="Poster Program"
+                    label={isMs ? 'Poster Program' : 'Program Poster'}
                     aspectRatio="16:9"
                   />
                 </div>
@@ -3758,14 +3964,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     onClick={() => setShowProgramForm(false)}
                     className={`py-2.5 px-5 rounded-xl text-sm sm:text-[0.9375rem] font-semibold border transition-all cursor-pointer ${adminTheme.secondaryButtonClass}`}
                   >
-                    Batal
+                    {isMs ? 'Batal' : 'Cancel'}
                   </button>
                   <button
                     type="submit"
                     disabled={loading}
                     className={`py-2.5 px-6 rounded-xl text-sm sm:text-[0.9375rem] font-semibold shadow-sm transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 ${adminTheme.primaryButtonClass}`}
                   >
-                    <span>{loading ? 'Menerbitkan...' : 'Terbitkan'}</span>
+                    <span>{loading ? (isMs ? 'Menerbitkan...' : 'Publishing...') : (isMs ? 'Terbitkan' : 'Publish')}</span>
                   </button>
                 </div>
               </form>
@@ -3776,7 +3982,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             <div className={`rounded-2xl border backdrop-blur-xs py-12 px-6 text-center space-y-2 ${adminTheme.surfaceClass}`}>
               <Award className="w-10 h-10 text-stone-400 dark:text-stone-500 mx-auto" />
               <p className="text-sm font-bold text-stone-900 dark:text-[#F5F2EC] kbelia-trim">
-                Tiada program atau geran sepadan dengan carian atau penapis.
+                {isMs
+                  ? 'Tiada program atau geran sepadan dengan carian atau penapis.'
+                  : 'No programs or grants match your search or filters.'}
               </p>
               <button
                 type="button"
@@ -3787,7 +3995,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 }}
                 className={`mt-1 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border cursor-pointer ${adminTheme.secondaryButtonClass}`}
               >
-                Set Semula
+                {isMs ? 'Set Semula' : 'Reset'}
               </button>
             </div>
           ) : (
@@ -3795,10 +4003,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               role="admin"
               mobileOpen={mobileProgramOpen && Boolean(selectedProgram)}
               onMobileClose={() => setMobileProgramOpen(false)}
-              mobileTitle={selectedProgram?.title}
+              mobileTitle={selectedProgram ? localizeProgramDisplay(selectedProgram, language).title : undefined}
               leftHeader={
                 <div className={`px-4 py-2.5 border-b flex items-center justify-between text-xs font-semibold text-stone-600 dark:text-stone-300 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
-                  <span>{filteredAdminPrograms.length} program disenaraikan</span>
+                  <span>
+                    {filteredAdminPrograms.length} {isMs ? 'program disenaraikan' : 'programs listed'}
+                  </span>
                   {(progSearch || progCategoryFilter !== 'Semua' || progSortPreset !== DEFAULT_SORT_VALUE) && (
                     <button
                       type="button"
@@ -3809,12 +4019,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       }}
                       className={`font-bold hover:underline cursor-pointer ${adminTheme.accentTextClass}`}
                     >
-                      Set Semula
+                      {isMs ? 'Set Semula' : 'Reset'}
                     </button>
                   )}
                 </div>
               }
-              leftContent={programsPagination.paginatedItems.map((p) => {
+              leftContent={programsPagination.paginatedItems.map((rawProg) => {
+                const p = localizeProgramDisplay(rawProg, language);
                 const isSelected = selectedProgram?.id === p.id;
                 return (
                   <div
@@ -3841,7 +4052,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         src={resolveProgramImage(p)}
                         alt={p.title}
                         fallbackType="program"
-                        fallbackLabel={p.category}
+                        fallbackLabel={localizeProgramCategory(p.category, language)}
                         className="w-full h-full object-cover"
                       />
                     </div>
@@ -3851,7 +4062,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           {p.title}
                         </p>
                         <span className={`text-[11px] font-bold shrink-0 ${adminTheme.accentTextClass}`}>
-                          {p.category}
+                          {localizeProgramCategory(p.category, language)}
                         </span>
                       </div>
                       <p className="text-xs text-stone-600 dark:text-stone-400 truncate tabular-nums">
@@ -3867,146 +4078,152 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   totalItems={programsPagination.totalItems}
                   itemsPerPage={7}
                   onPageChange={programsPagination.setCurrentPage}
-                  itemLabel="program"
+                  itemLabel={isMs ? 'program' : 'programs'}
                   accent="amber"
                 />
               }
               rightContent={
                 selectedProgram ? (
-                  <div>
-                    <SidePreviewHeader
-                      role="admin"
-                      media={
-                        <div className={`w-14 h-14 rounded-xl overflow-hidden border ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
-                          <PortalImage
-                            src={resolveProgramImage(selectedProgram)}
-                            alt={selectedProgram.title}
-                            fallbackType="program"
-                            fallbackLabel={selectedProgram.category}
-                            className="w-full h-full object-cover"
-                          />
-                        </div>
-                      }
-                      title={selectedProgram.title}
-                      status={
-                        <span className={`px-2.5 py-0.5 rounded-lg text-[11px] font-bold ${adminTheme.activeNavClass}`}>
-                          {selectedProgram.category}
-                        </span>
-                      }
-                      subtitle={selectedProgram.organizer || 'Unit Belia & Keusahawanan Kelantan'}
-                      meta={
-                        <>
-                          <span>{selectedProgram.date || '-'}</span>
-                          <span>·</span>
-                          <span className="inline-flex items-center gap-1">
-                            <MapPin className="w-3.5 h-3.5" />
-                            {selectedProgram.location || '-'}
-                          </span>
-                        </>
-                      }
-                      actions={
-                        <RowActionMenu
-                          buttonClassName={adminTheme.iconButtonClass}
-                          menuWidthClass="w-48"
-                          ariaLabel={`Tindakan untuk ${selectedProgram.title}`}
-                          items={[
-                            {
-                              label: 'Sunting Program',
-                              icon: <Edit3 className="w-3.5 h-3.5" />,
-                              tone: 'accent',
-                              onClick: () => setEditingProgram(selectedProgram)
-                            },
-                            {
-                              label: 'Padam Program',
-                              icon: <Trash2 className="w-3.5 h-3.5" />,
-                              tone: 'danger',
-                              dividerBefore: true,
-                              onClick: () =>
-                                confirmDelete({
-                                  itemName: selectedProgram.title,
-                                  itemType: 'Program & Geran',
-                                  onConfirm: () => handleDeleteProg(selectedProgram.id)
-                                })
-                            }
-                          ]}
-                        />
-                      }
-                    />
-
-                    <div className="p-4 sm:p-5 space-y-4">
-                      {(() => {
-                        const activeRegs = programRegistrations.filter(
-                          (reg) => reg.programId === selectedProgram.id && reg.status === 'registered'
-                        );
-                        return (
-                          <>
-                            <SidePreviewMetricsStrip
-                              role="admin"
-                              columns={3}
+                  (() => {
+                    const displayProgram = localizeProgramDisplay(selectedProgram, language);
+                    const activeRegs = programRegistrations.filter(
+                      (reg) => reg.programId === selectedProgram.id && reg.status === 'registered'
+                    );
+                    return (
+                      <div>
+                        <SidePreviewHeader
+                          role="admin"
+                          media={
+                            <div className={`w-14 h-14 rounded-xl overflow-hidden border ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
+                              <PortalImage
+                                src={resolveProgramImage(selectedProgram)}
+                                alt={displayProgram.title}
+                                fallbackType="program"
+                                fallbackLabel={localizeProgramCategory(selectedProgram.category, language)}
+                                className="w-full h-full object-cover"
+                              />
+                            </div>
+                          }
+                          title={displayProgram.title}
+                          status={
+                            <span className={`px-2.5 py-0.5 rounded-lg text-[11px] font-bold ${adminTheme.activeNavClass}`}>
+                              {localizeProgramCategory(selectedProgram.category, language)}
+                            </span>
+                          }
+                          subtitle={displayProgram.organizer || (isMs ? 'Unit Belia & Keusahawanan Kelantan' : 'Kelantan Youth Entrepreneurship Unit')}
+                          meta={
+                            <>
+                              <span>{displayProgram.date || '-'}</span>
+                              <span>·</span>
+                              <span className="inline-flex items-center gap-1">
+                                <MapPin className="w-3.5 h-3.5" />
+                                {displayProgram.location || '-'}
+                              </span>
+                            </>
+                          }
+                          actions={
+                            <RowActionMenu
+                              buttonClassName={adminTheme.iconButtonClass}
+                              menuWidthClass="w-48"
+                              ariaLabel={isMs ? `Tindakan untuk ${displayProgram.title}` : `Actions for ${displayProgram.title}`}
                               items={[
-                                { label: 'Kategori', value: selectedProgram.category },
-                                selectedProgram.category === 'Geran & Dana'
-                                  ? { label: 'Nilai Bantuan', value: selectedProgram.grantAmount || '-', accent: true, mono: true }
-                                  : { label: 'Peserta Berdaftar', value: `${activeRegs.length} usahawan`, accent: true, mono: true },
-                                { label: 'Tarikh Pelaksanaan', value: selectedProgram.date || '-' }
+                                {
+                                  label: isMs ? 'Sunting Program' : 'Edit Program',
+                                  icon: <Edit3 className="w-3.5 h-3.5" />,
+                                  tone: 'accent',
+                                  onClick: () => setEditingProgram(selectedProgram)
+                                },
+                                {
+                                  label: isMs ? 'Padam Program' : 'Delete Program',
+                                  icon: <Trash2 className="w-3.5 h-3.5" />,
+                                  tone: 'danger',
+                                  dividerBefore: true,
+                                  onClick: () =>
+                                    confirmDelete({
+                                      itemName: displayProgram.title,
+                                      itemType: isMs ? 'Program & Geran' : 'Program & Grant',
+                                      onConfirm: () => handleDeleteProg(selectedProgram.id)
+                                    })
+                                }
                               ]}
                             />
+                          }
+                        />
 
-                            {selectedProgram.description && (
-                              <div className={`p-4 rounded-xl border space-y-1.5 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
-                                <span className="text-[11px] kbelia-small-caps text-stone-500 dark:text-stone-400 block">
-                                  Keterangan Program
+                        <div className="p-4 sm:p-5 space-y-4">
+                          <SidePreviewMetricsStrip
+                            role="admin"
+                            columns={3}
+                            items={[
+                              { label: isMs ? 'Kategori' : 'Category', value: localizeProgramCategory(selectedProgram.category, language) },
+                              selectedProgram.category === 'Geran & Dana'
+                                ? { label: isMs ? 'Nilai Bantuan' : 'Grant Amount', value: displayProgram.grantAmount || '-', accent: true, mono: true }
+                                : {
+                                    label: isMs ? 'Peserta Berdaftar' : 'Registered Participants',
+                                    value: `${activeRegs.length} ${isMs ? 'usahawan' : 'entrepreneurs'}`,
+                                    accent: true,
+                                    mono: true
+                                  },
+                              { label: isMs ? 'Tarikh Pelaksanaan' : 'Schedule Date', value: displayProgram.date || '-' }
+                            ]}
+                          />
+
+                          {displayProgram.description && (
+                            <div className={`p-4 rounded-xl border space-y-1.5 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
+                              <span className="text-[11px] kbelia-small-caps text-stone-500 dark:text-stone-400 block">
+                                {isMs ? 'Keterangan Program' : 'Program Description'}
+                              </span>
+                              <p className="text-sm text-stone-800 dark:text-stone-200 leading-relaxed whitespace-pre-line">
+                                {displayProgram.description}
+                              </p>
+                            </div>
+                          )}
+
+                          {selectedProgram.category !== 'Geran & Dana' && (
+                            <div className={`p-4 rounded-xl border space-y-2.5 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-[11px] kbelia-small-caps text-stone-500 dark:text-stone-400">
+                                  {isMs ? 'Senarai Peserta Program' : 'Registered Participant List'} ({activeRegs.length})
                                 </span>
-                                <p className="text-sm text-stone-800 dark:text-stone-200 leading-relaxed whitespace-pre-line">
-                                  {selectedProgram.description}
+                              </div>
+                              {activeRegs.length === 0 ? (
+                                <p className="text-xs text-stone-500 dark:text-stone-400">
+                                  {isMs
+                                    ? 'Belum ada pendaftaran peserta direkodkan setakat ini.'
+                                    : 'No participant registrations recorded yet.'}
                                 </p>
-                              </div>
-                            )}
-
-                            {selectedProgram.category !== 'Geran & Dana' && (
-                              <div className={`p-4 rounded-xl border space-y-2.5 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
-                                <div className="flex items-center justify-between gap-2">
-                                  <span className="text-[11px] kbelia-small-caps text-stone-500 dark:text-stone-400">
-                                    Senarai Peserta Program ({activeRegs.length})
-                                  </span>
-                                </div>
-                                {activeRegs.length === 0 ? (
-                                  <p className="text-xs text-stone-500 dark:text-stone-400">
-                                    Belum ada pendaftaran peserta direkodkan setakat ini.
-                                  </p>
-                                ) : (
-                                  <div className="divide-y divide-stone-200 dark:divide-stone-700/70">
-                                    {activeRegs.slice(0, 8).map((reg) => (
-                                      <div key={reg.id} className="py-2 first:pt-0 last:pb-0 flex items-center justify-between gap-2 text-xs">
-                                        <div className="min-w-0">
-                                          <p className="font-bold text-stone-900 dark:text-[#F5F2EC] truncate">
-                                            {reg.userName}
-                                          </p>
-                                          <p className="text-stone-600 dark:text-stone-400 truncate">
-                                            {reg.businessName || reg.userEmail || 'Usahawan Belia'}
-                                          </p>
-                                        </div>
-                                        {reg.userPhone && (
-                                          <span className="font-mono text-[11px] text-stone-500 dark:text-stone-400 shrink-0">
-                                            {reg.userPhone}
-                                          </span>
-                                        )}
+                              ) : (
+                                <div className="divide-y divide-stone-200 dark:divide-stone-700/70">
+                                  {activeRegs.slice(0, 8).map((reg) => (
+                                    <div key={reg.id} className="py-2 first:pt-0 last:pb-0 flex items-center justify-between gap-2 text-xs">
+                                      <div className="min-w-0">
+                                        <p className="font-bold text-stone-900 dark:text-[#F5F2EC] truncate">
+                                          {reg.userName}
+                                        </p>
+                                        <p className="text-stone-600 dark:text-stone-400 truncate">
+                                          {reg.businessName || reg.userEmail || (isMs ? 'Usahawan Belia' : 'Youth Entrepreneur')}
+                                        </p>
                                       </div>
-                                    ))}
-                                  </div>
-                                )}
-                              </div>
-                            )}
-                          </>
-                        );
-                      })()}
-                    </div>
-                  </div>
+                                      {reg.userPhone && (
+                                        <span className="font-mono text-[11px] text-stone-500 dark:text-stone-400 shrink-0">
+                                          {reg.userPhone}
+                                        </span>
+                                      )}
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })()
                 ) : (
                   <SidePreviewEmptyState
                     icon={<Award className="w-10 h-10 text-stone-400" />}
-                    title="Tiada Program Dipilih"
-                    description="Butiran program dan geran akan dipaparkan di sini."
+                    title={isMs ? 'Tiada Program Dipilih' : 'No Program Selected'}
+                    description={isMs ? 'Butiran program dan geran akan dipaparkan di sini.' : 'Program and grant details will appear here.'}
                   />
                 )
               }
@@ -4018,18 +4235,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       {/* TAB: MENTOR & MENTEE MONITORING HUB */}
       {adminTab === 'mentors' && (
         <div key="mentors" className="space-y-5 animate-dashboard-tab">
-          <div className={`p-5 rounded-2xl shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4 border ${adminTheme.surfaceClass}`}>
-            <div className="space-y-1">
-              <div className={`inline-flex items-center gap-1.5 text-[0.8125rem] kbelia-small-caps ${adminTheme.accentTextClass}`}>
-                <GraduationCap className="w-3.5 h-3.5" />
-                <span>Hab Bimbingan Mentor KBelia</span>
-              </div>
-              <h3 className="text-xl sm:text-2xl font-extrabold text-stone-900 dark:text-[#F5F2EC] tracking-tight kbelia-trim">
-                Pemantauan Panel Mentor &amp; Usahawan Negeri Kelantan
-              </h3>
-            </div>
-          </div>
-
           {/* Mentor Management Split-Pane */}
           <div className="space-y-4">
             <WorkspaceHeaderCard
@@ -4047,12 +4252,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   className={`px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors whitespace-nowrap shrink-0 ${adminTheme.primaryButtonClass}`}
                 >
                   <Plus className="w-4 h-4" />
-                  <span>Tambah</span>
+                  <span>{isMs ? 'Tambah' : 'Add'}</span>
                 </button>
               }
               searchValue={mentorListSearch}
               onSearchChange={setMentorListSearch}
-              searchPlaceholder="Cari mentor, agensi atau jawatan..."
+              searchPlaceholder={isMs ? 'Cari mentor, agensi atau jawatan...' : 'Search mentor, agency or title...'}
               filterCount={mentorListSortPreset !== DEFAULT_SORT_VALUE ? 1 : 0}
               onResetFilters={() => setMentorListSortPreset(DEFAULT_SORT_VALUE)}
               sortOptions={mentorListSortOptions}
@@ -4062,7 +4267,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
             {filteredAdminMentors.length === 0 ? (
               <div className={`rounded-2xl border backdrop-blur-xs py-10 px-6 text-center text-sm text-stone-600 dark:text-stone-300 ${adminTheme.surfaceClass}`}>
-                Tiada profil mentor sepadan dengan carian anda.
+                {isMs ? 'Tiada profil mentor sepadan dengan carian anda.' : 'No mentor profiles match your search.'}
               </div>
             ) : (
               <GoogleWorkspaceSplitPane
@@ -4072,7 +4277,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 mobileTitle={selectedMentorItem?.name}
                 leftHeader={
                   <div className={`px-4 py-2.5 border-b flex items-center justify-between text-xs font-semibold text-stone-600 dark:text-stone-300 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
-                    <span>{filteredAdminMentors.length} mentor berdaftar</span>
+                    <span>
+                      {filteredAdminMentors.length} {isMs ? 'mentor berdaftar' : 'registered mentors'}
+                    </span>
                     {(mentorListSearch || mentorListSortPreset !== DEFAULT_SORT_VALUE) && (
                       <button
                         type="button"
@@ -4082,12 +4289,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         }}
                         className={`font-bold hover:underline cursor-pointer ${adminTheme.accentTextClass}`}
                       >
-                        Set Semula
+                        {isMs ? 'Set Semula' : 'Reset'}
                       </button>
                     )}
                   </div>
                 }
-                leftContent={adminMentorsPagination.paginatedItems.map((m) => {
+                leftContent={adminMentorsPagination.paginatedItems.map((rawMentor) => {
+                  const m = localizeMentorDisplay(rawMentor, language);
                   const menteeCount = mentorshipRegistrations.filter(r => r.mentorId === m.id).length;
                   const isSelected = selectedMentorItem?.id === m.id;
                   return (
@@ -4120,7 +4328,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         width={48}
                         height={48}
                         decoding="async"
-                        className={`w-12 h-12 rounded-xl object-cover border shrink-0 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}
+                        className={`w-12 h-12 rounded-xl object-cover object-top border shrink-0 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}
                       />
                       <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex items-start justify-between gap-2">
@@ -4128,7 +4336,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             {m.name}
                           </p>
                           <span className={`text-[11px] font-bold shrink-0 tabular-nums ${adminTheme.accentTextClass}`}>
-                            {menteeCount} Usahawan
+                            {menteeCount} {isMs ? 'Usahawan' : 'Mentees'}
                           </span>
                         </div>
                         <p className="text-xs text-stone-600 dark:text-stone-400 truncate">
@@ -4144,13 +4352,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     totalItems={adminMentorsPagination.totalItems}
                     itemsPerPage={7}
                     onPageChange={adminMentorsPagination.setCurrentPage}
-                    itemLabel="mentor"
+                    itemLabel={isMs ? 'mentor' : 'mentors'}
                     accent="amber"
                   />
                 }
                 rightContent={
                   selectedMentorItem ? (
                     (() => {
+                      const displayMentor = localizeMentorDisplay(selectedMentorItem, language);
                       const selectedMenteeCount = mentorshipRegistrations.filter(
                         r => r.mentorId === selectedMentorItem.id
                       ).length;
@@ -4169,29 +4378,29 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                         role: 'mentor'
                                       })
                                 }
-                                alt={selectedMentorItem.name}
+                                alt={displayMentor.name}
                                 width={56}
                                 height={56}
                                 decoding="async"
-                                className={`w-14 h-14 rounded-xl object-cover border ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}
+                                className={`w-14 h-14 rounded-xl object-cover object-top border ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}
                               />
                             }
-                            title={selectedMentorItem.name}
+                            title={displayMentor.name}
                             status={
                               <span className={`px-2.5 py-0.5 rounded-lg text-[11px] font-bold tabular-nums ${adminTheme.activeNavClass}`}>
-                                {selectedMenteeCount} Usahawan
+                                {selectedMenteeCount} {isMs ? 'Usahawan' : 'Mentees'}
                               </span>
                             }
-                            subtitle={selectedMentorItem.title}
-                            meta={<span>{selectedMentorItem.agency}</span>}
+                            subtitle={displayMentor.title}
+                            meta={<span>{displayMentor.agency}</span>}
                             actions={
                               <RowActionMenu
                                 buttonClassName={adminTheme.iconButtonClass}
                                 menuWidthClass="w-48"
-                                ariaLabel={`Tindakan untuk ${selectedMentorItem.name}`}
+                                ariaLabel={isMs ? `Tindakan untuk ${displayMentor.name}` : `Actions for ${displayMentor.name}`}
                                 items={[
                                   {
-                                    label: 'Sunting Profil',
+                                    label: isMs ? 'Sunting Profil' : 'Edit Profile',
                                     icon: <Edit3 className="w-3.5 h-3.5" />,
                                     tone: 'accent',
                                     onClick: () => {
@@ -4200,14 +4409,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                     }
                                   },
                                   {
-                                    label: 'Padam Profil',
+                                    label: isMs ? 'Padam Profil' : 'Delete Profile',
                                     icon: <Trash2 className="w-3.5 h-3.5" />,
                                     tone: 'danger',
                                     dividerBefore: true,
                                     onClick: () =>
                                       confirmDelete({
-                                        itemName: selectedMentorItem.name,
-                                        itemType: 'Profil Mentor',
+                                        itemName: displayMentor.name,
+                                        itemType: isMs ? 'Profil Mentor' : 'Mentor Profile',
                                         onConfirm: () => handleDeleteMentor(selectedMentorItem)
                                       })
                                   }
@@ -4221,15 +4430,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                               role="admin"
                               columns={3}
                               items={[
-                                { label: 'Agensi', value: selectedMentorItem.agency.split('(')[0].trim() },
-                                { label: 'Jawatan', value: selectedMentorItem.title },
-                                { label: 'Usahawan Diselia', value: `${selectedMenteeCount} Usahawan`, accent: true }
+                                { label: isMs ? 'Agensi' : 'Agency', value: displayMentor.agency.split('(')[0].trim() },
+                                { label: isMs ? 'Jawatan' : 'Title', value: displayMentor.title },
+                                {
+                                  label: isMs ? 'Usahawan Diselia' : 'Assigned Mentees',
+                                  value: `${selectedMenteeCount} ${isMs ? 'Usahawan' : 'Mentees'}`,
+                                  accent: true
+                                }
                               ]}
                             />
 
                             <div className={`p-4 rounded-xl border space-y-1 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
                               <span className="text-[11px] kbelia-small-caps text-stone-500 dark:text-stone-400 block">
-                                Alamat E-mel Rasmi
+                                {isMs ? 'Alamat E-mel Rasmi' : 'Official Email Address'}
                               </span>
                               <p className="text-sm font-mono text-stone-800 dark:text-stone-200">
                                 {selectedMentorItem.email || '-'}
@@ -4242,8 +4455,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   ) : (
                     <SidePreviewEmptyState
                       icon={<GraduationCap className="w-10 h-10 text-stone-400" />}
-                      title="Tiada Mentor Dipilih"
-                      description="Maklumat profil mentor akan dipaparkan di sini."
+                      title={isMs ? 'Tiada Mentor Dipilih' : 'No Mentor Selected'}
+                      description={isMs ? 'Maklumat profil mentor akan dipaparkan di sini.' : 'Mentor profile details will appear here.'}
                     />
                   )
                 }
@@ -4268,12 +4481,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   className={`px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors whitespace-nowrap shrink-0 ${adminTheme.primaryButtonClass}`}
                 >
                   <Plus className="w-4 h-4" />
-                  <span>Tambah Sesi</span>
+                  <span>{isMs ? 'Tambah Sesi' : 'Add Session'}</span>
                 </button>
               }
               searchValue={mentorshipSearch}
               onSearchChange={setMentorshipSearch}
-              searchPlaceholder="Cari usahawan, mentor atau topik..."
+              searchPlaceholder={isMs ? 'Cari usahawan, mentor atau topik...' : 'Search entrepreneur, mentor or topic...'}
               filterCount={
                 (mentorshipStatusFilter !== 'all' ? 1 : 0) +
                 (mentorshipSortPreset !== DEFAULT_SORT_VALUE ? 1 : 0)
@@ -4289,16 +4502,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               filterContent={
                 <div>
                   <span className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1.5">
-                    Status Sesi
+                    {isMs ? 'Status Sesi' : 'Session Status'}
                   </span>
                   <div className="flex flex-wrap gap-1.5">
                     {(
                       [
-                        { id: 'all', label: 'Semua' },
-                        { id: 'pending', label: 'Menunggu' },
-                        { id: 'confirmed', label: 'Disahkan' },
-                        { id: 'completed', label: 'Selesai' },
-                        { id: 'cancelled', label: 'Dibatalkan' }
+                        { id: 'all', label: isMs ? 'Semua' : 'All' },
+                        { id: 'pending', label: isMs ? 'Menunggu' : 'Pending' },
+                        { id: 'confirmed', label: isMs ? 'Disahkan' : 'Confirmed' },
+                        { id: 'completed', label: isMs ? 'Selesai' : 'Completed' },
+                        { id: 'cancelled', label: isMs ? 'Dibatalkan' : 'Cancelled' }
                       ] as const
                     ).map((opt) => (
                       <button
@@ -4326,7 +4539,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <div className={`rounded-2xl border backdrop-blur-xs py-12 px-6 text-center space-y-2 ${adminTheme.surfaceClass}`}>
                 <UserCheck className="w-9 h-9 text-stone-400 dark:text-stone-500 mx-auto" />
                 <p className="text-sm font-bold text-stone-900 dark:text-[#F5F2EC] kbelia-trim">
-                  Tiada pendaftaran bimbingan ditemui.
+                  {isMs ? 'Tiada pendaftaran bimbingan ditemui.' : 'No mentorship registrations found.'}
                 </p>
                 {(mentorshipSearch || mentorshipStatusFilter !== 'all' || mentorshipSortPreset !== DEFAULT_SORT_VALUE) && (
                   <button
@@ -4338,7 +4551,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     }}
                     className={`mt-1 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border cursor-pointer ${adminTheme.secondaryButtonClass}`}
                   >
-                    Set Semula
+                    {isMs ? 'Set Semula' : 'Reset'}
                   </button>
                 )}
               </div>
@@ -4350,7 +4563,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 mobileTitle={selectedMentorship?.entrepreneurName}
                 leftHeader={
                   <div className={`px-4 py-2.5 border-b flex items-center justify-between text-xs font-semibold text-stone-600 dark:text-stone-300 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
-                    <span>{sortedMentorships.length} pendaftaran bimbingan</span>
+                    <span>
+                      {sortedMentorships.length} {isMs ? 'pendaftaran bimbingan' : 'advisory registrations'}
+                    </span>
                     {(mentorshipSearch || mentorshipStatusFilter !== 'all' || mentorshipSortPreset !== DEFAULT_SORT_VALUE) && (
                       <button
                         type="button"
@@ -4361,21 +4576,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         }}
                         className={`font-bold hover:underline cursor-pointer ${adminTheme.accentTextClass}`}
                       >
-                        Set Semula
+                        {isMs ? 'Set Semula' : 'Reset'}
                       </button>
                     )}
                   </div>
                 }
                 leftContent={adminMentorshipsPagination.paginatedItems.map((m) => {
                   const isSelected = selectedMentorship?.id === m.id;
-                  const statusLabel =
-                    m.status === 'completed'
-                      ? 'Selesai'
-                      : m.status === 'confirmed'
-                      ? 'Disahkan'
-                      : m.status === 'cancelled'
-                      ? 'Dibatalkan'
-                      : 'Menunggu';
+                  const statusLabel = localizeMentorshipStatus(m.status, language);
                   const statusColor =
                     m.status === 'completed'
                       ? 'text-emerald-700 dark:text-emerald-400'
@@ -4430,7 +4638,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     totalItems={adminMentorshipsPagination.totalItems}
                     itemsPerPage={7}
                     onPageChange={adminMentorshipsPagination.setCurrentPage}
-                    itemLabel="pendaftaran bimbingan"
+                    itemLabel={isMs ? 'pendaftaran bimbingan' : 'advisory sessions'}
                     accent="amber"
                   />
                 }
@@ -4457,13 +4665,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                 : 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300'
                             }`}
                           >
-                            {selectedMentorship.status === 'completed'
-                              ? 'Selesai'
-                              : selectedMentorship.status === 'confirmed'
-                              ? 'Disahkan'
-                              : selectedMentorship.status === 'cancelled'
-                              ? 'Dibatalkan'
-                              : 'Menunggu'}
+                            {localizeMentorshipStatus(selectedMentorship.status, language)}
                           </span>
                         }
                         subtitle={`${selectedMentorship.businessName} · ${selectedMentorship.district}`}
@@ -4471,17 +4673,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           <>
                             <span>{selectedMentorship.preferredDate}</span>
                             <span>·</span>
-                            <span>{normalizeMentorshipMode(selectedMentorship.mode)}</span>
+                            <span>{localizeMentorshipMode(normalizeMentorshipMode(selectedMentorship.mode), language)}</span>
                           </>
                         }
                         actions={
                           <RowActionMenu
                             buttonClassName={adminTheme.iconButtonClass}
                             menuWidthClass="w-52"
-                            ariaLabel={`Tindakan untuk ${selectedMentorship.entrepreneurName}`}
+                            ariaLabel={isMs ? `Tindakan untuk ${selectedMentorship.entrepreneurName}` : `Actions for ${selectedMentorship.entrepreneurName}`}
                             items={[
                               {
-                                label: 'Edit Sesi Bimbingan',
+                                label: isMs ? 'Edit Sesi Bimbingan' : 'Edit Session',
                                 icon: <Edit3 className="w-3.5 h-3.5" />,
                                 tone: 'accent',
                                 onClick: () => {
@@ -4490,39 +4692,39 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                 }
                               },
                               {
-                                label: 'Set Disahkan',
+                                label: isMs ? 'Set Disahkan' : 'Set Confirmed',
                                 icon: <CheckCircle2 className="w-3.5 h-3.5" />,
                                 disabled: selectedMentorship.status === 'confirmed',
                                 dividerBefore: true,
                                 onClick: () => handleDirectMentorshipStatus(selectedMentorship, 'confirmed')
                               },
                               {
-                                label: 'Set Selesai',
+                                label: isMs ? 'Set Selesai' : 'Set Completed',
                                 icon: <Award className="w-3.5 h-3.5" />,
                                 disabled: selectedMentorship.status === 'completed',
                                 onClick: () => handleDirectMentorshipStatus(selectedMentorship, 'completed')
                               },
                               {
-                                label: 'Set Menunggu',
+                                label: isMs ? 'Set Menunggu' : 'Set Pending',
                                 icon: <Clock className="w-3.5 h-3.5" />,
                                 disabled: selectedMentorship.status === 'pending',
                                 onClick: () => handleDirectMentorshipStatus(selectedMentorship, 'pending')
                               },
                               {
-                                label: 'Set Dibatalkan',
+                                label: isMs ? 'Set Dibatalkan' : 'Set Cancelled',
                                 icon: <XCircle className="w-3.5 h-3.5" />,
                                 disabled: selectedMentorship.status === 'cancelled',
                                 onClick: () => handleDirectMentorshipStatus(selectedMentorship, 'cancelled')
                               },
                               {
-                                label: 'Padam Sesi',
+                                label: isMs ? 'Padam Sesi' : 'Delete Session',
                                 icon: <Trash2 className="w-3.5 h-3.5" />,
                                 tone: 'danger',
                                 dividerBefore: true,
                                 onClick: () =>
                                   confirmDelete({
                                     itemName: `${selectedMentorship.entrepreneurName} (${selectedMentorship.topic})`,
-                                    itemType: 'Sesi Bimbingan Mentor',
+                                    itemType: isMs ? 'Sesi Bimbingan Mentor' : 'Mentor Advisory Session',
                                     onConfirm: () => handleDeleteMentorship(selectedMentorship)
                                   })
                               }
@@ -4537,14 +4739,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           columns={3}
                           items={[
                             { label: 'Mentor', value: selectedMentorship.mentorName },
-                            { label: 'Tarikh Pilihan', value: selectedMentorship.preferredDate, mono: true },
-                            { label: 'Mod Sesi', value: normalizeMentorshipMode(selectedMentorship.mode), accent: true }
+                            { label: isMs ? 'Tarikh Pilihan' : 'Preferred Date', value: selectedMentorship.preferredDate, mono: true },
+                            {
+                              label: isMs ? 'Mod Sesi' : 'Session Mode',
+                              value: localizeMentorshipMode(normalizeMentorshipMode(selectedMentorship.mode), language),
+                              accent: true
+                            }
                           ]}
                         />
 
                         <div className={`p-4 rounded-xl border space-y-1.5 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
                           <span className="text-[11px] kbelia-small-caps text-stone-500 dark:text-stone-400 block">
-                            Topik Bimbingan
+                            {isMs ? 'Topik Bimbingan' : 'Advisory Topic'}
                           </span>
                           <p className="text-sm text-stone-800 dark:text-stone-200 leading-relaxed">
                             {selectedMentorship.topic}
@@ -4555,8 +4761,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   ) : (
                     <SidePreviewEmptyState
                       icon={<UserCheck className="w-10 h-10 text-stone-400" />}
-                      title="Tiada Sesi Bimbingan Dipilih"
-                      description="Butiran pendaftaran sesi bimbingan akan dipaparkan di sini."
+                      title={isMs ? 'Tiada Sesi Bimbingan Dipilih' : 'No Session Selected'}
+                      description={isMs ? 'Butiran pendaftaran sesi bimbingan akan dipaparkan di sini.' : 'Advisory session registration details will appear here.'}
                     />
                   )
                 }
@@ -4605,7 +4811,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             <div className="space-y-1">
               <div className={`inline-flex items-center gap-1.5 text-[0.8125rem] kbelia-small-caps ${adminTheme.accentTextClass}`}>
                 <Shield className="w-3.5 h-3.5" />
-                <span>Pengurusan Sistem Pentadbir</span>
+                <span>{isMs ? 'Pengurusan Sistem Pentadbir' : 'System Administrator Management'}</span>
               </div>
               <h3 className="text-xl sm:text-2xl font-extrabold text-stone-900 dark:text-[#F5F2EC] tracking-tight">
                 {isMs ? 'Tetapan Operasi' : 'Portal Operations'}
@@ -4644,7 +4850,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <UserCheck className="w-4 h-4" />
                 </div>
                 <h4 className="text-base sm:text-lg font-extrabold text-stone-900 dark:text-[#F5F2EC] tracking-tight">
-                  Profil Pentadbir &amp; Saluran Sokongan Rasmi
+                  {isMs ? 'Profil Pentadbir & Saluran Sokongan Rasmi' : 'Administrator Profile & Official Support Channels'}
                 </h4>
               </div>
 
@@ -4652,7 +4858,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 {/* Nama Pentadbir */}
                 <div>
                   <label className="block text-sm font-bold text-stone-900 dark:text-[#F5F2EC] mb-1.5">
-                    Nama Pegawai Pentadbir <span className="text-rose-600 dark:text-rose-400">*</span>
+                    {isMs ? 'Nama Pegawai Pentadbir' : 'Administrator Name'} <span className="text-rose-600 dark:text-rose-400">*</span>
                   </label>
                   <div className="relative">
                     <UserCheck className="w-4 h-4 text-stone-500 dark:text-stone-400 absolute left-3 top-3" />
@@ -4661,7 +4867,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       required
                       value={adminOfficerName}
                       onChange={(e) => setAdminOfficerName(e.target.value)}
-                      placeholder="Masukkan nama penuh"
+                      placeholder={isMs ? 'Masukkan nama penuh' : 'Enter full name'}
                       className={`w-full pl-9 pr-3 py-2.5 border rounded-xl text-sm font-medium focus:outline-hidden transition-all ${adminTheme.inputClass}`}
                     />
                   </div>
@@ -4670,7 +4876,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 {/* Emel Pentadbir */}
                 <div>
                   <label className="block text-sm font-bold text-stone-900 dark:text-[#F5F2EC] mb-1.5">
-                    Alamat Emel
+                    {isMs ? 'Alamat Emel' : 'Email Address'}
                   </label>
                   <div className="relative">
                     <Mail className="w-4 h-4 text-stone-500 dark:text-stone-400 absolute left-3 top-3" />
@@ -4678,7 +4884,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       type="email"
                       disabled
                       value={user?.email || 'admin@kbelia.kelantan.gov.my'}
-                      placeholder="Masukkan alamat emel"
+                      placeholder={isMs ? 'Masukkan alamat emel' : 'Enter email address'}
                       className={`w-full pl-9 pr-3 py-2.5 border rounded-xl text-[0.9375rem] font-medium text-stone-500 dark:text-stone-400 cursor-not-allowed ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}
                     />
                   </div>
@@ -4687,7 +4893,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 {/* Talian Sokongan WhatsApp Urusetia */}
                 <div>
                   <label className="block text-sm font-bold text-stone-900 dark:text-[#F5F2EC] mb-1.5">
-                    Nombor Telefon Pentadbiran <span className="text-rose-600 dark:text-rose-400">*</span>
+                    {isMs ? 'Nombor Telefon Pentadbiran' : 'Administration Phone Number'} <span className="text-rose-600 dark:text-rose-400">*</span>
                   </label>
                   <div className="relative">
                     <Phone className="w-4 h-4 text-stone-500 dark:text-stone-400 absolute left-3 top-3" />
@@ -4696,7 +4902,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       required
                       value={adminHelpdeskPhone}
                       onChange={(e) => setAdminHelpdeskPhone(e.target.value)}
-                      placeholder="Masukkan nombor telefon pentadbiran"
+                      placeholder={isMs ? 'Masukkan nombor telefon pentadbiran' : 'Enter administration phone number'}
                       className={`w-full pl-9 pr-3 py-2.5 border rounded-xl text-sm font-medium focus:outline-hidden transition-all font-mono ${adminTheme.inputClass}`}
                     />
                   </div>
@@ -4705,11 +4911,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 {/* Tahap Akses */}
                 <div>
                   <label className="block text-sm font-bold text-stone-900 dark:text-[#F5F2EC] mb-1.5">
-                    Tahap Akses Sistem
+                    {isMs ? 'Tahap Akses Sistem' : 'System Access Level'}
                   </label>
                   <div className={`w-full px-3 py-2.5 border rounded-xl text-sm font-bold text-stone-800 dark:text-stone-200 flex items-center gap-2 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
                     <Shield className={`w-4 h-4 ${adminTheme.accentTextClass}`} />
-                    <span>Super Admin Pentadbiran (Level 1)</span>
+                    <span>{isMs ? 'Super Admin Pentadbiran (Level 1)' : 'Super Administrator (Level 1)'}</span>
                   </div>
                 </div>
               </div>
@@ -4722,7 +4928,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <Sliders className="w-4 h-4" />
                 </div>
                 <h4 className="text-base sm:text-lg font-extrabold text-stone-900 dark:text-[#F5F2EC] tracking-tight">
-                  Tetapan &amp; Parameter Operasi Portal KBelia
+                  {isMs ? 'Tetapan & Parameter Operasi Portal KBelia' : 'KBelia Portal Operations & Parameters'}
                 </h4>
               </div>
 
@@ -4730,7 +4936,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 {/* Kadar Subsidi Sewaan */}
                 <div>
                   <label className="block text-sm font-bold text-stone-900 dark:text-[#F5F2EC] mb-1.5">
-                    Kadar Subsidi Sewaan
+                    {isMs ? 'Kadar Subsidi Sewaan (%)' : 'Rental Subsidy Rate (%)'}
                   </label>
                   <input
                     type="number"
@@ -4738,7 +4944,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     max="100"
                     value={portalSubsidyRate}
                     onChange={(e) => setPortalSubsidyRate(e.target.value)}
-                    placeholder="Masukkan peratusan subsidi"
+                    placeholder={isMs ? 'Masukkan peratusan subsidi' : 'Enter subsidy percentage'}
                     className={`w-full px-3 py-2.5 border rounded-xl text-sm font-medium focus:outline-hidden transition-all ${adminTheme.inputClass}`}
                   />
                 </div>
@@ -4746,7 +4952,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 {/* Had Tempoh Sewaan */}
                 <div>
                   <label className="block text-sm font-bold text-stone-900 dark:text-[#F5F2EC] mb-1.5">
-                    Tempoh Maksimum Sewaan
+                    {isMs ? 'Tempoh Maksimum Sewaan (Bulan)' : 'Max Lease Duration (Months)'}
                   </label>
                   <input
                     type="number"
@@ -4754,7 +4960,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     max="36"
                     value={maxLeaseDurationMonths}
                     onChange={(e) => setMaxLeaseDurationMonths(e.target.value)}
-                    placeholder="Masukkan tempoh dalam bulan"
+                    placeholder={isMs ? 'Masukkan tempoh dalam bulan' : 'Enter duration in months'}
                     className={`w-full px-3 py-2.5 border rounded-xl text-sm font-medium focus:outline-hidden transition-all ${adminTheme.inputClass}`}
                   />
                 </div>
@@ -4762,28 +4968,32 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 {/* Status Mod Sistem */}
                 <div>
                   <label className="block text-sm font-bold text-stone-900 dark:text-[#F5F2EC] mb-1.5">
-                    Status Operasi Portal
+                    {isMs ? 'Status Operasi Portal' : 'Portal Operational Status'}
                   </label>
                   <select
                     value={systemStatus}
                     onChange={(e) => setSystemStatus(e.target.value as 'operational' | 'maintenance')}
                     className={`w-full px-3 py-2.5 border rounded-xl text-sm font-medium focus:outline-hidden transition-all ${adminTheme.inputClass}`}
                   >
-                    <option value="operational">Portal Aktif &amp; Permohonan Dibuka</option>
-                    <option value="maintenance">Mod Penyelenggaraan Sistem (Sementara)</option>
+                    <option value="operational">
+                      {isMs ? 'Portal Aktif & Permohonan Dibuka' : 'Portal Active & Applications Open'}
+                    </option>
+                    <option value="maintenance">
+                      {isMs ? 'Mod Penyelenggaraan Sistem (Sementara)' : 'System Maintenance Mode (Temporary)'}
+                    </option>
                   </select>
                 </div>
 
                 {/* Pengumuman Khas Banner */}
                 <div>
                   <label className="block text-sm font-bold text-stone-900 dark:text-[#F5F2EC] mb-1.5">
-                    Teks Pengumuman Portal
+                    {isMs ? 'Teks Pengumuman Portal' : 'Portal Announcement Banner Text'}
                   </label>
                   <input
                     type="text"
                     value={portalAnnouncement}
                     onChange={(e) => setPortalAnnouncement(e.target.value)}
-                    placeholder="Masukkan teks pengumuman portal"
+                    placeholder={isMs ? 'Masukkan teks pengumuman portal' : 'Enter portal announcement text'}
                     className={`w-full px-3 py-2.5 border rounded-xl text-sm font-medium focus:outline-hidden transition-all ${adminTheme.inputClass}`}
                   />
                 </div>
@@ -4797,7 +5007,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <Database className="w-4 h-4" />
                 </div>
                 <h4 className="text-base sm:text-lg font-extrabold text-stone-900 dark:text-[#F5F2EC] tracking-tight">
-                  Kawalan Pangkalan Data &amp; Penyelenggaraan Sesi
+                  {isMs ? 'Kawalan Pangkalan Data & Penyelenggaraan Sesi' : 'Database Controls & Session Maintenance'}
                 </h4>
               </div>
 
@@ -4813,8 +5023,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     {loading
                       ? seedProgress
                         ? `${seedProgress.stage} (${seedProgress.completed}/${seedProgress.total})`
-                        : 'Menyimpan ke Firebase...'
-                      : 'Muat & Segerak Data Penuh ke Firebase'}
+                        : isMs ? 'Menyimpan ke Firebase...' : 'Syncing to Firebase...'
+                      : isMs ? 'Muat & Segerak Data Penuh ke Firebase' : 'Seed & Sync Full Demo Data to Firebase'}
                   </span>
                 </button>
 
@@ -4824,7 +5034,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   className={`px-4 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 border transition-colors cursor-pointer ${adminTheme.secondaryButtonClass}`}
                 >
                   <RefreshCw className="w-4 h-4" />
-                  <span>Kosongkan Cache</span>
+                  <span>{isMs ? 'Kosongkan Cache' : 'Clear Cache'}</span>
                 </button>
               </div>
             </div>
@@ -4832,9 +5042,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             {/* Bottom Submit Action */}
             <div className={`p-5 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors ${adminTheme.surfaceClass}`}>
               <div className="space-y-1">
-                <div className="text-sm font-bold text-stone-900 dark:text-[#F5F2EC]">Simpan Tetapan Pentadbir</div>
+                <div className="text-sm font-bold text-stone-900 dark:text-[#F5F2EC]">
+                  {isMs ? 'Simpan Tetapan Pentadbir' : 'Save Administrator Settings'}
+                </div>
                 <p className="text-[0.875rem] text-stone-600 dark:text-stone-300">
-                  Semua perubahan akan terus aktif pada portal usahawan.
+                  {isMs
+                    ? 'Semua perubahan akan terus aktif pada portal usahawan.'
+                    : 'All changes take effect immediately across the entrepreneur portal.'}
                 </p>
               </div>
 
@@ -4844,7 +5058,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 className={`px-6 py-3 rounded-xl text-sm font-bold flex items-center justify-center gap-2 shadow-md transition-colors shrink-0 disabled:opacity-50 cursor-pointer ${adminTheme.primaryButtonClass}`}
               >
                 <Save className="w-4 h-4" />
-                <span>{savingAdminSettings ? 'Menyimpan...' : 'Simpan'}</span>
+                <span>{savingAdminSettings ? (isMs ? 'Menyimpan...' : 'Saving...') : (isMs ? 'Simpan' : 'Save')}</span>
               </button>
             </div>
           </form>
@@ -4864,7 +5078,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             onUpdateMentor?.(updated);
             setSelectedMentorForEdit(null);
             setIsCreatingMentor(false);
-            showToast(isCreatingMentor ? 'Mentor baharu berjaya didaftarkan!' : 'Profil mentor berjaya dikemas kini!', 'success');
+            showToast(
+              isCreatingMentor
+                ? isMs ? 'Mentor baharu berjaya didaftarkan!' : 'New mentor registered successfully!'
+                : isMs ? 'Profil mentor berjaya dikemas kini!' : 'Mentor profile updated successfully!',
+              'success'
+            );
             onRefresh();
           }}
         />
@@ -4882,7 +5101,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           const created = isCreatingBusiness;
           setEditingBusiness(null);
           setIsCreatingBusiness(false);
-          showToast(created ? 'Perniagaan baharu berjaya ditambah!' : 'Maklumat perniagaan berjaya dikemas kini!', 'success');
+          showToast(
+            created
+              ? isMs ? 'Perniagaan baharu berjaya ditambah!' : 'New business added successfully!'
+              : isMs ? 'Maklumat perniagaan berjaya dikemas kini!' : 'Business details updated successfully!',
+            'success'
+          );
           onRefresh();
         }}
       />
@@ -4899,7 +5123,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           const created = isCreatingBooking;
           setEditingBooking(null);
           setIsCreatingBooking(false);
-          showToast(created ? 'Permohonan kiosk baharu ditambah!' : 'Permohonan kiosk dikemas kini!', 'success');
+          showToast(
+            created
+              ? isMs ? 'Permohonan kiosk baharu ditambah!' : 'New kiosk application added!'
+              : isMs ? 'Permohonan kiosk dikemas kini!' : 'Kiosk application updated!',
+            'success'
+          );
           onRefresh();
         }}
       />
@@ -4916,7 +5145,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           const created = isCreatingMentorship;
           setEditingMentorship(null);
           setIsCreatingMentorship(false);
-          showToast(created ? 'Sesi bimbingan baharu ditambah!' : 'Sesi bimbingan dikemas kini!', 'success');
+          showToast(
+            created
+              ? isMs ? 'Sesi bimbingan baharu ditambah!' : 'New advisory session added!'
+              : isMs ? 'Sesi bimbingan dikemas kini!' : 'Advisory session updated!',
+            'success'
+          );
           onRefresh();
         }}
       />
@@ -4935,7 +5169,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         onClose={() => setEditingSlot(null)}
         onSaved={() => {
           setEditingSlot(null);
-          showToast('Maklumat slot kiosk berjaya dikemas kini!', 'success');
+          showToast(
+            isMs ? 'Maklumat slot kiosk berjaya dikemas kini!' : 'Kiosk slot details updated successfully!',
+            'success'
+          );
           onRefresh();
         }}
       />
@@ -4946,7 +5183,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         onClose={() => setEditingProgram(null)}
         onSaved={() => {
           setEditingProgram(null);
-          showToast('Maklumat program berjaya dikemas kini!', 'success');
+          showToast(
+            isMs ? 'Maklumat program berjaya dikemas kini!' : 'Program details updated successfully!',
+            'success'
+          );
           onRefresh();
         }}
       />

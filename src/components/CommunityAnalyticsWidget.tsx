@@ -54,8 +54,8 @@ const getSectorBreakdown = (isEn: boolean): SectorData[] => [
   {
     name: isEn ? 'Food & Beverages (F&B)' : 'Makanan & Minuman',
     shortName: isEn ? 'Food & Beverages' : 'Makanan & Minuman',
-    descriptionMs: 'Sektor ini menghimpunkan 48 daripada 128 usahawan belia aktif di Kelantan dengan sokongan pembiayaan geran permulaan dan bimbingan pensijilan Halal.',
-    descriptionEn: 'This sector brings together 48 of 128 active youth entrepreneurs in Kelantan, backed by startup grant financing and Halal certification coaching.',
+    descriptionMs: 'Sektor ini menghimpunkan 48 usahawan belia aktif di Kelantan dengan sokongan pembiayaan geran permulaan dan bimbingan pensijilan Halal.',
+    descriptionEn: 'This sector brings together 48 active youth entrepreneurs in Kelantan, backed by startup grant financing and Halal certification coaching.',
     percentage: 38,
     entrepreneurs: 48,
     color: '#D97706',
@@ -64,8 +64,8 @@ const getSectorBreakdown = (isEn: boolean): SectorData[] => [
   {
     name: isEn ? 'Fashion, Batik & Kelantan Crafts' : 'Fesyen, Batik & Kraf Kelantan',
     shortName: isEn ? 'Batik & Crafts' : 'Batik & Kraf',
-    descriptionMs: 'Sektor ini menghimpunkan 31 daripada 128 usahawan belia aktif di Kelantan dengan tumpuan kepada pemasaran digital dan rekaan warisan moden.',
-    descriptionEn: 'This sector includes 31 of 128 active Kelantan youth entrepreneurs, focusing on digital marketing and contemporary heritage craft design.',
+    descriptionMs: 'Sektor ini menghimpunkan 31 usahawan belia aktif di Kelantan dengan tumpuan kepada pemasaran digital dan rekaan warisan moden.',
+    descriptionEn: 'This sector includes 31 active Kelantan youth entrepreneurs, focusing on digital marketing and contemporary heritage craft design.',
     percentage: 24,
     entrepreneurs: 31,
     color: '#E11D48',
@@ -74,8 +74,8 @@ const getSectorBreakdown = (isEn: boolean): SectorData[] => [
   {
     name: isEn ? 'Technology & Digital Services' : 'Teknologi & Servis Digital',
     shortName: isEn ? 'Digital Tech' : 'Teknologi Digital',
-    descriptionMs: 'Sektor ini menghimpunkan 23 daripada 128 usahawan belia aktif di Kelantan merangkumi studio kreatif, e-dagang dan perkhidmatan digital.',
-    descriptionEn: 'This sector includes 23 of 128 active Kelantan youth entrepreneurs, spanning creative studios, e-commerce, and digital services.',
+    descriptionMs: 'Sektor ini menghimpunkan 23 usahawan belia aktif di Kelantan merangkumi studio kreatif, e-dagang dan perkhidmatan digital.',
+    descriptionEn: 'This sector includes 23 active Kelantan youth entrepreneurs, spanning creative studios, e-commerce, and digital services.',
     percentage: 18,
     entrepreneurs: 23,
     color: '#2563EB',
@@ -84,8 +84,8 @@ const getSectorBreakdown = (isEn: boolean): SectorData[] => [
   {
     name: isEn ? 'Youth Agriculture & Agrotech' : 'Pertanian & Agrotek Belia',
     shortName: isEn ? 'Agrotech' : 'Pertanian & Agrotek',
-    descriptionMs: 'Sektor ini menghimpunkan 15 daripada 128 usahawan belia aktif di Kelantan dengan integrasi pembungkusan moden dan rantaian bekalan setempat.',
-    descriptionEn: 'This sector includes 15 of 128 active Kelantan youth entrepreneurs, integrating modern food packaging and local supply chains.',
+    descriptionMs: 'Sektor ini menghimpunkan 15 usahawan belia aktif di Kelantan dengan integrasi pembungkusan moden dan rantaian bekalan setempat.',
+    descriptionEn: 'This sector includes 15 active Kelantan youth entrepreneurs, integrating modern food packaging and local supply chains.',
     percentage: 12,
     entrepreneurs: 15,
     color: '#059669',
@@ -94,8 +94,8 @@ const getSectorBreakdown = (isEn: boolean): SectorData[] => [
   {
     name: isEn ? 'Retail & Lifestyle' : 'Runcit & Gaya Hidup',
     shortName: isEn ? 'Retail & Lifestyle' : 'Runcit & Gaya Hidup',
-    descriptionMs: 'Sektor ini menghimpunkan 11 daripada 128 usahawan belia aktif di Kelantan melalui kiosk modular di lokasi tumpuan komuniti.',
-    descriptionEn: 'This sector includes 11 of 128 active Kelantan youth entrepreneurs operating modular kiosks at high-footfall community hubs.',
+    descriptionMs: 'Sektor ini menghimpunkan 11 usahawan belia aktif di Kelantan melalui kiosk modular di lokasi tumpuan komuniti.',
+    descriptionEn: 'This sector includes 11 active Kelantan youth entrepreneurs operating modular kiosks at high-footfall community hubs.',
     percentage: 8,
     entrepreneurs: 11,
     color: '#0D9488',
@@ -216,7 +216,7 @@ export const CommunityAnalyticsWidget: React.FC<CommunityAnalyticsWidgetProps> =
           </div>
           <span className="inline-flex items-center gap-1 text-[0.8125rem] sm:text-sm font-medium text-black/80 dark:text-white/80 mt-1.5">
             <ArrowUpRight className="w-3.5 h-3.5" />
-            {liveKiosksOccupied} {isEn ? 'of' : 'daripada'} {Math.max(45, liveKiosksOccupied + 7)} {isEn ? 'kiosks active' : 'kiosk aktif'}
+            {liveKiosksOccupied} {isEn ? 'kiosks actively operating' : 'kiosk sedang beroperasi aktif'}
           </span>
         </div>
 

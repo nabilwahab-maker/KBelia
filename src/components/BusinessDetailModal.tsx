@@ -22,7 +22,7 @@ import { showToast } from './ToastNotification';
 import { AcronymText } from './TypographyPrimitives';
 import { Tooltip } from './MotionPrimitives';
 import { useModalDismiss } from '../hooks/useModalDismiss';
-import { resolveMediaUrl } from '../utils/visualAssets';
+import { getUniqueDemoAvatarUrl, isLegacyAvatarUrl, resolveMediaUrl } from '../utils/visualAssets';
 
 interface BusinessDetailModalProps {
   business: BusinessListing | null;
@@ -138,12 +138,20 @@ export const BusinessDetailModal: React.FC<BusinessDetailModalProps> = ({
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div className="flex items-center gap-3.5">
                 <img
-                  src={resolveMediaUrl(business.logoUrl || '/assets/generated/product_kelantan_delights_1793924253401.jpg')}
+                  src={
+                    business.logoUrl && !isLegacyAvatarUrl(business.logoUrl)
+                      ? resolveMediaUrl(business.logoUrl)
+                      : getUniqueDemoAvatarUrl({
+                          id: business.ownerId || business.id,
+                          fullName: business.ownerName || business.businessName,
+                          role: 'user'
+                        })
+                  }
                   alt={displayBusiness.businessName}
                   width={112}
                   height={112}
                   decoding="async"
-                  className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl border border-slate-300 dark:border-slate-600 shadow-xs object-cover bg-white dark:bg-slate-900 shrink-0"
+                  className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl border border-slate-300 dark:border-slate-600 shadow-xs object-cover object-top bg-white dark:bg-slate-900 shrink-0"
                 />
                 <div>
                   <h2 className="font-display text-fluid-title font-black text-black dark:text-white tracking-tight leading-tight kbelia-trim">

@@ -59,7 +59,7 @@ export const MentorshipClinicModal: React.FC<MentorshipClinicModalProps> = ({
   const [businessName, setBusinessName] = useState(defaultBusinessName);
   const [entrepreneurPhone, setEntrepreneurPhone] = useState(defaultPhone);
   const [district, setDistrict] = useState<KelantanDistrict>(defaultDistrict);
-  const [topic, setTopic] = useState('Strategi Pemasaran Digital & TikTok Shop');
+  const [topic, setTopic] = useState('Strategi Pemasaran Digital & Jualan Langsung');
   const [challenges, setChallenges] = useState('');
   const [preferredDate, setPreferredDate] = useState('28 Mac 2026 (Sabtu)');
   const [preferredTime, setPreferredTime] = useState('10:00 AM - 11:00 AM');
@@ -133,12 +133,18 @@ export const MentorshipClinicModal: React.FC<MentorshipClinicModalProps> = ({
       district: district,
       businessCategory: 'Makanan & Minuman (F&B)',
       topic: topic,
-      challenges: challenges.trim() || 'Mahu bimbingan praktikal untuk meningkatkan jualan dan pengurusan kiosk.',
+      challenges:
+        challenges.trim() ||
+        (isEn
+          ? 'Seeking practical guidance to grow sales and kiosk management.'
+          : 'Mahu bimbingan praktikal untuk meningkatkan jualan dan pengurusan kiosk.'),
       preferredDate: preferredDate,
       preferredTime: preferredTime,
       mode: mode,
       status: 'pending',
-      notes: 'Permohonan baharu melalui Klinik Usahawan Kaunter Pantas.',
+      notes: isEn
+        ? 'New request submitted via Quick Entrepreneur Clinic.'
+        : 'Permohonan baharu melalui Klinik Usahawan Kaunter Pantas.',
       createdAt: new Date().toISOString()
     };
 
@@ -221,12 +227,16 @@ export const MentorshipClinicModal: React.FC<MentorshipClinicModalProps> = ({
                   {isEn ? (
                     <>
                       Your request has been sent straight to{' '}
-                      <span className="font-bold text-black dark:text-white/75">{selectedMentor?.name}</span>&apos;s dashboard. The mentor will review your details and confirm your session.
+                      <span className="font-bold text-black dark:text-white/75">
+                        {selectedMentor ? localizeMentorDisplay(selectedMentor, language).name : ''}
+                      </span>{isEn ? '\'s dashboard. The mentor will review your details and confirm your session.' : '. Mentor akan menyemak butiran dan mengesahkan temujanji anda.'}
                     </>
                   ) : (
                     <>
                       Permohonan anda telah dihantar terus ke Dashboard{' '}
-                      <span className="font-bold text-black dark:text-white/75">{selectedMentor?.name}</span>. Mentor akan menyemak butiran dan mengesahkan temujanji anda.
+                      <span className="font-bold text-black dark:text-white/75">
+                        {selectedMentor ? localizeMentorDisplay(selectedMentor, language).name : ''}
+                      </span>. Mentor akan menyemak butiran dan mengesahkan temujanji anda.
                     </>
                   )}
                 </p>
@@ -235,7 +245,9 @@ export const MentorshipClinicModal: React.FC<MentorshipClinicModalProps> = ({
               <div className="bg-slate-50 dark:bg-slate-900 p-4.5 rounded-xl border border-slate-300 dark:border-slate-600 max-w-md mx-auto text-left text-sm sm:text-[0.9375rem] space-y-2">
                 <div className="flex justify-between">
                   <span className="text-black/70 dark:text-white/75 font-medium">{isEn ? 'Mentor:' : 'Mentor:'}</span>
-                  <span className="font-bold text-black dark:text-white">{selectedMentor?.name}</span>
+                  <span className="font-bold text-black dark:text-white">
+                    {selectedMentor ? localizeMentorDisplay(selectedMentor, language).name : ''}
+                  </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-black/70 dark:text-white/75 font-medium">

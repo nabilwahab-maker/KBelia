@@ -35,6 +35,19 @@ import { localizeMentorDisplay } from '../utils/i18nHelpers';
 import { useModalDismiss } from '../hooks/useModalDismiss';
 import { CardHeaderSvgEmblem } from './PortalSvgArtwork';
 import { LivingNumber } from './LivingNumber';
+import { getUniqueDemoAvatarUrl, isLegacyAvatarUrl, resolveMediaUrl } from '../utils/visualAssets';
+
+const resolveMentorPhoto = (mentor: MentorProfile): string => {
+  const raw = (mentor.avatarUrl || '').trim();
+  if (raw && !isLegacyAvatarUrl(raw)) {
+    return resolveMediaUrl(raw);
+  }
+  return getUniqueDemoAvatarUrl({
+    id: mentor.id,
+    fullName: mentor.name,
+    role: 'mentor'
+  });
+};
 
 interface MentorshipPageProps {
   mentors: MentorProfile[];
@@ -867,35 +880,37 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
             <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
               <div
                 onClick={() => setDetailMentor(spotlightMentor)}
-                className="lg:col-span-4 relative h-40 sm:h-44 lg:h-auto lg:min-h-[164px] lg:max-h-[184px] bg-slate-100 dark:bg-zinc-800 overflow-hidden cursor-pointer group"
+                className="lg:col-span-3 p-4 sm:p-5 bg-gradient-to-b from-slate-50 to-slate-100/70 dark:from-zinc-800/70 dark:to-zinc-900/60 border-b lg:border-b-0 lg:border-r border-slate-200 dark:border-zinc-700 flex items-center justify-center cursor-pointer group"
               >
-                {spotlightMentor.avatarUrl && !brokenAvatarIds[spotlightMentor.id] ? (
-                  <img
-                    key={spotlightMentor.id}
-                    src={spotlightMentor.avatarUrl}
-                    alt={spotlightMentor.name}
-                    width={480}
-                    height={320}
-                    decoding="async"
-                    referrerPolicy="no-referrer"
-                    onError={() =>
-                      setBrokenAvatarIds((prev) => ({ ...prev, [spotlightMentor.id]: true }))
-                    }
-                    className="w-full h-full object-cover object-top group-hover:scale-[1.02] transition-transform duration-200"
-                  />
-                ) : (
-                  <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-slate-100 to-slate-200 dark:from-zinc-800 dark:to-zinc-900 text-black dark:text-white p-4">
-                    <span className="text-2xl font-black tracking-tight">
-                      {getInitials(spotlightMentor.name)}
-                    </span>
-                    <span className="text-xs font-semibold text-black/60 dark:text-white/65 mt-1 text-center">
-                      {spotlightMentor.agency}
-                    </span>
-                  </div>
-                )}
+                <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-2xl overflow-hidden border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 shadow-xs shrink-0">
+                  {!brokenAvatarIds[spotlightMentor.id] ? (
+                    <img
+                      key={spotlightMentor.id}
+                      src={resolveMentorPhoto(spotlightMentor)}
+                      alt={spotlightMentor.name}
+                      width={256}
+                      height={256}
+                      decoding="async"
+                      referrerPolicy="no-referrer"
+                      onError={() =>
+                        setBrokenAvatarIds((prev) => ({ ...prev, [spotlightMentor.id]: true }))
+                      }
+                      className="w-full h-full object-cover object-top group-hover:scale-[1.03] transition-transform duration-200"
+                    />
+                  ) : (
+                    <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-slate-100 to-slate-200 dark:from-zinc-800 dark:to-zinc-900 text-black dark:text-white p-3">
+                      <span className="text-2xl font-black tracking-tight">
+                        {getInitials(spotlightMentor.name)}
+                      </span>
+                      <span className="text-[11px] font-semibold text-black/60 dark:text-white/65 mt-1 text-center line-clamp-1">
+                        {spotlightMentor.agency}
+                      </span>
+                    </div>
+                  )}
+                </div>
               </div>
 
-              <div className="lg:col-span-8 p-3.5 sm:p-4 flex flex-col justify-between gap-2.5">
+              <div className="lg:col-span-9 p-3.5 sm:p-4 flex flex-col justify-between gap-2.5">
                 <div className="space-y-1.5" aria-live="polite">
                   <div className="flex flex-wrap items-center gap-1.5 text-xs kbelia-small-caps">
                     <span id="mentor-spotlight-heading" className={`inline-flex items-center gap-1.5 ${roleTheme.accentTextClass}`}>
@@ -1390,9 +1405,11 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
             {viewMode === 'grid' ? (
               <div className="p-3.5 sm:p-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
                 {mentorPagination.paginatedItems.map((mentor, idx) => {
+                  const localizedMentor = localizeMentorDisplay(mentor, language);
                   const isCurrentBookedMentor = activeSession?.mentorId === mentor.id;
                   const isSelectedForForm = selectedMentor?.id === mentor.id && !hasActiveSession;
-                  const showFallbackAvatar = !mentor.avatarUrl || brokenAvatarIds[mentor.id];
+                  const mentorPhotoUrl = resolveMentorPhoto(mentor);
+                  const showFallbackAvatar = !mentorPhotoUrl || brokenAvatarIds[mentor.id];
 
                   return (
                     <article
@@ -1406,36 +1423,38 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
                       }`}
                     >
                       <div>
-                        <div className="h-36 sm:h-40 w-full bg-slate-100 dark:bg-zinc-800 border-b border-slate-100 dark:border-zinc-800 overflow-hidden">
-                          {!showFallbackAvatar ? (
-                            <img
-                              src={mentor.avatarUrl}
-                              alt={mentor.name}
-                              width={640}
-                              height={400}
-                              decoding="async"
-                              referrerPolicy="no-referrer"
-                              onError={() =>
-                                setBrokenAvatarIds((prev) => ({ ...prev, [mentor.id]: true }))
-                              }
-                              className="w-full h-full object-cover object-top group-hover:scale-[1.02] transition-transform duration-200"
-                            />
-                          ) : (
-                            <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-slate-100 to-slate-200 dark:from-zinc-800 dark:to-zinc-900 text-black dark:text-white p-4">
-                              <span className="text-2xl font-black tracking-tight">
-                                {getInitials(mentor.name)}
-                              </span>
-                              <span className="text-xs font-semibold text-black/60 dark:text-white/65 mt-1 text-center truncate max-w-full">
-                                {mentor.agency}
-                              </span>
-                            </div>
-                          )}
+                        <div className="px-4 pt-4 pb-3 w-full bg-gradient-to-b from-slate-50 to-slate-100/75 dark:from-zinc-800/75 dark:to-zinc-900/60 border-b border-slate-100 dark:border-zinc-800 flex items-center justify-center">
+                          <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-2xl overflow-hidden border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 shadow-xs shrink-0">
+                            {!showFallbackAvatar ? (
+                              <img
+                                src={mentorPhotoUrl}
+                                alt={localizedMentor.name}
+                                width={256}
+                                height={256}
+                                decoding="async"
+                                referrerPolicy="no-referrer"
+                                onError={() =>
+                                  setBrokenAvatarIds((prev) => ({ ...prev, [mentor.id]: true }))
+                                }
+                                className="w-full h-full object-cover object-top group-hover:scale-[1.03] transition-transform duration-200"
+                              />
+                            ) : (
+                              <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-slate-100 to-slate-200 dark:from-zinc-800 dark:to-zinc-900 text-black dark:text-white p-3">
+                                <span className="text-2xl font-black tracking-tight">
+                                  {getInitials(localizedMentor.name)}
+                                </span>
+                                <span className="text-[11px] font-semibold text-black/60 dark:text-white/65 mt-1 text-center truncate max-w-full">
+                                  {localizedMentor.agency}
+                                </span>
+                              </div>
+                            )}
+                          </div>
                         </div>
 
                         <div className="p-3.5 pb-2.5">
                           <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
                             <span className={`kbelia-small-caps truncate ${roleTheme.accentTextClass}`}>
-                              {mentor.agency}
+                              {localizedMentor.agency}
                             </span>
                             <span className="text-black/30 dark:text-white/30">·</span>
                             <span
@@ -1458,19 +1477,19 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
                           </div>
 
                           <h3 className="text-[0.9375rem] font-bold text-black dark:text-white leading-snug kbelia-clamp-2 kbelia-trim mt-1 group-hover:opacity-80 transition-opacity">
-                            {mentor.name}
+                            {localizedMentor.name}
                           </h3>
 
                           <p className="text-xs font-medium text-black/75 dark:text-white/80 truncate mt-0.5">
-                            {mentor.title}
+                            {localizedMentor.title}
                           </p>
 
                           <p className="text-xs sm:text-[0.8125rem] text-black/65 dark:text-white/70 leading-relaxed line-clamp-2 mt-1">
-                            {mentor.bio}
+                            {localizedMentor.bio}
                           </p>
 
                           <div className="mt-2 text-xs text-black/60 dark:text-white/65 truncate tabular-nums">
-                            {mentor.expertise.slice(0, 2).join(' · ')}
+                            {localizedMentor.expertise.slice(0, 2).join(' · ')}
                           </div>
                         </div>
                       </div>
@@ -1524,9 +1543,11 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
             ) : (
               <div className={`flex flex-col divide-y ${roleTheme.dividerClass}`}>
                 {mentorPagination.paginatedItems.map((mentor) => {
+                  const localizedMentor = localizeMentorDisplay(mentor, language);
                   const isCurrentBookedMentor = activeSession?.mentorId === mentor.id;
                   const isSelectedForForm = selectedMentor?.id === mentor.id && !hasActiveSession;
-                  const showFallbackAvatar = !mentor.avatarUrl || brokenAvatarIds[mentor.id];
+                  const mentorPhotoUrl = resolveMentorPhoto(mentor);
+                  const showFallbackAvatar = !mentorPhotoUrl || brokenAvatarIds[mentor.id];
 
                   return (
                     <article
@@ -1538,8 +1559,8 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
                         <div className="w-16 h-16 sm:w-18 sm:h-18 rounded-xl overflow-hidden border border-slate-200 dark:border-zinc-700 bg-slate-100 dark:bg-zinc-800 shrink-0">
                           {!showFallbackAvatar ? (
                             <img
-                              src={mentor.avatarUrl}
-                              alt={mentor.name}
+                              src={mentorPhotoUrl}
+                              alt={localizedMentor.name}
                               width={72}
                               height={72}
                               decoding="async"
@@ -1552,7 +1573,7 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
                           ) : (
                             <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-slate-100 to-slate-200 dark:from-zinc-800 dark:to-zinc-900 text-black dark:text-white">
                               <span className="text-base font-black tracking-tight">
-                                {getInitials(mentor.name)}
+                                {getInitials(localizedMentor.name)}
                               </span>
                             </div>
                           )}
@@ -1561,7 +1582,7 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
                         <div className="min-w-0 flex-1 space-y-1">
                           <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
                             <span className={`kbelia-small-caps truncate ${roleTheme.accentTextClass}`}>
-                              {mentor.agency}
+                              {localizedMentor.agency}
                             </span>
                             <span className="text-black/30 dark:text-white/30">·</span>
                             <span
@@ -1580,15 +1601,15 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
                           </div>
 
                           <h3 className="text-sm sm:text-base font-bold text-black dark:text-white leading-snug truncate group-hover:opacity-80 transition-opacity">
-                            {mentor.name}
+                            {localizedMentor.name}
                           </h3>
 
                           <p className="text-xs sm:text-sm text-black/75 dark:text-white/80 truncate">
-                            {mentor.title}
+                            {localizedMentor.title}
                           </p>
 
                           <div className="text-xs text-black/60 dark:text-white/65 truncate tabular-nums">
-                            {mentor.expertise.slice(0, 2).join(' · ')}
+                            {localizedMentor.expertise.slice(0, 2).join(' · ')}
                           </div>
                         </div>
                       </div>
@@ -1656,7 +1677,9 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
       </div>
 
       {/* Mentor Full Profile Modal */}
-      {detailMentor && (
+      {detailMentor && (() => {
+        const localizedDetailMentor = localizeMentorDisplay(detailMentor, language);
+        return (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-[2px]"
           onClick={mentorModalDismiss.handleBackdropClick}
@@ -1668,30 +1691,32 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
             className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 shadow-2xl flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="relative aspect-[16/9] w-full bg-slate-100 dark:bg-zinc-800 border-b border-slate-200 dark:border-zinc-700 shrink-0 overflow-hidden">
-              {detailMentor.avatarUrl && !brokenAvatarIds[detailMentor.id] ? (
-                <img
-                  src={detailMentor.avatarUrl}
-                  alt={detailMentor.name}
-                  width={800}
-                  height={450}
-                  decoding="async"
-                  referrerPolicy="no-referrer"
-                  onError={() =>
-                    setBrokenAvatarIds((prev) => ({ ...prev, [detailMentor.id]: true }))
-                  }
-                  className="w-full h-full object-cover object-top"
-                />
-              ) : (
-                <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-slate-100 to-slate-200 dark:from-zinc-800 dark:to-zinc-900 text-black dark:text-white p-6">
-                  <span className="text-4xl font-black tracking-tight">
-                    {getInitials(detailMentor.name)}
-                  </span>
-                  <span className="text-sm font-semibold text-black/65 dark:text-white/70 mt-1">
-                    {detailMentor.agency}
-                  </span>
-                </div>
-              )}
+            <div className="relative px-6 pt-6 pb-5 w-full bg-gradient-to-b from-slate-50 to-slate-100/75 dark:from-zinc-800/80 dark:to-zinc-900 border-b border-slate-200 dark:border-zinc-700 shrink-0 flex items-center justify-center">
+              <div className="w-36 h-36 sm:w-44 sm:h-44 rounded-2xl overflow-hidden border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 shadow-sm">
+                {!brokenAvatarIds[detailMentor.id] ? (
+                  <img
+                    src={resolveMentorPhoto(detailMentor)}
+                    alt={localizedDetailMentor.name}
+                    width={352}
+                    height={352}
+                    decoding="async"
+                    referrerPolicy="no-referrer"
+                    onError={() =>
+                      setBrokenAvatarIds((prev) => ({ ...prev, [detailMentor.id]: true }))
+                    }
+                    className="w-full h-full object-cover object-top"
+                  />
+                ) : (
+                  <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-slate-100 to-slate-200 dark:from-zinc-800 dark:to-zinc-900 text-black dark:text-white p-4">
+                    <span className="text-4xl font-black tracking-tight">
+                      {getInitials(localizedDetailMentor.name)}
+                    </span>
+                    <span className="text-xs font-semibold text-black/65 dark:text-white/70 mt-1 text-center">
+                      {localizedDetailMentor.agency}
+                    </span>
+                  </div>
+                )}
+              </div>
 
               <button
                 type="button"
@@ -1707,7 +1732,7 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
               <div>
                 <div className="flex flex-wrap items-center gap-1.5 text-xs kbelia-small-caps">
                   <span className={roleTheme.accentTextClass}>
-                    {detailMentor.agency}
+                    {localizedDetailMentor.agency}
                   </span>
                   <span className="text-black/30 dark:text-white/30">·</span>
                   <span className="text-black/60 dark:text-white/65 tabular-nums">
@@ -1720,10 +1745,10 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
                   id="mentor-profile-modal-title"
                   className="text-xl sm:text-2xl font-extrabold text-black dark:text-white tracking-tight mt-1.5 text-balance"
                 >
-                  {detailMentor.name}
+                  {localizedDetailMentor.name}
                 </h2>
                 <p className={`text-sm sm:text-base font-semibold mt-0.5 ${roleTheme.accentTextClass}`}>
-                  {detailMentor.title}
+                  {localizedDetailMentor.title}
                 </p>
               </div>
 
@@ -1736,7 +1761,7 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
                       {isEn ? 'Agency' : 'Agensi'}
                     </span>
                     <span className="font-semibold text-black dark:text-white">
-                      {detailMentor.agency}
+                      {localizedDetailMentor.agency}
                     </span>
                   </div>
                 </div>
@@ -1761,7 +1786,7 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
                   {isEn ? 'Advisor Background & Bio' : 'Latar Belakang & Pengalaman'}
                 </h3>
                 <p className="text-sm sm:text-base text-black/75 dark:text-white/80 leading-relaxed whitespace-pre-line kbelia-prose">
-                  {detailMentor.bio}
+                  {localizedDetailMentor.bio}
                 </p>
               </div>
 
@@ -1770,7 +1795,7 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
                   {isEn ? 'Areas of Expertise' : 'Bidang Kepakaran'}
                 </h3>
                 <p className="text-sm font-medium text-black dark:text-white leading-relaxed">
-                  {detailMentor.expertise.join(' · ')}
+                  {localizedDetailMentor.expertise.join(' · ')}
                 </p>
               </div>
             </div>
@@ -1812,7 +1837,8 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
             </div>
           </div>
         </div>
-      )}
+        );
+      })()}
     </div>
   );
 };

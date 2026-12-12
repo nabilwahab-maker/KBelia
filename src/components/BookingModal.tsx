@@ -286,7 +286,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
         slotName: currentSlot.name,
         hubLocation: currentSlot.hubLocation,
         applicantId: user.uid,
-        applicantName: userProfile?.fullName || user.displayName || 'Usahawan Belia',
+        applicantName: userProfile?.fullName || user.displayName || (isEn ? 'Youth Entrepreneur' : 'Usahawan Belia'),
         applicantEmail: user.email || '',
         applicantPhone: phone || userProfile?.phone || '+60',
         applicantMyKad: icNumber.trim() || undefined,

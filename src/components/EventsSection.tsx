@@ -470,7 +470,11 @@ export const EventsSection: React.FC = () => {
                     )}
 
                     <a
-                      href={`https://wa.me/${featuredEvent.whatsappContact}?text=Salam%20Penganjur,%20saya%20berminat%20dengan%20${encodeURIComponent(featuredEvent.title)}`}
+                      href={`https://wa.me/${featuredEvent.whatsappContact}?text=${encodeURIComponent(
+                        isEn
+                          ? `Hello Organizer, I am interested in ${featuredEvent.title}`
+                          : `Salam Penganjur, saya berminat dengan ${featuredEvent.title}`
+                      )}`}
                       target="_blank"
                       rel="noreferrer"
                       className={`py-1.5 px-3 text-xs sm:text-sm inline-flex items-center gap-1.5 ${roleTheme.secondaryButtonClass}`}
@@ -619,11 +623,16 @@ export const EventsSection: React.FC = () => {
                             )}
 
                             <a
-                              href={`https://wa.me/${evt.whatsappContact}?text=Salam%20Penganjur,%20saya%20berminat%20dengan%20${encodeURIComponent(evt.title)}`}
+                              href={`https://wa.me/${evt.whatsappContact}?text=${encodeURIComponent(
+                                isEn
+                                  ? `Hello Organizer, I am interested in ${evt.title}`
+                                  : `Salam Penganjur, saya berminat dengan ${evt.title}`
+                              )}`}
                               target="_blank"
                               rel="noreferrer"
                               className={roleTheme.iconButtonClass}
-                              title="WhatsApp Penganjur"
+                              title={isEn ? 'WhatsApp Organizer' : 'WhatsApp Penganjur'}
+                              aria-label={isEn ? 'WhatsApp Organizer' : 'WhatsApp Penganjur'}
                             >
                               <MessageCircle className="w-4 h-4" />
                             </a>

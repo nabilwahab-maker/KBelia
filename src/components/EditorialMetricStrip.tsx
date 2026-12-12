@@ -14,7 +14,7 @@ export interface EditorialMetricItem {
   id: string;
   label: string;
   value: string | number;
-  summary: string;
+  summary?: string | null;
   highlightTone?: 'primary' | 'secondary' | 'neutral';
   visualKind?: MetricVisualKind;
   onClick?: () => void;
@@ -38,6 +38,7 @@ const MetricCell: React.FC<{
         : 'secondary'
       : item.highlightTone ?? 'primary';
 
+  const summaryText = item.summary?.trim() || '';
   const Tag = item.onClick ? 'button' : 'div';
 
   return (
@@ -45,7 +46,7 @@ const MetricCell: React.FC<{
       type={item.onClick ? 'button' : undefined}
       onClick={item.onClick}
       style={{ '--stagger': index } as React.CSSProperties}
-      className={`animate-dashboard-card group relative px-4 py-3 text-left transition-colors duration-200 flex flex-col justify-between gap-1.5 min-w-0 ${
+      className={`animate-dashboard-card group relative px-4 py-3.5 text-left transition-colors duration-200 flex flex-col justify-start gap-2 min-w-0 ${
         item.onClick
           ? 'cursor-pointer hover:bg-black/[0.025] dark:hover:bg-white/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-current'
           : ''
@@ -54,7 +55,7 @@ const MetricCell: React.FC<{
       <div className="flex items-center justify-between gap-2">
         <span
           title={item.label}
-          className="text-xs font-semibold text-slate-600 dark:text-stone-300/90 leading-snug truncate kbelia-trim"
+          className="text-xs font-semibold text-slate-600 dark:text-stone-300/90 leading-normal truncate"
         >
           <AcronymText text={item.label} />
         </span>
@@ -64,7 +65,7 @@ const MetricCell: React.FC<{
       </div>
 
       <div className="flex items-center justify-between gap-2.5">
-        <div className="font-display text-xl sm:text-2xl font-bold font-mono tabular-nums tracking-tight leading-none break-words min-w-0 kbelia-trim">
+        <div className="font-display text-xl sm:text-2xl font-bold font-mono tabular-nums tracking-tight leading-snug break-words min-w-0">
           <LivingNumber
             value={item.value}
             role={role}
@@ -75,13 +76,15 @@ const MetricCell: React.FC<{
         <MetricMicroSvg
           kind={visualKind}
           role={role}
-          className="w-9 h-9 transition-transform duration-200 group-hover:scale-105"
+          className="w-9 h-9 shrink-0 transition-transform duration-200 group-hover:scale-105"
         />
       </div>
 
-      <p className="text-xs text-slate-500 dark:text-stone-400 leading-snug truncate kbelia-prose">
-        <AcronymText text={item.summary} />
-      </p>
+      {summaryText && (
+        <p className="text-xs text-slate-500 dark:text-stone-400 leading-normal truncate kbelia-prose">
+          <AcronymText text={summaryText} />
+        </p>
+      )}
     </Tag>
   );
 };
