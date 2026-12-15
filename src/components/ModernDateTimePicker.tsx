@@ -128,8 +128,14 @@ export const toLocalIsoDate = (date: Date): string => {
 export const parseIsoToDate = (iso: string): Date | null => {
   const m = iso.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (!m) return null;
-  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12, 0, 0, 0);
-  return Number.isNaN(d.getTime()) ? null : d;
+  const year = Number(m[1]);
+  const month = Number(m[2]) - 1;
+  const day = Number(m[3]);
+  const d = new Date(year, month, day, 12, 0, 0, 0);
+  if (Number.isNaN(d.getTime()) || d.getFullYear() !== year || d.getMonth() !== month || d.getDate() !== day) {
+    return null;
+  }
+  return d;
 };
 
 export const addDaysIso = (iso: string, days: number): string => {
@@ -138,21 +144,85 @@ export const addDaysIso = (iso: string, days: number): string => {
   return toLocalIsoDate(d);
 };
 
+function parseSingleFlexibleDateToken(raw: string): string | null {
+  const cleaned = raw.trim().replace(/\([^)]*\)/g, '').trim();
+  if (!cleaned) return null;
+
+  // 1. YYYY-MM-DD or YYYY/MM/DD
+  const isoMatch = cleaned.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);
+  if (isoMatch) {
+    const y = Number(isoMatch[1]);
+    const m = Number(isoMatch[2]) - 1;
+    const day = Number(isoMatch[3]);
+    const dt = new Date(y, m, day, 12, 0, 0);
+    if (dt.getFullYear() === y && dt.getMonth() === m && dt.getDate() === day) {
+      return toLocalIsoDate(dt);
+    }
+  }
+
+  // 2. DD/MM/YYYY or DD-MM-YYYY or DD.MM.YYYY
+  const dmyMatch = cleaned.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/);
+  if (dmyMatch) {
+    const day = Number(dmyMatch[1]);
+    const m = Number(dmyMatch[2]) - 1;
+    const y = Number(dmyMatch[3]);
+    const dt = new Date(y, m, day, 12, 0, 0);
+    if (dt.getFullYear() === y && dt.getMonth() === m && dt.getDate() === day) {
+      return toLocalIsoDate(dt);
+    }
+  }
+
+  // 3. "14 Dis 2026" or "14 Disember 2026" or "14 Dec 2026"
+  const textMatch = cleaned.match(/^(\d{1,2})\s+([A-Za-z]+),?\s+(\d{4})$/);
+  if (textMatch) {
+    const mon = MONTH_NAME_MAP[textMatch[2].toLowerCase()];
+    if (mon !== undefined) {
+      const y = Number(textMatch[3]);
+      const day = Number(textMatch[1]);
+      const dt = new Date(y, mon, day, 12, 0, 0);
+      if (dt.getFullYear() === y && dt.getMonth() === mon && dt.getDate() === day) {
+        return toLocalIsoDate(dt);
+      }
+    }
+  }
+
+  return null;
+}
+
 export const parseDateValueToRange = (
   raw?: string
 ): { startIso: string | null; endIso: string | null; isRange: boolean } => {
   if (!raw || !raw.trim()) return { startIso: null, endIso: null, isRange: false };
   const cleaned = raw.trim().replace(/\([^)]*\)/g, '').trim();
 
-  // ISO single date: YYYY-MM-DD
-  if (/^\d{4}-\d{2}-\d{2}$/.test(cleaned)) {
-    return { startIso: cleaned, endIso: null, isRange: false };
+  const single = parseSingleFlexibleDateToken(cleaned);
+  if (single) {
+    return { startIso: single, endIso: null, isRange: false };
   }
 
-  // ISO range: YYYY-MM-DD - YYYY-MM-DD
-  const isoRangeMatch = cleaned.match(/^(\d{4}-\d{2}-\d{2})\s*[-–]\s*(\d{4}-\d{2}-\d{2})$/);
+  // Generic split for ranges with " - " or " – "
+  const splitRange = cleaned.split(/\s+[-–]\s+|\s*–\s*/);
+  if (splitRange.length === 2) {
+    const s = parseSingleFlexibleDateToken(splitRange[0]);
+    const e = parseSingleFlexibleDateToken(splitRange[1]);
+    if (s && e) {
+      return { startIso: s <= e ? s : e, endIso: s <= e ? e : s, isRange: true };
+    }
+  }
+
+  // Compact numeric ranges without spaces around hyphen: "14/12/2026-16/12/2026" or "2026-12-14-2026-12-16"
+  const isoRangeMatch = cleaned.match(/^(\d{4}[-/.]\d{1,2}[-/.]\d{1,2})\s*[-–]\s*(\d{4}[-/.]\d{1,2}[-/.]\d{1,2})$/);
   if (isoRangeMatch) {
-    return { startIso: isoRangeMatch[1], endIso: isoRangeMatch[2], isRange: true };
+    const s = parseSingleFlexibleDateToken(isoRangeMatch[1]);
+    const e = parseSingleFlexibleDateToken(isoRangeMatch[2]);
+    if (s && e) return { startIso: s <= e ? s : e, endIso: s <= e ? e : s, isRange: true };
+  }
+
+  const dmyRangeMatch = cleaned.match(/^(\d{1,2}[-/.]\d{1,2}[-/.]\d{4})\s*[-–]\s*(\d{1,2}[-/.]\d{1,2}[-/.]\d{4})$/);
+  if (dmyRangeMatch) {
+    const s = parseSingleFlexibleDateToken(dmyRangeMatch[1]);
+    const e = parseSingleFlexibleDateToken(dmyRangeMatch[2]);
+    if (s && e) return { startIso: s <= e ? s : e, endIso: s <= e ? e : s, isRange: true };
   }
 
   // Range with same month/year: "12 - 14 Ogos 2026" or "12–14 Mac 2026"
@@ -163,7 +233,7 @@ export const parseDateValueToRange = (
       const y = Number(sameMonthRange[4]);
       const d1 = toLocalIsoDate(new Date(y, mon, Number(sameMonthRange[1]), 12, 0, 0));
       const d2 = toLocalIsoDate(new Date(y, mon, Number(sameMonthRange[2]), 12, 0, 0));
-      return { startIso: d1, endIso: d2, isRange: true };
+      return { startIso: d1 <= d2 ? d1 : d2, endIso: d1 <= d2 ? d2 : d1, isRange: true };
     }
   }
 
@@ -196,19 +266,6 @@ export const parseDateValueToRange = (
         startIso: toLocalIsoDate(new Date(Number(fullRange[3]), m1, Number(fullRange[1]), 12, 0, 0)),
         endIso: toLocalIsoDate(new Date(Number(fullRange[6]), m2, Number(fullRange[4]), 12, 0, 0)),
         isRange: true
-      };
-    }
-  }
-
-  // Single Malay/English date: "28 Mac 2026" or "25 Disember 2026"
-  const singleText = cleaned.match(/^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})$/);
-  if (singleText) {
-    const mon = MONTH_NAME_MAP[singleText[2].toLowerCase()];
-    if (mon !== undefined) {
-      return {
-        startIso: toLocalIsoDate(new Date(Number(singleText[3]), mon, Number(singleText[1]), 12, 0, 0)),
-        endIso: null,
-        isRange: false
       };
     }
   }
@@ -286,6 +343,7 @@ export interface ModernDatePickerProps {
   accentColor?: 'blue' | 'teal' | 'emerald' | 'amber' | 'indigo';
   className?: string;
   clearable?: boolean;
+  id?: string;
 }
 
 interface PopoverCoords {
@@ -297,7 +355,7 @@ interface PopoverCoords {
 
 const usePortalPopoverPosition = (
   isOpen: boolean,
-  triggerRef: React.RefObject<HTMLButtonElement | null>,
+  triggerRef: React.RefObject<HTMLElement | null>,
   panelRef: React.RefObject<HTMLDivElement | null>,
   desiredWidth: number,
   estimatedHeight: number
@@ -311,9 +369,9 @@ const usePortalPopoverPosition = (
     }
 
     const updatePosition = () => {
-      const btn = triggerRef.current;
-      if (!btn) return;
-      const rect = btn.getBoundingClientRect();
+      const anchor = triggerRef.current;
+      if (!anchor) return;
+      const rect = anchor.getBoundingClientRect();
       const vw = window.innerWidth;
       const vh = window.innerHeight;
       const panelWidth = Math.min(desiredWidth, vw - 16);
@@ -366,20 +424,42 @@ export const ModernDatePicker: React.FC<ModernDatePickerProps> = ({
   isEn: isEnProp,
   accentColor,
   className = '',
-  clearable = false
+  clearable = false,
+  id
 }) => {
   const { isAdmin, isMentor } = useAuth();
   const { language } = useLanguage();
   const isEn = isEnProp ?? (language === 'en');
   const resolvedAccentColor = accentColor || (isAdmin ? 'amber' : isMentor ? 'blue' : 'emerald');
   const [isOpen, setIsOpen] = useState(false);
-  const triggerRef = useRef<HTMLButtonElement>(null);
+  const triggerContainerRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
   const parsed = useMemo(() => parseDateValueToRange(value), [value]);
   const [isRangeMode, setIsRangeMode] = useState<boolean>(allowRange && parsed.isRange);
   const [rangeDraftStart, setRangeDraftStart] = useState<string | null>(parsed.startIso);
   const [hoverIso, setHoverIso] = useState<string | null>(null);
+
+  const displayLabel = useMemo(() => {
+    if (!value || !value.trim()) return '';
+    if (valueFormat === 'iso' && parsed.startIso) {
+      if (parsed.isRange && parsed.endIso) {
+        return formatDateRangeMalay(parsed.startIso, parsed.endIso, isEn);
+      }
+      return formatSingleDateHuman(parsed.startIso, { withWeekday: true, shortMonth: true, isEn });
+    }
+    return value;
+  }, [value, valueFormat, parsed.startIso, parsed.endIso, parsed.isRange, isEn]);
+
+  const [draftText, setDraftText] = useState<string>(displayLabel);
+  const [isEditingText, setIsEditingText] = useState(false);
+
+  useEffect(() => {
+    if (!isEditingText) {
+      setDraftText(displayLabel);
+    }
+  }, [displayLabel, isEditingText]);
 
   const todayIso = useMemo(() => toLocalIsoDate(new Date()), []);
   const initialDate = useMemo(
@@ -401,11 +481,64 @@ export const ModernDatePicker: React.FC<ModernDatePickerProps> = ({
     }
   }, [isOpen, parsed.startIso, parsed.isRange, allowRange, minDate, todayIso]);
 
+  const formatOutputSingle = (iso: string): string => {
+    if (valueFormat === 'iso') return iso;
+    if (valueFormat === 'malay-day') {
+      return formatSingleDateHuman(iso, { withWeekday: true, isEn });
+    }
+    return formatSingleDateHuman(iso, { withWeekday: false, isEn });
+  };
+
+  const commitManualDateText = (rawText: string) => {
+    const trimmed = rawText.trim();
+    if (!trimmed) {
+      if (clearable) {
+        onChange('');
+      } else {
+        setDraftText(displayLabel);
+      }
+      return;
+    }
+
+    if (
+      allowOngoingPreset &&
+      (trimmed.toLowerCase() === 'sepanjang bulan' || trimmed.toLowerCase() === 'throughout the month')
+    ) {
+      const normalized = isEn ? 'Throughout the Month' : 'Sepanjang Bulan';
+      onChange(normalized);
+      setDraftText(normalized);
+      return;
+    }
+
+    const parsedInput = parseDateValueToRange(trimmed);
+    if (parsedInput.startIso) {
+      let start = parsedInput.startIso;
+      if (minDate && start < minDate) {
+        start = minDate;
+      }
+      if (allowRange && parsedInput.isRange && parsedInput.endIso) {
+        const end = parsedInput.endIso < start ? start : parsedInput.endIso;
+        const formatted = valueFormat === 'iso' ? `${start} - ${end}` : formatDateRangeMalay(start, end, isEn);
+        onChange(formatted);
+        setViewYear(Number(start.slice(0, 4)));
+        setViewMonth(Number(start.slice(5, 7)) - 1);
+      } else {
+        onChange(formatOutputSingle(start));
+        setViewYear(Number(start.slice(0, 4)));
+        setViewMonth(Number(start.slice(5, 7)) - 1);
+      }
+      return;
+    }
+
+    // Revert if unrecognized so stored value stays valid
+    setDraftText(displayLabel);
+  };
+
   useEffect(() => {
     if (!isOpen) return;
     const onPointerDown = (e: MouseEvent) => {
       const target = e.target as Node;
-      if (triggerRef.current?.contains(target) || panelRef.current?.contains(target)) {
+      if (triggerContainerRef.current?.contains(target) || panelRef.current?.contains(target)) {
         return;
       }
       setIsOpen(false);
@@ -421,12 +554,12 @@ export const ModernDatePicker: React.FC<ModernDatePickerProps> = ({
     };
   }, [isOpen]);
 
-  const coords = usePortalPopoverPosition(isOpen, triggerRef, panelRef, 336, 405);
+  const coords = usePortalPopoverPosition(isOpen, triggerContainerRef, panelRef, 336, 405);
 
   const accentClasses =
     resolvedAccentColor === 'teal' || resolvedAccentColor === 'emerald'
       ? {
-          ring: 'focus:ring-[#10B981]/25 focus:border-[#0B6E52] dark:focus:border-[#34D399]',
+          ring: 'focus-within:ring-2 focus-within:ring-[#10B981]/25 focus-within:border-[#0B6E52] dark:focus-within:border-[#34D399]',
           openBorder: 'border-[#0B6E52] dark:border-[#34D399] ring-2 ring-[#10B981]/25 bg-white dark:bg-[#0F1714]',
           selected: 'bg-[#0B6E52] dark:bg-[#10B981] text-white dark:text-[#08120E] font-bold shadow-xs',
           inRange: 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-900 dark:text-emerald-200',
@@ -435,7 +568,7 @@ export const ModernDatePicker: React.FC<ModernDatePickerProps> = ({
         }
       : resolvedAccentColor === 'amber' || resolvedAccentColor === 'indigo'
       ? {
-          ring: 'focus:ring-[#D98A4E]/25 focus:border-[#9A5628] dark:focus:border-[#D98A4E]',
+          ring: 'focus-within:ring-2 focus-within:ring-[#D98A4E]/25 focus-within:border-[#9A5628] dark:focus-within:border-[#D98A4E]',
           openBorder: 'border-[#9A5628] dark:border-[#D98A4E] ring-2 ring-[#D98A4E]/25 bg-white dark:bg-[#141210]',
           selected: 'bg-[#9A5628] dark:bg-[#D98A4E] text-white dark:text-[#141312] font-bold shadow-xs',
           inRange: 'bg-[#F5EDE4] dark:bg-[#2A221B] text-[#7D451F] dark:text-[#E8B184]',
@@ -443,7 +576,7 @@ export const ModernDatePicker: React.FC<ModernDatePickerProps> = ({
           activeChip: 'bg-[#9A5628] dark:bg-[#D98A4E] text-white dark:text-[#141312] border-[#9A5628] dark:border-[#D98A4E]'
         }
       : {
-          ring: 'focus:ring-[#38BDF8]/25 focus:border-[#1D4ED8] dark:focus:border-[#38BDF8]',
+          ring: 'focus-within:ring-2 focus-within:ring-[#38BDF8]/25 focus-within:border-[#1D4ED8] dark:focus-within:border-[#38BDF8]',
           openBorder: 'border-[#1D4ED8] dark:border-[#38BDF8] ring-2 ring-[#38BDF8]/25 bg-white dark:bg-[#0D141C]',
           selected: 'bg-[#1D4ED8] dark:bg-[#0EA5E9] text-white dark:text-[#07111A] font-bold shadow-xs',
           inRange: 'bg-sky-50 dark:bg-sky-950/60 text-sky-900 dark:text-sky-200',
@@ -451,20 +584,11 @@ export const ModernDatePicker: React.FC<ModernDatePickerProps> = ({
           activeChip: 'bg-[#1D4ED8] dark:bg-[#0EA5E9] text-white dark:text-[#07111A] border-[#1D4ED8] dark:border-[#0EA5E9]'
         };
 
-  const formatOutputSingle = (iso: string): string => {
-    if (valueFormat === 'iso') return iso;
-    if (valueFormat === 'malay-day') {
-      return formatSingleDateHuman(iso, { withWeekday: true, isEn });
-    }
-    return formatSingleDateHuman(iso, { withWeekday: false, isEn });
-  };
-
   const handleSelectIsoDay = (iso: string) => {
     if (minDate && iso < minDate) return;
 
     if (allowRange && isRangeMode) {
       if (!rangeDraftStart || (parsed.startIso && parsed.endIso && rangeDraftStart === parsed.startIso)) {
-        // Begin a new range
         setRangeDraftStart(iso);
         return;
       }
@@ -476,11 +600,13 @@ export const ModernDatePicker: React.FC<ModernDatePickerProps> = ({
         onChange(formatDateRangeMalay(start, end, isEn));
       }
       setRangeDraftStart(null);
+      setIsEditingText(false);
       setIsOpen(false);
       return;
     }
 
     onChange(formatOutputSingle(iso));
+    setIsEditingText(false);
     setIsOpen(false);
   };
 
@@ -529,14 +655,6 @@ export const ModernDatePicker: React.FC<ModernDatePickerProps> = ({
     return cells;
   }, [viewYear, viewMonth]);
 
-  const displayLabel = useMemo(() => {
-    if (!value || !value.trim()) return '';
-    if (valueFormat === 'iso' && parsed.startIso) {
-      return formatSingleDateHuman(parsed.startIso, { withWeekday: true, shortMonth: true, isEn });
-    }
-    return value;
-  }, [value, valueFormat, parsed.startIso, isEn]);
-
   const defaultQuickShortcuts: QuickDateOption[] = useMemo(() => {
     if (quickDates && quickDates.length > 0) return quickDates;
     const baseIso = minDate && minDate > todayIso ? minDate : todayIso;
@@ -575,35 +693,88 @@ export const ModernDatePicker: React.FC<ModernDatePickerProps> = ({
 
   return (
     <>
-      <button
-        ref={triggerRef}
-        type="button"
-        disabled={disabled}
-        onClick={() => !disabled && setIsOpen((prev) => !prev)}
-        className={`w-full flex items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] bg-white/85 dark:bg-stone-900/85 border ${
+      <div
+        ref={triggerContainerRef}
+        className={`w-full min-h-[2.75rem] flex items-center gap-2 pl-3.5 pr-1.5 rounded-xl text-sm sm:text-[0.9375rem] bg-white/85 dark:bg-stone-900/85 border ${
           isOpen
             ? accentClasses.openBorder
             : 'border-stone-300 dark:border-stone-700 hover:border-stone-400 dark:hover:border-stone-500'
-        } text-left transition-all duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none ${accentClasses.ring} ${className}`}
+        } transition-all duration-150 ${disabled ? 'opacity-50 cursor-not-allowed' : ''} ${accentClasses.ring} ${className}`}
       >
-        <div className="flex items-center gap-2.5 min-w-0">
-          <Calendar className="w-4 h-4 text-black/65 dark:text-white/70 shrink-0" />
-          <span
-            className={`truncate tabular-nums ${
-              displayLabel
-                ? 'font-semibold text-black dark:text-white'
-                : 'font-normal text-black/50 dark:text-white/50'
-            }`}
-          >
-            {displayLabel || placeholder || (isEn ? 'Select date' : 'Pilih tarikh')}
-          </span>
-        </div>
-        <ChevronDown
-          className={`w-4 h-4 text-black/55 dark:text-white/60 shrink-0 transition-transform duration-150 ${
-            isOpen ? 'rotate-180' : ''
-          }`}
+        <Calendar className="w-4 h-4 text-black/60 dark:text-white/65 shrink-0 pointer-events-none" aria-hidden="true" />
+        <input
+          ref={inputRef}
+          id={id}
+          type="text"
+          data-inline-input="true"
+          disabled={disabled}
+          value={isEditingText ? draftText : displayLabel}
+          placeholder={placeholder || (isEn ? 'DD/MM/YYYY or select date' : 'DD/MM/YYYY atau pilih tarikh')}
+          onFocus={() => {
+            if (disabled) return;
+            setIsEditingText(true);
+            if (!isOpen) setIsOpen(true);
+          }}
+          onClick={() => {
+            if (!disabled && !isOpen) setIsOpen(true);
+          }}
+          onChange={(e) => {
+            const next = e.target.value;
+            setDraftText(next);
+            const liveParsed = parseDateValueToRange(next);
+            if (liveParsed.startIso) {
+              setViewYear(Number(liveParsed.startIso.slice(0, 4)));
+              setViewMonth(Number(liveParsed.startIso.slice(5, 7)) - 1);
+            }
+          }}
+          onBlur={() => {
+            setIsEditingText(false);
+            commitManualDateText(draftText);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              setIsEditingText(false);
+              commitManualDateText(draftText);
+              setIsOpen(false);
+              inputRef.current?.blur();
+            } else if (e.key === 'ArrowDown') {
+              setIsOpen(true);
+            } else if (e.key === 'Escape') {
+              setDraftText(displayLabel);
+              setIsOpen(false);
+            }
+          }}
+          className="flex-1 min-w-0 bg-transparent border-0 outline-none py-2 text-sm sm:text-[0.9375rem] font-medium tabular-nums text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45"
         />
-      </button>
+        {clearable && value && !disabled && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onChange('');
+              setDraftText('');
+              setRangeDraftStart(null);
+            }}
+            aria-label={isEn ? 'Clear date' : 'Kosongkan tarikh'}
+            className="w-7 h-7 rounded-lg flex items-center justify-center text-black/45 hover:text-black dark:text-white/50 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        )}
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => !disabled && setIsOpen((prev) => !prev)}
+          aria-label={isEn ? 'Open calendar picker' : 'Buka kalendar'}
+          aria-expanded={isOpen}
+          className="w-8 h-8 rounded-lg flex items-center justify-center text-black/60 dark:text-white/65 hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+        >
+          <ChevronDown
+            className={`w-4 h-4 transition-transform duration-150 ${isOpen ? 'rotate-180' : ''}`}
+          />
+        </button>
+      </div>
 
       {isOpen &&
         coords &&
@@ -671,6 +842,7 @@ export const ModernDatePicker: React.FC<ModernDatePickerProps> = ({
                         onClick={() => {
                           onChange(shortcut.value);
                           setRangeDraftStart(null);
+                          setIsEditingText(false);
                           setIsOpen(false);
                         }}
                         className={`px-2.5 py-1.5 rounded-lg text-[0.8125rem] font-semibold border transition-colors cursor-pointer ${
@@ -716,7 +888,7 @@ export const ModernDatePicker: React.FC<ModernDatePickerProps> = ({
                   value={viewMonth}
                   onChange={(e) => setViewMonth(Number(e.target.value))}
                   aria-label={isEn ? 'Month' : 'Bulan'}
-                  className="px-2 py-1.5 rounded-lg text-sm font-bold bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-black dark:text-white cursor-pointer focus:outline-none"
+                  className="!min-h-0 px-2 py-1.5 rounded-lg text-sm font-bold bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-black dark:text-white cursor-pointer focus:outline-none"
                 >
                   {monthNames.map((mName, idx) => (
                     <option key={mName} value={idx}>
@@ -728,7 +900,7 @@ export const ModernDatePicker: React.FC<ModernDatePickerProps> = ({
                   value={viewYear}
                   onChange={(e) => setViewYear(Number(e.target.value))}
                   aria-label={isEn ? 'Year' : 'Tahun'}
-                  className="px-2 py-1.5 rounded-lg text-sm font-bold tabular-nums bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-black dark:text-white cursor-pointer focus:outline-none"
+                  className="!min-h-0 px-2 py-1.5 rounded-lg text-sm font-bold tabular-nums bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-black dark:text-white cursor-pointer focus:outline-none"
                 >
                   {yearOptions.map((y) => (
                     <option key={y} value={y}>
@@ -831,6 +1003,7 @@ export const ModernDatePicker: React.FC<ModernDatePickerProps> = ({
                   type="button"
                   onClick={() => {
                     onChange('');
+                    setDraftText('');
                     setRangeDraftStart(null);
                     setIsOpen(false);
                   }}
@@ -841,7 +1014,7 @@ export const ModernDatePicker: React.FC<ModernDatePickerProps> = ({
                 </button>
               ) : (
                 <span className="text-[0.8125rem] font-medium text-black/60 dark:text-white/65 truncate">
-                  {value ? value : isEn ? 'Pick a date' : 'Pilih tarikh'}
+                  {value ? value : isEn ? 'Type or pick a date' : 'Taip atau pilih tarikh'}
                 </span>
               )}
 
@@ -861,7 +1034,7 @@ export const ModernDatePicker: React.FC<ModernDatePickerProps> = ({
 };
 
 // ============================================================================
-// MODERN TIME PICKER COMPONENT
+// MODERN TIME PICKER COMPONENT (TAIP TERUS + PEMILIH JAM DALAM SATU KOTAK)
 // ============================================================================
 
 export interface QuickTimeSlotOption {
@@ -874,6 +1047,7 @@ export interface ModernTimePickerProps {
   onChange: (value: string) => void;
   mode?: 'single' | 'range';
   allowRangeToggle?: boolean;
+  allowCustomText?: boolean;
   formatStyle?: '12h-pg' | '12h-am';
   quickSlots?: QuickTimeSlotOption[];
   defaultDurationMinutes?: number;
@@ -882,6 +1056,7 @@ export interface ModernTimePickerProps {
   isEn?: boolean;
   accentColor?: 'blue' | 'teal' | 'emerald' | 'amber' | 'indigo';
   className?: string;
+  id?: string;
 }
 
 interface Parsed12hTime {
@@ -890,15 +1065,20 @@ interface Parsed12hTime {
   meridiem: 'AM' | 'PM';
 }
 
-const parseSingle12hToken = (token: string): Parsed12hTime | null => {
-  const m = token
-    .trim()
-    .toUpperCase()
-    .match(/(\d{1,2})[:.](\d{2})\s*(PG|PTG|MLM|AM|PM)?/);
+export const parseSingle12hToken = (token: string): Parsed12hTime | null => {
+  const cleaned = token.trim().toUpperCase();
+  if (!cleaned) return null;
+
+  // Support 14:30, 08.30 PG, 9am, 2:30 PTG, 9:00 MLM
+  const m = cleaned.match(/(\d{1,2})(?:[:.](\d{2}))?\s*(PG|PTG|MLM|AM|PM)?/);
   if (!m) return null;
   let h = Number(m[1]);
-  const min = Math.min(59, Math.max(0, Number(m[2])));
+  const min = m[2] !== undefined ? Math.min(59, Math.max(0, Number(m[2]))) : 0;
   const suffix = m[3] || '';
+
+  // Avoid treating plain small integers like "24 Jam" as hour if suffix is missing and no colon
+  if (m[2] === undefined && !suffix) return null;
+  if (h > 23) return null;
 
   let meridiem: 'AM' | 'PM' = 'AM';
   if (suffix === 'PM' || suffix === 'PTG' || suffix === 'MLM') {
@@ -915,7 +1095,7 @@ const parseSingle12hToken = (token: string): Parsed12hTime | null => {
   return { hour12: Math.min(12, Math.max(1, h)), minute: min, meridiem };
 };
 
-const toTotalMinutes = (t: Parsed12hTime): number => {
+export const toTotalMinutes = (t: Parsed12hTime): number => {
   let h24 = t.hour12 % 12;
   if (t.meridiem === 'PM') h24 += 12;
   return h24 * 60 + t.minute;
@@ -944,27 +1124,34 @@ const formatSingleTime = (t: Parsed12hTime, style: '12h-pg' | '12h-am'): string 
 const parseTimeValue = (
   raw: string,
   defaultDurationMinutes: number
-): { start: Parsed12hTime; end: Parsed12hTime; isRange: boolean } => {
-  const fallbackStart: Parsed12hTime = { hour12: 10, minute: 0, meridiem: 'AM' };
+): { start: Parsed12hTime; end: Parsed12hTime; isRange: boolean; hasRecognizedTime: boolean } => {
+  const fallbackStart: Parsed12hTime = { hour12: 9, minute: 0, meridiem: 'AM' };
   const fallbackEnd = fromTotalMinutes(toTotalMinutes(fallbackStart) + defaultDurationMinutes);
 
   if (!raw || !raw.trim()) {
-    return { start: fallbackStart, end: fallbackEnd, isRange: false };
+    return { start: fallbackStart, end: fallbackEnd, isRange: false, hasRecognizedTime: false };
   }
 
   const parts = raw.split(/\s*[-–]\s*/);
   if (parts.length >= 2) {
-    const s = parseSingle12hToken(parts[0]) || fallbackStart;
-    const e = parseSingle12hToken(parts[1]) || fromTotalMinutes(toTotalMinutes(s) + defaultDurationMinutes);
-    return { start: s, end: e, isRange: true };
+    const s = parseSingle12hToken(parts[0]);
+    const e = parseSingle12hToken(parts[1]);
+    if (s && e) {
+      return { start: s, end: e, isRange: true, hasRecognizedTime: true };
+    }
   }
 
-  const s = parseSingle12hToken(raw) || fallbackStart;
-  return {
-    start: s,
-    end: fromTotalMinutes(toTotalMinutes(s) + defaultDurationMinutes),
-    isRange: false
-  };
+  const s = parseSingle12hToken(raw);
+  if (s) {
+    return {
+      start: s,
+      end: fromTotalMinutes(toTotalMinutes(s) + defaultDurationMinutes),
+      isRange: false,
+      hasRecognizedTime: true
+    };
+  }
+
+  return { start: fallbackStart, end: fallbackEnd, isRange: false, hasRecognizedTime: false };
 };
 
 export const ModernTimePicker: React.FC<ModernTimePickerProps> = ({
@@ -972,6 +1159,7 @@ export const ModernTimePicker: React.FC<ModernTimePickerProps> = ({
   onChange,
   mode = 'single',
   allowRangeToggle = false,
+  allowCustomText = false,
   formatStyle: formatStyleProp,
   quickSlots,
   defaultDurationMinutes = 60,
@@ -979,7 +1167,8 @@ export const ModernTimePicker: React.FC<ModernTimePickerProps> = ({
   disabled = false,
   isEn: isEnProp,
   accentColor,
-  className = ''
+  className = '',
+  id
 }) => {
   const { isAdmin, isMentor } = useAuth();
   const { language } = useLanguage();
@@ -987,7 +1176,8 @@ export const ModernTimePicker: React.FC<ModernTimePickerProps> = ({
   const formatStyle = formatStyleProp ?? (isEn ? '12h-am' : '12h-pg');
   const resolvedAccentColor = accentColor || (isAdmin ? 'amber' : isMentor ? 'blue' : 'emerald');
   const [isOpen, setIsOpen] = useState(false);
-  const triggerRef = useRef<HTMLButtonElement>(null);
+  const triggerContainerRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
   const parsed = useMemo(
@@ -999,6 +1189,14 @@ export const ModernTimePicker: React.FC<ModernTimePickerProps> = ({
   const [activeTarget, setActiveTarget] = useState<'start' | 'end'>('start');
   const [startTime, setStartTime] = useState<Parsed12hTime>(parsed.start);
   const [endTime, setEndTime] = useState<Parsed12hTime>(parsed.end);
+  const [draftText, setDraftText] = useState<string>(value || '');
+  const [isEditingText, setIsEditingText] = useState(false);
+
+  useEffect(() => {
+    if (!isEditingText) {
+      setDraftText(value || '');
+    }
+  }, [value, isEditingText]);
 
   useEffect(() => {
     if (isOpen) {
@@ -1013,7 +1211,7 @@ export const ModernTimePicker: React.FC<ModernTimePickerProps> = ({
     if (!isOpen) return;
     const onPointerDown = (e: MouseEvent) => {
       const target = e.target as Node;
-      if (triggerRef.current?.contains(target) || panelRef.current?.contains(target)) {
+      if (triggerContainerRef.current?.contains(target) || panelRef.current?.contains(target)) {
         return;
       }
       setIsOpen(false);
@@ -1029,36 +1227,86 @@ export const ModernTimePicker: React.FC<ModernTimePickerProps> = ({
     };
   }, [isOpen]);
 
-  const coords = usePortalPopoverPosition(isOpen, triggerRef, panelRef, 344, 410);
+  const coords = usePortalPopoverPosition(isOpen, triggerContainerRef, panelRef, 348, 420);
 
   const accentClasses =
     resolvedAccentColor === 'teal' || resolvedAccentColor === 'emerald'
       ? {
-          ring: 'focus:ring-[#10B981]/25 focus:border-[#0B6E52] dark:focus:border-[#34D399]',
+          ring: 'focus-within:ring-2 focus-within:ring-[#10B981]/25 focus-within:border-[#0B6E52] dark:focus-within:border-[#34D399]',
           openBorder: 'border-[#0B6E52] dark:border-[#34D399] ring-2 ring-[#10B981]/25 bg-white dark:bg-[#0F1714]',
           selected: 'bg-[#0B6E52] dark:bg-[#10B981] text-white dark:text-[#08120E] border-[#0B6E52] dark:border-[#10B981] font-bold',
           activeRangeBox: 'bg-emerald-50/90 dark:bg-emerald-950/45 border-[#0B6E52]/50 dark:border-[#34D399]/50'
         }
       : resolvedAccentColor === 'amber' || resolvedAccentColor === 'indigo'
       ? {
-          ring: 'focus:ring-[#D98A4E]/25 focus:border-[#9A5628] dark:focus:border-[#D98A4E]',
+          ring: 'focus-within:ring-2 focus-within:ring-[#D98A4E]/25 focus-within:border-[#9A5628] dark:focus-within:border-[#D98A4E]',
           openBorder: 'border-[#9A5628] dark:border-[#D98A4E] ring-2 ring-[#D98A4E]/25 bg-white dark:bg-[#141210]',
           selected: 'bg-[#9A5628] dark:bg-[#D98A4E] text-white dark:text-[#141312] border-[#9A5628] dark:border-[#D98A4E] font-bold',
           activeRangeBox: 'bg-[#F5EDE4] dark:bg-[#2A221B] border-[#9A5628]/50 dark:border-[#D98A4E]/50'
         }
       : {
-          ring: 'focus:ring-[#38BDF8]/25 focus:border-[#1D4ED8] dark:focus:border-[#38BDF8]',
+          ring: 'focus-within:ring-2 focus-within:ring-[#38BDF8]/25 focus-within:border-[#1D4ED8] dark:focus-within:border-[#38BDF8]',
           openBorder: 'border-[#1D4ED8] dark:border-[#38BDF8] ring-2 ring-[#38BDF8]/25 bg-white dark:bg-[#0D141C]',
           selected: 'bg-[#1D4ED8] dark:bg-[#0EA5E9] text-white dark:text-[#07111A] border-[#1D4ED8] dark:border-[#0EA5E9] font-bold',
           activeRangeBox: 'bg-sky-50/90 dark:bg-sky-950/45 border-[#1D4ED8]/50 dark:border-[#38BDF8]/50'
         };
 
   const commitTime = (nextStart: Parsed12hTime, nextEnd: Parsed12hTime, rangeFlag: boolean) => {
-    if (rangeFlag) {
-      onChange(`${formatSingleTime(nextStart, formatStyle)} - ${formatSingleTime(nextEnd, formatStyle)}`);
-    } else {
-      onChange(formatSingleTime(nextStart, formatStyle));
+    const formatted = rangeFlag
+      ? `${formatSingleTime(nextStart, formatStyle)} - ${formatSingleTime(nextEnd, formatStyle)}`
+      : formatSingleTime(nextStart, formatStyle);
+    onChange(formatted);
+    setDraftText(formatted);
+  };
+
+  const commitManualTimeText = (rawText: string) => {
+    const trimmed = rawText.trim();
+    if (!trimmed) {
+      if (allowCustomText) {
+        onChange('');
+      } else {
+        setDraftText(value || '');
+      }
+      return;
     }
+
+    // Preserve day prefix if user typed "Setiap Hari: 09:00 PG - 10:00 MLM"
+    const prefixMatch = trimmed.match(/^([^0-9:]+:\s*)(.+)$/);
+    if (allowCustomText && prefixMatch) {
+      const prefix = prefixMatch[1];
+      const timePart = parseTimeValue(prefixMatch[2], defaultDurationMinutes);
+      if (timePart.hasRecognizedTime) {
+        const formatted = timePart.isRange
+          ? `${prefix}${formatSingleTime(timePart.start, formatStyle)} - ${formatSingleTime(timePart.end, formatStyle)}`
+          : `${prefix}${formatSingleTime(timePart.start, formatStyle)}`;
+        onChange(formatted);
+        setDraftText(formatted);
+        return;
+      }
+    }
+
+    const parsedManual = parseTimeValue(trimmed, defaultDurationMinutes);
+    if (parsedManual.hasRecognizedTime) {
+      if (parsedManual.isRange || mode === 'range') {
+        setStartTime(parsedManual.start);
+        setEndTime(parsedManual.end);
+        setIsRange(true);
+        commitTime(parsedManual.start, parsedManual.end, true);
+      } else {
+        setStartTime(parsedManual.start);
+        setIsRange(false);
+        commitTime(parsedManual.start, parsedManual.end, false);
+      }
+      return;
+    }
+
+    if (allowCustomText) {
+      onChange(trimmed);
+      setDraftText(trimmed);
+      return;
+    }
+
+    setDraftText(value || '');
   };
 
   const currentEditing = activeTarget === 'start' ? startTime : endTime;
@@ -1085,19 +1333,18 @@ export const ModernTimePicker: React.FC<ModernTimePickerProps> = ({
     if (isRange) {
       if (formatStyle === '12h-am') {
         return [
-          { label: '09:00 AM - 10:00 AM', value: '09:00 AM - 10:00 AM' },
-          { label: '10:00 AM - 11:00 AM', value: '10:00 AM - 11:00 AM' },
-          { label: '11:30 AM - 12:30 PM', value: '11:30 AM - 12:30 PM' },
-          { label: '02:30 PM - 03:30 PM', value: '02:30 PM - 03:30 PM' },
-          { label: '04:00 PM - 05:00 PM', value: '04:00 PM - 05:00 PM' }
+          { label: '08:30 AM - 09:30 PM', value: '08:30 AM - 09:30 PM' },
+          { label: '09:00 AM - 05:30 PM', value: '09:00 AM - 05:30 PM' },
+          { label: '08:00 AM - 05:00 PM', value: '08:00 AM - 05:00 PM' },
+          { label: '10:00 AM - 10:00 PM', value: '10:00 AM - 10:00 PM' }
         ];
       }
       return [
-        { label: '09:00 PG - 01:00 PTG', value: '09:00 PG - 01:00 PTG' },
-        { label: '09:00 PG - 05:00 PTG', value: '09:00 PG - 05:00 PTG' },
-        { label: '10:00 PG - 11:00 PG', value: '10:00 PG - 11:00 PG' },
-        { label: '02:30 PTG - 04:30 PTG', value: '02:30 PTG - 04:30 PTG' },
-        { label: '08:00 MLM - 10:30 MLM', value: '08:00 MLM - 10:30 MLM' }
+        { label: '08:30 PG - 09:30 PTG', value: '08:30 PG - 09:30 MLM' },
+        { label: '09:00 PG - 05:30 PTG', value: '09:00 PG - 05:30 PTG' },
+        { label: '08:00 PG - 05:00 PTG', value: '08:00 PG - 05:00 PTG' },
+        { label: '10:00 PG - 10:00 MLM', value: '10:00 PG - 10:00 MLM' },
+        { label: '02:30 PTG - 04:30 PTG', value: '02:30 PTG - 04:30 PTG' }
       ];
     }
     if (formatStyle === '12h-am') {
@@ -1123,35 +1370,83 @@ export const ModernTimePicker: React.FC<ModernTimePickerProps> = ({
 
   return (
     <>
-      <button
-        ref={triggerRef}
-        type="button"
-        disabled={disabled}
-        onClick={() => !disabled && setIsOpen((prev) => !prev)}
-        className={`w-full flex items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] bg-white/85 dark:bg-stone-900/85 border ${
+      <div
+        ref={triggerContainerRef}
+        className={`w-full min-h-[2.75rem] flex items-center gap-2 pl-3.5 pr-1.5 rounded-xl text-sm sm:text-[0.9375rem] bg-white/85 dark:bg-stone-900/85 border ${
           isOpen
             ? accentClasses.openBorder
             : 'border-stone-300 dark:border-stone-700 hover:border-stone-400 dark:hover:border-stone-500'
-        } text-left transition-all duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none ${accentClasses.ring} ${className}`}
+        } transition-all duration-150 ${disabled ? 'opacity-50 cursor-not-allowed' : ''} ${accentClasses.ring} ${className}`}
       >
-        <div className="flex items-center gap-2.5 min-w-0">
-          <Clock className="w-4 h-4 text-black/65 dark:text-white/70 shrink-0" />
-          <span
-            className={`truncate tabular-nums ${
-              value
-                ? 'font-semibold text-black dark:text-white'
-                : 'font-normal text-black/50 dark:text-white/50'
-            }`}
-          >
-            {value || placeholder || (isEn ? 'Select time' : 'Pilih masa')}
-          </span>
-        </div>
-        <ChevronDown
-          className={`w-4 h-4 text-black/55 dark:text-white/60 shrink-0 transition-transform duration-150 ${
-            isOpen ? 'rotate-180' : ''
-          }`}
+        <Clock className="w-4 h-4 text-black/60 dark:text-white/65 shrink-0 pointer-events-none" aria-hidden="true" />
+        <input
+          ref={inputRef}
+          id={id}
+          type="text"
+          data-inline-input="true"
+          disabled={disabled}
+          value={isEditingText ? draftText : value}
+          placeholder={
+            placeholder ||
+            (mode === 'range'
+              ? isEn
+                ? '09:00 AM - 05:30 PM or select'
+                : '09:00 PG - 05:30 PTG atau pilih'
+              : isEn
+              ? '09:00 AM or select time'
+              : '09:00 PG atau pilih masa')
+          }
+          onFocus={() => {
+            if (disabled) return;
+            setIsEditingText(true);
+            if (!isOpen) setIsOpen(true);
+          }}
+          onClick={() => {
+            if (!disabled && !isOpen) setIsOpen(true);
+          }}
+          onChange={(e) => {
+            const next = e.target.value;
+            setDraftText(next);
+            const liveParsed = parseTimeValue(next, defaultDurationMinutes);
+            if (liveParsed.hasRecognizedTime) {
+              setStartTime(liveParsed.start);
+              setEndTime(liveParsed.end);
+              if (liveParsed.isRange) setIsRange(true);
+            }
+          }}
+          onBlur={() => {
+            setIsEditingText(false);
+            commitManualTimeText(draftText);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              setIsEditingText(false);
+              commitManualTimeText(draftText);
+              setIsOpen(false);
+              inputRef.current?.blur();
+            } else if (e.key === 'ArrowDown') {
+              setIsOpen(true);
+            } else if (e.key === 'Escape') {
+              setDraftText(value || '');
+              setIsOpen(false);
+            }
+          }}
+          className="flex-1 min-w-0 bg-transparent border-0 outline-none py-2 text-sm sm:text-[0.9375rem] font-medium tabular-nums text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45"
         />
-      </button>
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => !disabled && setIsOpen((prev) => !prev)}
+          aria-label={isEn ? 'Open time picker' : 'Buka pemilih masa'}
+          aria-expanded={isOpen}
+          className="w-8 h-8 rounded-lg flex items-center justify-center text-black/60 dark:text-white/65 hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+        >
+          <ChevronDown
+            className={`w-4 h-4 transition-transform duration-150 ${isOpen ? 'rotate-180' : ''}`}
+          />
+        </button>
+      </div>
 
       {isOpen &&
         coords &&
@@ -1198,10 +1493,10 @@ export const ModernTimePicker: React.FC<ModernTimePickerProps> = ({
               </div>
             )}
 
-            {/* Quick Time Slot Pills */}
+            {/* Quick Time Slot Chips */}
             <div className="space-y-1.5">
               <div className="text-[0.8125rem] font-bold text-black/60 dark:text-white/65 px-0.5">
-                {isEn ? 'Quick Time Slots' : 'Pil Slot Masa Pantas'}
+                {isEn ? 'Quick Slots' : 'Pilihan Masa Pantas'}
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {defaultQuickSlots.map((slot) => {
@@ -1212,6 +1507,8 @@ export const ModernTimePicker: React.FC<ModernTimePickerProps> = ({
                       type="button"
                       onClick={() => {
                         onChange(slot.value);
+                        setDraftText(slot.value);
+                        setIsEditingText(false);
                         setIsOpen(false);
                       }}
                       className={`px-2.5 py-1.5 rounded-lg text-[0.8125rem] font-semibold tabular-nums border transition-colors cursor-pointer ${
@@ -1295,7 +1592,7 @@ export const ModernTimePicker: React.FC<ModernTimePickerProps> = ({
                           : 'text-black/70 dark:text-white/70 hover:text-black dark:hover:text-white'
                       }`}
                     >
-                      {formatStyle === '12h-pg' ? (mer === 'AM' ? 'PG' : 'PTG') : mer}
+                      {formatStyle === '12h-pg' ? (mer === 'AM' ? 'PG' : 'PTG / MLM') : mer}
                     </button>
                   ))}
                 </div>
@@ -1389,6 +1686,7 @@ export const ModernTimePicker: React.FC<ModernTimePickerProps> = ({
                 type="button"
                 onClick={() => {
                   commitTime(startTime, endTime, isRange);
+                  setIsEditingText(false);
                   setIsOpen(false);
                 }}
                 className={`inline-flex items-center gap-1 px-3.5 py-1.5 rounded-xl text-[0.8125rem] font-bold cursor-pointer shrink-0 ${accentClasses.selected}`}

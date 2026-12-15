@@ -470,7 +470,7 @@ service cloud.firestore {
     function isValidPortalSettings(data) {
       return data.keys().hasAll(['id', 'portalSubsidyRate', 'maxLeaseDurationMonths', 'systemStatus']) &&
         data.keys().hasOnly([
-          'id', 'adminOfficerName', 'adminHelpdeskPhone', 'portalSubsidyRate',
+          'id', 'adminOfficerName', 'adminHelpdeskPhone', 'portalOperatingHours', 'portalSubsidyRate',
           'maxLeaseDurationMonths', 'systemStatus', 'portalAnnouncement', 'updatedAt'
         ]) &&
         validStr(data.id, 128) &&
@@ -479,6 +479,7 @@ service cloud.firestore {
         data.systemStatus in ['operational', 'maintenance'] &&
         (!('adminOfficerName' in data) || validStr(data.adminOfficerName, 120)) &&
         (!('adminHelpdeskPhone' in data) || validStr(data.adminHelpdeskPhone, 30)) &&
+        (!('portalOperatingHours' in data) || validStr(data.portalOperatingHours, 150)) &&
         (!('portalAnnouncement' in data) || validStr(data.portalAnnouncement, 1000)) &&
         (!('updatedAt' in data) || validStr(data.updatedAt, 50));
     }

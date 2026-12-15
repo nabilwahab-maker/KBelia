@@ -81,6 +81,7 @@ export const DEFAULT_PORTAL_SETTINGS: PortalSettings = {
   id: 'global',
   adminOfficerName: 'Pentadbir KBelia',
   adminHelpdeskPhone: '+6011-2050 8890',
+  portalOperatingHours: '08:00 PG - 05:00 PTG',
   portalSubsidyRate: 50,
   maxLeaseDurationMonths: 12,
   systemStatus: 'operational',

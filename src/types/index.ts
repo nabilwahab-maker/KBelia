@@ -362,6 +362,7 @@ export interface PortalSettings {
   id: string;
   adminOfficerName?: string;
   adminHelpdeskPhone?: string;
+  portalOperatingHours?: string;
   portalSubsidyRate: number;
   maxLeaseDurationMonths: number;
   systemStatus: 'operational' | 'maintenance';

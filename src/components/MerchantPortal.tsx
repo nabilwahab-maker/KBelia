@@ -81,6 +81,7 @@ import { ActionButtonGroup, ReferenceTableToolbar, getSearchInputWidth } from '.
 import { EditorialMetricStrip } from './EditorialMetricStrip';
 import { RoleDonutCard } from './RoleDonutCard';
 import { DashboardHeroSvgArtwork, EmptyStateSvgArtwork, CardHeaderSvgEmblem } from './PortalSvgArtwork';
+import { DashboardLiveClock, KelantanWeatherOpsWidget } from './DashboardLiveHeaderBar';
 import { LivingNumber } from './LivingNumber';
 import { getRoleTheme } from '../utils/roleTheme';
 import { getMerchantHeaderParts } from '../utils/portalLabels';
@@ -754,8 +755,9 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                   )}
                 </p>
               </div>
-              <div className="flex items-center justify-center md:justify-end shrink-0 mt-1 md:-my-2">
-                <DashboardHeroSvgArtwork role="belia" className="w-[210px] sm:w-[250px] md:w-[270px] lg:w-[320px] h-auto" />
+              <div className="flex flex-col items-start md:items-end justify-between gap-2.5 shrink-0 mt-1 md:-my-1">
+                <DashboardLiveClock role="belia" />
+                <DashboardHeroSvgArtwork role="belia" className="w-[210px] sm:w-[250px] md:w-[270px] lg:w-[320px] h-auto self-center md:self-end" />
               </div>
             </div>
           );
@@ -1281,7 +1283,13 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
 
         return (
         <div className="space-y-5">
-          
+          <KelantanWeatherOpsWidget
+            role="belia"
+            defaultDistrict={myBusiness?.district || userProfile?.district}
+            customOperatingHours={myBusiness?.businessHours || userProfile?.businessHours}
+            isTemporarilyClosed={userProfile?.businessStatus === 'temporary_closed'}
+            onOpenSettings={onOpenSettingsTab}
+          />
           {/* Open-Editorial 4-Column Metric Strip */}
           <EditorialMetricStrip
             role="belia"

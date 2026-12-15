@@ -32,7 +32,7 @@ import {
   Users
 } from 'lucide-react';
 import { UMKTab } from './UMKHeader';
-import { CapsuleSlot, BusinessListing, YouthProgram, CapsuleBooking, GrantApplication, KelantanDistrict, formatBusinessCategory } from '../types';
+import { CapsuleSlot, BusinessListing, YouthProgram, CapsuleBooking, GrantApplication, KelantanDistrict, PortalSettings, formatBusinessCategory } from '../types';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { KelantanDistrictsMap } from './KelantanDistrictsMap';
@@ -41,6 +41,7 @@ import { PortalImage } from './PortalImage';
 import { getUniqueDemoAvatarUrl, isLegacyAvatarUrl, resolveMediaUrl, resolveSlotImage } from '../utils/visualAssets';
 import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { CardHeaderSvgEmblem, SectionMotifSvgArtwork } from './PortalSvgArtwork';
+import { DashboardLiveClock, KelantanWeatherOpsWidget } from './DashboardLiveHeaderBar';
 import { LivingNumber } from './LivingNumber';
 import {
   localizeBusinessCategory,
@@ -68,6 +69,7 @@ interface UMKHomeFeedProps {
   programs: YouthProgram[];
   bookings?: CapsuleBooking[];
   grantApplications?: GrantApplication[];
+  portalSettings?: PortalSettings;
   onSelectSlot: (slot: CapsuleSlot) => void;
   onSelectBusiness: (biz: BusinessListing) => void;
 }
@@ -105,6 +107,7 @@ export const UMKHomeFeed: React.FC<UMKHomeFeedProps> = ({
   programs = [],
   bookings = [],
   grantApplications = [],
+  portalSettings,
   onSelectSlot,
   onSelectBusiness
 }) => {
@@ -158,7 +161,7 @@ export const UMKHomeFeed: React.FC<UMKHomeFeedProps> = ({
       {/* 1. WELCOME HEADER */}
       <div
         style={{ '--stagger': 0 } as React.CSSProperties}
-        className="animate-dashboard-card bg-white/90 dark:bg-[#141D1A]/85 rounded-3xl p-6 sm:p-7 border border-[#E2DCCB] dark:border-[#24342D] relative overflow-hidden transition-all duration-300 flex items-center justify-between gap-4"
+        className="animate-dashboard-card bg-white/90 dark:bg-[#141D1A]/85 rounded-3xl p-6 sm:p-7 border border-[#E2DCCB] dark:border-[#24342D] relative overflow-hidden transition-all duration-300 flex flex-col md:flex-row md:items-center justify-between gap-4"
       >
         <div className="relative z-10 min-w-0">
           <h1 className="font-display text-fluid-portal font-black tracking-tight text-black dark:text-white leading-snug kbelia-trim">
@@ -168,8 +171,20 @@ export const UMKHomeFeed: React.FC<UMKHomeFeedProps> = ({
             {t('home_subtitle')}
           </p>
         </div>
-        <SectionMotifSvgArtwork variant="layarKolek" className="w-24 h-16 shrink-0 hidden sm:block" />
+        <div className="relative z-10 flex flex-col items-start md:items-end justify-between gap-2 shrink-0">
+          <DashboardLiveClock role={dashboardRole} />
+          <SectionMotifSvgArtwork variant="layarKolek" className="w-24 h-16 shrink-0 hidden sm:block self-end" />
+        </div>
       </div>
+
+      {/* 1B. WIDGET CUACA DAERAH KELANTAN & STATUS OPERASI */}
+      <KelantanWeatherOpsWidget
+        role={dashboardRole}
+        defaultDistrict={selectedDistrict !== 'Semua Jajahan' ? selectedDistrict : userProfile?.district}
+        customOperatingHours={isAdmin ? portalSettings?.portalOperatingHours : userProfile?.businessHours}
+        isTemporarilyClosed={userProfile?.businessStatus === 'temporary_closed'}
+        onOpenSettings={() => setActiveTab('settings')}
+      />
 
       {/* 2. KAUNTER PERKHIDMATAN PANTAS 1-KLIK */}
       <div>

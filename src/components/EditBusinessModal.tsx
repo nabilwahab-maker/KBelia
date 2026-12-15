@@ -7,6 +7,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { useFormValidation } from '../hooks/useFormValidation';
 import { ErrorRetryPanel } from './ErrorRetryPanel';
 import { localizeBusinessCategory } from '../utils/i18nHelpers';
+import { ModernTimePicker } from './ModernDateTimePicker';
 
 const adminTheme = getRoleTheme('admin');
 
@@ -276,7 +277,8 @@ export const EditBusinessModal: React.FC<EditBusinessModalProps> = ({
                 {isEn ? 'Phone Number' : 'Nombor Telefon'}
               </label>
               <input
-                type="text"
+                type="tel"
+                inputMode="tel"
                 maxLength={30}
                 value={whatsapp}
                 onChange={(e) => {
@@ -336,13 +338,15 @@ export const EditBusinessModal: React.FC<EditBusinessModalProps> = ({
               <label className="block text-sm font-semibold text-black dark:text-white mb-1.5">
                 {isEn ? 'Operating Hours' : 'Waktu Operasi'}
               </label>
-              <input
-                type="text"
-                maxLength={150}
+              <ModernTimePicker
+                mode="range"
+                allowRangeToggle
+                allowCustomText
                 value={businessHours}
-                onChange={(e) => setBusinessHours(e.target.value)}
-                placeholder={isEn ? 'Enter operating hours' : 'Masukkan waktu operasi'}
-                className={`w-full px-3.5 py-2.5 rounded-xl text-sm sm:text-[0.9375rem] focus:outline-none ${adminTheme.inputClass}`}
+                onChange={setBusinessHours}
+                isEn={isEn}
+                accentColor="amber"
+                placeholder={isEn ? 'e.g. 09:00 AM - 06:00 PM' : 'cth: 09:00 PG - 06:00 PTG'}
               />
             </div>
 

@@ -53,14 +53,30 @@
     letter-spacing: 0.005em;
   }
 
-  /* Form controls defaults with strict black/white contrast & comfortable 15px reading size */
-  input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="range"]),
+  /* Form controls defaults with strict black/white contrast, 44px touch standard & comfortable reading size */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="range"]):not([type="file"]):not([data-inline-input="true"]),
   select,
   textarea {
     color: #000000;
     background-color: #FFFFFF;
     border-color: #CBD5E1;
     font-size: 0.9375rem;
+    min-height: 2.75rem;
+    line-height: 1.45;
+    border-radius: 0.75rem;
+    transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+  }
+
+  textarea {
+    min-height: 5.5rem;
+  }
+
+  input[type="tel"],
+  input[type="number"],
+  input[type="date"],
+  input[type="time"],
+  input[data-tabular="true"] {
+    font-variant-numeric: tabular-nums;
   }
 
   input::placeholder,
@@ -68,7 +84,7 @@
     color: rgba(0, 0, 0, 0.52);
   }
 
-  html.dark input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="range"]),
+  html.dark input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="range"]):not([type="file"]):not([data-inline-input="true"]),
   html.dark select,
   html.dark textarea {
     color: #FFFFFF;
@@ -423,25 +439,47 @@ button:active:not(:disabled):not(.no-scale-press) {
   padding-bottom: 0.18em;
 }
 
-/* Signature Landing Canvas: Soft Warm Obsidian-Charcoal + Blended Emerald & Songket Gold */
+/* Signature Landing Canvas: Soft Warm Obsidian-Charcoal + Refined Architectural Emerald & Songket Gold Linear Gradients */
 .kbelia-editorial-dark {
+  position: relative;
   background-color: #101614;
   background-image:
-    radial-gradient(ellipse 75% 55% at 12% 4%, rgba(16, 118, 86, 0.34) 0%, rgba(16, 118, 86, 0.08) 48%, transparent 78%),
-    radial-gradient(ellipse 65% 50% at 88% 12%, rgba(201, 141, 38, 0.2) 0%, rgba(168, 118, 34, 0.05) 45%, transparent 74%),
-    radial-gradient(ellipse 80% 50% at 50% 62%, rgba(15, 78, 58, 0.22) 0%, transparent 72%),
-    linear-gradient(180deg, #101614 0%, #131B18 45%, #111815 100%);
+    linear-gradient(132deg, rgba(11, 110, 82, 0.24) 0%, rgba(16, 28, 24, 0.14) 36%, rgba(16, 22, 20, 0) 64%),
+    linear-gradient(236deg, rgba(201, 141, 38, 0.16) 0%, rgba(168, 118, 34, 0.05) 34%, rgba(16, 22, 20, 0) 62%),
+    linear-gradient(180deg, #0E1412 0%, #121A17 34%, #141E1A 68%, #0E1412 100%);
   color: #F4F1EA;
 }
 
-/* Alternative Light Editorial Canvas: Warm Ivory + Sage Emerald & Soft Sand Gold */
+/* Alternative Light Editorial Canvas: Warm Ivory + Architectural Sage Emerald & Sand Gold Linear Gradients */
 .kbelia-editorial-light {
+  position: relative;
   background-color: #F7F5F0;
   background-image:
-    radial-gradient(ellipse 75% 55% at 10% 4%, rgba(16, 118, 86, 0.12) 0%, transparent 70%),
-    radial-gradient(ellipse 65% 50% at 90% 10%, rgba(217, 164, 65, 0.16) 0%, transparent 68%),
-    linear-gradient(180deg, #F7F5F0 0%, #F1EEE6 55%, #F7F5F0 100%);
+    linear-gradient(132deg, rgba(11, 110, 82, 0.085) 0%, rgba(11, 110, 82, 0.025) 36%, rgba(247, 245, 240, 0) 64%),
+    linear-gradient(234deg, rgba(212, 162, 72, 0.12) 0%, rgba(212, 162, 72, 0.03) 34%, rgba(247, 245, 240, 0) 62%),
+    linear-gradient(180deg, #F7F5F0 0%, #F2EFE7 48%, #F6F3EC 100%);
   color: #16221D;
+}
+
+/* Subtle Editorial Paper Grain Texture Layer */
+.kbelia-editorial-grain {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+  background-repeat: repeat;
+  background-size: 220px 220px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+}
+
+.kbelia-editorial-dark .kbelia-editorial-grain {
+  opacity: 0.042;
+  mix-blend-mode: soft-light;
+}
+
+.kbelia-editorial-light .kbelia-editorial-grain {
+  opacity: 0.028;
+  mix-blend-mode: multiply;
 }
 
 /* Role-Differentiated Dashboard Canvases: Soft Warm/Cool Gradients + Light Mode Equivalents */
@@ -1339,6 +1377,68 @@ html.dark .kbelia-live-dot::after {
   will-change: transform, opacity;
 }
 
+/* Landing Hero Staggered Choreography (Stall on Headline First) & 3D Cursor Parallax */
+@keyframes kbeliaHeroStaggerIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.landing-stagger-headline {
+  opacity: 0;
+  animation: kbeliaHeroStaggerIn 0.52s cubic-bezier(0.16, 1, 0.3, 1) 0ms forwards;
+  will-change: transform, opacity;
+}
+
+.landing-stagger-sub {
+  opacity: 0;
+  animation: kbeliaHeroStaggerIn 0.52s cubic-bezier(0.16, 1, 0.3, 1) 380ms forwards;
+  will-change: transform, opacity;
+}
+
+.landing-stagger-cta {
+  opacity: 0;
+  animation: kbeliaHeroStaggerIn 0.52s cubic-bezier(0.16, 1, 0.3, 1) 500ms forwards;
+  will-change: transform, opacity;
+}
+
+.landing-stagger-meta {
+  opacity: 0;
+  animation: kbeliaHeroStaggerIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) 600ms forwards;
+  will-change: transform, opacity;
+}
+
+.landing-stagger-showcase {
+  opacity: 0;
+  animation: kbeliaHeroStaggerIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) 700ms forwards;
+  will-change: transform, opacity;
+}
+
+.hero-parallax-stage {
+  perspective: 1200px;
+}
+
+.hero-parallax-card {
+  transform: rotateX(var(--hero-rx, 0deg)) rotateY(var(--hero-ry, 0deg)) translate3d(var(--hero-tx, 0px), var(--hero-ty, 0px), 0);
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.hero-parallax-layer-front {
+  transform: translate3d(calc(var(--hero-tx, 0px) * 0.42), calc(var(--hero-ty, 0px) * 0.42), 14px);
+  will-change: transform;
+}
+
+.hero-parallax-backdrop {
+  transform: translate3d(calc(var(--hero-tx, 0px) * -1.1), calc(var(--hero-ty, 0px) * -1.1), 0);
+  will-change: transform;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -1374,6 +1474,22 @@ html.dark .kbelia-live-dot::after {
   .animate-hero-perimeter-breath,
   .kbelia-living-num-subtle {
     animation: none !important;
+  }
+
+  .landing-stagger-headline,
+  .landing-stagger-sub,
+  .landing-stagger-cta,
+  .landing-stagger-meta,
+  .landing-stagger-showcase {
+    animation: none !important;
+    opacity: 1;
+    transform: none;
+  }
+
+  .hero-parallax-card,
+  .hero-parallax-layer-front,
+  .hero-parallax-backdrop {
+    transform: none !important;
   }
 
   .animate-dashboard-card,

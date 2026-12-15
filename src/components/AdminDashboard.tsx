@@ -92,7 +92,7 @@ import { EditBusinessModal } from './EditBusinessModal';
 import { EditSlotModal } from './EditSlotModal';
 import { EditProgramModal } from './EditProgramModal';
 import { ImageDropzone } from './ImageDropzone';
-import { ModernDatePicker } from './ModernDateTimePicker';
+import { ModernDatePicker, ModernTimePicker } from './ModernDateTimePicker';
 import { emitAdminOrMentorNotification } from '../services/notificationStore';
 import { INITIAL_MENTOR_PROFILES } from '../data/mentorData';
 import { INITIAL_COMMUNITY_POSTS } from '../data/communityData';
@@ -114,6 +114,7 @@ import {
 } from '../utils/i18nHelpers';
 import { RoleDonutCard } from './RoleDonutCard';
 import { DashboardHeroSvgArtwork, EmptyStateSvgArtwork, CardHeaderSvgEmblem } from './PortalSvgArtwork';
+import { DashboardLiveClock, KelantanWeatherOpsWidget } from './DashboardLiveHeaderBar';
 import { LivingNumber } from './LivingNumber';
 import { AnimatedShimmerBar, AnimatedShimmerBarProps } from './AnimatedShimmerBar';
 import {
@@ -184,6 +185,7 @@ interface AdminDashboardProps {
   onRefresh: () => void;
   activeSubTab?: AdminSubTab;
   onSelectSubTab?: (tab: AdminSubTab) => void;
+  onOpenSettingsTab?: () => void;
 }
 
 const DISTRICTS: KelantanDistrict[] = [
@@ -217,7 +219,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   onUpdateMentor,
   onRefresh,
   activeSubTab,
-  onSelectSubTab
+  onSelectSubTab,
+  onOpenSettingsTab
 }) => {
   const { user, userProfile, isAdmin } = useAuth();
   const { language } = useLanguage();
@@ -257,10 +260,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
   // Admin Settings State
   const [adminOfficerName, setAdminOfficerName] = useState(
-    resolvedInitialSettings.adminOfficerName || DEFAULT_PORTAL_SETTINGS.adminOfficerName || 'Pentadbir KBelia'
+    resolvedInitialSettings.adminOfficerName || DEFAULT_PORTAL_SETTINGS.adminOfficerName || 'Urusetia KBelia'
   );
   const [adminHelpdeskPhone, setAdminHelpdeskPhone] = useState(
     resolvedInitialSettings.adminHelpdeskPhone || DEFAULT_PORTAL_SETTINGS.adminHelpdeskPhone || '+6011-2050 8890'
+  );
+  const [portalOperatingHours, setPortalOperatingHours] = useState(
+    resolvedInitialSettings.portalOperatingHours || DEFAULT_PORTAL_SETTINGS.portalOperatingHours || '08:00 PG - 05:00 PTG'
   );
   const [portalSubsidyRate, setPortalSubsidyRate] = useState(
     String(resolvedInitialSettings.portalSubsidyRate ?? 50)
@@ -281,6 +287,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     if (!portalSettings) return;
     if (portalSettings.adminOfficerName) setAdminOfficerName(portalSettings.adminOfficerName);
     if (portalSettings.adminHelpdeskPhone) setAdminHelpdeskPhone(portalSettings.adminHelpdeskPhone);
+    if (portalSettings.portalOperatingHours) setPortalOperatingHours(portalSettings.portalOperatingHours);
     setPortalSubsidyRate(String(portalSettings.portalSubsidyRate ?? 50));
     setMaxLeaseDurationMonths(String(portalSettings.maxLeaseDurationMonths ?? 12));
     setSystemStatus(portalSettings.systemStatus === 'maintenance' ? 'maintenance' : 'operational');
@@ -296,6 +303,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         id: 'global',
         adminOfficerName: adminOfficerName.trim(),
         adminHelpdeskPhone: adminHelpdeskPhone.trim(),
+        portalOperatingHours: portalOperatingHours.trim() || '08:00 PG - 05:00 PTG',
         portalSubsidyRate: Math.min(100, Math.max(0, Number(portalSubsidyRate) || 50)),
         maxLeaseDurationMonths: Math.min(36, Math.max(1, Number(maxLeaseDurationMonths) || 12)),
         systemStatus,
@@ -304,8 +312,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       confetti({ particleCount: 50, spread: 60 });
       setAdminSettingsSuccess(
         isMs
-          ? 'Tetapan sistem pentadbir & operasi portal berjaya disimpan!'
-          : 'Admin system & portal operation settings saved successfully!'
+          ? 'Tetapan Urusetia dan operasi portal berjaya disimpan!'
+          : 'Secretariat and portal operation settings saved successfully!'
       );
       showToast(
         isMs
@@ -1142,8 +1150,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   )}
                 </p>
               </div>
-              <div className="flex items-center justify-center md:justify-end shrink-0 mt-1 md:-my-2">
-                <DashboardHeroSvgArtwork role="admin" className="w-[210px] sm:w-[250px] md:w-[270px] lg:w-[320px] h-auto" />
+              <div className="flex flex-col items-start md:items-end justify-between gap-2.5 shrink-0 mt-1 md:-my-1">
+                <DashboardLiveClock role="admin" />
+                <DashboardHeroSvgArtwork role="admin" className="w-[210px] sm:w-[250px] md:w-[270px] lg:w-[320px] h-auto self-center md:self-end" />
               </div>
             </div>
           );
@@ -1533,6 +1542,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             {/* Ringkasan Ekosistem & Jalur Ringkas Utama: Hanya dipaparkan pada tab Utama (queue), tiada di sub-halaman */}
             {adminTab === 'queue' && (
               <div key="queue-analytics" className="space-y-4 animate-dashboard-tab">
+                <KelantanWeatherOpsWidget
+                  role="admin"
+                  defaultDistrict={selectedDistrictFilter || userProfile?.district}
+                  customOperatingHours={portalOperatingHours || portalSettings?.portalOperatingHours || userProfile?.businessHours}
+                  onOpenSettings={onOpenSettingsTab}
+                />
                 <EditorialMetricStrip
                   role="admin"
                   items={[
@@ -4844,17 +4859,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 {/* Nama Pentadbir */}
                 <div>
                   <label className="block text-sm font-bold text-stone-900 dark:text-[#F5F2EC] mb-1.5">
-                    {isMs ? 'Nama Pegawai Pentadbir' : 'Administrator Name'} <span className="text-rose-600 dark:text-rose-400">*</span>
+                    {isMs ? 'Nama Pegawai Urusetia' : 'Secretariat Officer Name'} <span className="text-rose-600 dark:text-rose-400">*</span>
                   </label>
                   <div className="relative">
-                    <UserCheck className="w-4 h-4 text-stone-500 dark:text-stone-400 absolute left-3 top-3" />
+                    <UserCheck className="w-4 h-4 text-stone-500 dark:text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       type="text"
                       required
                       value={adminOfficerName}
                       onChange={(e) => setAdminOfficerName(e.target.value)}
                       placeholder={isMs ? 'Masukkan nama penuh' : 'Enter full name'}
-                      className={`w-full pl-9 pr-3 py-2.5 border rounded-xl text-sm font-medium focus:outline-hidden transition-all ${adminTheme.inputClass}`}
+                      className={`w-full pl-10 pr-3.5 py-2.5 border rounded-xl text-sm font-medium focus:outline-hidden transition-all ${adminTheme.inputClass}`}
                     />
                   </div>
                 </div>
@@ -4865,13 +4880,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     {isMs ? 'Alamat Emel' : 'Email Address'}
                   </label>
                   <div className="relative">
-                    <Mail className="w-4 h-4 text-stone-500 dark:text-stone-400 absolute left-3 top-3" />
+                    <Mail className="w-4 h-4 text-stone-500 dark:text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       type="email"
                       disabled
                       value={user?.email || 'admin@kbelia.kelantan.gov.my'}
                       placeholder={isMs ? 'Masukkan alamat emel' : 'Enter email address'}
-                      className={`w-full pl-9 pr-3 py-2.5 border rounded-xl text-[0.9375rem] font-medium text-stone-500 dark:text-stone-400 cursor-not-allowed ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}
+                      className={`w-full pl-10 pr-3.5 py-2.5 border rounded-xl text-[0.9375rem] font-medium text-stone-500 dark:text-stone-400 cursor-not-allowed ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}
                     />
                   </div>
                 </div>
@@ -4879,30 +4894,37 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 {/* Talian Sokongan WhatsApp Urusetia */}
                 <div>
                   <label className="block text-sm font-bold text-stone-900 dark:text-[#F5F2EC] mb-1.5">
-                    {isMs ? 'Nombor Telefon Pentadbiran' : 'Administration Phone Number'} <span className="text-rose-600 dark:text-rose-400">*</span>
+                    {isMs ? 'Nombor Telefon Urusetia' : 'Secretariat Phone Number'} <span className="text-rose-600 dark:text-rose-400">*</span>
                   </label>
                   <div className="relative">
-                    <Phone className="w-4 h-4 text-stone-500 dark:text-stone-400 absolute left-3 top-3" />
+                    <Phone className="w-4 h-4 text-stone-500 dark:text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       type="tel"
+                      inputMode="tel"
                       required
                       value={adminHelpdeskPhone}
                       onChange={(e) => setAdminHelpdeskPhone(e.target.value)}
-                      placeholder={isMs ? 'Masukkan nombor telefon pentadbiran' : 'Enter administration phone number'}
-                      className={`w-full pl-9 pr-3 py-2.5 border rounded-xl text-sm font-medium focus:outline-hidden transition-all font-mono ${adminTheme.inputClass}`}
+                      placeholder={isMs ? 'Masukkan nombor telefon urusetia' : 'Enter secretariat phone number'}
+                      className={`w-full pl-10 pr-3.5 py-2.5 border rounded-xl text-sm font-medium focus:outline-hidden transition-all font-mono ${adminTheme.inputClass}`}
                     />
                   </div>
                 </div>
 
-                {/* Tahap Akses */}
+                {/* Waktu Operasi Urusetia */}
                 <div>
                   <label className="block text-sm font-bold text-stone-900 dark:text-[#F5F2EC] mb-1.5">
-                    {isMs ? 'Tahap Akses Sistem' : 'System Access Level'}
+                    {isMs ? 'Waktu Operasi Urusetia' : 'Secretariat Operating Hours'}
                   </label>
-                  <div className={`w-full px-3 py-2.5 border rounded-xl text-sm font-bold text-stone-800 dark:text-stone-200 flex items-center gap-2 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
-                    <Shield className={`w-4 h-4 ${adminTheme.accentTextClass}`} />
-                    <span>{isMs ? 'Super Admin Pentadbiran (Level 1)' : 'Super Administrator (Level 1)'}</span>
-                  </div>
+                  <ModernTimePicker
+                    mode="range"
+                    allowRangeToggle
+                    allowCustomText
+                    value={portalOperatingHours}
+                    onChange={setPortalOperatingHours}
+                    isEn={!isMs}
+                    accentColor="amber"
+                    placeholder={isMs ? 'cth: 08:00 PG - 05:00 PTG' : 'e.g. 08:00 AM - 05:00 PM'}
+                  />
                 </div>
               </div>
             </div>
@@ -4914,7 +4936,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <Sliders className="w-4 h-4" />
                 </div>
                 <h4 className="text-base sm:text-lg font-extrabold text-stone-900 dark:text-[#F5F2EC] tracking-tight">
-                  {isMs ? 'Tetapan & Parameter Operasi Portal KBelia' : 'KBelia Portal Operations & Parameters'}
+                  {isMs ? 'Tetapan Portal & Urusetia KBelia' : 'KBelia Portal & Secretariat Settings'}
                 </h4>
               </div>
 
@@ -4926,12 +4948,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   </label>
                   <input
                     type="number"
+                    inputMode="numeric"
                     min="0"
                     max="100"
                     value={portalSubsidyRate}
                     onChange={(e) => setPortalSubsidyRate(e.target.value)}
                     placeholder={isMs ? 'Masukkan peratusan subsidi' : 'Enter subsidy percentage'}
-                    className={`w-full px-3 py-2.5 border rounded-xl text-sm font-medium focus:outline-hidden transition-all ${adminTheme.inputClass}`}
+                    className={`w-full px-3.5 py-2.5 border rounded-xl text-sm font-medium focus:outline-hidden transition-all ${adminTheme.inputClass}`}
                   />
                 </div>
 
@@ -4942,12 +4965,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   </label>
                   <input
                     type="number"
+                    inputMode="numeric"
                     min="1"
                     max="36"
                     value={maxLeaseDurationMonths}
                     onChange={(e) => setMaxLeaseDurationMonths(e.target.value)}
                     placeholder={isMs ? 'Masukkan tempoh dalam bulan' : 'Enter duration in months'}
-                    className={`w-full px-3 py-2.5 border rounded-xl text-sm font-medium focus:outline-hidden transition-all ${adminTheme.inputClass}`}
+                    className={`w-full px-3.5 py-2.5 border rounded-xl text-sm font-medium focus:outline-hidden transition-all ${adminTheme.inputClass}`}
                   />
                 </div>
 
@@ -4959,7 +4983,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <select
                     value={systemStatus}
                     onChange={(e) => setSystemStatus(e.target.value as 'operational' | 'maintenance')}
-                    className={`w-full px-3 py-2.5 border rounded-xl text-sm font-medium focus:outline-hidden transition-all ${adminTheme.inputClass}`}
+                    className={`w-full px-3.5 py-2.5 border rounded-xl text-sm font-medium focus:outline-hidden transition-all cursor-pointer ${adminTheme.inputClass}`}
                   >
                     <option value="operational">
                       {isMs ? 'Portal Aktif & Permohonan Dibuka' : 'Portal Active & Applications Open'}
@@ -4980,7 +5004,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     value={portalAnnouncement}
                     onChange={(e) => setPortalAnnouncement(e.target.value)}
                     placeholder={isMs ? 'Masukkan teks pengumuman portal' : 'Enter portal announcement text'}
-                    className={`w-full px-3 py-2.5 border rounded-xl text-sm font-medium focus:outline-hidden transition-all ${adminTheme.inputClass}`}
+                    className={`w-full px-3.5 py-2.5 border rounded-xl text-sm font-medium focus:outline-hidden transition-all ${adminTheme.inputClass}`}
                   />
                 </div>
               </div>

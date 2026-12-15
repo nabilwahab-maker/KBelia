@@ -776,35 +776,35 @@ export const HeroLuxuryWaveBackdrop: React.FC<{
       aria-hidden="true"
       className={`pointer-events-none absolute inset-x-0 top-0 h-[440px] sm:h-[500px] overflow-hidden select-none ${className}`}
     >
-      {/* Left Perimeter Silk Aurora Glow (never obscures center text) */}
+      {/* Left Architectural Linear Gradient Silk Plane (replaces generic radial blob while preserving gentle glide) */}
       <div
-        className={`absolute -top-28 -left-[12%] sm:-left-[6%] w-[460px] sm:w-[560px] h-[320px] rounded-full blur-3xl ${
+        className={`absolute -top-24 -left-[10%] sm:-left-[4%] w-[520px] sm:w-[680px] h-[360px] -rotate-12 ${
           reduced ? '' : 'animate-hero-aurora-left'
         }`}
         style={{
-          background: `radial-gradient(ellipse at 35% 40%, ${emeraldMistA} 0%, ${emeraldMistB} 46%, transparent 74%)`
+          background: `linear-gradient(128deg, ${emeraldMistA} 0%, ${emeraldMistB} 44%, transparent 78%)`
         }}
       />
 
-      {/* Right Perimeter Songket Gold Aurora Glow */}
+      {/* Right Architectural Songket Gold Linear Plane (replaces generic radial blob while preserving gentle glide) */}
       <div
-        className={`absolute -top-24 -right-[12%] sm:-right-[5%] w-[440px] sm:w-[540px] h-[300px] rounded-full blur-3xl ${
+        className={`absolute -top-20 -right-[10%] sm:-right-[4%] w-[500px] sm:w-[640px] h-[340px] rotate-12 ${
           reduced ? '' : 'animate-hero-aurora-right'
         }`}
         style={{
-          background: `radial-gradient(ellipse at 65% 40%, ${goldMistA} 0%, ${goldMistB} 46%, transparent 74%)`
+          background: `linear-gradient(232deg, ${goldMistA} 0%, ${goldMistB} 44%, transparent 78%)`
         }}
       />
 
-      {/* Soft Upper Horizon Rim Wash (Masked clear in center reading corridor) */}
+      {/* Soft Upper Horizon Architectural Linear Wash */}
       <div
-        className={`absolute inset-x-0 top-0 h-[210px] ${
+        className={`absolute inset-x-0 top-0 h-[240px] ${
           reduced ? '' : 'animate-hero-perimeter-breath'
         }`}
         style={{
           background: isDark
-            ? 'radial-gradient(ellipse 68% 75% at 50% -15%, rgba(229, 184, 92, 0.12) 0%, rgba(16, 185, 129, 0.08) 42%, transparent 78%)'
-            : 'radial-gradient(ellipse 68% 75% at 50% -15%, rgba(201, 141, 38, 0.11) 0%, rgba(11, 110, 82, 0.06) 42%, transparent 78%)'
+            ? 'linear-gradient(180deg, rgba(229, 184, 92, 0.08) 0%, rgba(16, 185, 129, 0.045) 46%, transparent 100%)'
+            : 'linear-gradient(180deg, rgba(201, 141, 38, 0.075) 0%, rgba(11, 110, 82, 0.035) 46%, transparent 100%)'
         }}
       />
 
@@ -817,12 +817,12 @@ export const HeroLuxuryWaveBackdrop: React.FC<{
         }`}
       >
         <defs>
-          <radialGradient id={`corner-l-${uid}`} cx="0%" cy="0%" r="100%">
-            <stop offset="0%" stopColor={accentEmerald} stopOpacity="0.28" />
+          <linearGradient id={`corner-l-${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor={accentEmerald} stopOpacity="0.22" />
             <stop offset="100%" stopColor={accentEmerald} stopOpacity="0" />
-          </radialGradient>
+          </linearGradient>
         </defs>
-        <circle cx="24" cy="24" r="68" fill={`url(#corner-l-${uid})`} />
+        <polygon points="0,0 110,0 0,110" fill={`url(#corner-l-${uid})`} />
         <path
           d="M12 46L46 12M12 68L68 12"
           stroke={accentEmerald}
@@ -851,12 +851,12 @@ export const HeroLuxuryWaveBackdrop: React.FC<{
         style={{ animationDelay: '-4s' }}
       >
         <defs>
-          <radialGradient id={`corner-r-${uid}`} cx="100%" cy="0%" r="100%">
-            <stop offset="0%" stopColor={accentGold} stopOpacity="0.28" />
+          <linearGradient id={`corner-r-${uid}`} x1="100%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor={accentGold} stopOpacity="0.22" />
             <stop offset="100%" stopColor={accentGold} stopOpacity="0" />
-          </radialGradient>
+          </linearGradient>
         </defs>
-        <circle cx="156" cy="24" r="68" fill={`url(#corner-r-${uid})`} />
+        <polygon points="180,0 70,0 180,110" fill={`url(#corner-r-${uid})`} />
         <path
           d="M168 46L134 12M168 68L112 12"
           stroke={accentGold}
@@ -943,7 +943,7 @@ export const SectionMotifSvgArtwork: React.FC<{
           <path d="M8 22 L0 26 L7 25" stroke={`url(#canting-gd-${uid})`} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
           <path d="M36 16 L54 19" stroke={`url(#canting-em-${uid})`} strokeWidth="2.4" strokeLinecap="round" />
         </g>
-        <circle cx="14" cy="70" r="3.4" fill="#34D399" className={reduced ? '' : 'animate-svg-node-pulse'} />
+        <circle cx="14" cy="70" r="3" fill="#0B6E52" />
       </svg>
     );
   }
@@ -1001,7 +1001,7 @@ export const SectionMotifSvgArtwork: React.FC<{
         />
         {/* Puncak Finial Spark */}
         <path d="M74 6 V12" stroke={`url(#gerbang-gd-${uid})`} strokeWidth="2" strokeLinecap="round" />
-        <circle cx="74" cy="68" r="3" fill="#E5B85C" className={reduced ? '' : 'animate-svg-node-pulse'} />
+        <circle cx="74" cy="68" r="2.8" fill="#E5B85C" />
       </svg>
     );
   }
@@ -1049,7 +1049,7 @@ export const SectionMotifSvgArtwork: React.FC<{
             strokeWidth="1.9"
             strokeLinejoin="round"
           />
-          <circle cx="72" cy="64" r="3.4" fill="#E5B85C" className={reduced ? '' : 'animate-svg-node-pulse'} />
+          <circle cx="72" cy="64" r="3" fill="#E5B85C" />
         </g>
       </svg>
     );
@@ -1084,7 +1084,7 @@ export const SectionMotifSvgArtwork: React.FC<{
           ))}
         </g>
         <circle cx="44" cy="44" r="9.5" stroke={`url(#tanjung-gd-${uid})`} strokeWidth="1.6" fill={`url(#tanjung-em-${uid})`} fillOpacity="0.22" />
-        <circle cx="44" cy="44" r="3.8" fill="#E5B85C" className={reduced ? '' : 'animate-svg-node-pulse'} />
+        <circle cx="44" cy="44" r="3.4" fill="#E5B85C" />
       </svg>
     );
   }
@@ -1114,7 +1114,7 @@ export const SectionMotifSvgArtwork: React.FC<{
           strokeDasharray="4 4"
           className={reduced ? '' : 'animate-svg-dash'}
         />
-        <circle cx="68" cy="48" r="4" fill="#E5B85C" className={reduced ? '' : 'animate-svg-node-pulse'} />
+        <circle cx="68" cy="48" r="3.5" fill="#E5B85C" />
       </svg>
     );
   }

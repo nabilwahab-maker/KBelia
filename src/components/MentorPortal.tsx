@@ -108,6 +108,7 @@ import { getRoleTheme } from '../utils/roleTheme';
 import { getMentorHeaderParts } from '../utils/portalLabels';
 import { RoleDonutCard } from './RoleDonutCard';
 import { DashboardHeroSvgArtwork, EmptyStateSvgArtwork, CardHeaderSvgEmblem } from './PortalSvgArtwork';
+import { DashboardLiveClock, KelantanWeatherOpsWidget } from './DashboardLiveHeaderBar';
 import { LivingNumber } from './LivingNumber';
 import { AnimatedShimmerBar, AnimatedShimmerBarProps } from './AnimatedShimmerBar';
 import { PortalImage } from './PortalImage';
@@ -356,6 +357,7 @@ interface MentorPortalProps {
   onRefresh?: () => void;
   activeSubTab?: MentorSubTab;
   onSelectSubTab?: (subTab: MentorSubTab) => void;
+  onOpenSettingsTab?: () => void;
 }
 
 const INITIAL_ENDORSEMENTS: GrantEndorsementLetter[] = LIFELIKE_GRANT_ENDORSEMENTS;
@@ -371,7 +373,8 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
   onUpdateMentor,
   onRefresh,
   activeSubTab = 'overview',
-  onSelectSubTab
+  onSelectSubTab,
+  onOpenSettingsTab
 }) => {
   const { user, userProfile, firebaseAuthUid, isMentor, isDemoSession, openLoginModal } = useAuth();
   const { confirmDelete } = useConfirmDelete();
@@ -1848,8 +1851,9 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                   )}
                 </p>
               </div>
-              <div className="flex items-center justify-center md:justify-end shrink-0 mt-1 md:-my-2">
-                <DashboardHeroSvgArtwork role="mentor" className="w-[210px] sm:w-[250px] md:w-[270px] lg:w-[320px] h-auto" />
+              <div className="flex flex-col items-start md:items-end justify-between gap-2.5 shrink-0 mt-1 md:-my-1">
+                <DashboardLiveClock role="mentor" />
+                <DashboardHeroSvgArtwork role="mentor" className="w-[210px] sm:w-[250px] md:w-[270px] lg:w-[320px] h-auto self-center md:self-end" />
               </div>
             </div>
           );
@@ -2109,6 +2113,12 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
 
         return (
         <div className="space-y-4 animate-in fade-in duration-200">
+          <KelantanWeatherOpsWidget
+            role="mentor"
+            defaultDistrict={userProfile?.district || mentorRegistrations[0]?.district}
+            customOperatingHours={userProfile?.businessHours}
+            onOpenSettings={onOpenSettingsTab}
+          />
           {/* Open Editorial 4-Column Summary Strip */}
           <EditorialMetricStrip
             role="mentor"

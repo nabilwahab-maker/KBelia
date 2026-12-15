@@ -14,7 +14,6 @@ import {
   Save,
   Sliders,
   RefreshCw,
-  Database,
   Camera,
   Upload,
   Trash2,
@@ -23,7 +22,6 @@ import {
   EyeOff,
   Bell,
   Landmark,
-  Clock,
   Share2,
   Sparkles,
   Sun,
@@ -48,11 +46,9 @@ import {
   DEFAULT_PORTAL_SETTINGS,
   saveBusinessListing,
   saveMentorProfileRecord,
-  seedInitialData,
   loadLocalPortalSettings,
   savePortalSettingsRecord
 } from '../services/dataService';
-import { seedAllFirebaseDemoData } from '../services/firebaseMediaAndSeedService';
 import confetti from 'canvas-confetti';
 import { ToggleSwitch } from './ToggleSwitch';
 import { showToast } from './ToastNotification';
@@ -65,6 +61,7 @@ import { validateMalaysianPhone, validateMyKad } from '../utils/securityUtils';
 import { CardHeaderSvgEmblem } from './PortalSvgArtwork';
 import { LivingNumber } from './LivingNumber';
 import { getUniqueDemoAvatarUrl, isLegacyAvatarUrl, resolveMediaUrl } from '../utils/visualAssets';
+import { ModernTimePicker } from './ModernDateTimePicker';
 
 interface SettingsPageProps {
   myBusiness: BusinessListing | null;
@@ -145,6 +142,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
   // Mentor Specific States (Non-business)
   const [mentorExpertise, setMentorExpertise] = useState(userProfile?.expertise || 'Pemasaran Digital & E-Dagang');
   const [mentorDepartment, setMentorDepartment] = useState(userProfile?.department || 'Unit Bimbingan & Keusahawanan Hab Usahawan KBelia');
+  const [mentorClinicHours, setMentorClinicHours] = useState(userProfile?.businessHours || '09:00 PG - 05:30 PTG');
 
   // 2. Business & Brand States
   const [settingsLogoUrl, setSettingsLogoUrl] = useState<string>(userProfile?.logoUrl || myBusiness?.logoUrl || '');
@@ -157,7 +155,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
   const [settingsBusinessStage, setSettingsBusinessStage] = useState<'idea' | 'startup' | 'growth'>(
     userProfile?.businessStage || 'startup'
   );
-  const [settingsBusinessHours, setSettingsBusinessHours] = useState(userProfile?.businessHours || myBusiness?.businessHours || 'Setiap Hari: 9.00 PG - 10.00 MLM');
+  const [settingsBusinessHours, setSettingsBusinessHours] = useState(userProfile?.businessHours || myBusiness?.businessHours || '08:30 PG - 09:30 MLM');
   const [settingsBusinessAddress, setSettingsBusinessAddress] = useState(userProfile?.businessAddress || myBusiness?.businessAddress || '');
 
   // 3. Social Media States
@@ -283,10 +281,13 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
   // Admin Settings State (if admin)
   const initialPortalSettings = useMemo(() => loadLocalPortalSettings(), []);
   const [adminOfficerName, setAdminOfficerName] = useState(
-    initialPortalSettings.adminOfficerName || DEFAULT_PORTAL_SETTINGS.adminOfficerName || 'Pentadbir KBelia'
+    initialPortalSettings.adminOfficerName || DEFAULT_PORTAL_SETTINGS.adminOfficerName || 'Urusetia KBelia'
   );
   const [adminHelpdeskPhone, setAdminHelpdeskPhone] = useState(
     initialPortalSettings.adminHelpdeskPhone || DEFAULT_PORTAL_SETTINGS.adminHelpdeskPhone || '+6011-2050 8890'
+  );
+  const [portalOperatingHours, setPortalOperatingHours] = useState(
+    initialPortalSettings.portalOperatingHours || DEFAULT_PORTAL_SETTINGS.portalOperatingHours || '08:00 PG - 05:00 PTG'
   );
   const [portalSubsidyRate, setPortalSubsidyRate] = useState(
     String(initialPortalSettings.portalSubsidyRate ?? 50)
@@ -315,7 +316,10 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
       if (userProfile.ssmStatus) setSettingsSsmStatus(userProfile.ssmStatus);
       if (userProfile.ssmNumber) setSettingsSsmNumber(userProfile.ssmNumber);
       if (userProfile.businessStage) setSettingsBusinessStage(userProfile.businessStage);
-      if (userProfile.businessHours) setSettingsBusinessHours(userProfile.businessHours);
+      if (userProfile.businessHours) {
+        setSettingsBusinessHours(userProfile.businessHours);
+        setMentorClinicHours(userProfile.businessHours);
+      }
       if (userProfile.businessAddress) setSettingsBusinessAddress(userProfile.businessAddress);
 
       if (userProfile.facebook) setSettingsFacebook(userProfile.facebook);
@@ -635,6 +639,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
           district: settingsDistrict,
           department: mentorDepartment.trim(),
           expertise: mentorExpertise.trim(),
+          businessHours: mentorClinicHours.trim() || '09:00 PG - 05:30 PTG',
           notifyWhatsApp: settingsNotifyWhatsApp,
           notifyEmail: settingsNotifyEmail,
           hidePhonePublic: settingsHidePhonePublic
@@ -675,22 +680,24 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
         setSettingsMessage({
           type: 'success',
           text: isEn
-            ? 'Mentor profile and focus updated successfully!'
-            : 'Profil mentor dan bidang pengkhususan bimbingan KBelia berjaya dikemaskini!'
+            ? 'Mentor profile and clinic hours updated successfully!'
+            : 'Profil mentor, bidang bimbingan, dan waktu operasi klinik berjaya dikemaskini!'
         });
         showToast({
           type: 'success',
           title: isEn ? 'Mentor Profile Saved!' : 'Profil Mentor Disimpan!',
           message: isEn
-            ? 'Your official mentoring profile has been updated.'
-            : 'Maklumat bimbingan dan kepakaran anda telah dikemas kini.'
+            ? 'Your official mentoring profile and operating hours have been updated.'
+            : 'Maklumat bimbingan dan waktu operasi anda telah dikemas kini.'
         });
       } else {
+        const cleanPortalHours = portalOperatingHours.trim() || '08:00 PG - 05:00 PTG';
         await updateProfileData({
           avatarUrl: settingsAvatarUrl,
           fullName: settingsFullName.trim(),
           phone: settingsPhone.trim(),
           district: settingsDistrict,
+          businessHours: cleanPortalHours,
           notifyWhatsApp: settingsNotifyWhatsApp,
           notifyEmail: settingsNotifyEmail
         });
@@ -698,8 +705,9 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
         const currentPortal = loadLocalPortalSettings();
         await savePortalSettingsRecord({
           ...currentPortal,
-          adminOfficerName: adminOfficerName.trim() || 'Pentadbir KBelia',
+          adminOfficerName: adminOfficerName.trim() || 'Urusetia KBelia',
           adminHelpdeskPhone: adminHelpdeskPhone.trim() || '+6011-2050 8890',
+          portalOperatingHours: cleanPortalHours,
           portalSubsidyRate: Number(portalSubsidyRate) || 50,
           maxLeaseDurationMonths: Number(maxLeaseDurationMonths) || 12,
           portalAnnouncement: portalAnnouncement.trim()
@@ -708,15 +716,15 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
         setSettingsMessage({
           type: 'success',
           text: isEn
-            ? 'System administrator profile and portal configurations saved successfully!'
-            : 'Tetapan pentadbir sistem dan konfigurasi portal berjaya disimpan!'
+            ? 'Secretariat profile and portal settings saved successfully!'
+            : 'Tetapan Urusetia dan konfigurasi portal berjaya disimpan!'
         });
         showToast({
           type: 'success',
-          title: isEn ? 'Admin Settings Saved!' : 'Tetapan Pentadbir Disimpan!',
+          title: isEn ? 'Portal Settings Saved!' : 'Tetapan Portal Disimpan!',
           message: isEn
-            ? 'System preferences and administrator profile updated.'
-            : 'Profil pentadbir dan konfigurasi sistem telah dikemas kini.'
+            ? 'Secretariat operating hours and portal preferences updated.'
+            : 'Waktu operasi Urusetia dan tetapan portal telah dikemas kini.'
         });
       }
 
@@ -761,8 +769,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
 
   const displayRoleSubtitle = isAdmin
     ? isEn
-      ? 'State System Administrator'
-      : 'Pentadbir Sistem Kerajaan Negeri'
+      ? 'KBelia Secretariat'
+      : 'Urusetia Portal KBelia'
     : isMentor
     ? mentorDepartment
     : isEn
@@ -890,8 +898,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
                   {settingsFullName ||
                     (isAdmin
                       ? isEn
-                        ? 'System Administrator'
-                        : 'Pentadbir Sistem'
+                        ? 'KBelia Secretariat'
+                        : 'Urusetia KBelia'
                       : isMentor
                       ? isEn
                         ? 'KBelia Mentor'
@@ -1206,7 +1214,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
                       {t('settings_full_name')} <span className="text-black dark:text-white/75">*</span>
                     </label>
                     <div className="relative">
-                      <User className="w-4 h-4 text-black/60 dark:text-white/65 absolute left-3 top-3" />
+                      <User className="w-4 h-4 text-black/60 dark:text-white/65 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                       <input
                         type="text"
                         required
@@ -1231,7 +1239,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
                           })
                         }
                         placeholder={t('settings_full_name_ph')}
-                        className={`w-full pl-9 pr-3 py-2.5 rounded-xl text-sm font-medium focus:outline-hidden transition-all ${roleTheme.inputClass} ${
+                        className={`w-full pl-10 pr-3.5 py-2.5 rounded-xl text-sm font-medium focus:outline-hidden transition-all ${roleTheme.inputClass} ${
                           fieldErrors.fullName ? 'border-rose-500 focus:ring-rose-500' : ''
                         }`}
                       />
@@ -1250,9 +1258,11 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
                       {t('settings_ic_number')}
                     </label>
                     <div className="relative">
-                      <FileText className="w-4 h-4 text-black/60 dark:text-white/65 absolute left-3 top-3" />
+                      <FileText className="w-4 h-4 text-black/60 dark:text-white/65 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                       <input
                         type="text"
+                        inputMode="numeric"
+                        data-tabular="true"
                         aria-invalid={Boolean(fieldErrors.icNumber)}
                         value={settingsIcNumber}
                         onChange={(e) => {
@@ -1274,7 +1284,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
                           })
                         }
                         placeholder={t('settings_ic_number_ph')}
-                        className={`w-full pl-9 pr-3 py-2.5 rounded-xl text-sm font-medium font-mono focus:outline-hidden transition-all ${roleTheme.inputClass} ${
+                        className={`w-full pl-10 pr-3.5 py-2.5 rounded-xl text-sm font-medium font-mono focus:outline-hidden transition-all ${roleTheme.inputClass} ${
                           fieldErrors.icNumber ? 'border-rose-500 focus:ring-rose-500' : ''
                         }`}
                       />
@@ -1293,13 +1303,13 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
                       {t('settings_email_registered')}
                     </label>
                     <div className="relative">
-                      <Mail className="w-4 h-4 text-black/60 dark:text-white/65 absolute left-3 top-3" />
+                      <Mail className="w-4 h-4 text-black/60 dark:text-white/65 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                       <input
                         type="email"
                         disabled
                         value={user?.email || ''}
                         placeholder={isEn ? 'Enter email address' : 'Masukkan alamat emel'}
-                        className={`w-full pl-9 pr-3 py-2.5 rounded-xl text-[0.9375rem] font-medium border ${roleTheme.dividerClass} ${roleTheme.surfaceMutedClass} text-black/70 dark:text-white/75 cursor-not-allowed`}
+                        className={`w-full pl-10 pr-3.5 py-2.5 rounded-xl text-[0.9375rem] font-medium border ${roleTheme.dividerClass} ${roleTheme.surfaceMutedClass} text-black/70 dark:text-white/75 cursor-not-allowed`}
                       />
                     </div>
                   </div>
@@ -1310,9 +1320,10 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
                       {t('settings_phone_number')} <span className="text-black dark:text-white/75">*</span>
                     </label>
                     <div className="relative">
-                      <Phone className="w-4 h-4 text-black/60 dark:text-white/65 absolute left-3 top-3" />
+                      <Phone className="w-4 h-4 text-black/60 dark:text-white/65 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                       <input
                         type="tel"
+                        inputMode="tel"
                         required
                         aria-invalid={Boolean(fieldErrors.phone)}
                         value={settingsPhone}
@@ -1335,7 +1346,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
                           })
                         }
                         placeholder={t('settings_phone_number_ph')}
-                        className={`w-full pl-9 pr-3 py-2.5 rounded-xl text-sm font-medium font-mono focus:outline-hidden transition-all ${roleTheme.inputClass} ${
+                        className={`w-full pl-10 pr-3.5 py-2.5 rounded-xl text-sm font-medium font-mono focus:outline-hidden transition-all ${roleTheme.inputClass} ${
                           fieldErrors.phone ? 'border-rose-500 focus:ring-rose-500' : ''
                         }`}
                       />
@@ -1354,11 +1365,11 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
                       {t('settings_district_label')} <span className="text-black dark:text-white/75">*</span>
                     </label>
                     <div className="relative">
-                      <MapPin className="w-4 h-4 text-black/60 dark:text-white/65 absolute left-3 top-3" />
+                      <MapPin className="w-4 h-4 text-black/60 dark:text-white/65 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                       <select
                         value={settingsDistrict}
                         onChange={(e) => setSettingsDistrict(e.target.value as KelantanDistrict)}
-                        className={`w-full pl-9 pr-3 py-2.5 rounded-xl text-sm font-medium focus:outline-hidden transition-all ${roleTheme.inputClass}`}
+                        className={`w-full pl-10 pr-3.5 py-2.5 rounded-xl text-sm font-medium focus:outline-hidden transition-all cursor-pointer ${roleTheme.inputClass}`}
                       >
                         {DISTRICTS.map((d) => (
                           <option key={d} value={d} className="bg-white dark:bg-stone-900 text-black dark:text-white">
@@ -1370,13 +1381,13 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
                   </div>
                 </div>
 
-                {/* MAKLUMAT PENGKHUSUSAN PEMENTORAN (KHUSUS MENTOR) */}
+                {/* MAKLUMAT PENGKHUSUSAN PEMENTORAN & WAKTU KLINIK (KHUSUS MENTOR) */}
                 {isMentor && (
                   <div className={`pt-4 border-t ${roleTheme.dividerClass} space-y-4`}>
                     <div className="flex items-center gap-2">
                       <GraduationCap className={`w-4 h-4 ${roleTheme.accentTextClass}`} />
                       <h5 className="text-sm text-black dark:text-white kbelia-small-caps">
-                        {isEn ? 'Mentor Unit & Mentoring Focus' : 'Maklumat Pengkhususan & Unit Mentor KBelia'}
+                        {isEn ? 'Mentoring Focus & Clinic Operating Hours' : 'Maklumat Bimbingan & Waktu Operasi Klinik'}
                       </h5>
                     </div>
 
@@ -1390,7 +1401,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
                           value={mentorDepartment}
                           onChange={(e) => setMentorDepartment(e.target.value)}
                           placeholder={isEn ? 'Enter mentoring unit' : 'Masukkan unit atau jabatan bimbingan'}
-                          className={`w-full px-3 py-2.5 rounded-xl text-sm font-medium focus:outline-hidden transition-all ${roleTheme.inputClass}`}
+                          className={`w-full px-3.5 py-2.5 rounded-xl text-sm font-medium focus:outline-hidden transition-all ${roleTheme.inputClass}`}
                         />
                       </div>
 
@@ -1403,7 +1414,23 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
                           value={mentorExpertise}
                           onChange={(e) => setMentorExpertise(e.target.value)}
                           placeholder={isEn ? 'Enter area of expertise' : 'Masukkan bidang kepakaran'}
-                          className={`w-full px-3 py-2.5 rounded-xl text-sm font-medium focus:outline-hidden transition-all ${roleTheme.inputClass}`}
+                          className={`w-full px-3.5 py-2.5 rounded-xl text-sm font-medium focus:outline-hidden transition-all ${roleTheme.inputClass}`}
+                        />
+                      </div>
+
+                      <div className="sm:col-span-2">
+                        <label className="block text-sm font-bold text-black dark:text-white mb-1.5">
+                          {isEn ? 'Clinic Operating Hours' : 'Waktu Operasi Klinik Bimbingan'}
+                        </label>
+                        <ModernTimePicker
+                          mode="range"
+                          allowRangeToggle
+                          allowCustomText
+                          value={mentorClinicHours}
+                          onChange={setMentorClinicHours}
+                          isEn={isEn}
+                          accentColor="blue"
+                          placeholder={isEn ? 'e.g. 09:00 AM - 05:30 PM' : 'cth: 09:00 PG - 05:30 PTG'}
                         />
                       </div>
                     </div>
@@ -1497,13 +1524,13 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
                       {t('settings_business_name')}
                     </label>
                     <div className="relative">
-                      <Store className="w-4 h-4 text-black/60 dark:text-white/65 absolute left-3 top-3" />
+                      <Store className="w-4 h-4 text-black/60 dark:text-white/65 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                       <input
                         type="text"
                         value={settingsBusinessName}
                         onChange={(e) => setSettingsBusinessName(e.target.value)}
                         placeholder={t('settings_business_name_ph')}
-                        className={`w-full pl-9 pr-3 py-2.5 rounded-xl text-sm font-medium focus:outline-hidden transition-all ${roleTheme.inputClass}`}
+                        className={`w-full pl-10 pr-3.5 py-2.5 rounded-xl text-sm font-medium focus:outline-hidden transition-all ${roleTheme.inputClass}`}
                       />
                     </div>
                   </div>
@@ -1516,7 +1543,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
                     <select
                       value={settingsCategory}
                       onChange={(e) => setSettingsCategory(e.target.value as BusinessCategory)}
-                      className={`w-full px-3 py-2.5 rounded-xl text-sm font-medium focus:outline-hidden transition-all ${roleTheme.inputClass}`}
+                      className={`w-full px-3.5 py-2.5 rounded-xl text-sm font-medium focus:outline-hidden transition-all cursor-pointer ${roleTheme.inputClass}`}
                     >
                       {CATEGORIES.map((cat) => (
                         <option key={cat} value={cat} className="bg-white dark:bg-stone-900 text-black dark:text-white">
@@ -1536,7 +1563,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
                       onChange={(e) =>
                         setSettingsSsmStatus(e.target.value as 'registered' | 'in_progress' | 'not_registered')
                       }
-                      className={`w-full px-3 py-2.5 rounded-xl text-sm font-medium focus:outline-hidden transition-all ${roleTheme.inputClass}`}
+                      className={`w-full px-3.5 py-2.5 rounded-xl text-sm font-medium focus:outline-hidden transition-all cursor-pointer ${roleTheme.inputClass}`}
                     >
                       <option value="registered" className="bg-white dark:bg-stone-900 text-black dark:text-white">
                         {t('settings_ssm_reg_official')}
@@ -1556,13 +1583,13 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
                       {t('settings_ssm_number')}
                     </label>
                     <div className="relative">
-                      <FileText className="w-4 h-4 text-black/60 dark:text-white/65 absolute left-3 top-3" />
+                      <FileText className="w-4 h-4 text-black/60 dark:text-white/65 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                       <input
                         type="text"
                         value={settingsSsmNumber}
                         onChange={(e) => setSettingsSsmNumber(e.target.value)}
                         placeholder={t('settings_ssm_number_ph')}
-                        className={`w-full pl-9 pr-3 py-2.5 rounded-xl text-sm font-medium font-mono focus:outline-hidden transition-all ${roleTheme.inputClass}`}
+                        className={`w-full pl-10 pr-3.5 py-2.5 rounded-xl text-sm font-medium font-mono focus:outline-hidden transition-all ${roleTheme.inputClass}`}
                       />
                     </div>
                   </div>
@@ -1572,31 +1599,50 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
                     <label className="block text-sm font-bold text-black dark:text-white mb-1.5">
                       {t('settings_operating_hours')}
                     </label>
-                    <div className="relative">
-                      <Clock className="w-4 h-4 text-black/60 dark:text-white/65 absolute left-3 top-3" />
-                      <input
-                        type="text"
-                        value={settingsBusinessHours}
-                        onChange={(e) => setSettingsBusinessHours(e.target.value)}
-                        placeholder={t('settings_operating_hours_ph')}
-                        className={`w-full pl-9 pr-3 py-2.5 rounded-xl text-sm font-medium focus:outline-hidden transition-all ${roleTheme.inputClass}`}
-                      />
-                    </div>
+                    <ModernTimePicker
+                      mode="range"
+                      allowRangeToggle
+                      allowCustomText
+                      value={settingsBusinessHours}
+                      onChange={setSettingsBusinessHours}
+                      isEn={isEn}
+                      accentColor="emerald"
+                      placeholder={t('settings_operating_hours_ph')}
+                    />
+                  </div>
+
+                  {/* Status Operasi Semasa */}
+                  <div>
+                    <label className="block text-sm font-bold text-black dark:text-white mb-1.5">
+                      {isEn ? 'Premises Operating Status' : 'Status Operasi Premis'}
+                    </label>
+                    <select
+                      value={settingsBusinessStatus}
+                      onChange={(e) => setSettingsBusinessStatus(e.target.value as 'active' | 'temporary_closed')}
+                      className={`w-full px-3.5 py-2.5 rounded-xl text-sm font-medium focus:outline-hidden transition-all cursor-pointer ${roleTheme.inputClass}`}
+                    >
+                      <option value="active" className="bg-white dark:bg-stone-900 text-black dark:text-white">
+                        {isEn ? 'Open / Operating Normally' : 'Aktif Beroperasi'}
+                      </option>
+                      <option value="temporary_closed" className="bg-white dark:bg-stone-900 text-black dark:text-white">
+                        {isEn ? 'Temporarily Closed' : 'Tutup Sementara'}
+                      </option>
+                    </select>
                   </div>
 
                   {/* Alamat Premis / Kiosk */}
-                  <div>
+                  <div className="sm:col-span-2">
                     <label className="block text-sm font-bold text-black dark:text-white mb-1.5">
                       {t('settings_premise_address')}
                     </label>
                     <div className="relative">
-                      <MapPin className="w-4 h-4 text-black/60 dark:text-white/65 absolute left-3 top-3" />
+                      <MapPin className="w-4 h-4 text-black/60 dark:text-white/65 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                       <input
                         type="text"
                         value={settingsBusinessAddress}
                         onChange={(e) => setSettingsBusinessAddress(e.target.value)}
                         placeholder={t('settings_premise_address_ph')}
-                        className={`w-full pl-9 pr-3 py-2.5 rounded-xl text-sm font-medium focus:outline-hidden transition-all ${roleTheme.inputClass}`}
+                        className={`w-full pl-10 pr-3.5 py-2.5 rounded-xl text-sm font-medium focus:outline-hidden transition-all ${roleTheme.inputClass}`}
                       />
                     </div>
                   </div>
@@ -1706,6 +1752,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
                     </label>
                     <input
                       type="text"
+                      inputMode="numeric"
+                      data-tabular="true"
                       aria-invalid={Boolean(fieldErrors.bankAccountNumber)}
                       value={settingsBankAccountNumber}
                       onChange={(e) => {
@@ -1727,7 +1775,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
                         })
                       }
                       placeholder={t('settings_bank_account_no_ph')}
-                      className={`w-full px-3 py-2.5 rounded-xl text-sm font-medium font-mono focus:outline-hidden transition-all ${roleTheme.inputClass} ${
+                      className={`w-full px-3.5 py-2.5 rounded-xl text-sm font-medium font-mono focus:outline-hidden transition-all ${roleTheme.inputClass} ${
                         fieldErrors.bankAccountNumber ? 'border-rose-500 focus:ring-rose-500' : ''
                       }`}
                     />
@@ -1748,7 +1796,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
                       value={settingsBankAccountHolder}
                       onChange={(e) => setSettingsBankAccountHolder(e.target.value)}
                       placeholder={isEn ? 'Enter account holder name' : 'Masukkan nama pemilik akaun'}
-                      className={`w-full px-3 py-2.5 rounded-xl text-sm font-medium focus:outline-hidden transition-all ${roleTheme.inputClass}`}
+                      className={`w-full px-3.5 py-2.5 rounded-xl text-sm font-medium focus:outline-hidden transition-all ${roleTheme.inputClass}`}
                     />
                   </div>
                 </div>
@@ -1897,7 +1945,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
                       className={`relative ${currentPassShake.isShaking ? 'animate-password-shake' : ''}`}
                     >
                       <Lock
-                        className={`w-4 h-4 absolute left-3 top-3 ${
+                        className={`w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none ${
                           currentPassShake.hasError ? 'text-rose-600 dark:text-rose-400' : 'text-black/60 dark:text-white/65'
                         }`}
                       />
@@ -1910,7 +1958,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
                           if (currentPassShake.hasError) currentPassShake.clearError();
                         }}
                         placeholder={t('settings_current_password_ph')}
-                        className={`w-full pl-9 pr-10 py-2.5 rounded-xl text-sm font-medium focus:outline-hidden transition-all border ${
+                        className={`w-full pl-10 pr-11 py-2.5 rounded-xl text-sm font-medium focus:outline-hidden transition-all border ${
                           currentPassShake.hasError
                             ? 'bg-rose-50/75 dark:bg-rose-950/35 border-rose-500 dark:border-rose-500 ring-2 ring-rose-500/25 text-black dark:text-white'
                             : roleTheme.inputClass
@@ -1920,7 +1968,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
                         type="button"
                         onClick={() => setShowCurrentPassword(!showCurrentPassword)}
                         aria-label={showCurrentPassword ? (isEn ? 'Hide password' : 'Sembunyi kata laluan') : (isEn ? 'Show password' : 'Papar kata laluan')}
-                        className="kbelia-hit-target absolute right-3 top-3 text-black/70 dark:text-white/75 hover:text-black dark:hover:text-white cursor-pointer"
+                        className="kbelia-hit-target absolute right-3 top-1/2 -translate-y-1/2 text-black/70 dark:text-white/75 hover:text-black dark:hover:text-white cursor-pointer"
                       >
                         {showCurrentPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
@@ -1937,7 +1985,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
                         className={`relative ${newPassShake.isShaking ? 'animate-password-shake' : ''}`}
                       >
                         <Lock
-                          className={`w-4 h-4 absolute left-3 top-3 ${
+                          className={`w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none ${
                             newPassShake.hasError ? 'text-rose-600 dark:text-rose-400' : 'text-black/60 dark:text-white/65'
                           }`}
                         />
@@ -1950,7 +1998,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
                             if (newPassShake.hasError) newPassShake.clearError();
                           }}
                           placeholder={isEn ? 'Enter new password' : 'Masukkan kata laluan baharu'}
-                          className={`w-full pl-9 pr-10 py-2.5 rounded-xl text-sm font-medium focus:outline-hidden transition-all border ${
+                          className={`w-full pl-10 pr-11 py-2.5 rounded-xl text-sm font-medium focus:outline-hidden transition-all border ${
                             newPassShake.hasError
                               ? 'bg-rose-50/75 dark:bg-rose-950/35 border-rose-500 dark:border-rose-500 ring-2 ring-rose-500/25 text-black dark:text-white'
                               : roleTheme.inputClass
@@ -1960,7 +2008,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
                           type="button"
                           onClick={() => setShowPassword(!showPassword)}
                           aria-label={showPassword ? (isEn ? 'Hide password' : 'Sembunyi kata laluan') : (isEn ? 'Show password' : 'Papar kata laluan')}
-                          className="kbelia-hit-target absolute right-3 top-3 text-black/70 dark:text-white/75 hover:text-black dark:hover:text-white cursor-pointer"
+                          className="kbelia-hit-target absolute right-3 top-1/2 -translate-y-1/2 text-black/70 dark:text-white/75 hover:text-black dark:hover:text-white cursor-pointer"
                         >
                           {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                         </button>
@@ -1976,7 +2024,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
                         className={`relative ${confirmPassShake.isShaking ? 'animate-password-shake' : ''}`}
                       >
                         <Lock
-                          className={`w-4 h-4 absolute left-3 top-3 ${
+                          className={`w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none ${
                             confirmPassShake.hasError ? 'text-rose-600 dark:text-rose-400' : 'text-black/60 dark:text-white/65'
                           }`}
                         />
@@ -1989,7 +2037,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
                             if (confirmPassShake.hasError) confirmPassShake.clearError();
                           }}
                           placeholder={isEn ? 'Re-enter new password' : 'Masukkan semula kata laluan baharu'}
-                          className={`w-full pl-9 pr-3 py-2.5 rounded-xl text-sm font-medium focus:outline-hidden transition-all border ${
+                          className={`w-full pl-10 pr-3.5 py-2.5 rounded-xl text-sm font-medium focus:outline-hidden transition-all border ${
                             confirmPassShake.hasError
                               ? 'bg-rose-50/75 dark:bg-rose-950/35 border-rose-500 dark:border-rose-500 ring-2 ring-rose-500/25 text-black dark:text-white'
                               : roleTheme.inputClass
@@ -2021,7 +2069,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
             )}
 
             {/* ======================================================== */}
-            {/* SEKSYEN 7: TETAPAN PENTADBIR URUSETIA (ADMIN ONLY)       */}
+            {/* SEKSYEN 7: TETAPAN PORTAL & URUSETIA KBELIA (ADMIN ONLY) */}
             {/* ======================================================== */}
             {isAdmin && (activeSection === 'all' || activeSection === 'admin') && (
               <section
@@ -2036,8 +2084,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
                   <div>
                     <h4 className="text-base sm:text-lg font-extrabold text-black dark:text-white tracking-tight">
                       {language === 'ms'
-                        ? 'Tetapan Parameter Pentadbir & Admin KBelia'
-                        : 'Secretariat & Admin Parameter Controls'}
+                        ? 'Tetapan Portal & Urusetia KBelia'
+                        : 'KBelia Portal & Secretariat Settings'}
                     </h4>
                   </div>
                 </div>
@@ -2045,57 +2093,76 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-sm font-bold text-black dark:text-white mb-1.5">
-                      {language === 'ms' ? 'Nama Pegawai Pentadbir' : 'Administrator Name'}
+                      {language === 'ms' ? 'Nama Pegawai Urusetia' : 'Secretariat Officer Name'}
                     </label>
                     <input
                       type="text"
                       value={adminOfficerName}
                       onChange={(e) => setAdminOfficerName(e.target.value)}
-                      placeholder={language === 'ms' ? 'Masukkan nama pegawai pentadbir' : 'Enter administrator name'}
-                      className={`w-full px-3 py-2 rounded-xl text-sm font-medium focus:outline-hidden transition-all ${roleTheme.inputClass}`}
+                      placeholder={language === 'ms' ? 'Masukkan nama pegawai urusetia' : 'Enter secretariat officer name'}
+                      className={`w-full px-3.5 py-2.5 rounded-xl text-sm font-medium focus:outline-hidden transition-all ${roleTheme.inputClass}`}
                     />
                   </div>
 
                   <div>
                     <label className="block text-sm font-bold text-black dark:text-white mb-1.5">
-                      {language === 'ms' ? 'Nombor Telefon Pentadbiran' : 'Administrator Phone Number'}
+                      {language === 'ms' ? 'Nombor Telefon Urusetia' : 'Secretariat Phone Number'}
                     </label>
                     <input
-                      type="text"
+                      type="tel"
+                      inputMode="tel"
                       value={adminHelpdeskPhone}
                       onChange={(e) => setAdminHelpdeskPhone(e.target.value)}
-                      placeholder={language === 'ms' ? 'Masukkan nombor telefon pentadbiran' : 'Enter administrator phone number'}
-                      className={`w-full px-3 py-2 rounded-xl text-sm font-medium font-mono focus:outline-hidden transition-all ${roleTheme.inputClass}`}
+                      placeholder={language === 'ms' ? 'Masukkan nombor telefon urusetia' : 'Enter secretariat phone number'}
+                      className={`w-full px-3.5 py-2.5 rounded-xl text-sm font-medium font-mono focus:outline-hidden transition-all ${roleTheme.inputClass}`}
+                    />
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <label className="block text-sm font-bold text-black dark:text-white mb-1.5">
+                      {language === 'ms' ? 'Waktu Operasi Urusetia' : 'Secretariat Operating Hours'}
+                    </label>
+                    <ModernTimePicker
+                      mode="range"
+                      allowRangeToggle
+                      allowCustomText
+                      value={portalOperatingHours}
+                      onChange={setPortalOperatingHours}
+                      isEn={isEn}
+                      accentColor="amber"
+                      placeholder={isEn ? 'e.g. 08:00 AM - 05:00 PM' : 'cth: 08:00 PG - 05:00 PTG'}
                     />
                   </div>
 
                   <div>
                     <label className="block text-sm font-bold text-black dark:text-white mb-1.5">
-                      {language === 'ms' ? 'Kadar Subsidi Sewaan' : 'Kiosk Rent Subsidy Rate'}
+                      {language === 'ms' ? 'Kadar Subsidi Sewaan (%)' : 'Kiosk Rent Subsidy Rate (%)'}
                     </label>
                     <input
                       type="number"
+                      inputMode="numeric"
                       min="0"
                       max="100"
                       value={portalSubsidyRate}
                       onChange={(e) => setPortalSubsidyRate(e.target.value)}
                       placeholder={language === 'ms' ? 'Masukkan peratusan subsidi' : 'Enter subsidy percentage'}
-                      className={`w-full px-3 py-2 rounded-xl text-sm font-medium focus:outline-hidden transition-all ${roleTheme.inputClass}`}
+                      className={`w-full px-3.5 py-2.5 rounded-xl text-sm font-medium focus:outline-hidden transition-all ${roleTheme.inputClass}`}
                     />
                   </div>
 
                   <div>
                     <label className="block text-sm font-bold text-black dark:text-white mb-1.5">
-                      {language === 'ms' ? 'Tempoh Maksimum Sewaan' : 'Maximum Lease Duration'}
+                      {language === 'ms' ? 'Tempoh Maksimum Sewaan (Bulan)' : 'Maximum Lease Duration (Months)'}
                     </label>
                     <input
                       type="number"
+                      inputMode="numeric"
                       min="1"
                       max="36"
                       value={maxLeaseDurationMonths}
                       onChange={(e) => setMaxLeaseDurationMonths(e.target.value)}
                       placeholder={language === 'ms' ? 'Masukkan tempoh dalam bulan' : 'Enter duration in months'}
-                      className={`w-full px-3 py-2 rounded-xl text-sm font-medium focus:outline-hidden transition-all ${roleTheme.inputClass}`}
+                      className={`w-full px-3.5 py-2.5 rounded-xl text-sm font-medium focus:outline-hidden transition-all ${roleTheme.inputClass}`}
                     />
                   </div>
 
@@ -2108,45 +2175,9 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
                       value={portalAnnouncement}
                       onChange={(e) => setPortalAnnouncement(e.target.value)}
                       placeholder={language === 'ms' ? 'Masukkan teks pengumuman portal' : 'Enter portal announcement text'}
-                      className={`w-full px-3 py-2 rounded-xl text-sm font-medium focus:outline-hidden transition-all ${roleTheme.inputClass}`}
+                      className={`w-full px-3.5 py-2.5 rounded-xl text-sm font-medium focus:outline-hidden transition-all ${roleTheme.inputClass}`}
                     />
                   </div>
-                </div>
-
-                <div className={`pt-3 border-t ${roleTheme.dividerClass} flex items-center justify-between gap-3`}>
-                  <span className="text-[0.8125rem] text-black/70 dark:text-white/75">
-                    {language === 'ms'
-                      ? 'Penyegerakan Pangkalan Data & Media Terkompres Firebase (50 Belia · 10 Mentor · 1 Admin)'
-                      : 'Firebase Database & Compressed Media Sync (50 Belia · 10 Mentors · 1 Admin)'}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      try {
-                        const res = await seedAllFirebaseDemoData({ forceRefresh: true });
-                        if (res.ok) {
-                          setSettingsMessage({
-                            type: 'success',
-                            text: language === 'ms'
-                              ? `Berjaya disegerakkan ke Firebase (${res.mediaCount} gambar & ${res.recordCount} rekod).`
-                              : `Synchronized to Firebase (${res.mediaCount} images & ${res.recordCount} records).`
-                          });
-                          onRefresh();
-                        } else {
-                          throw new Error(res.error);
-                        }
-                      } catch {
-                        setSettingsMessage({
-                          type: 'error',
-                          text: language === 'ms' ? 'Gagal menyegerakkan data.' : 'Failed to synchronize data.'
-                        });
-                      }
-                    }}
-                    className={roleTheme.compactSecondaryButtonClass}
-                  >
-                    <Database className="w-3.5 h-3.5" />
-                    <span>{language === 'ms' ? 'Segerak Firebase' : 'Sync Firebase'}</span>
-                  </button>
                 </div>
               </section>
             )}

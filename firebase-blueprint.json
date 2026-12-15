@@ -403,6 +403,7 @@
         "id": { "type": "string", "maxLength": 128 },
         "adminOfficerName": { "type": "string", "maxLength": 120 },
         "adminHelpdeskPhone": { "type": "string", "maxLength": 30 },
+        "portalOperatingHours": { "type": "string", "maxLength": 150 },
         "portalSubsidyRate": { "type": "number" },
         "maxLeaseDurationMonths": { "type": "number" },
         "systemStatus": { "type": "string", "enum": ["operational", "maintenance"] },

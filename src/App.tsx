@@ -2158,6 +2158,7 @@ function MainApp() {
                       setAdminSubTab(sub);
                       triggerSkeletonTransition('admin', sub);
                     }}
+                    onOpenSettingsTab={() => navigateWithSkeleton('settings')}
                   />
                 </div>
               )}
@@ -2178,6 +2179,7 @@ function MainApp() {
                       setMentorSubTab(sub);
                       triggerSkeletonTransition('mentor', sub);
                     }}
+                    onOpenSettingsTab={() => navigateWithSkeleton('settings')}
                   />
                 </div>
               )}
@@ -2510,6 +2512,7 @@ function MainApp() {
                     setAdminSubTab(sub);
                     triggerSkeletonTransition('admin', sub);
                   }}
+                  onOpenSettingsTab={() => navigateWithSkeleton('settings')}
                 />
               </div>
             );
@@ -2561,6 +2564,7 @@ function MainApp() {
                     setMentorSubTab(sub);
                     triggerSkeletonTransition('mentor', sub);
                   }}
+                  onOpenSettingsTab={() => navigateWithSkeleton('settings')}
                 />
               </div>
             );
