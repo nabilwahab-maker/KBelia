@@ -33,6 +33,7 @@ import { localizeEventDisplay, localizeEventCategory, localizeDistrict } from '.
 import { useModalDismiss } from '../hooks/useModalDismiss';
 import { CardHeaderSvgEmblem } from './PortalSvgArtwork';
 import { LivingNumber } from './LivingNumber';
+import { PortalLinearProgress } from './PortalProgressBar';
 
 const MONTH_MAP: Record<string, number> = {
   januari: 0, january: 0, jan: 0,
@@ -410,14 +411,13 @@ export const EventsSection: React.FC = () => {
                         · {featuredEvent.fee}
                       </span>
                     </div>
-                    <div className="w-full h-1 rounded-full bg-slate-200 dark:bg-zinc-800 overflow-hidden">
-                      <div
-                        className={`h-full rounded-full transition-[width] duration-500 ${
-                          featuredFull ? 'bg-rose-500' : roleTheme.progressFillClass
-                        }`}
-                        style={{ width: `${occupancyPercent}%` }}
-                      />
-                    </div>
+                    <PortalLinearProgress
+                      value={occupancyPercent}
+                      role={dashboardRole}
+                      tone={featuredFull ? 'danger' : 'role'}
+                      variant="compact"
+                      ariaLabel={isEn ? 'Event booth occupancy' : 'Kadar tempahan tapak acara'}
+                    />
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100 dark:border-zinc-800">

@@ -43,6 +43,7 @@ import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { CardHeaderSvgEmblem, SectionMotifSvgArtwork } from './PortalSvgArtwork';
 import { DashboardLiveClock, KelantanWeatherOpsWidget } from './DashboardLiveHeaderBar';
 import { LivingNumber } from './LivingNumber';
+import { PortalMilestoneStepper } from './PortalProgressBar';
 import {
   localizeBusinessCategory,
   localizeDistrict,
@@ -569,46 +570,45 @@ export const UMKHomeFeed: React.FC<UMKHomeFeedProps> = ({
           </div>
 
           {/* 4-Stage Workflow Progress Indicator for Grant */}
-          <div className="pt-4 grid grid-cols-1 sm:grid-cols-4 gap-3 text-sm">
-            <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 space-y-1">
-              <div className="h-1.5 w-full bg-emerald-500 rounded-full" />
-              <div className="font-bold text-black dark:text-white/75 flex items-center gap-1 text-[0.8125rem]">
-                <Check className="w-3 h-3" />
-                <span>{t('step_received')}</span>
-              </div>
-            </div>
-
-            <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 space-y-1">
-              <div className={`h-1.5 w-full rounded-full ${
-                userGrant.mentorEndorsed || userGrant.status === 'approved'
-                  ? 'bg-emerald-500'
-                  : 'bg-amber-400'
-              }`} />
-              <div className="font-bold text-black dark:text-white flex items-center gap-1 text-[0.8125rem]">
-                <Clock className="w-3 h-3 text-black/70 dark:text-white/75" />
-                <span>{t('step_audit')}</span>
-              </div>
-            </div>
-
-            <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 space-y-1">
-              <div className={`h-1.5 w-full rounded-full ${
-                userGrant.status === 'approved' ? 'bg-emerald-500' : 'bg-slate-200 dark:bg-slate-700'
-              }`} />
-              <div className="font-bold text-black dark:text-white flex items-center gap-1 text-[0.8125rem]">
-                <Award className="w-3 h-3 text-black dark:text-white" />
-                <span>{t('step_committee')}</span>
-              </div>
-            </div>
-
-            <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 space-y-1">
-              <div className={`h-1.5 w-full rounded-full ${
-                userGrant.disbursementStatus === 'disbursed' ? 'bg-emerald-500' : 'bg-slate-200 dark:bg-slate-700'
-              }`} />
-              <div className="font-bold text-black dark:text-white flex items-center gap-1 text-[0.8125rem]">
-                <ShieldCheck className="w-3 h-3 text-black dark:text-white" />
-                <span>{t('step_disburse')}</span>
-              </div>
-            </div>
+          <div className="pt-4">
+            <PortalMilestoneStepper
+              role={dashboardRole}
+              steps={[
+                {
+                  id: 'received',
+                  label: t('step_received'),
+                  status: 'completed'
+                },
+                {
+                  id: 'audit',
+                  label: t('step_audit'),
+                  status:
+                    userGrant.mentorEndorsed || userGrant.status === 'approved'
+                      ? 'completed'
+                      : 'current'
+                },
+                {
+                  id: 'committee',
+                  label: t('step_committee'),
+                  status:
+                    userGrant.status === 'approved'
+                      ? 'completed'
+                      : userGrant.mentorEndorsed
+                        ? 'current'
+                        : 'upcoming'
+                },
+                {
+                  id: 'disburse',
+                  label: t('step_disburse'),
+                  status:
+                    userGrant.disbursementStatus === 'disbursed'
+                      ? 'completed'
+                      : userGrant.status === 'approved'
+                        ? 'current'
+                        : 'upcoming'
+                }
+              ]}
+            />
           </div>
         </div>
       ) : null}

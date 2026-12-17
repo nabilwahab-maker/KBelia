@@ -57,6 +57,7 @@ import {
 } from '../types';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
+import { PortalMilestoneStepper } from './PortalProgressBar';
 import {
   localizeBusinessCategory,
   localizeMentorshipMode,
@@ -2264,19 +2265,18 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                     ))}
                   </div>
 
-                  <div className="grid grid-cols-5 gap-1.5" aria-hidden="true">
-                    {stepperItems.map((stepItem) => (
-                      <div
-                        key={stepItem.step}
-                        className={`h-1.5 rounded-full transition-colors duration-300 ${
-                          stepItem.status === 'completed'
-                            ? 'bg-[#10B981]'
-                            : stepItem.status === 'current'
-                            ? 'bg-[#E5B85C]'
-                            : 'bg-slate-200 dark:bg-white/10'
-                        }`}
-                      />
-                    ))}
+                  <div className="pt-1 pb-1">
+                    <PortalMilestoneStepper
+                      role="belia"
+                      size="sm"
+                      selectedIndex={selectedStepperIndex}
+                      onStepClick={setSelectedStepperIndex}
+                      steps={stepperItems.map((stepItem) => ({
+                        id: stepItem.step,
+                        label: stepItem.officer,
+                        status: stepItem.status as 'completed' | 'current' | 'upcoming'
+                      }))}
+                    />
                   </div>
 
                   <div className={`divide-y ${beliaTheme.dividerClass}`}>

@@ -31,6 +31,7 @@ import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { useLanguage } from '../context/LanguageContext';
 import { LivingNumber } from './LivingNumber';
 import { CardHeaderSvgEmblem } from './PortalSvgArtwork';
+import { PortalLinearProgress } from './PortalProgressBar';
 
 interface SectorData {
   name: string;
@@ -320,15 +321,13 @@ export const CommunityAnalyticsWidget: React.FC<CommunityAnalyticsWidgetProps> =
                     </div>
                   </div>
 
-                  <div className="w-full h-2.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
-                    <div
-                      className="h-full rounded-full transition-all duration-500"
-                      style={{
-                        width: `${sec.percentage}%`,
-                        backgroundColor: sec.color
-                      }}
-                    />
-                  </div>
+                  <PortalLinearProgress
+                    value={sec.percentage}
+                    tone="custom"
+                    customColor={sec.color}
+                    variant="compact"
+                    ariaLabel={sec.name}
+                  />
                 </div>
               ))}
             </div>

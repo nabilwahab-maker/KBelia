@@ -1439,6 +1439,110 @@ html.dark .kbelia-live-dot::after {
   will-change: transform;
 }
 
+/* Unified Modern Progress Bar Continuous GPU Animations */
+@keyframes kbeliaProgressSweep {
+  0% {
+    transform: translate3d(-135%, 0, 0) skewX(-24deg);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.78;
+  }
+  62% {
+    opacity: 0.72;
+  }
+  85%, 100% {
+    transform: translate3d(240%, 0, 0) skewX(-24deg);
+    opacity: 0;
+  }
+}
+
+@keyframes kbeliaProgressHalo {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scale(1.48);
+    opacity: 0.08;
+  }
+}
+
+@keyframes kbeliaProgressFlow {
+  0% {
+    transform: translate3d(-120%, 0, 0);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.65;
+  }
+  75% {
+    opacity: 0.65;
+  }
+  100% {
+    transform: translate3d(220%, 0, 0);
+    opacity: 0;
+  }
+}
+
+.kbelia-progress-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.kbelia-progress-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 44%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.42) 50%,
+    transparent 100%
+  );
+  transform: translate3d(-135%, 0, 0) skewX(-24deg);
+  animation: kbeliaProgressSweep 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+html.dark .kbelia-progress-shimmer::after {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.3) 50%,
+    transparent 100%
+  );
+}
+
+.kbelia-progress-flow {
+  position: relative;
+  overflow: hidden;
+}
+
+.kbelia-progress-flow::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 48%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.55) 50%,
+    transparent 100%
+  );
+  transform: translate3d(-120%, 0, 0);
+  animation: kbeliaProgressFlow 2.8s linear infinite;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.animate-kbelia-progress-halo {
+  animation: kbeliaProgressHalo 2.6s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -1472,6 +1576,7 @@ html.dark .kbelia-live-dot::after {
   .animate-hero-aurora-left,
   .animate-hero-aurora-right,
   .animate-hero-perimeter-breath,
+  .animate-kbelia-progress-halo,
   .kbelia-living-num-subtle {
     animation: none !important;
   }
@@ -1524,6 +1629,8 @@ html.dark .kbelia-live-dot::after {
   .kbelia-skeleton-box::after,
   .kbelia-ambient-sheen::after,
   .kbelia-ambient-sheen-soft::after,
+  .kbelia-progress-shimmer::after,
+  .kbelia-progress-flow::after,
   .kbelia-live-dot::before {
     animation: none;
     display: none;

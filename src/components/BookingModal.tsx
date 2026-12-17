@@ -14,8 +14,7 @@ import {
   ArrowLeft,
   ShieldCheck,
   RotateCcw,
-  Store,
-  Check
+  Store
 } from 'lucide-react';
 import { CapsuleSlot, BusinessCategory, PortalSettings } from '../types';
 import { useAuth } from '../context/AuthContext';
@@ -45,6 +44,7 @@ import { ErrorRetryPanel } from './ErrorRetryPanel';
 import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { DirectionalStepPanel, Tooltip } from './MotionPrimitives';
 import { useModalDismiss } from '../hooks/useModalDismiss';
+import { PortalMilestoneStepper } from './PortalProgressBar';
 
 interface BookingModalProps {
   slot?: CapsuleSlot | null;
@@ -81,7 +81,8 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   const { language } = useLanguage();
   const isEn = language === 'en';
   const { user, userProfile, openLoginModal, isAdmin, isMentor } = useAuth();
-  const roleTheme = getRoleTheme(getDashboardRole(isAdmin, isMentor));
+  const dashboardRole = getDashboardRole(isAdmin, isMentor);
+  const roleTheme = getRoleTheme(dashboardRole);
   const safeAllSlots = allSlots || [];
   const subsidyRate = portalSettings?.portalSubsidyRate ?? 50;
   const maxLeaseDuration = portalSettings?.maxLeaseDurationMonths ?? 12;
@@ -397,76 +398,28 @@ export const BookingModal: React.FC<BookingModalProps> = ({
         {/* Interactive Stepper */}
         {!submitted && (
           <div className="bg-slate-50 dark:bg-slate-900 px-6 py-4 border-b border-slate-300 dark:border-slate-600 shrink-0">
-            <div className="flex items-center justify-between max-w-md mx-auto">
-              
-              {/* Step 1 Node */}
-              <div className="flex flex-col items-center gap-1.5 flex-1">
-                <div className="flex items-center w-full">
-                  <div className="w-full h-0.5 opacity-0" />
-                  <div className={`w-8 h-8 rounded-xl flex items-center justify-center text-[0.8125rem] font-bold transition-all shrink-0 ${
-                    step >= 1
-                      ? roleTheme.badgeClass
-                      : 'bg-slate-200 dark:bg-slate-800 text-black/70 dark:text-white/75'
-                  }`}>
-                    {step > 1 ? <Check className="w-4 h-4 stroke-[3]" /> : '1'}
-                  </div>
-                  <div className={`w-full h-0.5 transition-colors ${
-                    step > 1 ? roleTheme.progressFillClass : 'bg-slate-200 dark:bg-slate-700'
-                  }`} />
-                </div>
-                <span className={`text-[0.8125rem] font-bold text-center leading-tight ${
-                  step === 1 ? 'text-black dark:text-white/75 font-extrabold' : step > 1 ? 'text-black dark:text-white' : 'text-black/70'
-                }`}>
-                  {isEn ? 'Package & Location' : 'Pakej & Lokasi'}
-                </span>
-              </div>
-
-              {/* Step 2 Node */}
-              <div className="flex flex-col items-center gap-1.5 flex-1">
-                <div className="flex items-center w-full">
-                  <div className={`w-full h-0.5 transition-colors ${
-                    step > 1 ? roleTheme.progressFillClass : 'bg-slate-200 dark:bg-slate-700'
-                  }`} />
-                  <div className={`w-8 h-8 rounded-xl flex items-center justify-center text-[0.8125rem] font-bold transition-all shrink-0 ${
-                    step >= 2
-                      ? roleTheme.badgeClass
-                      : 'bg-slate-200 dark:bg-slate-800 text-black/70 dark:text-white/75'
-                  }`}>
-                    {step > 2 ? <Check className="w-4 h-4 stroke-[3]" /> : '2'}
-                  </div>
-                  <div className={`w-full h-0.5 transition-colors ${
-                    step > 2 ? roleTheme.progressFillClass : 'bg-slate-200 dark:bg-slate-700'
-                  }`} />
-                </div>
-                <span className={`text-[0.8125rem] font-bold text-center leading-tight ${
-                  step === 2 ? 'text-black dark:text-white/75 font-extrabold' : step > 2 ? 'text-black dark:text-white' : 'text-black/70'
-                }`}>
-                  {isEn ? 'Founder Profile' : 'Profil Usahawan'}
-                </span>
-              </div>
-
-              {/* Step 3 Node */}
-              <div className="flex flex-col items-center gap-1.5 flex-1">
-                <div className="flex items-center w-full">
-                  <div className={`w-full h-0.5 transition-colors ${
-                    step > 2 ? roleTheme.progressFillClass : 'bg-slate-200 dark:bg-slate-700'
-                  }`} />
-                  <div className={`w-8 h-8 rounded-xl flex items-center justify-center text-[0.8125rem] font-bold transition-all shrink-0 ${
-                    step === 3
-                      ? roleTheme.badgeClass
-                      : 'bg-slate-200 dark:bg-slate-800 text-black/70 dark:text-white/75'
-                  }`}>
-                    3
-                  </div>
-                  <div className="w-full h-0.5 opacity-0" />
-                </div>
-                <span className={`text-[0.8125rem] font-bold text-center leading-tight ${
-                  step === 3 ? 'text-black dark:text-white/75 font-extrabold' : 'text-black/70'
-                }`}>
-                  {isEn ? 'Preview & Confirm' : 'Prapapar & Sah'}
-                </span>
-              </div>
-
+            <div className="max-w-md mx-auto">
+              <PortalMilestoneStepper
+                role={dashboardRole}
+                selectedIndex={step - 1}
+                steps={[
+                  {
+                    id: 1,
+                    label: isEn ? 'Package & Location' : 'Pakej & Lokasi',
+                    status: step > 1 ? 'completed' : step === 1 ? 'current' : 'upcoming'
+                  },
+                  {
+                    id: 2,
+                    label: isEn ? 'Founder Profile' : 'Profil Usahawan',
+                    status: step > 2 ? 'completed' : step === 2 ? 'current' : 'upcoming'
+                  },
+                  {
+                    id: 3,
+                    label: isEn ? 'Preview & Confirm' : 'Prapapar & Sah',
+                    status: step === 3 ? 'current' : 'upcoming'
+                  }
+                ]}
+              />
             </div>
           </div>
         )}

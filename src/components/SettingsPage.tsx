@@ -58,6 +58,7 @@ import { Tooltip, usePasswordErrorShake } from './MotionPrimitives';
 import { useFormValidation, bilingualRules } from '../hooks/useFormValidation';
 import { ErrorRetryPanel } from './ErrorRetryPanel';
 import { validateMalaysianPhone, validateMyKad } from '../utils/securityUtils';
+import { PortalLinearProgress } from './PortalProgressBar';
 import { CardHeaderSvgEmblem } from './PortalSvgArtwork';
 import { LivingNumber } from './LivingNumber';
 import { getUniqueDemoAvatarUrl, isLegacyAvatarUrl, resolveMediaUrl } from '../utils/visualAssets';
@@ -947,31 +948,33 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
 
             {/* Integrated Profile Completeness Bar (Youth Only) */}
             {isYouth && (
-              <div className={`pt-4 border-t ${roleTheme.dividerClass} space-y-2`}>
-                <div className="flex items-center justify-between gap-2 text-xs">
-                  <span className="font-bold text-black dark:text-white inline-flex items-center gap-1.5">
-                    <Sparkles className={`w-3.5 h-3.5 ${roleTheme.accentTextClass}`} />
-                    <span>{isEn ? 'Profile Completeness' : 'Kelengkapan Profil'}</span>
-                  </span>
-                  <span className={`font-mono font-extrabold tabular-nums ${roleTheme.accentTextClass}`}>
-                    {completeness.percent === 100 ? (
-                      <span>{isEn ? 'Complete' : 'Lengkap Sepenuhnya'}</span>
-                    ) : (
-                      <>
-                        <LivingNumber value={completeness.percent} role={dashboardRole} />%{' '}
-                        {isEn ? 'complete' : 'lengkap'}
-                      </>
-                    )}
-                  </span>
-                </div>
-                <div
-                  className={`w-full h-2 border ${roleTheme.dividerClass} ${roleTheme.surfaceMutedClass} rounded-full overflow-hidden`}
-                >
-                  <div
-                    className={`h-full rounded-full transition-all duration-500 ease-out ${roleTheme.progressFillClass}`}
-                    style={{ width: `${completeness.percent}%` }}
-                  />
-                </div>
+              <div className={`pt-4 border-t ${roleTheme.dividerClass} space-y-2.5`}>
+                <PortalLinearProgress
+                  value={completeness.percent}
+                  role={dashboardRole}
+                  tone={completeness.percent === 100 ? 'success' : 'role'}
+                  variant="detailed"
+                  showMilestones
+                  label={
+                    <span className="inline-flex items-center gap-1.5 font-bold text-black dark:text-white">
+                      <Sparkles className={`w-3.5 h-3.5 ${roleTheme.accentTextClass}`} />
+                      <span>{isEn ? 'Profile Completeness' : 'Kelengkapan Profil'}</span>
+                    </span>
+                  }
+                  valueText={
+                    <span className={`font-mono font-extrabold tabular-nums ${roleTheme.accentTextClass}`}>
+                      {completeness.percent === 100 ? (
+                        <span>{isEn ? 'Complete' : 'Lengkap Sepenuhnya'}</span>
+                      ) : (
+                        <>
+                          <LivingNumber value={completeness.percent} role={dashboardRole} />%{' '}
+                          {isEn ? 'complete' : 'lengkap'}
+                        </>
+                      )}
+                    </span>
+                  }
+                  ariaLabel={isEn ? 'Profile completeness' : 'Kelengkapan profil'}
+                />
                 {completeness.nextItem ? (
                   <p className="text-xs text-black/65 dark:text-white/70 leading-relaxed">
                     {isEn

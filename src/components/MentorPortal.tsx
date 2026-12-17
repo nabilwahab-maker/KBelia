@@ -56,6 +56,7 @@ import {
   normalizeMentorshipMode
 } from '../types';
 import { ModernDatePicker, ModernTimePicker, toLocalIsoDate } from './ModernDateTimePicker';
+import { PortalLinearProgress } from './PortalProgressBar';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { auth, db } from '../lib/firebase';
 import {
@@ -4051,12 +4052,12 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                                     : 'Belum Bermula'}
                                 </span>
                               </div>
-                              <div className="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-700/70 overflow-hidden">
-                                <div
-                                  className={`h-full rounded-full ${mentorTheme.progressFillClass}`}
-                                  style={{ width: `${Math.round((completedStages / 4) * 100)}%` }}
-                                />
-                              </div>
+                              <PortalLinearProgress
+                                value={Math.round((completedStages / 4) * 100)}
+                                role="mentor"
+                                variant="compact"
+                                ariaLabel={isEn ? 'Coaching progress' : 'Kemajuan bimbingan'}
+                              />
                             </div>
                           </button>
                         );
@@ -4572,15 +4573,15 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                       </div>
 
                       {/* Linear Progress Bar */}
-                      <div className="space-y-1.5">
-                        <div className="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-700/70 overflow-hidden">
-                          <div
-                            className={`h-full rounded-full transition-[width] duration-300 ${
-                              isFullyReady ? 'bg-emerald-600 dark:bg-emerald-400' : mentorTheme.progressFillClass
-                            }`}
-                            style={{ width: `${readinessPercent}%` }}
-                          />
-                        </div>
+                      <div className="space-y-2">
+                        <PortalLinearProgress
+                          value={readinessPercent}
+                          role="mentor"
+                          tone={isFullyReady ? 'success' : 'role'}
+                          variant="detailed"
+                          showMilestones
+                          ariaLabel={isEn ? 'Grant readiness progress' : 'Kemajuan kelayakan geran'}
+                        />
                         <div
                           className={`px-3 py-2 rounded-xl border text-xs font-medium flex items-center gap-2 ${
                             isFullyReady
@@ -5676,12 +5677,13 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                           : `${doneLogTasks} selesai · ${allLogTasks.length - doneLogTasks} baki`}
                   </span>
                 </div>
-                <div className="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-700/70 overflow-hidden mt-2.5">
-                  <div
-                    className={`h-full rounded-full transition-[width] duration-500 ${
-                      taskCompletionPct === 100 ? 'bg-emerald-600 dark:bg-emerald-400' : mentorTheme.progressFillClass
-                    }`}
-                    style={{ width: `${taskCompletionPct}%` }}
+                <div className="mt-1.5">
+                  <PortalLinearProgress
+                    value={taskCompletionPct}
+                    role="mentor"
+                    tone={taskCompletionPct === 100 ? 'success' : 'role'}
+                    variant="detailed"
+                    ariaLabel={isEn ? 'Task completion progress' : 'Kemajuan tugasan'}
                   />
                 </div>
               </div>
@@ -6624,10 +6626,12 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                           <tr key={row.district} className={mentorTheme.rowHoverClass}>
                             <td className="py-2.5 px-4 font-semibold text-slate-900 dark:text-[#F1F5F9]">
                               <div>{localizeDistrict(row.district, language)}</div>
-                              <div className="w-24 h-1.5 rounded-full bg-slate-200 dark:bg-slate-700/70 overflow-hidden mt-1.5">
-                                <div
-                                  className={`h-full rounded-full transition-[width] duration-500 ${mentorTheme.progressFillClass}`}
-                                  style={{ width: `${Math.round((row.mentees / maxDistrictMentees) * 100)}%` }}
+                              <div className="w-24 mt-1">
+                                <PortalLinearProgress
+                                  value={Math.round((row.mentees / maxDistrictMentees) * 100)}
+                                  role="mentor"
+                                  variant="compact"
+                                  ariaLabel={localizeDistrict(row.district, language)}
                                 />
                               </div>
                             </td>
@@ -6670,12 +6674,12 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                             {row.count} {isEn ? 'youth' : 'belia'}
                           </span>
                         </div>
-                        <div className="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-700/70 overflow-hidden">
-                          <div
-                            className={`h-full rounded-full transition-[width] duration-500 ${mentorTheme.progressFillClass}`}
-                            style={{ width: `${Math.round((row.count / maxSectorCount) * 100)}%` }}
-                          />
-                        </div>
+                        <PortalLinearProgress
+                          value={Math.round((row.count / maxSectorCount) * 100)}
+                          role="mentor"
+                          variant="compact"
+                          ariaLabel={localizeBusinessCategory(row.sector, language)}
+                        />
                       </div>
                     ))}
                   </div>
@@ -6742,14 +6746,14 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                         : `Baki ${profileChecklist.length - completedChecklistCount} butiran lagi`}
                   </span>
                 </div>
-                <div className="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-700/70 overflow-hidden">
-                  <div
-                    className={`h-full rounded-full transition-[width] duration-500 ${
-                      profilePct === 100 ? 'bg-emerald-600 dark:bg-emerald-400' : mentorTheme.progressFillClass
-                    }`}
-                    style={{ width: `${profilePct}%` }}
-                  />
-                </div>
+                <PortalLinearProgress
+                  value={profilePct}
+                  role="mentor"
+                  tone={profilePct === 100 ? 'success' : 'role'}
+                  variant="detailed"
+                  showMilestones
+                  ariaLabel={isEn ? 'Mentor profile completeness' : 'Tahap kelengkapan profil mentor'}
+                />
                 <div className="flex flex-wrap gap-x-4 gap-y-1.5 pt-0.5">
                   {profileChecklist.map((item) => (
                     <span

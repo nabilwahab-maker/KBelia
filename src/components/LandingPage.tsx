@@ -31,12 +31,8 @@ import {
   cleanKrafArtisanImg,
   cleanMaduKelulutImg,
   DEFAULT_KIOSK_IMAGE,
-  kioskKosongPameranPopupImg,
-  kioskKosongRetailFnbImg,
   kioskKosongServisInfoImg
 } from '../utils/visualAssets';
-import kioskRetailCleanImg from '../assets/images/kiosk_retail_fnb_bersih_1796296780930.jpg';
-import kioskAgroCleanImg from '../assets/images/kiosk_agro_segar_bersih_1796296784152.jpg';
 const heroArtisanImg = cleanKrafArtisanImg;
 const communityHubImg = cleanBazarKomunitiImg;
 
@@ -183,9 +179,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           description:
             'Tapak perniagaan sedia guna bagi produk tempatan dan jenama usahawan belia di seluruh Kelantan.',
           imageUrl: heroArtisanImg,
-          ctaText: 'Lokasi Kiosk',
+          ctaText: 'Kemudahan',
           onAction: () => {
-            const el = document.getElementById('kiosk');
+            const el = document.getElementById('inisiatif');
             el?.scrollIntoView({ behavior: 'smooth' });
           },
         },
@@ -221,9 +217,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           description:
             'Move-in retail kiosks for local products and registered youth brands across Kelantan.',
           imageUrl: heroArtisanImg,
-          ctaText: 'Kiosks',
+          ctaText: 'Facilities',
           onAction: () => {
-            const el = document.getElementById('kiosk');
+            const el = document.getElementById('inisiatif');
             el?.scrollIntoView({ behavior: 'smooth' });
           },
         },
@@ -420,46 +416,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         },
       ];
 
-  // General 6-district kiosk hub overview (public static display without rates or lot details)
-  const kioskHubLocations = [
-    {
-      id: 'hub-kb',
-      district: 'Kota Bharu',
-      hubType: isBM ? 'Hab Transformasi Belia' : 'Youth Transformation Hub',
-      img: kioskKosongPameranPopupImg,
-    },
-    {
-      id: 'hub-bachok',
-      district: 'Bachok',
-      hubType: isBM ? 'Hab Keusahawanan Pantai' : 'Coastal Entrepreneurship Hub',
-      img: kioskRetailCleanImg,
-    },
-    {
-      id: 'hub-pm',
-      district: 'Pasir Mas',
-      hubType: isBM ? 'Hab Niaga Bandar' : 'Town Business Hub',
-      img: kioskKosongRetailFnbImg,
-    },
-    {
-      id: 'hub-kk',
-      district: 'Kubang Kerian',
-      hubType: isBM ? 'Laman Niaga Komuniti' : 'Community Trade Square',
-      img: kioskKosongServisInfoImg,
-    },
-    {
-      id: 'hub-tumpat',
-      district: 'Tumpat',
-      hubType: isBM ? 'Hab Kraf & Budaya' : 'Craft & Culture Hub',
-      img: cleanBazarKomunitiImg,
-    },
-    {
-      id: 'hub-jeli',
-      district: 'Jeli',
-      hubType: isBM ? 'Hab Agro & Komuniti' : 'Agro & Community Hub',
-      img: kioskAgroCleanImg,
-    },
-  ];
-
   // Local theme token classes matching Soft Warm Obsidian-Emerald+Gold vs Warm Ivory+Emerald
   const surfaceTextPrimary = isEditorialDark ? 'text-[#F4F1EA]' : 'text-[#16221D]';
   const surfaceTextMuted = isEditorialDark ? 'text-[#C2BEB4]' : 'text-[#44524B]';
@@ -523,14 +479,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               }`}
             >
               {isBM ? 'Kemudahan' : 'Facilities'}
-            </a>
-            <a
-              href="#kiosk"
-              className={`inline-flex items-center leading-snug py-1.5 kbelia-link whitespace-nowrap shrink-0 transition-colors ${
-                isEditorialDark ? 'hover:text-[#F4F1EA]' : 'hover:text-[#16221D]'
-              }`}
-            >
-              {isBM ? 'Kiosk Belia' : 'Youth Kiosks'}
             </a>
             <a
               href="#sektor"
@@ -977,66 +925,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </div>
       </section>
 
-      {/* ================================================================= */}
-      {/* 5. EVEN 3-COLUMN KIOSK HUBS OVERVIEW (#kiosk)                     */}
-      {/* ================================================================= */}
-      <section id="kiosk" className="py-20 sm:py-28 lg:py-32">
-        <div className="max-w-[1380px] w-full mx-auto px-5 sm:px-8 lg:px-12 space-y-12">
-          <RevealBlock className="flex flex-col md:flex-row md:items-end justify-between gap-5">
-            <div className="flex items-center gap-4 max-w-2xl">
-              <SectionMotifSvgArtwork variant="gerbangKiosk" className="w-24 h-16 shrink-0 hidden sm:block" />
-              <div className="space-y-2.5">
-                <p className={`text-xs sm:text-sm font-semibold ${isEditorialDark ? 'text-[#E5B85C]' : 'text-[#9A6B19]'}`}>
-                  {isBM ? 'Rangkaian Hab Jajahan' : 'District Hub Network'}
-                </p>
-                <h2 className={`font-display text-fluid-title font-bold leading-[1.2] text-balance ${surfaceTextPrimary}`}>
-                  {isBM ? 'Lokasi Kiosk Belia Kelantan' : 'Kelantan Youth Kiosk Locations'}
-                </h2>
-                <p className={`text-fluid-lead leading-[1.7] kbelia-prose ${surfaceTextMuted}`}>
-                  {isBM
-                    ? 'Jelajahi rangkaian hab perniagaan belia di seluruh daerah utama Negeri Kelantan.'
-                    : 'Explore youth business hubs located across major districts in Kelantan.'}
-                </p>
-              </div>
-            </div>
-          </RevealBlock>
-
-          {/* 3-Column x 2-Row Static Architectural Kiosk Grid */}
-          <RevealBlock delayMs={80} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-7">
-            {kioskHubLocations.map(hub => (
-              <article
-                key={hub.id}
-                className={`rounded-2xl overflow-hidden flex flex-col ${cardSurface}`}
-              >
-                <div
-                  className={`aspect-[16/10] w-full overflow-hidden ${
-                    isEditorialDark ? 'bg-[#18211E]' : 'bg-[#EAE6DC]'
-                  }`}
-                >
-                  <img
-                    src={hub.img}
-                    alt={`${hub.district} — ${hub.hubType}`}
-                    width={640}
-                    height={400}
-                    decoding="async"
-                    referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-
-                <div className="p-6 sm:p-7 space-y-1.5">
-                  <h3 className={`font-display text-xl font-bold leading-snug ${surfaceTextPrimary}`}>
-                    {hub.district}
-                  </h3>
-                  <p className={`text-sm leading-relaxed ${surfaceTextMuted}`}>
-                    {hub.hubType}
-                  </p>
-                </div>
-              </article>
-            ))}
-          </RevealBlock>
-        </div>
-      </section>
 
       {/* ================================================================= */}
       {/* 6. LOCAL BUSINESS SECTORS & PRODUCTS GALLERY (#sektor)            */}
@@ -1238,16 +1126,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               </li>
               <li>
                 <a
-                  href="#kiosk"
-                  className={`kbelia-link transition-colors ${
-                    isEditorialDark ? 'hover:text-[#F4F1EA]' : 'hover:text-[#16221D]'
-                  }`}
-                >
-                  {isBM ? 'Kiosk Belia' : 'Youth Kiosks'}
-                </a>
-              </li>
-              <li>
-                <a
                   href="#sektor"
                   className={`kbelia-link transition-colors ${
                     isEditorialDark ? 'hover:text-[#F4F1EA]' : 'hover:text-[#16221D]'
@@ -1332,8 +1210,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
             <div className="flex items-center gap-3 pt-1">
               <a
-                href="#kiosk"
-                aria-label={isBM ? 'Teroka Lokasi Kiosk' : 'Explore Kiosk Locations'}
+                href="#sektor"
+                aria-label={isBM ? 'Teroka Sektor & Produk' : 'Explore Sectors & Products'}
                 className={`kbelia-hit-target w-9 h-9 rounded-xl border ${hairlineBorder} flex items-center justify-center ${surfaceTextMuted} ${
                   isEditorialDark ? 'hover:text-emerald-400' : 'hover:text-[#0B6E52]'
                 } transition-colors`}

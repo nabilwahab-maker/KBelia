@@ -11,6 +11,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { showToast } from './ToastNotification';
 import { useModalDismiss } from '../hooks/useModalDismiss';
+import { PortalLinearProgress } from './PortalProgressBar';
 
 interface MicroLearningAcademyModalProps {
   isOpen: boolean;
@@ -110,7 +111,8 @@ export const MicroLearningAcademyModal: React.FC<MicroLearningAcademyModalProps>
   const { user, isAdmin, isMentor } = useAuth();
   const { language } = useLanguage();
   const isEn = language === 'en';
-  const roleTheme = getRoleTheme(getDashboardRole(isAdmin, isMentor));
+  const dashboardRole = getDashboardRole(isAdmin, isMentor);
+  const roleTheme = getRoleTheme(dashboardRole);
   const storageKey = `kbelia_academy_completed_${user?.uid || 'guest'}`;
 
   const [completedIds, setCompletedIds] = useState<string[]>(() => {
@@ -201,23 +203,32 @@ export const MicroLearningAcademyModal: React.FC<MicroLearningAcademyModalProps>
         </div>
 
         {/* Progress Tracker Banner */}
-        <div className="rounded-2xl bg-amber-50/70 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-900/60 p-4 mb-6 flex items-center justify-between gap-4">
-          <div>
-            <span className="text-sm font-bold text-black dark:text-white block mb-0.5">
-              {isEn
-                ? `Micro-Course Progress: ${completedCount} Completed`
-                : `Pencapaian Kursus Mikro: ${completedCount} Kursus Selesai`}
-            </span>
-            <span className="text-[0.8125rem] text-black dark:text-white/75">
-              {isEn
-                ? 'Each badge earned boosts your grant approval priority score by +15%!'
-                : 'Setiap lencana yang diperoleh meningkatkan skor keutamaan kelulusan dana geran sebanyak +15%!'}
-            </span>
+        <div className="rounded-2xl bg-amber-50/70 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-900/60 p-4 mb-6 space-y-3">
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <span className="text-sm font-bold text-black dark:text-white block mb-0.5">
+                {isEn
+                  ? `Micro-Course Progress: ${completedCount} Completed`
+                  : `Pencapaian Kursus Mikro: ${completedCount} Kursus Selesai`}
+              </span>
+              <span className="text-[0.8125rem] text-black dark:text-white/75">
+                {isEn
+                  ? 'Each badge earned boosts your grant approval priority score by +15%!'
+                  : 'Setiap lencana yang diperoleh meningkatkan skor keutamaan kelulusan dana geran sebanyak +15%!'}
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5 text-sm font-bold text-black dark:text-white bg-amber-200/60 dark:bg-amber-900/60 px-3 py-1.5 rounded-xl shrink-0">
+              <Award className="w-4 h-4" />
+              {completedCount} {isEn ? 'Badges' : 'Lencana'}
+            </div>
           </div>
-          <div className="flex items-center gap-1.5 text-sm font-bold text-black dark:text-white bg-amber-200/60 dark:bg-amber-900/60 px-3 py-1.5 rounded-xl shrink-0">
-            <Award className="w-4 h-4" />
-            {completedCount} {isEn ? 'Badges' : 'Lencana'}
-          </div>
+          <PortalLinearProgress
+            value={Math.round((completedCount / Math.max(1, courses.length)) * 100)}
+            role={dashboardRole}
+            tone={completedCount === courses.length ? 'success' : 'role'}
+            variant="detailed"
+            ariaLabel={isEn ? 'Micro-course completion progress' : 'Kemajuan kursus mikro'}
+          />
         </div>
 
         {/* Main Content Layout */}

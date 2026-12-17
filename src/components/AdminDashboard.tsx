@@ -60,6 +60,7 @@ import {
   normalizeMentorshipMode,
   formatBusinessCategory
 } from '../types';
+import { PortalLinearProgress } from './PortalProgressBar';
 import { 
   updateBookingStatus, 
   saveCapsuleSlot, 
@@ -2196,20 +2197,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           </button>
                         </div>
 
-                        <div className="space-y-2">
-                          <div className="flex items-center justify-between text-[0.8125rem] text-slate-600 dark:text-stone-300">
-                            <span>{isMs ? 'Bilangan Kiosk Diisi' : 'Kiosks Occupied'}</span>
-                            <span className="font-mono font-bold text-slate-900 dark:text-[#F5F2EC] tabular-nums">
-                              <LivingNumber value={scopedOccupiedCount} role="admin" highlight="primary" durationMs={480} />{' '}
-                              {isMs ? 'unit aktif' : 'active'} ({scopedOccupancyRate}%)
-                            </span>
-                          </div>
-                          <div className="w-full h-2 rounded-full bg-[#E5DFD5] dark:bg-[#2E2A26] overflow-hidden">
-                            <div
-                              className={`h-full rounded-full transition-all duration-500 ${adminTheme.progressFillClass}`}
-                              style={{ width: `${Math.min(100, Math.max(0, scopedOccupancyRate))}%` }}
-                            />
-                          </div>
+                        <div className="space-y-2.5">
+                          <PortalLinearProgress
+                            value={scopedOccupancyRate}
+                            role="admin"
+                            variant="detailed"
+                            showMilestones
+                            label={isMs ? 'Bilangan Kiosk Diisi' : 'Kiosks Occupied'}
+                            valueText={
+                              <span className="font-mono font-bold text-slate-900 dark:text-[#F5F2EC] tabular-nums">
+                                <LivingNumber value={scopedOccupiedCount} role="admin" highlight="primary" durationMs={480} />{' '}
+                                {isMs ? 'unit aktif' : 'active'}
+                              </span>
+                            }
+                            ariaLabel={isMs ? 'Kadar pengisian kiosk' : 'Kiosk occupancy rate'}
+                          />
                           {topFaultEntry && (
                             <p className="text-xs text-slate-600 dark:text-stone-300">
                               {isMs

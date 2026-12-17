@@ -100,6 +100,7 @@ import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { AcronymText, FileNameDisplay } from './TypographyPrimitives';
 import { DirectionalStepPanel, Tooltip } from './MotionPrimitives';
 import { useModalDismiss } from '../hooks/useModalDismiss';
+import { PortalLinearProgress, PortalMilestoneStepper } from './PortalProgressBar';
 
 export type KioskPageView = 'browse' | 'book' | 'manage' | 'maintenance';
 
@@ -156,7 +157,8 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
   const { user, userProfile, openLoginModal, isAdmin, isMentor } = useAuth();
   const { language } = useLanguage();
   const isEn = language === 'en';
-  const roleTheme = getRoleTheme(getDashboardRole(isAdmin, isMentor));
+  const dashboardRole = getDashboardRole(isAdmin, isMentor);
+  const roleTheme = getRoleTheme(dashboardRole);
 
   const safeAllSlots = useMemo(() => slots || [], [slots]);
   const availableSlots = useMemo(
@@ -1453,66 +1455,40 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
             <div className="space-y-4">
               {/* Penunjuk 4 Langkah Mendatar */}
               <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200 dark:border-zinc-700 px-4 sm:px-8 py-4 shadow-2xs">
-                <div className="flex items-center justify-between max-w-3xl mx-auto">
-                  {[
-                    { num: 1 as const, title: isEn ? 'Unit & Term' : 'Unit & Tempoh' },
-                    { num: 2 as const, title: isEn ? 'Business Details' : 'Butiran Perniagaan' },
-                    { num: 3 as const, title: isEn ? 'Confirmation' : 'Pengesahan' },
-                    { num: 4 as const, title: isEn ? 'Payment' : 'Pembayaran' }
-                  ].map((item, idx) => {
-                    const isCompleted = step > item.num;
-                    const isActive = step === item.num;
-                    const canJumpBack = isCompleted;
-                    return (
-                      <React.Fragment key={item.num}>
-                        <button
-                          type="button"
-                          disabled={!canJumpBack}
-                          onClick={() => {
-                            if (canJumpBack) {
-                              setError(null);
-                              setStep(item.num);
-                            }
-                          }}
-                          className={`flex items-center gap-2 shrink-0 transition-opacity ${
-                            canJumpBack ? 'cursor-pointer hover:opacity-85' : 'cursor-default'
-                          }`}
-                        >
-                          <div
-                            className={`w-8 h-8 rounded-xl flex items-center justify-center text-sm font-bold transition-all shrink-0 tabular-nums ${
-                              isCompleted
-                                ? 'bg-emerald-600 text-white'
-                                : isActive
-                                ? roleTheme.badgeClass
-                                : 'bg-slate-100 dark:bg-zinc-800 text-black/60 dark:text-white/65 border border-slate-200 dark:border-zinc-700'
-                            }`}
-                          >
-                            {isCompleted ? <Check className="w-4 h-4 stroke-[2.5]" /> : item.num}
-                          </div>
-                          <span
-                            className={`text-xs sm:text-sm whitespace-nowrap hidden md:inline ${
-                              isActive
-                                ? 'font-extrabold text-black dark:text-white'
-                                : isCompleted
-                                ? 'font-bold text-black/85 dark:text-white/85'
-                                : 'font-semibold text-black/55 dark:text-white/55'
-                            }`}
-                          >
-                            {item.title}
-                          </span>
-                        </button>
-                        {idx < 3 && (
-                          <div
-                            className={`flex-1 mx-2 sm:mx-3 border-t-2 ${
-                              step > item.num
-                                ? 'border-emerald-500 dark:border-emerald-500'
-                                : 'border-dashed border-slate-300 dark:border-zinc-700'
-                            }`}
-                          />
-                        )}
-                      </React.Fragment>
-                    );
-                  })}
+                <div className="max-w-3xl mx-auto">
+                  <PortalMilestoneStepper
+                    role={dashboardRole}
+                    selectedIndex={step - 1}
+                    onStepClick={(idx) => {
+                      const targetStep = (idx + 1) as 1 | 2 | 3 | 4;
+                      if (step > targetStep) {
+                        setError(null);
+                        setStep(targetStep);
+                      }
+                    }}
+                    steps={[
+                      {
+                        id: 1,
+                        label: isEn ? 'Unit & Term' : 'Unit & Tempoh',
+                        status: step > 1 ? 'completed' : step === 1 ? 'current' : 'upcoming'
+                      },
+                      {
+                        id: 2,
+                        label: isEn ? 'Business Details' : 'Butiran Perniagaan',
+                        status: step > 2 ? 'completed' : step === 2 ? 'current' : 'upcoming'
+                      },
+                      {
+                        id: 3,
+                        label: isEn ? 'Confirmation' : 'Pengesahan',
+                        status: step > 3 ? 'completed' : step === 3 ? 'current' : 'upcoming'
+                      },
+                      {
+                        id: 4,
+                        label: isEn ? 'Payment' : 'Pembayaran',
+                        status: step > 4 ? 'completed' : step === 4 ? 'current' : 'upcoming'
+                      }
+                    ]}
+                  />
                 </div>
               </div>
 
@@ -2384,38 +2360,25 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
             {/* BARIS 1B: PENJEJAK AKTIVASI 5 LANGKAH RINGKAS */}
             {activeBooking && (
               <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200 dark:border-zinc-700 p-4 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                <div className="flex items-center flex-wrap sm:flex-nowrap gap-2 sm:gap-3 flex-1 overflow-x-auto">
-                  {activationSteps.map((st, idx) => (
-                    <React.Fragment key={st.key}>
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <span
-                          className={`w-6 h-6 rounded-full text-xs font-extrabold inline-flex items-center justify-center border ${
-                            st.done
-                              ? 'bg-emerald-700 text-white border-emerald-700'
-                              : 'bg-slate-100 dark:bg-zinc-800 text-black/80 dark:text-white/80 border-slate-300 dark:border-zinc-600'
-                          }`}
-                        >
-                          {st.done ? <Check className="w-3.5 h-3.5 stroke-[3]" /> : idx + 1}
-                        </span>
-                        <span
-                          className={`text-xs font-bold whitespace-nowrap ${
-                            st.done
-                              ? 'text-black dark:text-white'
-                              : 'text-black/55 dark:text-white/55'
-                          }`}
-                        >
-                          {st.label}
-                        </span>
-                      </div>
-                      {idx < activationSteps.length - 1 && (
-                        <div
-                          className={`hidden sm:block h-0.5 flex-1 min-w-[16px] rounded-full ${
-                            st.done ? 'bg-emerald-500' : 'bg-slate-200 dark:bg-zinc-700'
-                          }`}
-                        />
-                      )}
-                    </React.Fragment>
-                  ))}
+                <div className="flex-1 min-w-0">
+                  {(() => {
+                    const firstPendingIdx = activationSteps.findIndex((st) => !st.done);
+                    return (
+                      <PortalMilestoneStepper
+                        role={dashboardRole}
+                        size="sm"
+                        steps={activationSteps.map((st, idx) => ({
+                          id: st.key,
+                          label: st.label,
+                          status: st.done
+                            ? 'completed'
+                            : idx === firstPendingIdx
+                              ? 'current'
+                              : 'upcoming'
+                        }))}
+                      />
+                    );
+                  })()}
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">
@@ -2795,18 +2758,40 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                     </div>
                   )}
 
-                  {/* Bar Kemajuan Berjalur Biru */}
-                  <div className="space-y-2 pt-2 border-t border-slate-200/80 dark:border-zinc-700/80">
-                    <div className="h-9 w-full rounded-lg bg-slate-200/75 dark:bg-zinc-800 overflow-hidden">
-                      <div
-                        className="h-full rounded-lg bg-[repeating-linear-gradient(135deg,#2563EB_0px,#2563EB_10px,#1D4ED8_10px,#1D4ED8_20px)] transition-all duration-500"
-                        style={{ width: `${activeBooking ? Math.max(progressPercent, 8) : 0}%` }}
-                      />
-                    </div>
-                    <div className="flex items-center justify-between text-xs sm:text-[0.8125rem] font-semibold text-black/65 dark:text-white/70 tabular-nums">
-                      <span>{progressLeftLabel}</span>
-                      <span>{progressRightLabel}</span>
-                    </div>
+                  {/* Bar Kemajuan Tempoh Sewaan Moden */}
+                  <div className="pt-3 border-t border-slate-200/80 dark:border-zinc-700/80">
+                    <PortalLinearProgress
+                      value={activeBooking ? Math.max(progressPercent, 8) : 0}
+                      role={dashboardRole}
+                      variant="detailed"
+                      showMilestones
+                      showClockIcon
+                      label={
+                        activeBooking
+                          ? isActiveBookingOperational
+                            ? isEn
+                              ? 'Kiosk Lease Progress'
+                              : 'Kemajuan Tempoh Sewaan'
+                            : isEn
+                              ? 'Kiosk Activation Progress'
+                              : 'Kemajuan Pengaktifan Kiosk'
+                          : isEn
+                            ? 'Kiosk Lease Status'
+                            : 'Status Tempoh Sewaan'
+                      }
+                      valueText={
+                        activeBooking
+                          ? isActiveBookingOperational
+                            ? `${activeBooking.durationMonths} ${isEn ? 'Months' : 'Bulan'}`
+                            : progressRightLabel
+                          : isEn
+                            ? '0% Active'
+                            : '0% Aktif'
+                      }
+                      leftMeta={progressLeftLabel}
+                      rightMeta={progressRightLabel}
+                      ariaLabel={isEn ? 'Kiosk lease progress' : 'Kemajuan tempoh sewaan kiosk'}
+                    />
                   </div>
                 </div>
               </div>
