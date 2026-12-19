@@ -114,8 +114,9 @@ import {
   localizeSlotStatus
 } from '../utils/i18nHelpers';
 import { RoleDonutCard } from './RoleDonutCard';
-import { DashboardHeroSvgArtwork, EmptyStateSvgArtwork, CardHeaderSvgEmblem } from './PortalSvgArtwork';
-import { DashboardLiveClock, KelantanWeatherOpsWidget } from './DashboardLiveHeaderBar';
+import { EmptyStateSvgArtwork, CardHeaderSvgEmblem } from './PortalSvgArtwork';
+import { KelantanWeatherOpsWidget } from './DashboardLiveHeaderBar';
+import { DashboardHeroBanner } from './DashboardHeroBanner';
 import { LivingNumber } from './LivingNumber';
 import { AnimatedShimmerBar, AnimatedShimmerBarProps } from './AnimatedShimmerBar';
 import {
@@ -1120,45 +1121,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     <div className="w-full space-y-3.5">
       
       {/* Admin Hero: Arang & Gangsa (Editorial Operations Header) */}
-      <div className={`relative overflow-hidden kbelia-ambient-sheen-soft rounded-2xl border backdrop-blur-xs p-5 sm:p-6 transition-colors ${adminTheme.surfaceClass}`}>
-        {/* Softened Warm Bronze & Sage Orbs */}
-        <div className="pointer-events-none absolute -top-14 -left-10 w-52 h-52 rounded-full bg-[#D98A4E]/10 blur-3xl animate-ambient-orb-a" aria-hidden="true" />
-        <div className="pointer-events-none absolute -bottom-16 right-8 w-48 h-48 rounded-full bg-[#78907C]/10 blur-3xl animate-ambient-orb-b" aria-hidden="true" />
+      {(() => {
+        const adminDisplayName = userProfile?.fullName || user?.displayName || (isMs ? 'Pentadbir KBelia' : 'KBelia Admin');
+        const currentAdminHeader = getAdminHeaderParts(adminTab, isMs);
 
-        {(() => {
-          const adminDisplayName = userProfile?.fullName || user?.displayName || (isMs ? 'Pentadbir KBelia' : 'KBelia Admin');
-          const currentAdminHeader = getAdminHeaderParts(adminTab, isMs);
-
-          return (
-            <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
-              <div className="min-w-0">
-                <p className={`text-xs sm:text-[13px] font-semibold mb-1 ${adminTheme.accentTextClass}`}>
-                  {isMs ? 'Seluruh Negeri Kelantan' : 'Across Kelantan'}
-                </p>
-                <h1 className="font-display text-fluid-portal font-bold text-slate-900 dark:text-[#F5F2EC] tracking-tight kbelia-trim">
-                  {currentAdminHeader.prefix}
-                  <span className={adminTheme.accentTextClass}>{currentAdminHeader.accent}</span>
-                </h1>
-                <p className="text-[0.9375rem] text-slate-600 dark:text-stone-300 mt-1 max-w-2xl">
-                  {isMs ? (
-                    <>
-                      Selamat kembali, <span className="font-semibold text-slate-900 dark:text-[#F5F2EC]">{adminDisplayName}</span>
-                    </>
-                  ) : (
-                    <>
-                      Welcome back, <span className="font-semibold text-slate-900 dark:text-[#F5F2EC]">{adminDisplayName}</span>
-                    </>
-                  )}
-                </p>
-              </div>
-              <div className="flex flex-col items-start md:items-end justify-between gap-2.5 shrink-0 mt-1 md:-my-1">
-                <DashboardLiveClock role="admin" />
-                <DashboardHeroSvgArtwork role="admin" className="w-[210px] sm:w-[250px] md:w-[270px] lg:w-[320px] h-auto self-center md:self-end" />
-              </div>
-            </div>
-          );
-        })()}
-      </div>
+        return (
+          <DashboardHeroBanner
+            role="admin"
+            bannerUrl={userProfile?.bannerUrl || ''}
+            kicker={<span>{isMs ? 'Seluruh Negeri Kelantan' : 'Across Kelantan'}</span>}
+            titlePrefix={currentAdminHeader.prefix}
+            titleAccent={currentAdminHeader.accent}
+            greetingName={adminDisplayName}
+          />
+        );
+      })()}
 
       {message && (
         <div className={`p-3.5 rounded-xl text-sm font-medium flex items-center justify-between border ${
@@ -1689,6 +1666,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           <ResponsiveContainer width="100%" height={272} minWidth={0} initialDimension={{ width: 600, height: 272 }}>
                             {adminChartMode === 'districts' ? (
                               <BarChart
+                                key={`admin-districts-${selectedDistrictFilter || 'all'}`}
                                 data={displayDistrictChartData}
                                 barCategoryGap="20%"
                                 barGap={6}
@@ -1763,6 +1741,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                               </BarChart>
                             ) : (
                               <BarChart
+                                key="admin-pipeline-summary"
                                 data={pipelineChartData}
                                 barCategoryGap="16%"
                                 margin={{ top: 20, right: 8, left: 0, bottom: 4 }}

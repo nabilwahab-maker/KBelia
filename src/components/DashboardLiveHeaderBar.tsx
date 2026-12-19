@@ -145,10 +145,30 @@ export function useLiveKelantanClock(): MalaysiaClockParts {
 export const DashboardLiveClock: React.FC<{
   role: DashboardRole;
   align?: 'right' | 'left';
+  surface?: 'default' | 'banner';
   className?: string;
-}> = ({ role, align = 'right', className = '' }) => {
+}> = ({ role, align = 'right', surface = 'default', className = '' }) => {
   const clock = useLiveKelantanClock();
   const theme = getRoleTheme(role);
+
+  if (surface === 'banner') {
+    return (
+      <div
+        className={`inline-flex flex-col rounded-xl bg-black/40 backdrop-blur-md border border-white/15 px-3.5 py-2 shadow-sm ${
+          align === 'right' ? 'items-start md:items-end text-left md:text-right' : 'items-start text-left'
+        } ${className}`}
+        aria-label={`${clock.dateLabel}, ${clock.timeLabel}`}
+      >
+        <span className="text-[11px] font-medium text-white/80 tracking-normal whitespace-nowrap">
+          {clock.dateLabel}
+        </span>
+        <div className="mt-0.5 inline-flex items-center gap-1.5 font-mono tabular-nums text-sm sm:text-base font-bold tracking-tight text-white whitespace-nowrap">
+          <Clock className="w-3.5 h-3.5 shrink-0 text-white/90" aria-hidden="true" />
+          <span>{clock.timeLabel}</span>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div

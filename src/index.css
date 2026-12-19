@@ -1543,6 +1543,121 @@ html.dark .kbelia-progress-shimmer::after {
   will-change: transform, opacity;
 }
 
+/* ============================================================================
+   Site-Wide 3D Sculpted Prism & Animated Chart Motion System
+   ============================================================================ */
+@keyframes kbeliaChartPrismSweepV {
+  0% {
+    transform: translateY(0px);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.92;
+  }
+  52% {
+    opacity: 0.86;
+  }
+  74% {
+    transform: translateY(calc(-1 * var(--kbelia-prism-span, 180px)));
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(calc(-1 * var(--kbelia-prism-span, 180px)));
+    opacity: 0;
+  }
+}
+
+@keyframes kbeliaChartPrismSweepH {
+  0% {
+    transform: translateX(-32px);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.9;
+  }
+  52% {
+    opacity: 0.85;
+  }
+  74% {
+    transform: translateX(var(--kbelia-prism-span, 260px));
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(var(--kbelia-prism-span, 260px));
+    opacity: 0;
+  }
+}
+
+@keyframes kbeliaDonut3DOrbit {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes kbeliaAreaBeamSweep {
+  0% {
+    transform: translateX(-45%);
+    opacity: 0;
+  }
+  16% {
+    opacity: 0.78;
+  }
+  60% {
+    opacity: 0.65;
+  }
+  82% {
+    transform: translateX(135%);
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(135%);
+    opacity: 0;
+  }
+}
+
+@keyframes kbeliaChartNodeBreath {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.45;
+  }
+  50% {
+    transform: scale(1.75);
+    opacity: 0;
+  }
+}
+
+.kbelia-chart-prism-sheen-v {
+  animation: kbeliaChartPrismSweepV 3.9s cubic-bezier(0.35, 0, 0.25, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.kbelia-chart-prism-sheen-h {
+  animation: kbeliaChartPrismSweepH 4.1s cubic-bezier(0.35, 0, 0.25, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.kbelia-donut-3d-orbit {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+  animation: kbeliaDonut3DOrbit 5.8s linear infinite;
+  will-change: transform;
+}
+
+.kbelia-area-beam {
+  animation: kbeliaAreaBeamSweep 4.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.kbelia-chart-node-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: kbeliaChartNodeBreath 2.6s ease-out infinite;
+  will-change: transform, opacity;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -1577,6 +1692,11 @@ html.dark .kbelia-progress-shimmer::after {
   .animate-hero-aurora-right,
   .animate-hero-perimeter-breath,
   .animate-kbelia-progress-halo,
+  .kbelia-chart-prism-sheen-v,
+  .kbelia-chart-prism-sheen-h,
+  .kbelia-donut-3d-orbit,
+  .kbelia-area-beam,
+  .kbelia-chart-node-pulse,
   .kbelia-living-num-subtle {
     animation: none !important;
   }

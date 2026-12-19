@@ -28,7 +28,8 @@ import {
   Moon,
   Globe,
   GraduationCap,
-  Palette
+  Palette,
+  Image as ImageIcon
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
@@ -59,6 +60,10 @@ import { useFormValidation, bilingualRules } from '../hooks/useFormValidation';
 import { ErrorRetryPanel } from './ErrorRetryPanel';
 import { validateMalaysianPhone, validateMyKad } from '../utils/securityUtils';
 import { PortalLinearProgress } from './PortalProgressBar';
+import {
+  DASHBOARD_BANNER_CONFIG,
+  useDashboardBannerPreference
+} from './DashboardHeroBanner';
 import { CardHeaderSvgEmblem } from './PortalSvgArtwork';
 import { LivingNumber } from './LivingNumber';
 import { getUniqueDemoAvatarUrl, isLegacyAvatarUrl, resolveMediaUrl } from '../utils/visualAssets';
@@ -127,6 +132,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
   const isYouth = !isAdmin && !isMentor;
   const dashboardRole: DashboardRole = isAdmin ? 'admin' : isMentor ? 'mentor' : 'belia';
   const roleTheme = getRoleTheme(dashboardRole);
+  const [dashboardBannerEnabled, setDashboardBannerEnabledState] = useDashboardBannerPreference(dashboardRole);
 
   // Navigation Filter Tab within Settings
   const [activeSection, setActiveSection] = useState<SettingsSectionId>('all');
@@ -146,6 +152,16 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
   const [mentorClinicHours, setMentorClinicHours] = useState(userProfile?.businessHours || '09:00 PG - 05:30 PTG');
 
   // 2. Business & Brand States
+  const savedBannerUrl = isYouth
+    ? (myBusiness ? (myBusiness.bannerUrl ?? '') : (userProfile?.bannerUrl ?? ''))
+    : (userProfile?.bannerUrl ?? '');
+  const [settingsBannerUrl, setSettingsBannerUrl] = useState<string>(savedBannerUrl);
+  const [bannerPreviewError, setBannerPreviewError] = useState<boolean>(false);
+  const [isBannerDragging, setIsBannerDragging] = useState<boolean>(false);
+  const [bannerUploadError, setBannerUploadError] = useState<string | null>(null);
+  const bannerFileInputRef = useRef<HTMLInputElement>(null);
+  const hasUnsavedBannerChanges = settingsBannerUrl !== savedBannerUrl;
+
   const [settingsLogoUrl, setSettingsLogoUrl] = useState<string>(userProfile?.logoUrl || myBusiness?.logoUrl || '');
   const [settingsBusinessName, setSettingsBusinessName] = useState(userProfile?.businessName || myBusiness?.businessName || '');
   const [settingsCategory, setSettingsCategory] = useState<BusinessCategory>(userProfile?.category || myBusiness?.category || 'Makanan & Minuman (F&B)');
@@ -355,6 +371,13 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
     }
   }, [userProfile, user, myBusiness, isYouth]);
 
+  // Keep banner draft synchronized whenever saved banner updates (e.g. from Profil Perniagaan or Save)
+  useEffect(() => {
+    setSettingsBannerUrl(savedBannerUrl);
+    setBannerPreviewError(false);
+    setBannerUploadError(null);
+  }, [savedBannerUrl]);
+
   // Handler: Sync with Google Profile Photo
   const handleSyncGooglePhoto = () => {
     if (user?.photoURL) {
@@ -443,6 +466,116 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
       };
       reader.readAsDataURL(file);
     }
+  };
+
+  // Handler: Upload & Compress Dashboard Banner (Draft only — applied after clicking Save)
+  const handleSettingsBannerFile = (file: File) => {
+    setBannerUploadError(null);
+    if (!file.type.startsWith('image/')) {
+      setBannerUploadError(
+        isEn
+          ? 'Please choose a valid image file (PNG, JPG, WebP).'
+          : 'Sila pilih fail imej yang sah (PNG, JPG, WebP).'
+      );
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setBannerUploadError(
+        isEn ? 'Banner image exceeds 5MB. Please select a smaller file.' : 'Saiz gambar banner melebihi 5MB. Sila pilih fail lebih kecil.'
+      );
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const rawDataUrl = typeof reader.result === 'string' ? reader.result : '';
+      if (!rawDataUrl) return;
+
+      const MAX_BANNER_DATA_LEN = 760000;
+      const applyDraft = (finalUrl: string) => {
+        setSettingsBannerUrl(finalUrl);
+        setBannerPreviewError(false);
+        setSettingsMessage({
+          type: 'success',
+          text: isEn
+            ? 'New banner preview ready! Click “Save All Settings” to apply it to your dashboard header.'
+            : 'Pratonton banner baharu sedia! Klik “Simpan Semua Tetapan” untuk menerapkannya pada kepala papan pemuka.'
+        });
+      };
+
+      if (rawDataUrl.length <= MAX_BANNER_DATA_LEN) {
+        applyDraft(rawDataUrl);
+        return;
+      }
+
+      const img = new Image();
+      img.onload = () => {
+        const maxW = 1400;
+        const maxH = 640;
+        let width = img.naturalWidth || 1280;
+        let height = img.naturalHeight || 540;
+        if (width > maxW || height > maxH) {
+          const ratio = Math.min(maxW / width, maxH / height);
+          width = Math.round(width * ratio);
+          height = Math.round(height * ratio);
+        }
+
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          applyDraft(rawDataUrl);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+
+        let quality = 0.82;
+        let output = canvas.toDataURL('image/jpeg', quality);
+        while (output.length > MAX_BANNER_DATA_LEN && quality > 0.45) {
+          quality -= 0.1;
+          output = canvas.toDataURL('image/jpeg', quality);
+        }
+
+        if (output.length > MAX_BANNER_DATA_LEN) {
+          setBannerUploadError(
+            isEn
+              ? 'Image is too detailed to compress safely. Please select a smaller photo.'
+              : 'Imej terlalu besar selepas mampatan. Sila pilih gambar bersaiz lebih kecil.'
+          );
+          return;
+        }
+        applyDraft(output);
+      };
+      img.onerror = () => {
+        setBannerUploadError(isEn ? 'Failed to process banner image.' : 'Gagal memproses fail gambar banner.');
+      };
+      img.src = rawDataUrl;
+    };
+    reader.onerror = () => {
+      setBannerUploadError(isEn ? 'Failed to read banner image.' : 'Gagal membaca fail gambar banner.');
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleRemoveSettingsBanner = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    confirmDelete({
+      title: isEn ? 'Delete Dashboard Banner?' : 'Padam Banner Papan Pemuka?',
+      itemName: isEn ? 'Dashboard Banner Photo' : 'Banner Foto Papan Pemuka',
+      description: isEn
+        ? 'The banner will be cleared once you click Save All Settings.'
+        : 'Banner akan dikosongkan sebaik anda menekan butang Simpan Semua Tetapan.',
+      confirmLabel: isEn ? 'Delete Banner' : 'Padam Banner',
+      onConfirm: () => {
+        setSettingsBannerUrl('');
+        setBannerPreviewError(false);
+        setBannerUploadError(null);
+        if (bannerFileInputRef.current) {
+          bannerFileInputRef.current.value = '';
+        }
+      }
+    });
   };
 
   // Handler: Change Password Submit
@@ -543,6 +676,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
         await updateProfileData({
           avatarUrl: settingsAvatarUrl,
           logoUrl: settingsLogoUrl,
+          bannerUrl: settingsBannerUrl,
           fullName: settingsFullName.trim(),
           icNumber: settingsIcNumber.trim(),
           phone: settingsPhone.trim(),
@@ -578,6 +712,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
             category: settingsCategory,
             ssmNumber: settingsSsmNumber.trim(),
             logoUrl: settingsLogoUrl || myBusiness.logoUrl,
+            bannerUrl: settingsBannerUrl,
             facebook: settingsFacebook.trim(),
             instagram: settingsInstagram.trim(),
             tiktok: settingsTiktok.trim(),
@@ -606,6 +741,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
             instagram: settingsInstagram.trim(),
             tiktok: settingsTiktok.trim(),
             logoUrl: settingsLogoUrl,
+            bannerUrl: settingsBannerUrl,
             bankName: settingsBankName,
             bankAccountNumber: settingsBankAccountNumber.trim(),
             businessHours: settingsBusinessHours.trim(),
@@ -633,6 +769,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
       } else if (isMentor) {
         await updateProfileData({
           avatarUrl: settingsAvatarUrl,
+          bannerUrl: settingsBannerUrl,
           fullName: settingsFullName.trim(),
           icNumber: settingsIcNumber.trim(),
           phone: settingsPhone.trim(),
@@ -695,6 +832,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
         const cleanPortalHours = portalOperatingHours.trim() || '08:00 PG - 05:00 PTG';
         await updateProfileData({
           avatarUrl: settingsAvatarUrl,
+          bannerUrl: settingsBannerUrl,
           fullName: settingsFullName.trim(),
           phone: settingsPhone.trim(),
           district: settingsDistrict,
@@ -1187,6 +1325,215 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
                     </div>
                   </div>
                 </div>
+
+                {/* Dashboard Photo Banner Preference & Upload (Belia, Mentor & Urusetia) */}
+                {(() => {
+                  const bannerPreviewMeta = DASHBOARD_BANNER_CONFIG[dashboardRole];
+                  const resolvedDraftBanner =
+                    settingsBannerUrl && settingsBannerUrl.trim()
+                      ? resolveMediaUrl(settingsBannerUrl.trim())
+                      : '';
+                  const hasValidDraftBanner = Boolean(resolvedDraftBanner) && !bannerPreviewError;
+
+                  return (
+                    <div className={`pt-4 border-t space-y-3.5 ${roleTheme.dividerClass}`}>
+                      <input
+                        ref={bannerFileInputRef}
+                        type="file"
+                        accept="image/png, image/jpeg, image/jpg, image/webp"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) {
+                            handleSettingsBannerFile(file);
+                          }
+                          e.target.value = '';
+                        }}
+                        className="hidden"
+                      />
+
+                      <div className={`p-3.5 sm:p-4 rounded-xl border space-y-3.5 ${roleTheme.surfaceMutedClass} ${roleTheme.dividerClass}`}>
+                        {/* Header row: Label + ON/OFF Toggle */}
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="text-sm font-bold text-black dark:text-white flex items-center gap-1.5">
+                              <ImageIcon className={`w-4 h-4 shrink-0 ${roleTheme.accentTextClass}`} />
+                              <span>
+                                {isEn ? 'Dashboard Photo Banner' : 'Banner Foto Papan Pemuka'}
+                              </span>
+                            </p>
+                            <p className="text-xs text-black/65 dark:text-white/70 mt-0.5 leading-relaxed">
+                              {isYouth
+                                ? isEn
+                                  ? 'Synced with your Business Profile Premises Banner. Displayed full-width with role theme fade on your dashboard header after saving.'
+                                  : 'Diselaraskan dengan Banner Premis Profil Perniagaan anda. Dipaparkan penuh lebar dengan pudar warna tema pada kepala papan pemuka selepas disimpan.'
+                                : isEn
+                                  ? 'Upload your own full-width banner photo for your dashboard header. Switch off anytime for a minimal header.'
+                                  : 'Muat naik gambar banner penuh lebar pilihan anda untuk kepala papan pemuka. Matikan pada bila-bila masa untuk paparan minimalis.'}
+                            </p>
+                          </div>
+
+                          <div className="flex items-center justify-end gap-2.5 shrink-0">
+                            <span className="text-xs font-bold tabular-nums text-black/70 dark:text-white/75">
+                              {dashboardBannerEnabled ? 'ON' : 'OFF'}
+                            </span>
+                            <ToggleSwitch
+                              checked={dashboardBannerEnabled}
+                              onChange={(nextVal) => {
+                                setDashboardBannerEnabledState(nextVal);
+                                showToast(
+                                  nextVal
+                                    ? isEn
+                                      ? 'Dashboard photo banner enabled.'
+                                      : 'Banner foto papan pemuka dihidupkan.'
+                                    : isEn
+                                      ? 'Dashboard photo banner turned off (minimal header).'
+                                      : 'Banner foto papan pemuka dimatikan (paparan minimalis).'
+                                );
+                              }}
+                              label={isEn ? 'Toggle dashboard photo banner' : 'Togol banner foto papan pemuka'}
+                            />
+                          </div>
+                        </div>
+
+                        {/* Interactive Full-Width Banner Preview / Upload Zone (Strictly Tukar Banner & Padam only) */}
+                        <div
+                          role="button"
+                          tabIndex={0}
+                          aria-label={isEn ? 'Upload or change dashboard banner photo' : 'Muat naik atau tukar gambar banner papan pemuka'}
+                          onClick={() => bannerFileInputRef.current?.click()}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              bannerFileInputRef.current?.click();
+                            }
+                          }}
+                          onDragOver={(e) => {
+                            e.preventDefault();
+                            setIsBannerDragging(true);
+                          }}
+                          onDragLeave={(e) => {
+                            e.preventDefault();
+                            setIsBannerDragging(false);
+                          }}
+                          onDrop={(e) => {
+                            e.preventDefault();
+                            setIsBannerDragging(false);
+                            const file = e.dataTransfer.files?.[0];
+                            if (file) {
+                              handleSettingsBannerFile(file);
+                            }
+                          }}
+                          className={`relative w-full rounded-xl overflow-hidden transition-all cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current ${
+                            hasValidDraftBanner
+                              ? `h-36 sm:h-44 border ${bannerPreviewMeta.baseBgClass} ${bannerPreviewMeta.borderClass} group ${
+                                  !dashboardBannerEnabled ? 'opacity-65' : ''
+                                }`
+                              : isBannerDragging
+                                ? `h-32 sm:h-36 border-2 border-dashed border-current bg-white/80 dark:bg-zinc-900/70 flex flex-col items-center justify-center text-center px-4`
+                                : `h-32 sm:h-36 border-2 border-dashed border-slate-300 dark:border-zinc-700 bg-white/70 dark:bg-zinc-900/50 hover:border-slate-400 dark:hover:border-zinc-500 flex flex-col items-center justify-center text-center px-4`
+                          }`}
+                        >
+                          {hasValidDraftBanner ? (
+                            <>
+                              <img
+                                src={resolvedDraftBanner}
+                                alt={isEn ? bannerPreviewMeta.altEn : bannerPreviewMeta.altMs}
+                                referrerPolicy="no-referrer"
+                                decoding="async"
+                                onError={() => setBannerPreviewError(true)}
+                                className="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-[1.01] transition-transform duration-300"
+                              />
+                              <div
+                                aria-hidden="true"
+                                className="pointer-events-none absolute inset-0"
+                                style={{ background: bannerPreviewMeta.fadeGradientStyle }}
+                              />
+                              <div
+                                aria-hidden="true"
+                                className="pointer-events-none absolute inset-0 bg-gradient-to-bl from-black/35 via-transparent to-transparent"
+                              />
+
+                              {/* Left Sample Typography Preview */}
+                              <div className="relative z-10 h-full p-4 sm:p-5 flex flex-col justify-center max-w-[65%]">
+                                <span className="text-[0.7rem] font-semibold text-white/80">
+                                  {isEn ? 'Header Preview' : 'Pratonton Kepala Papan Pemuka'}
+                                </span>
+                                <span className="font-display text-base sm:text-lg font-bold text-white leading-tight mt-0.5 truncate drop-shadow-xs">
+                                  {settingsFullName.trim() || userProfile?.fullName || (isEn ? 'Your Dashboard' : 'Papan Pemuka Anda')}
+                                </span>
+                                {!dashboardBannerEnabled && (
+                                  <span className="text-[0.75rem] text-white/85 mt-1">
+                                    {isEn ? 'Banner currently switched OFF' : 'Paparan banner kini dimatikan (OFF)'}
+                                  </span>
+                                )}
+                              </div>
+
+                              {/* Top-Right Actions: Strictly Tukar Banner & Padam */}
+                              <div className="absolute top-3 right-3 z-20 flex items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    bannerFileInputRef.current?.click();
+                                  }}
+                                  className="min-h-9 px-3 py-1.5 rounded-xl bg-white/95 dark:bg-zinc-900/95 text-slate-900 dark:text-[#F4F1EA] border border-slate-200/90 dark:border-zinc-700 text-xs font-semibold shadow-sm hover:bg-white dark:hover:bg-zinc-800 transition-colors inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                                >
+                                  <Camera className="w-3.5 h-3.5" />
+                                  <span>{isEn ? 'Change Banner' : 'Tukar Banner'}</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={handleRemoveSettingsBanner}
+                                  title={isEn ? 'Delete Banner' : 'Padam Banner'}
+                                  aria-label={isEn ? 'Delete Banner' : 'Padam Banner'}
+                                  className="kbelia-hit-target w-9 h-9 rounded-xl bg-white/95 dark:bg-zinc-900/95 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900/70 shadow-sm hover:bg-rose-50 dark:hover:bg-rose-950/70 transition-colors inline-flex items-center justify-center cursor-pointer"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </button>
+                              </div>
+                            </>
+                          ) : (
+                            <div className="flex flex-col items-center justify-center gap-1.5">
+                              <div className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 flex items-center justify-center text-slate-600 dark:text-stone-300">
+                                <Upload className="w-4 h-4" />
+                              </div>
+                              <p className="text-xs sm:text-sm font-semibold text-slate-800 dark:text-[#F4F1EA]">
+                                {isEn ? 'Click or drag to upload banner photo' : 'Klik atau seret gambar untuk muat naik banner'}
+                              </p>
+                              <p className="text-[0.75rem] text-slate-500 dark:text-stone-400">
+                                {isEn
+                                  ? 'PNG, JPG or WebP (Max 5MB) · Minimal header shown when empty'
+                                  : 'PNG, JPG atau WebP (Maks 5MB) · Paparan minimalis jika kosong'}
+                              </p>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Draft Save Reminder or Upload Error */}
+                        {bannerUploadError && (
+                          <p className="text-xs font-medium text-rose-600 dark:text-rose-400 flex items-center gap-1.5">
+                            <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                            <span>{bannerUploadError}</span>
+                          </p>
+                        )}
+                        {hasUnsavedBannerChanges && !bannerUploadError && (
+                          <p className="text-xs font-medium text-slate-700 dark:text-stone-300 flex items-center gap-1.5">
+                            <AlertCircle className={`w-3.5 h-3.5 shrink-0 ${roleTheme.accentTextClass}`} />
+                            <span>
+                              {settingsBannerUrl
+                                ? isEn
+                                  ? 'New banner draft selected — click “Save All Settings” to apply it to your dashboard header.'
+                                  : 'Pratonton banner baharu — klik “Simpan Semua Tetapan” untuk terapkan pada kepala papan pemuka.'
+                                : isEn
+                                  ? 'Banner cleared in draft — click “Save All Settings” to apply the minimal header.'
+                                  : 'Banner dipadam dalam draf — klik “Simpan Semua Tetapan” untuk mengesahkan perubahan.'}
+                            </span>
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })()}
               </section>
             )}
 

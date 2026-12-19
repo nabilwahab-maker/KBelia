@@ -1,8 +1,8 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { LucideIcon } from 'lucide-react';
 import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts';
 import { usePrefersReducedMotion } from '../hooks/useMotion';
-import { DonutShimmerRing } from './AnimatedShimmerBar';
+import { Donut3DFilterDef, DonutShimmerRing } from './AnimatedShimmerBar';
 import { DashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { useLanguage } from '../context/LanguageContext';
 import { LivingNumber } from './LivingNumber';
@@ -73,6 +73,7 @@ export const RoleDonutCard: React.FC<RoleDonutCardProps> = ({
   const resolvedUnit = valueUnit ?? (isEn ? 'records' : 'rekod');
   const numLocale = isEn ? 'en-MY' : 'ms-MY';
   const prefersReducedMotion = usePrefersReducedMotion();
+  const donutFilterId = `kbelia-role-donut-3d-${useId().replace(/:/g, '')}`;
   const theme = getRoleTheme(role);
   const visibleSegments = segments.filter((seg) => seg.value > 0);
   const totalValue = visibleSegments.reduce((sum, seg) => sum + seg.value, 0);
@@ -115,7 +116,10 @@ export const RoleDonutCard: React.FC<RoleDonutCardProps> = ({
             <div className="relative h-[188px] w-full min-w-0 flex items-center justify-center">
               <div className="w-full h-full">
                 <ResponsiveContainer width="100%" height={188} minWidth={0} initialDimension={{ width: 280, height: 188 }}>
-                  <PieChart>
+                  <PieChart key={`${role}-${visibleSegments.length}-${totalValue}`}>
+                    <defs>
+                      <Donut3DFilterDef id={donutFilterId} />
+                    </defs>
                     <Pie
                       data={visibleSegments}
                       dataKey="value"
@@ -128,9 +132,11 @@ export const RoleDonutCard: React.FC<RoleDonutCardProps> = ({
                       outerRadius={78}
                       paddingAngle={visibleSegments.length > 1 ? 3 : 0}
                       cornerRadius={4}
-                      stroke="none"
+                      stroke="rgba(255,255,255,0.22)"
+                      strokeWidth={1}
+                      filter={`url(#${donutFilterId})`}
                       isAnimationActive={!prefersReducedMotion}
-                      animationDuration={680}
+                      animationDuration={720}
                       animationEasing="ease-out"
                     >
                       {visibleSegments.map((seg) => (

@@ -730,12 +730,15 @@ function MainApp() {
         snapshot.forEach((docSnap) => {
           const data = docSnap.data();
           const seedBiz = INITIAL_BUSINESSES.find(b => b.id === docSnap.id);
-          const rawBanner = normalizeAsset(data.bannerUrl, seedBiz?.bannerUrl || '/assets/generated/banner_kelantan_landmark_1793924253242.jpg');
+          const rawBanner =
+            data.bannerUrl === ''
+              ? ''
+              : normalizeAsset(data.bannerUrl, seedBiz?.bannerUrl || '');
           const rawLogo = normalizeAsset(data.logoUrl);
           loaded.push({
             id: docSnap.id,
             ...data,
-            bannerUrl: isLegacyProductSlotImage(rawBanner) ? (seedBiz?.bannerUrl || '/assets/generated/banner_kelantan_landmark_1793924253242.jpg') : rawBanner,
+            bannerUrl: rawBanner && isLegacyProductSlotImage(rawBanner) ? (seedBiz?.bannerUrl || '') : rawBanner,
             logoUrl: !rawLogo || isLegacyAvatarUrl(rawLogo)
               ? (seedBiz?.logoUrl || getUniqueDemoAvatarUrl({ id: data.ownerId || docSnap.id, fullName: data.ownerName || data.businessName, role: 'user' }))
               : rawLogo

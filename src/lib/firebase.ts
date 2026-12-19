@@ -1,21 +1,18 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
-import { initializeFirestore, doc, getDocFromServer } from 'firebase/firestore';
+import { initializeFirestore, doc, getDocFromServer, enableNetwork } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 
 // Initialize Firebase
 const app = initializeApp(firebaseConfig);
 
-// CRITICAL: Bind to configured firestoreDatabaseId and force discrete HTTP long-polling
-// with an 8s timeout so buffering proxies / sandboxed iframes never trigger WebChannel's
-// 15-20s auto-detect probe (which exceeds Firestore's 10s OnlineStateTracker timeout).
+// CRITICAL: Bind to configured firestoreDatabaseId and let Firestore auto-detect
+// buffering proxies instead of forcing legacy XHR long-polling with an 8s rotation
+// timeout (longPollingTimeout rotates idle polls rather than fixing connection timeouts).
 export const db = initializeFirestore(
   app,
   {
-    experimentalForceLongPolling: true,
-    experimentalLongPollingOptions: {
-      timeoutSeconds: 8
-    },
+    experimentalAutoDetectLongPolling: true,
     ignoreUndefinedProperties: true
   },
   firebaseConfig.firestoreDatabaseId
@@ -74,29 +71,45 @@ export function handleFirestoreError(error: unknown, operationType: OperationTyp
   throw new Error(JSON.stringify(errInfo));
 }
 
+let connectionCheckInFlight = false;
+
 // Safe connection test on boot using getDocFromServer
 export async function testConnection() {
+  if (connectionCheckInFlight) return;
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     return;
   }
+  connectionCheckInFlight = true;
   try {
     const testDoc = await getDocFromServer(doc(db, 'test', 'connection'));
     if (testDoc.exists()) {
       console.log('Firestore connected.');
     }
   } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.warn('Please check your Firebase configuration or network connection.');
+    const err = error as { code?: string; message?: string };
+    const message = err?.message || '';
+    if (message.includes('the client is offline') || err?.code === 'unavailable') {
+      console.warn('Firestore backend temporarily unreachable; operating with local fallback until reconnected.');
+    } else {
+      console.debug('Firestore connection check notice:', message || error);
     }
-    // Graceful silent fallback for offline / preview sandbox cache resilience
-    console.debug('Firestore running with offline cache resilience.');
+  } finally {
+    connectionCheckInFlight = false;
   }
 }
 
-// Run connection check in background and re-check when network returns
-testConnection().catch(() => {});
+// Run connection check in background and re-enable/re-check when network returns
 if (typeof window !== 'undefined') {
-  window.addEventListener('online', () => {
+  window.setTimeout(() => {
     testConnection().catch(() => {});
+  }, 0);
+  window.addEventListener('online', () => {
+    enableNetwork(db)
+      .catch(() => {})
+      .finally(() => {
+        testConnection().catch(() => {});
+      });
   });
+} else {
+  testConnection().catch(() => {});
 }

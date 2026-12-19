@@ -36,7 +36,7 @@ import {
   sortRecords
 } from '../utils/sortUtils';
 import { usePrefersReducedMotion } from '../hooks/useMotion';
-import { AnimatedShimmerBar, AnimatedShimmerBarProps, DonutShimmerRing } from './AnimatedShimmerBar';
+import { AnimatedShimmerBar, AnimatedShimmerBarProps, Donut3DFilterDef, DonutShimmerRing } from './AnimatedShimmerBar';
 import { getRoleTheme } from '../utils/roleTheme';
 import { LivingNumber } from './LivingNumber';
 import { CardHeaderSvgEmblem } from './PortalSvgArtwork';
@@ -512,6 +512,7 @@ export const UserTypeReportSection: React.FC<UserTypeReportSectionProps> = ({
           <ResponsiveContainer width="100%" height={220} minWidth={0} initialDimension={{ width: 640, height: 220 }}>
             {chartMode === 'bar' ? (
               <BarChart
+                key="user-type-bar"
                 data={donutChartData}
                 barCategoryGap="24%"
                 margin={{ top: 26, right: 20, left: -4, bottom: 6 }}
@@ -559,7 +560,10 @@ export const UserTypeReportSection: React.FC<UserTypeReportSectionProps> = ({
                 </Bar>
               </BarChart>
             ) : (
-              <PieChart>
+              <PieChart key="user-type-donut">
+                <defs>
+                  <Donut3DFilterDef id="kbelia-user-type-donut-3d" />
+                </defs>
                 <Pie
                   data={donutChartData}
                   dataKey="count"
@@ -570,11 +574,13 @@ export const UserTypeReportSection: React.FC<UserTypeReportSectionProps> = ({
                   endAngle={-270}
                   innerRadius={60}
                   outerRadius={90}
-                  paddingAngle={2}
-                  strokeWidth={2}
-                  stroke="#FFFFFF"
+                  paddingAngle={2.5}
+                  cornerRadius={4}
+                  strokeWidth={1.25}
+                  stroke="rgba(255,255,255,0.32)"
+                  filter="url(#kbelia-user-type-donut-3d)"
                   isAnimationActive={!prefersReducedMotion}
-                  animationDuration={680}
+                  animationDuration={720}
                   animationEasing="ease-out"
                   onClick={(_, idx) => {
                     const clicked = donutChartData[idx];

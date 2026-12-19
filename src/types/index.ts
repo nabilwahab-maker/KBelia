@@ -10,6 +10,7 @@ export interface UserProfile {
   mentorId?: string;
   avatarUrl?: string;
   logoUrl?: string;
+  bannerUrl?: string;
   icNumber?: string;
   businessName?: string;
   category?: BusinessCategory;

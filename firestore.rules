@@ -60,7 +60,7 @@ service cloud.firestore {
       return data.keys().hasAll(['userId', 'fullName', 'email', 'role']) &&
         data.keys().hasOnly([
           'userId', 'fullName', 'email', 'phone', 'whatsapp', 'district', 'role', 'mentorId',
-          'avatarUrl', 'logoUrl', 'icNumber', 'businessName', 'category', 'ssmNumber', 'ssmStatus',
+          'avatarUrl', 'logoUrl', 'bannerUrl', 'icNumber', 'businessName', 'category', 'ssmNumber', 'ssmStatus',
           'businessStage', 'businessHours', 'businessAddress', 'businessStatus', 'facebook',
           'instagram', 'tiktok', 'bankName', 'bankAccountNumber', 'bankAccountHolder',
           'notifyWhatsApp', 'notifyEmail', 'hidePhonePublic', 'department', 'expertise',
@@ -76,6 +76,7 @@ service cloud.firestore {
         (!('mentorId' in data) || validStr(data.mentorId, 128)) &&
         (!('avatarUrl' in data) || validStr(data.avatarUrl, 900000)) &&
         (!('logoUrl' in data) || validStr(data.logoUrl, 900000)) &&
+        (!('bannerUrl' in data) || validStr(data.bannerUrl, 900000)) &&
         (!('icNumber' in data) || validStr(data.icNumber, 25)) &&
         (!('businessName' in data) || validStr(data.businessName, 150)) &&
         (!('category' in data) || validStr(data.category, 80)) &&
@@ -702,7 +703,7 @@ service cloud.firestore {
           incoming().role == existing().role &&
           !incoming().diff(existing()).affectedKeys().hasAny(['role', 'mentorId', 'userId', 'createdAt']) &&
           incoming().diff(existing()).affectedKeys().hasOnly([
-            'fullName', 'email', 'phone', 'whatsapp', 'district', 'avatarUrl', 'logoUrl',
+            'fullName', 'email', 'phone', 'whatsapp', 'district', 'avatarUrl', 'logoUrl', 'bannerUrl',
             'icNumber', 'businessName', 'category', 'ssmNumber', 'ssmStatus', 'businessStage',
             'businessHours', 'businessAddress', 'businessStatus', 'facebook', 'instagram',
             'tiktok', 'bankName', 'bankAccountNumber', 'bankAccountHolder',

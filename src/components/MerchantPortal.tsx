@@ -81,8 +81,9 @@ import { PaginationBar, usePagination } from './PaginationBar';
 import { ActionButtonGroup, ReferenceTableToolbar, getSearchInputWidth } from './ReferenceTableKit';
 import { EditorialMetricStrip } from './EditorialMetricStrip';
 import { RoleDonutCard } from './RoleDonutCard';
-import { DashboardHeroSvgArtwork, EmptyStateSvgArtwork, CardHeaderSvgEmblem } from './PortalSvgArtwork';
-import { DashboardLiveClock, KelantanWeatherOpsWidget } from './DashboardLiveHeaderBar';
+import { EmptyStateSvgArtwork, CardHeaderSvgEmblem } from './PortalSvgArtwork';
+import { KelantanWeatherOpsWidget } from './DashboardLiveHeaderBar';
+import { DashboardHeroBanner } from './DashboardHeroBanner';
 import { LivingNumber } from './LivingNumber';
 import { getRoleTheme } from '../utils/roleTheme';
 import { getMerchantHeaderParts } from '../utils/portalLabels';
@@ -284,7 +285,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
           role: 'user'
         })
   );
-  const [bannerUrl, setBannerUrl] = useState(myBusiness?.bannerUrl || '/assets/generated/banner_kelantan_landmark_1793924253242.jpg');
+  const [bannerUrl, setBannerUrl] = useState(myBusiness?.bannerUrl ?? userProfile?.bannerUrl ?? '');
 
   // Sync state if myBusiness changes
   React.useEffect(() => {
@@ -307,9 +308,11 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
               role: 'user'
             })
       );
-      setBannerUrl(myBusiness.bannerUrl || '');
+      setBannerUrl(myBusiness.bannerUrl ?? '');
+    } else if (userProfile?.bannerUrl !== undefined) {
+      setBannerUrl(userProfile.bannerUrl || '');
     }
-  }, [myBusiness]);
+  }, [myBusiness, userProfile?.bannerUrl]);
 
   // Product Form State
   const [showAddProduct, setShowAddProduct] = useState(false);
@@ -527,6 +530,8 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
         isFeatured: myBusiness?.isFeatured ?? false,
       });
 
+      await updateProfileData({ bannerUrl });
+
       confetti({ particleCount: 50, spread: 50 });
       setMessage({
         type: 'success',
@@ -717,53 +722,34 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
     <div className="w-full space-y-5">
       
       {/* Editorial Hero: Zamrud & Emas Songket */}
-      <div
-        id="merchant-portal-header"
-        className={`relative overflow-hidden rounded-2xl border backdrop-blur-xs p-5 sm:p-6 transition-colors ${beliaTheme.surfaceClass}`}
-      >
-        {/* Subtle Warm Emerald & Songket Gold Glow */}
-        <div className="pointer-events-none absolute -top-16 -left-10 w-56 h-56 rounded-full bg-emerald-500/12 dark:bg-emerald-500/16 blur-3xl" aria-hidden="true" />
-        <div className="pointer-events-none absolute -bottom-16 right-6 w-52 h-52 rounded-full bg-amber-400/14 dark:bg-[#E5B85C]/12 blur-3xl" aria-hidden="true" />
+      {(() => {
+        const merchantDisplayName = userProfile?.fullName || user.displayName || (isMs ? 'Usahawan Belia' : 'Youth Entrepreneur');
+        const bizLabel = myBusiness?.businessName || userProfile?.businessName || (isMs ? 'Usaha Niaga Belia' : 'Youth Business');
+        const districtLabel = myBusiness?.district || userProfile?.district || 'Kelantan';
+        const currentHeader = getMerchantHeaderParts(activeTab, isMs);
 
-        {(() => {
-          const merchantDisplayName = userProfile?.fullName || user.displayName || (isMs ? 'Usahawan Belia' : 'Youth Entrepreneur');
-          const bizLabel = myBusiness?.businessName || userProfile?.businessName || (isMs ? 'Usaha Niaga Belia' : 'Youth Business');
-          const districtLabel = myBusiness?.district || userProfile?.district || 'Kelantan';
+        const savedHeaderBannerUrl = myBusiness
+          ? (myBusiness.bannerUrl ?? '')
+          : (userProfile?.bannerUrl ?? '');
 
-          const currentHeader = getMerchantHeaderParts(activeTab, isMs);
-
-          return (
-            <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-stone-400 mb-1.5">
-                  <span className="truncate">{bizLabel}</span>
-                  <span aria-hidden="true">·</span>
-                  <span className="shrink-0">{districtLabel}</span>
-                </div>
-                <h1 className="font-display text-fluid-portal font-bold text-slate-900 dark:text-[#F4F1EA] tracking-tight kbelia-trim">
-                  {currentHeader.prefix}
-                  <span className={beliaTheme.accentTextClass}>{currentHeader.accent}</span>
-                </h1>
-                <p className="text-[0.9375rem] text-slate-600 dark:text-stone-300 mt-1.5">
-                  {isMs ? (
-                    <>
-                      Selamat kembali, <span className="font-semibold text-slate-900 dark:text-[#F4F1EA]">{merchantDisplayName}</span>
-                    </>
-                  ) : (
-                    <>
-                      Welcome back, <span className="font-semibold text-slate-900 dark:text-[#F4F1EA]">{merchantDisplayName}</span>
-                    </>
-                  )}
-                </p>
-              </div>
-              <div className="flex flex-col items-start md:items-end justify-between gap-2.5 shrink-0 mt-1 md:-my-1">
-                <DashboardLiveClock role="belia" />
-                <DashboardHeroSvgArtwork role="belia" className="w-[210px] sm:w-[250px] md:w-[270px] lg:w-[320px] h-auto self-center md:self-end" />
-              </div>
-            </div>
-          );
-        })()}
-      </div>
+        return (
+          <DashboardHeroBanner
+            id="merchant-portal-header"
+            role="belia"
+            bannerUrl={savedHeaderBannerUrl}
+            kicker={
+              <>
+                <span className="truncate">{bizLabel}</span>
+                <span aria-hidden="true">·</span>
+                <span className="shrink-0">{districtLabel}</span>
+              </>
+            }
+            titlePrefix={currentHeader.prefix}
+            titleAccent={currentHeader.accent}
+            greetingName={merchantDisplayName}
+          />
+        );
+      })()}
 
       {/* Alert Messages */}
       {message && (
@@ -1435,41 +1421,37 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
 
               {/* Chart Content Area: Standardized 272px Canvas */}
               <div className="p-4 sm:p-5 flex-1 flex flex-col justify-center min-w-0">
-                <div className="relative h-[272px] w-full min-w-0 [&_.recharts-cartesian-axis-tick_text]:fill-slate-600 dark:[&_.recharts-cartesian-axis-tick_text]:fill-stone-300">
+                <div className="relative h-[272px] w-full min-w-0 overflow-hidden [&_.recharts-cartesian-axis-tick_text]:fill-slate-600 dark:[&_.recharts-cartesian-axis-tick_text]:fill-stone-300">
                   <div className="absolute inset-0">
                     <ResponsiveContainer width="100%" height={272} minWidth={0} initialDimension={{ width: 640, height: 272 }}>
                       {chartMode === 'area' ? (
-                        <AreaChart data={chartBars} margin={{ top: 22, right: 12, left: 0, bottom: 4 }}>
+                        <AreaChart
+                          key={`belia-area-${salesPeriod}`}
+                          data={chartBars}
+                          margin={{ top: 24, right: 14, left: 0, bottom: 4 }}
+                        >
                           <defs>
                             <linearGradient id="beliaSalesGradient" x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="0%" stopColor={beliaTheme.chartPrimary} stopOpacity={0.38} />
-                              <stop offset="100%" stopColor={beliaTheme.chartSecondary} stopOpacity={0.05} />
+                              <stop offset="0%" stopColor={beliaTheme.chartPrimary} stopOpacity={0.48} />
+                              <stop offset="52%" stopColor={beliaTheme.chartSecondary} stopOpacity={0.18} />
+                              <stop offset="100%" stopColor={beliaTheme.chartSecondary} stopOpacity={0.02} />
                             </linearGradient>
-                            {!prefersReducedMotion && (
-                              <linearGradient
-                                id="beliaSalesAreaShimmer"
-                                x1="0"
-                                y1="0"
-                                x2="1"
-                                y2="0"
-                                gradientUnits="objectBoundingBox"
-                                gradientTransform="translate(-1 0)"
-                              >
-                                <stop offset="0%" stopColor="#FFFFFF" stopOpacity={0} />
-                                <stop offset="35%" stopColor="#FFFFFF" stopOpacity={0.05} />
-                                <stop offset="50%" stopColor="#FFFFFF" stopOpacity={0.15} />
-                                <stop offset="65%" stopColor="#FFFFFF" stopOpacity={0.05} />
-                                <stop offset="100%" stopColor="#FFFFFF" stopOpacity={0} />
-                                <animateTransform
-                                  attributeName="gradientTransform"
-                                  type="translate"
-                                  from="-1 0"
-                                  to="1 0"
-                                  dur="4.8s"
-                                  repeatCount="indefinite"
-                                />
-                              </linearGradient>
-                            )}
+                            <linearGradient id="beliaSalesStroke3D" x1="0" y1="0" x2="1" y2="0">
+                              <stop offset="0%" stopColor={beliaTheme.chartPrimary} />
+                              <stop offset="55%" stopColor="#10B981" />
+                              <stop offset="100%" stopColor={beliaTheme.chartSecondary} />
+                            </linearGradient>
+                            <filter id="beliaArea3DShadow" x="-10%" y="-18%" width="120%" height="150%">
+                              <feGaussianBlur in="SourceAlpha" stdDeviation="3.2" result="blur" />
+                              <feOffset in="blur" dx="0" dy="6" result="offsetBlur" />
+                              <feComponentTransfer in="offsetBlur" result="softShadow">
+                                <feFuncA type="linear" slope="0.28" />
+                              </feComponentTransfer>
+                              <feMerge>
+                                <feMergeNode in="softShadow" />
+                                <feMergeNode in="SourceGraphic" />
+                              </feMerge>
+                            </filter>
                           </defs>
                           <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(148, 163, 184, 0.16)" />
                           <XAxis
@@ -1494,18 +1476,45 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                           <Area
                             type="monotone"
                             dataKey="value"
-                            stroke={beliaTheme.chartPrimary}
-                            strokeWidth={2.5}
+                            stroke="url(#beliaSalesStroke3D)"
+                            strokeWidth={3}
                             fill="url(#beliaSalesGradient)"
+                            filter="url(#beliaArea3DShadow)"
                             isAnimationActive={!prefersReducedMotion}
-                            animationDuration={650}
+                            animationDuration={720}
                             animationEasing="ease-out"
-                            dot={{ r: 4, fill: beliaTheme.chartSecondary, stroke: '#101614', strokeWidth: 2 }}
-                            activeDot={{ r: 5, fill: beliaTheme.chartPrimary, stroke: '#FFFFFF', strokeWidth: 2 }}
+                            dot={(dotProps: { cx?: number; cy?: number; index?: number; value?: number }) => {
+                              const { cx, cy, index = 0, value = 0 } = dotProps;
+                              if (typeof cx !== 'number' || typeof cy !== 'number') return <g key={`empty-${index}`} />;
+                              const isLast = index === chartBars.length - 1;
+                              return (
+                                <g key={`node-${index}`}>
+                                  {isLast && !prefersReducedMotion && value > 0 && (
+                                    <circle
+                                      cx={cx}
+                                      cy={cy}
+                                      r={7}
+                                      fill={beliaTheme.chartPrimary}
+                                      className="kbelia-chart-node-pulse"
+                                    />
+                                  )}
+                                  <circle
+                                    cx={cx}
+                                    cy={cy}
+                                    r={isLast ? 5 : 4.2}
+                                    fill={isLast ? beliaTheme.chartPrimary : beliaTheme.chartSecondary}
+                                    stroke="#FFFFFF"
+                                    strokeWidth={2}
+                                  />
+                                </g>
+                              );
+                            }}
+                            activeDot={{ r: 6, fill: beliaTheme.chartPrimary, stroke: '#FFFFFF', strokeWidth: 2.5 }}
                           >
                             <LabelList
                               dataKey="value"
                               position="top"
+                              offset={10}
                               formatter={(val: unknown) => {
                                 const num = Number(val);
                                 return num > 0 ? `RM${num.toLocaleString()}` : '';
@@ -1514,20 +1523,10 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                               style={{ fontSize: 11, fontWeight: 700 }}
                             />
                           </Area>
-                          {!prefersReducedMotion && (
-                            <Area
-                              type="monotone"
-                              dataKey="value"
-                              stroke="none"
-                              fill="url(#beliaSalesAreaShimmer)"
-                              dot={false}
-                              activeDot={false}
-                              isAnimationActive={false}
-                            />
-                          )}
                         </AreaChart>
                       ) : (
                         <BarChart
+                          key={`belia-bar-${salesPeriod}`}
                           data={chartBars}
                           barCategoryGap="20%"
                           margin={{ top: 22, right: 12, left: 0, bottom: 4 }}
@@ -1559,7 +1558,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                             maxBarSize={52}
                             minPointSize={(val) => (Number(val) > 0 ? 6 : 0)}
                             isAnimationActive={!prefersReducedMotion}
-                            animationDuration={650}
+                            animationDuration={680}
                             animationEasing="ease-out"
                             shape={(barProps: unknown) => (
                               <AnimatedShimmerBar
@@ -1583,6 +1582,16 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                         </BarChart>
                       )}
                     </ResponsiveContainer>
+
+                    {/* Continuous luminous beam sweep across 3D area canvas */}
+                    {chartMode === 'area' && !prefersReducedMotion && (
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-y-4 left-[48px] right-3 overflow-hidden"
+                      >
+                        <div className="kbelia-area-beam h-full w-28 bg-gradient-to-r from-transparent via-emerald-300/20 dark:via-emerald-200/15 to-transparent" />
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>

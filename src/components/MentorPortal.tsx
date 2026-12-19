@@ -108,8 +108,9 @@ import { EditorialMetricStrip } from './EditorialMetricStrip';
 import { getRoleTheme } from '../utils/roleTheme';
 import { getMentorHeaderParts } from '../utils/portalLabels';
 import { RoleDonutCard } from './RoleDonutCard';
-import { DashboardHeroSvgArtwork, EmptyStateSvgArtwork, CardHeaderSvgEmblem } from './PortalSvgArtwork';
-import { DashboardLiveClock, KelantanWeatherOpsWidget } from './DashboardLiveHeaderBar';
+import { EmptyStateSvgArtwork, CardHeaderSvgEmblem } from './PortalSvgArtwork';
+import { KelantanWeatherOpsWidget } from './DashboardLiveHeaderBar';
+import { DashboardHeroBanner } from './DashboardHeroBanner';
 import { LivingNumber } from './LivingNumber';
 import { AnimatedShimmerBar, AnimatedShimmerBarProps } from './AnimatedShimmerBar';
 import { PortalImage } from './PortalImage';
@@ -1821,45 +1822,21 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
       )}
 
       {/* 1. MENTOR PORTAL HEADER: KBelia Editorial Hero */}
-      <div className={`relative overflow-hidden kbelia-ambient-sheen-soft rounded-2xl border backdrop-blur-xs p-5 sm:p-6 transition-colors ${mentorTheme.surfaceClass}`}>
-        <div className="pointer-events-none absolute -top-14 -left-10 w-52 h-52 rounded-full bg-[#2563EB]/10 blur-3xl animate-ambient-orb-a" aria-hidden="true" />
-        <div className="pointer-events-none absolute -bottom-16 right-8 w-48 h-48 rounded-full bg-[#0D9488]/10 blur-3xl animate-ambient-orb-b" aria-hidden="true" />
+      {(() => {
+        const mentorDisplayName = currentMentor?.name || userProfile?.fullName || 'Prof. Madya Dr. Wan Azhar';
+        const currentMentorHeader = getMentorHeaderParts(currentSubTab, !isEn);
 
-        {(() => {
-          const mentorDisplayName = currentMentor?.name || userProfile?.fullName || 'Prof. Madya Dr. Wan Azhar';
-
-          const currentMentorHeader = getMentorHeaderParts(currentSubTab, !isEn);
-
-          return (
-            <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
-              <div className="min-w-0">
-                <p className="text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
-                  {!isEn ? 'Seluruh Negeri Kelantan' : 'Across Kelantan'}
-                </p>
-                <h1 className="font-display text-fluid-portal font-bold tracking-tight text-slate-900 dark:text-[#F1F5F9] leading-tight kbelia-trim">
-                  {currentMentorHeader.prefix}
-                  <span className={mentorTheme.accentTextClass}>{currentMentorHeader.accent}</span>
-                </h1>
-                <p className="text-[0.9375rem] text-slate-600 dark:text-slate-300 mt-1.5 max-w-2xl leading-relaxed">
-                  {!isEn ? (
-                    <>
-                      Selamat kembali, <span className="font-semibold text-slate-900 dark:text-[#F1F5F9]">{mentorDisplayName}</span>
-                    </>
-                  ) : (
-                    <>
-                      Welcome back, <span className="font-semibold text-slate-900 dark:text-[#F1F5F9]">{mentorDisplayName}</span>
-                    </>
-                  )}
-                </p>
-              </div>
-              <div className="flex flex-col items-start md:items-end justify-between gap-2.5 shrink-0 mt-1 md:-my-1">
-                <DashboardLiveClock role="mentor" />
-                <DashboardHeroSvgArtwork role="mentor" className="w-[210px] sm:w-[250px] md:w-[270px] lg:w-[320px] h-auto self-center md:self-end" />
-              </div>
-            </div>
-          );
-        })()}
-      </div>
+        return (
+          <DashboardHeroBanner
+            role="mentor"
+            bannerUrl={userProfile?.bannerUrl || ''}
+            kicker={<span>{!isEn ? 'Seluruh Negeri Kelantan' : 'Across Kelantan'}</span>}
+            titlePrefix={currentMentorHeader.prefix}
+            titleAccent={currentMentorHeader.accent}
+            greetingName={mentorDisplayName}
+          />
+        );
+      })()}
 
       {/* ===================================================================== */}
       {/* TAB 0: RINGKASAN EKSEKUTIF (BENTO SAAS COMMAND CENTER)                */}

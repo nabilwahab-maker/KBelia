@@ -25,7 +25,7 @@ import {
 
 import { BusinessListing, CapsuleSlot, GrantApplication, YouthProgram } from '../types';
 import { usePrefersReducedMotion } from '../hooks/useMotion';
-import { AnimatedShimmerBar, AnimatedShimmerBarProps, DonutShimmerRing } from './AnimatedShimmerBar';
+import { AnimatedShimmerBar, AnimatedShimmerBarProps, Donut3DFilterDef, DonutShimmerRing } from './AnimatedShimmerBar';
 import { useAuth } from '../context/AuthContext';
 import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { useLanguage } from '../context/LanguageContext';
@@ -348,6 +348,9 @@ export const CommunityAnalyticsWidget: React.FC<CommunityAnalyticsWidgetProps> =
               <div className="relative h-[272px] min-h-[272px] w-full min-w-0 my-2">
                 <ResponsiveContainer width="100%" height={272} minWidth={0} initialDimension={{ width: 420, height: 272 }}>
                   <PieChart>
+                    <defs>
+                      <Donut3DFilterDef id="kbelia-community-sector-donut-3d" />
+                    </defs>
                     <Pie
                       data={sectorBreakdown}
                       dataKey="percentage"
@@ -358,11 +361,13 @@ export const CommunityAnalyticsWidget: React.FC<CommunityAnalyticsWidgetProps> =
                       endAngle={-270}
                       innerRadius={64}
                       outerRadius={98}
-                      paddingAngle={2}
-                      strokeWidth={2}
-                      stroke="#FFFFFF"
+                      paddingAngle={2.5}
+                      cornerRadius={4}
+                      strokeWidth={1.25}
+                      stroke="rgba(255,255,255,0.35)"
+                      filter="url(#kbelia-community-sector-donut-3d)"
                       isAnimationActive={!prefersReducedMotion}
-                      animationDuration={680}
+                      animationDuration={720}
                       animationEasing="ease-out"
                       onClick={(_, index) => {
                         if (sectorBreakdown[index]) {
@@ -375,7 +380,7 @@ export const CommunityAnalyticsWidget: React.FC<CommunityAnalyticsWidgetProps> =
                         <Cell
                           key={sec.name}
                           fill={sec.color}
-                          opacity={activeSectorIndex === idx ? 1 : 0.72}
+                          opacity={activeSectorIndex === idx ? 1 : 0.76}
                         />
                       ))}
                     </Pie>
@@ -476,6 +481,7 @@ export const CommunityAnalyticsWidget: React.FC<CommunityAnalyticsWidgetProps> =
           <div className="h-80 min-h-[320px] w-full min-w-0 rounded-xl bg-slate-50/70 dark:bg-slate-900/60 border border-slate-300 dark:border-slate-600 p-4 [&_.recharts-cartesian-axis-tick_text]:fill-slate-700 dark:[&_.recharts-cartesian-axis-tick_text]:fill-slate-200">
             <ResponsiveContainer width="100%" height={288} minWidth={0} initialDimension={{ width: 640, height: 288 }}>
               <BarChart
+                key="community-quarterly-growth"
                 data={quarterlyData}
                 barCategoryGap="18%"
                 barGap={8}

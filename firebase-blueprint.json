@@ -15,6 +15,7 @@
         "mentorId": { "type": "string", "maxLength": 128 },
         "avatarUrl": { "type": "string", "maxLength": 900000 },
         "logoUrl": { "type": "string", "maxLength": 900000 },
+        "bannerUrl": { "type": "string", "maxLength": 900000 },
         "icNumber": { "type": "string", "maxLength": 25 },
         "businessName": { "type": "string", "maxLength": 150 },
         "category": { "type": "string", "maxLength": 80 },

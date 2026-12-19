@@ -764,7 +764,7 @@ export async function saveBusinessListing(
             fullName: business.ownerName || business.businessName || 'Usahawan Belia',
             role: 'user'
           }),
-    bannerUrl: business.bannerUrl || '/assets/generated/banner_kelantan_landmark_1793924253242.jpg',
+    bannerUrl: business.bannerUrl !== undefined ? business.bannerUrl : '',
     ...(business.bankName ? { bankName: business.bankName } : {}),
     ...(business.bankAccountNumber ? { bankAccountNumber: business.bankAccountNumber } : {}),
     ...(business.businessHours ? { businessHours: business.businessHours } : {}),
