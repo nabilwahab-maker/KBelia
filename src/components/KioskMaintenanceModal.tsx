@@ -173,7 +173,7 @@ export const KioskMaintenanceModal: React.FC<KioskMaintenanceModalProps> = ({
                 {language === 'en' ? 'Kiosk Maintenance & Issue Ticket' : 'Tiket Aduan & Penyelenggaraan Kiosk'}
               </h3>
               <p className="text-[0.9375rem] text-black/70 dark:text-white/75">
-                {language === 'en' ? 'Technical & Facilities Unit, Kelantan Youth Hub' : 'Unit Teknikal & Fasiliti Hab Usahawan KBelia'}
+                {language === 'en' ? 'Technical & Facilities Unit, Kelantan Youth Hub' : 'Unit Teknikal & Fasiliti Hab Usahawan K-Belia'}
               </p>
             </div>
           </div>

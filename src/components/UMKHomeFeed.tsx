@@ -442,7 +442,7 @@ export const UMKHomeFeed: React.FC<UMKHomeFeedProps> = ({
               )}
 
               <a
-                href={`https://wa.me/601120508890?text=${encodeURIComponent(language === 'en' ? `Hello KBelia Admin, I would like to inquire about kiosk status ${userBooking.slotCode}.` : `Salam Admin KBelia Kelantan, saya ingin bertanya tentang status kiosk ${userBooking.slotCode}.`)}`}
+                href={`https://wa.me/601120508890?text=${encodeURIComponent(language === 'en' ? `Hello K-Belia Admin, I would like to inquire about kiosk status ${userBooking.slotCode}.` : `Salam Admin K-Belia Kelantan, saya ingin bertanya tentang status kiosk ${userBooking.slotCode}.`)}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className={`${roleTheme.compactSecondaryButtonClass} text-xs sm:text-sm`}
@@ -725,7 +725,7 @@ export const UMKHomeFeed: React.FC<UMKHomeFeedProps> = ({
                           target="_blank"
                           rel="noopener noreferrer"
                           onClick={(e) => e.stopPropagation()}
-                          className="inline-flex items-center gap-0.5 text-[0.8125rem] font-bold text-black dark:text-white/75 hover:underline"
+                          className="inline-flex items-center gap-1 text-[0.8125rem] font-bold text-black dark:text-white/75 hover:underline"
                           title={language === 'en' ? 'Open in Google Maps' : 'Buka lokasi di Google Maps'}
                         >
                           <ExternalLink className="w-2.5 h-2.5" />
@@ -783,8 +783,8 @@ export const UMKHomeFeed: React.FC<UMKHomeFeedProps> = ({
           {filteredBusinesses.slice(0, 6).map((biz) => {
             const cleanPhone = (biz.whatsapp || biz.ownerPhone || '601155552026').replace(/[^0-9]/g, '');
             const waMsg = language === 'en'
-              ? `Hello entrepreneur ${encodeURIComponent(biz.businessName)}, I am a fellow Belia member on the KBelia Kelantan Portal and would like to connect regarding your products.`
-              : `Salam usahawan ${encodeURIComponent(biz.businessName)}, saya rakan Belia di Portal KBelia Kelantan dan ingin bertanya serta berhubung mengenai produk anda.`;
+              ? `Hello entrepreneur ${encodeURIComponent(biz.businessName)}, I am a fellow Belia member on the K-Belia Kelantan Portal and would like to connect regarding your products.`
+              : `Salam usahawan ${encodeURIComponent(biz.businessName)}, saya rakan Belia di Portal K-Belia Kelantan dan ingin bertanya serta berhubung mengenai produk anda.`;
             const waUrl = `https://wa.me/${cleanPhone}?text=${waMsg}`;
 
             return (

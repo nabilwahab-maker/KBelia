@@ -261,7 +261,7 @@ export const LoginModal: React.FC = () => {
                   ? (isEn ? 'Mentor Portal' : 'Portal Mentor')
                   : (isEn ? 'Entrepreneur Sign In' : 'Log Masuk Usahawan')}
               </h3>
-              <p className="text-[0.875rem] text-black/70 dark:text-white/75">KBelia Kelantan</p>
+              <p className="text-[0.875rem] text-black/70 dark:text-white/75">K-Belia Kelantan</p>
             </div>
           </div>
           <button
@@ -492,8 +492,8 @@ export const LoginModal: React.FC = () => {
                 <p className="text-center text-xs text-black/65 dark:text-white/65 leading-relaxed">
                   {activeRoleTab === 'mentor'
                     ? (isEn
-                        ? 'Mentor accounts are registered and issued passwords by the KBelia Administrator.'
-                        : 'Akaun Mentor didaftarkan dan diberi kata laluan oleh Pentadbir KBelia.')
+                        ? 'Mentor accounts are registered and issued passwords by the K-Belia Administrator.'
+                        : 'Akaun Mentor didaftarkan dan diberi kata laluan oleh Pentadbir K-Belia.')
                     : (isEn
                         ? 'Administrator accounts are managed internally with no public sign-up.'
                         : 'Akaun Pentadbir diurus secara dalaman tanpa pendaftaran awam.')}
@@ -757,7 +757,7 @@ export const LoginModal: React.FC = () => {
                   <ShieldCheck className="w-3.5 h-3.5 text-[#9A5628] dark:text-[#D98A4E] shrink-0" />
                   <span>Admin</span>
                 </div>
-                <div className="text-[0.8125rem] text-black/70 dark:text-white/75 truncate">Admin KBelia</div>
+                <div className="text-[0.8125rem] text-black/70 dark:text-white/75 truncate">Admin K-Belia</div>
               </button>
             </div>
           </div>

@@ -115,9 +115,9 @@ const generateVerificationSlipHtml = (record: VerifiedRecordState, lang: Support
               <div style="display:flex;align-items:flex-start;gap:12px;">
                 ${buildKbeliaCrestSvg(46)}
                 <div>
-                  <div style="font-size:10px;font-weight:800;letter-spacing:1.3px;color:#B45309;text-transform:uppercase;">${isEn ? 'KBELIA PUBLIC AUTHENTICITY VERIFICATION SYSTEM' : 'SISTEM SEMAKAN KETULENAN AWAM KBELIA'}</div>
+                  <div style="font-size:10px;font-weight:800;letter-spacing:1.3px;color:#B45309;text-transform:uppercase;">${isEn ? 'K-BELIA PUBLIC AUTHENTICITY VERIFICATION SYSTEM' : 'SISTEM SEMAKAN KETULENAN AWAM K-BELIA'}</div>
                   <div style="font-size:17px;font-weight:900;color:#0F172A;margin-top:2px;">${isEn ? 'OFFICIAL DOCUMENT VERIFICATION STATEMENT' : 'PENYATA PENGESAHAN DOKUMEN RASMI'}</div>
-                  <div style="font-size:11.5px;color:#475569;margin-top:3px;">${isEn ? 'Kelantan Youth Entrepreneur Development Hub (KBelia)' : 'Hab Pembangunan Usahawan Belia Kelantan (KBelia)'}</div>
+                  <div style="font-size:11.5px;color:#475569;margin-top:3px;">${isEn ? 'Kelantan Youth Entrepreneur Development Hub (K-Belia)' : 'Hab Pembangunan Usahawan Belia Kelantan (K-Belia)'}</div>
                 </div>
               </div>
               <div style="background:#F8FAFC;border:1px solid #CBD5E1;border-top:3px solid #B45309;padding:8px 12px;text-align:right;font-size:11px;">
@@ -148,7 +148,7 @@ const generateVerificationSlipHtml = (record: VerifiedRecordState, lang: Support
                 <div style="padding:3px;background:#FFFFFF;border:1px solid #CBD5E1;line-height:0;">${qrSvg}</div>
                 <div style="font-size:10.5px;color:#475569;line-height:1.4;">
                   <div style="font-weight:800;color:#1E3A8A;text-transform:uppercase;">${isEn ? 'INSTANT VERIFICATION QR CODE' : 'KOD QR SEMAKAN SEGERA'}</div>
-                  <div>${isEn ? 'Scan for online verification on the KBelia Portal.' : 'Imbas untuk semakan dalam talian Portal KBelia.'}</div>
+                  <div>${isEn ? 'Scan for online verification on the K-Belia Portal.' : 'Imbas untuk semakan dalam talian Portal K-Belia.'}</div>
                   <div style="font-family:monospace;font-weight:700;color:#0F172A;margin-top:3px;">DIGEST: ${checksum}</div>
                 </div>
               </div>
@@ -156,7 +156,7 @@ const generateVerificationSlipHtml = (record: VerifiedRecordState, lang: Support
                 ${buildDigitalSealHtml(isEn ? 'AUDITED & VALID' : 'SAH BERAUDIT')}
                 <div style="text-align:right;">
                   <div style="font-size:10px;font-weight:700;color:#64748B;">${isEn ? 'DIGITAL VERIFICATION UNIT' : 'UNIT PENGESAHAN DIGITAL'}</div>
-                  <div style="font-size:12px;font-weight:800;color:#0F172A;margin-top:4px;">${isEn ? 'KBELIA KELANTAN PORTAL' : 'PORTAL KBELIA KELANTAN'}</div>
+                  <div style="font-size:12px;font-weight:800;color:#0F172A;margin-top:4px;">${isEn ? 'K-BELIA KELANTAN PORTAL' : 'PORTAL K-BELIA KELANTAN'}</div>
                   <div style="font-size:10px;color:#475569;">${isEn ? 'Compliant with PDPA 2010' : 'Mematuhi Piawaian PDPA 2010'}</div>
                 </div>
               </div>
@@ -232,10 +232,10 @@ export const PublicVerificationModal: React.FC<PublicVerificationModalProps> = (
         recipient: `${matchedBooking.applicantName}${matchedBooking.applicantMyKad ? ` (${maskMyKad(matchedBooking.applicantMyKad)})` : ''}`,
         kioskLocation: `${dispHub} (${matchedBooking.slotCode})`,
         district: matchedBooking.businessName,
-        rate: targetIsEn ? `RM ${rateVal} per month (KBelia Subsidy)` : `RM ${rateVal} sebulan (Subsidi KBelia)`,
+        rate: targetIsEn ? `RM ${rateVal} per month (K-Belia Subsidy)` : `RM ${rateVal} sebulan (Subsidi K-Belia)`,
         issueDate: formatDisplayDate(matchedBooking.startDate, targetLang),
         expiryDate: calculateOperationEndDate(matchedBooking.startDate, matchedBooking.durationMonths, targetLang),
-        issuer: targetIsEn ? 'Kelantan Youth Entrepreneur Development Hub (KBelia)' : 'Hab Pembangunan Usahawan Belia Kelantan (KBelia)'
+        issuer: targetIsEn ? 'Kelantan Youth Entrepreneur Development Hub (K-Belia)' : 'Hab Pembangunan Usahawan Belia Kelantan (K-Belia)'
       };
     }
 
@@ -277,7 +277,7 @@ export const PublicVerificationModal: React.FC<PublicVerificationModalProps> = (
           : `Peruntukan Diluluskan: ${matchedGrant.grantAmount || matchedGrant.amount || 'RM3,000'}`,
         issueDate: formatDisplayDate(matchedGrant.createdAt, targetLang),
         expiryDate: targetIsEn ? 'Valid & Disbursed' : 'Sah Disalurkan',
-        issuer: targetIsEn ? 'Kelantan Youth Entrepreneur Grant Committee (KBelia)' : 'Jawatankuasa Geran Usahawan Belia Kelantan (KBelia)'
+        issuer: targetIsEn ? 'Kelantan Youth Entrepreneur Grant Committee (K-Belia)' : 'Jawatankuasa Geran Usahawan Belia Kelantan (K-Belia)'
       };
     }
 
@@ -313,8 +313,8 @@ export const PublicVerificationModal: React.FC<PublicVerificationModalProps> = (
             targetLang
           ).title
         : targetIsEn
-          ? 'KBelia Mentor Endorsement Letter'
-          : 'Surat Perakuan Mentor KBelia';
+          ? 'K-Belia Mentor Endorsement Letter'
+          : 'Surat Perakuan Mentor K-Belia';
       return {
         refCode: q,
         status: 'valid',
@@ -326,7 +326,7 @@ export const PublicVerificationModal: React.FC<PublicVerificationModalProps> = (
           : `Syor Perakuan: ${matchedEndorsement.recommendedAmount || 'RM3,000'}`,
         issueDate: formatDisplayDate(matchedEndorsement.issuedAt, targetLang),
         expiryDate: targetIsEn ? 'Valid Mentor Endorsement' : 'Sah Perakuan Mentor',
-        issuer: `${matchedEndorsement.mentorName} (${matchedEndorsement.mentorAgency || (targetIsEn ? 'KBelia Entrepreneur Hub' : 'Hab Usahawan KBelia')})`
+        issuer: `${matchedEndorsement.mentorName} (${matchedEndorsement.mentorAgency || (targetIsEn ? 'K-Belia Entrepreneur Hub' : 'Hab Usahawan K-Belia')})`
       };
     }
 
@@ -348,7 +348,7 @@ export const PublicVerificationModal: React.FC<PublicVerificationModalProps> = (
         rate: `${targetIsEn ? 'Category' : 'Kategori'}: ${localizeBusinessCategory(matchedBusiness.category, targetLang)}`,
         issueDate: formatDisplayDate(matchedBusiness.createdAt, targetLang),
         expiryDate: targetIsEn ? 'Active & Registered' : 'Aktif Berdaftar',
-        issuer: targetIsEn ? 'Kelantan Youth Entrepreneur Directory (KBelia)' : 'Direktori Usahawan Belia Kelantan (KBelia)'
+        issuer: targetIsEn ? 'Kelantan Youth Entrepreneur Directory (K-Belia)' : 'Direktori Usahawan Belia Kelantan (K-Belia)'
       };
     }
 
@@ -359,13 +359,13 @@ export const PublicVerificationModal: React.FC<PublicVerificationModalProps> = (
       return {
         refCode: q,
         status: 'valid',
-        recipient: targetIsEn ? 'Registered Member of KBelia Kelantan Portal' : 'Ahli Berdaftar Portal KBelia Kelantan',
+        recipient: targetIsEn ? 'Registered Member of K-Belia Kelantan Portal' : 'Ahli Berdaftar Portal K-Belia Kelantan',
         kioskLocation: targetIsEn ? 'Statewide Kelantan Network' : 'Rangkaian Seluruh Negeri Kelantan',
         district: targetIsEn ? 'State of Kelantan' : 'Negeri Kelantan',
         rate: targetIsEn ? 'Official Youth Entrepreneur Membership Certificate' : 'Sijil Keahlian Usahawan Belia Rasmi',
         issueDate: `${targetIsEn ? 'January' : 'Januari'} ${yr}`,
         expiryDate: `${targetIsEn ? 'December' : 'Disember'} ${yr}`,
-        issuer: targetIsEn ? 'Kelantan Youth Entrepreneur Development Hub (KBelia)' : 'Hab Pembangunan Usahawan Belia Kelantan (KBelia)'
+        issuer: targetIsEn ? 'Kelantan Youth Entrepreneur Development Hub (K-Belia)' : 'Hab Pembangunan Usahawan Belia Kelantan (K-Belia)'
       };
     }
 
@@ -471,8 +471,8 @@ export const PublicVerificationModal: React.FC<PublicVerificationModalProps> = (
               </h3>
               <span className="text-[0.8125rem] font-semibold text-black dark:text-white/75">
                 {isEn
-                  ? 'Verification System for KBelia Portal Offer Letters, Endorsements & Certificates'
-                  : 'Sistem Semakan Surat Tawaran, Perakuan & Sijil Portal KBelia'}
+                  ? 'Verification System for K-Belia Portal Offer Letters, Endorsements & Certificates'
+                  : 'Sistem Semakan Surat Tawaran, Perakuan & Sijil Portal K-Belia'}
               </span>
             </div>
           </div>
@@ -541,7 +541,7 @@ export const PublicVerificationModal: React.FC<PublicVerificationModalProps> = (
                   subcaption={verifiedRecord.refCode}
                   showDownloadButton
                   downloadFileName={`QR_${isEn ? 'Verification' : 'Pengesahan'}_${verifiedRecord.refCode}.png`}
-                  downloadLabelBottom={isEn ? 'OFFICIAL KBELIA VERIFICATION' : 'PENGESAHAN RASMI KBELIA'}
+                  downloadLabelBottom={isEn ? 'OFFICIAL K-BELIA VERIFICATION' : 'PENGESAHAN RASMI K-BELIA'}
                 />
               </div>
 
@@ -650,8 +650,8 @@ export const PublicVerificationModal: React.FC<PublicVerificationModalProps> = (
                 </div>
                 <p className="text-black dark:text-white leading-relaxed kbelia-prose">
                   {isEn
-                    ? 'This reference number is not in the active approval list or has not yet been verified by the KBelia Portal Administrator. Please check the spelling of your reference number.'
-                    : 'Nombor rujukan ini tiada dalam senarai kelulusan aktif atau belum disahkan oleh pihak Pentadbir Portal KBelia. Sila semak semula ejaan nombor rujukan anda.'}
+                    ? 'This reference number is not in the active approval list or has not yet been verified by the K-Belia Portal Administrator. Please check the spelling of your reference number.'
+                    : 'Nombor rujukan ini tiada dalam senarai kelulusan aktif atau belum disahkan oleh pihak Pentadbir Portal K-Belia. Sila semak semula ejaan nombor rujukan anda.'}
                 </p>
               </div>
             </div>

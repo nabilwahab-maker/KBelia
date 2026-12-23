@@ -186,7 +186,7 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
             </div>
             <div>
               <div className={`text-[0.8125rem] font-extrabold kbelia-small-caps ${roleTheme.accentTextClass}`}>
-                {isEn ? 'KBelia Official Affairs Center' : 'Pusat Urusan Rasmi KBelia'}
+                {isEn ? 'K-Belia Official Affairs Center' : 'Pusat Urusan Rasmi K-Belia'}
               </div>
               <h3 className="font-black text-base sm:text-lg text-black dark:text-white">
                 {isEn ? 'Application Status & Offer Documents' : 'Semakan Status Permohonan & Dokumen Tawaran'}
@@ -416,8 +416,8 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
                     <span>
                       {userGrant.adminNotes ||
                         (isEn
-                          ? 'Your grant application has been logged by KBelia Administration.'
-                          : 'Permohonan geran telah direkodkan oleh Pentadbir KBelia.')}
+                          ? 'Your grant application has been logged by K-Belia Administration.'
+                          : 'Permohonan geran telah direkodkan oleh Pentadbir K-Belia.')}
                     </span>
                     <button
                       type="button"
@@ -465,7 +465,7 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
                       </div>
                       <div>
                         <span className="text-[0.8125rem] kbelia-small-caps text-black dark:text-white/75">
-                          {isEn ? 'KBelia Mentor Coaching' : 'Bimbingan Mentor KBelia'}
+                          {isEn ? 'K-Belia Mentor Coaching' : 'Bimbingan Mentor K-Belia'}
                         </span>
                         <h4 className="font-bold text-sm sm:text-base text-black dark:text-white">
                           {isEn ? 'Entrepreneur Clinic with:' : 'Klinik Usahawan bersama:'}{' '}
@@ -537,8 +537,8 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
                       </h4>
                       <p className="text-[0.9375rem] text-black/70 dark:text-white/75">
                         {isEn
-                          ? 'Book a business coaching session with a KBelia mentor.'
-                          : 'Tempah sesi bimbingan perniagaan bersama mentor KBelia.'}
+                          ? 'Book a business coaching session with a K-Belia mentor.'
+                          : 'Tempah sesi bimbingan perniagaan bersama mentor K-Belia.'}
                       </p>
                     </div>
                   </div>
@@ -620,8 +620,8 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
                 </h4>
                 <p className="text-[0.9375rem] text-black/70 dark:text-white/75 max-w-md mx-auto">
                   {isEn
-                    ? 'Your digital offer letter will be generated automatically once your kiosk application is approved by KBelia Administration.'
-                    : 'Surat tawaran digital akan dijana secara automatik sebaik sahaja permohonan kiosk anda diluluskan oleh pihak Pentadbir KBelia.'}
+                    ? 'Your digital offer letter will be generated automatically once your kiosk application is approved by K-Belia Administration.'
+                    : 'Surat tawaran digital akan dijana secara automatik sebaik sahaja permohonan kiosk anda diluluskan oleh pihak Pentadbir K-Belia.'}
                 </p>
               </div>
             ) : (
@@ -678,7 +678,7 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
                     </div>
                     <div>
                       <h4 className="font-bold text-base tracking-tight text-black kbelia-small-caps">
-                        Pusat Pembangunan Usahawan Belia Kelantan (KBelia)
+                        Pusat Pembangunan Usahawan Belia Kelantan (K-Belia)
                       </h4>
                       <div className="text-[0.8125rem] font-semibold text-black">
                         Inisiatif Hab Usahawan Belia Negeri Kelantan
@@ -705,7 +705,7 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
                 {/* Letter Content */}
                 <div className="text-sm leading-relaxed space-y-3 text-black kbelia-prose">
                   <p className="font-bold underline kbelia-small-caps">
-                    Tawaran Penempatan &amp; Sewaan Bersubsidi Kiosk Modular Pintar KBelia Sesi {new Date(userBooking.createdAt || Date.now()).getFullYear()}
+                    Tawaran Penempatan &amp; Sewaan Bersubsidi Kiosk Modular Pintar K-Belia Sesi {new Date(userBooking.createdAt || Date.now()).getFullYear()}
                   </p>
                   <p>
                     Sukacita dimaklumkan bahawa Jawatankuasa Pemilihan Usahawan Belia Negeri Kelantan telah meluluskan permohonan anda bagi penempatan kiosk modular pintar di bawah program inisiatif keusahawanan belia negeri.
@@ -747,8 +747,8 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
                 {/* Sign-off & Digital Stamp */}
                 <div className="pt-4 border-t border-slate-300 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
                   <div>
-                    <div className="text-sm font-bold text-black">Pentadbiran Hab Kapsul Niaga Belia (KBelia)</div>
-                    <div className="text-[0.8125rem] text-black">Pentadbiran &amp; Urusetia Portal KBelia Kelantan</div>
+                    <div className="text-sm font-bold text-black">Pentadbiran Hab Kapsul Niaga Belia (K-Belia)</div>
+                    <div className="text-[0.8125rem] text-black">Pentadbiran &amp; Urusetia Portal K-Belia Kelantan</div>
                     <div className="text-[0.8125rem] text-black/70 mt-1">Dokumen ditandatangani secara digital mengikut Akta Tandatangan Digital 1997.</div>
                   </div>
 
@@ -792,8 +792,8 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
                     </h4>
                     <span className="text-[0.8125rem] text-black/70 dark:text-white/75">
                       {isEn
-                        ? `Between KBelia or PBT and Kiosk Tenant ${applicantName}`
-                        : `Antara KBelia atau PBT dan Penyewa Kiosk ${applicantName}`}
+                        ? `Between K-Belia or PBT and Kiosk Tenant ${applicantName}`
+                        : `Antara K-Belia atau PBT dan Penyewa Kiosk ${applicantName}`}
                     </span>
                   </div>
                   <span className={`text-[0.8125rem] font-bold ${userBooking.tenancySigned ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-300'}`}>
@@ -810,8 +810,8 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
                     </strong>
                     <p className="text-[0.875rem]">
                       {isEn
-                        ? `Tenancy begins on ${formatDisplayDate(userBooking.startDate, language)} for ${userBooking.durationMonths} months. The subsidized monthly fee of RM${monthlyRate} per month must be settled by the 7th of each month through the official KBelia account.`
-                        : `Sewaan bermula pada ${formatDisplayDate(userBooking.startDate, language)} bagi tempoh ${userBooking.durationMonths} bulan. Bayaran subsidi RM${monthlyRate} sebulan hendaklah diselesaikan selewat-lewatnya pada 7hb setiap bulan melalui akaun rasmi KBelia.`}
+                        ? `Tenancy begins on ${formatDisplayDate(userBooking.startDate, language)} for ${userBooking.durationMonths} months. The subsidized monthly fee of RM${monthlyRate} per month must be settled by the 7th of each month through the official K-Belia account.`
+                        : `Sewaan bermula pada ${formatDisplayDate(userBooking.startDate, language)} bagi tempoh ${userBooking.durationMonths} bulan. Bayaran subsidi RM${monthlyRate} sebulan hendaklah diselesaikan selewat-lewatnya pada 7hb setiap bulan melalui akaun rasmi K-Belia.`}
                     </p>
                   </div>
 
@@ -843,8 +843,8 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
                     </strong>
                     <p className="text-[0.875rem]">
                       {isEn
-                        ? 'Tenants are required to attend at least 1 complimentary KBelia mentor coaching session every 3 months to retain monthly rental subsidy eligibility.'
-                        : 'Penyewa disyaratkan menghadiri sekurang-kurangnya 1 sesi bimbingan mentor percuma KBelia setiap 3 bulan bagi mengekalkan kelayakan subsidi sewa bulanan.'}
+                        ? 'Tenants are required to attend at least 1 complimentary K-Belia mentor coaching session every 3 months to retain monthly rental subsidy eligibility.'
+                        : 'Penyewa disyaratkan menghadiri sekurang-kurangnya 1 sesi bimbingan mentor percuma K-Belia setiap 3 bulan bagi mengekalkan kelayakan subsidi sewa bulanan.'}
                     </p>
                   </div>
                 </div>
@@ -894,7 +894,7 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
                   />
                 </div>
                 <h4 className="font-bold text-base text-black dark:text-white">
-                  {isEn ? 'KBelia Document & Kiosk Authenticity Verifier' : 'Pengesah Ketulenan Dokumen & Kiosk KBelia'}
+                  {isEn ? 'K-Belia Document & Kiosk Authenticity Verifier' : 'Pengesah Ketulenan Dokumen & Kiosk K-Belia'}
                 </h4>
                 <p className="text-[0.9375rem] text-black dark:text-white/75 max-w-md mx-auto">
                   {isEn
@@ -923,7 +923,7 @@ export const ApplicationStatusDocumentsModal: React.FC<ApplicationStatusDocument
         {/* Modal Footer */}
         <div className="p-4 sm:px-7 border-t border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 flex items-center justify-between shrink-0">
           <div className="text-[0.8125rem] text-black/70 dark:text-white/75">
-            {isEn ? 'Need assistance? Contact KBelia Support Desk at' : 'Perlukan bantuan? Hubungi Khidmat Bantuan KBelia di'}{' '}
+            {isEn ? 'Need assistance? Contact K-Belia Support Desk at' : 'Perlukan bantuan? Hubungi Khidmat Bantuan K-Belia di'}{' '}
             <span className="font-bold text-black dark:text-white">09-771 7000</span>
           </div>
           <button

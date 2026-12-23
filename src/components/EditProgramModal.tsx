@@ -104,7 +104,7 @@ export const EditProgramModal: React.FC<EditProgramModalProps> = ({
         category,
         date: date.trim() || 'Sepanjang Bulan',
         location: location.trim() || 'Kelantan',
-        organizer: organizer.trim() || 'KBelia Kelantan',
+        organizer: organizer.trim() || 'K-Belia Kelantan',
         grantAmount: grantAmount.trim(),
         registrationLink: registrationLink.trim() || '#',
         description: description.trim(),

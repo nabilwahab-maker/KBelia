@@ -17,6 +17,12 @@ import portraitMentorShahrilImg from '../assets/images/portrait_mentor_shahril_1
 import cleanKopiNissemImg from '../assets/images/clean_kopi_nissem.jpg';
 import cleanBatikCantingImg from '../assets/images/clean_batik_canting_1796391008475.jpg';
 import cleanMaduKelulutImg from '../assets/images/clean_madu_kelulut_1796391007469.jpg';
+import {
+  createUniqueAvatarSvgDataUrl,
+  isUniqueGeneratedSvgUrl,
+  uniquePortraitBeliaFImg,
+  uniquePortraitBeliaMImg
+} from './uniqueVisualGenerator';
 import cleanMentorSessionImg from '../assets/images/clean_mentor_session_1796391008731.jpg';
 import cleanBazarKomunitiImg from '../assets/images/clean_bazar_komuniti_1796391010278.jpg';
 import cleanSambalPesImg from '../assets/images/clean_sambal_pes_1796391007273.jpg';
@@ -71,57 +77,15 @@ export {
   b2bBatikSeragamImg
 };
 
-function stableHash(seed: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < seed.length; i += 1) {
-    h ^= seed.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return h >>> 0;
-}
-
 function inferFemaleFromName(name?: string): boolean {
   return /\b(binti|bt|siti|nur|nurul|syafiqah|aminah|izzah|farah|aisyah|puan|cik|aina|nadia|hajar|wani|farisha|anis|nadhirah|balqis|husna|sofia|syahirah|hazirah|mardiah|norazila|rosmawati|fazlin|iman|khadijah|mariam|afiqah|izyan|zulaikha|huda|mei|chloe|jessica)\b/i.test(
     name || ''
   );
 }
 
-const REAL_FEMALE_PORTRAIT_POOL = [
-  avatarBeliaAisyahImg,
-  avatarBeliaMeiImg,
-  portraitMentorFarahImg,
-  portraitMentorNorazilaImg,
-  avatarMentorSalmaImg
-];
-
-const REAL_MALE_PORTRAIT_POOL = [
-  avatarBeliaFaizulImg,
-  avatarBeliaDanielImg,
-  portraitMentorKhairulImg,
-  portraitMentorShahrilImg,
-  portraitMentorZulkarnainImg,
-  avatarMentorHarunImg
-];
-
-const REAL_FEMALE_MENTOR_POOL = [
-  avatarMentorSalmaImg,
-  portraitMentorNorazilaImg,
-  portraitMentorFarahImg,
-  avatarBeliaAisyahImg
-];
-
-const REAL_MALE_MENTOR_POOL = [
-  avatarMentorHarunImg,
-  portraitMentorKhairulImg,
-  portraitMentorZulkarnainImg,
-  portraitMentorShahrilImg,
-  avatarBeliaFaizulImg,
-  avatarBeliaDanielImg
-];
-
 /**
- * Selects a real human studio portrait deterministically by name, role, and gender
- * so every mentor and youth entrepreneur profile shows an authentic photograph.
+ * Returns a 100% unique lightweight editorial monogram SVG avatar seeded by
+ * user ID, full name, gender, and role so no two accounts ever share an avatar.
  */
 export function createUniqueMinimalPortraitDataUrl(options: {
   id?: string;
@@ -129,17 +93,7 @@ export function createUniqueMinimalPortraitDataUrl(options: {
   gender?: 'M' | 'F';
   role?: 'user' | 'mentor' | 'admin';
 }): string {
-  const key = `${options.id || 'kbelia'}::${options.fullName || 'Ahli KBelia'}::${options.role || 'user'}`;
-  const h = stableHash(key);
-  const isFemale = options.gender ? options.gender === 'F' : inferFemaleFromName(options.fullName);
-
-  if (options.role === 'mentor') {
-    const pool = isFemale ? REAL_FEMALE_MENTOR_POOL : REAL_MALE_MENTOR_POOL;
-    return pool[h % pool.length];
-  }
-
-  const pool = isFemale ? REAL_FEMALE_PORTRAIT_POOL : REAL_MALE_PORTRAIT_POOL;
-  return pool[h % pool.length];
+  return createUniqueAvatarSvgDataUrl(options);
 }
 
 export const FLAGSHIP_AVATAR_BY_ID: Record<string, string> = {
@@ -147,6 +101,8 @@ export const FLAGSHIP_AVATAR_BY_ID: Record<string, string> = {
   'demo-tenant-2': avatarBeliaAisyahImg,
   'demo-tenant-3': avatarBeliaDanielImg,
   'belia-04': avatarBeliaMeiImg,
+  'belia-05': uniquePortraitBeliaMImg,
+  'belia-06': uniquePortraitBeliaFImg,
   'mentor-1': avatarMentorHarunImg,
   'user-mentor-1': avatarMentorHarunImg,
   'mentor-2': avatarMentorSalmaImg,
@@ -160,13 +116,7 @@ export const FLAGSHIP_AVATAR_BY_ID: Record<string, string> = {
   'mentor-6': portraitMentorFarahImg,
   'user-mentor-6': portraitMentorFarahImg,
   'mentor-7': portraitMentorShahrilImg,
-  'user-mentor-7': portraitMentorShahrilImg,
-  'mentor-8': avatarBeliaAisyahImg,
-  'user-mentor-8': avatarBeliaAisyahImg,
-  'mentor-9': avatarBeliaFaizulImg,
-  'user-mentor-9': avatarBeliaFaizulImg,
-  'mentor-10': avatarBeliaDanielImg,
-  'user-mentor-10': avatarBeliaDanielImg
+  'user-mentor-7': portraitMentorShahrilImg
 };
 
 export function getUniqueDemoAvatarUrl(info: {
@@ -277,7 +227,7 @@ export const PORTAL_MEDIA_CATALOG: MediaCatalogEntry[] = [
   },
   {
     id: 'media-mentor-klinik-clean',
-    title: 'Klinik Bimbingan Mentor Usahawan KBelia',
+    title: 'Klinik Bimbingan Mentor Usahawan K-Belia',
     detailCaption: 'Sesi semakan buku tunai, pembungkusan produk dan permohonan geran bersama mentor',
     category: 'mentor',
     sourceUrl: cleanMentorSessionImg,
@@ -472,6 +422,7 @@ const LEGACY_AVATAR_IMAGE_KEYWORDS = [
 export const isLegacyAvatarUrl = (url?: string): boolean => {
   if (!url) return false;
   const trimmed = url.trim();
+  if (isUniqueGeneratedSvgUrl(trimmed)) return false;
   if (trimmed.startsWith('data:image/svg+xml')) return true;
   return LEGACY_AVATAR_IMAGE_KEYWORDS.some((key) => trimmed.includes(key));
 };

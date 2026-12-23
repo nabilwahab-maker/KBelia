@@ -6,13 +6,13 @@ import firebaseConfig from '../../firebase-applet-config.json';
 // Initialize Firebase
 const app = initializeApp(firebaseConfig);
 
-// CRITICAL: Bind to configured firestoreDatabaseId and let Firestore auto-detect
-// buffering proxies instead of forcing legacy XHR long-polling with an 8s rotation
-// timeout (longPollingTimeout rotates idle polls rather than fixing connection timeouts).
+// CRITICAL: Bind to configured firestoreDatabaseId and force long-polling so
+// proxied/iframe environments never stall for 10s waiting on WebChannel streaming.
+// Never combine experimentalForceLongPolling with experimentalAutoDetectLongPolling.
 export const db = initializeFirestore(
   app,
   {
-    experimentalAutoDetectLongPolling: true,
+    experimentalForceLongPolling: true,
     ignoreUndefinedProperties: true
   },
   firebaseConfig.firestoreDatabaseId
@@ -71,44 +71,142 @@ export function handleFirestoreError(error: unknown, operationType: OperationTyp
   throw new Error(JSON.stringify(errInfo));
 }
 
-let connectionCheckInFlight = false;
+export type FirestoreConnectionStatus = 'online' | 'offline' | 'retrying';
 
-// Safe connection test on boot using getDocFromServer
-export async function testConnection() {
-  if (connectionCheckInFlight) return;
+let connectionStatus: FirestoreConnectionStatus = 'online';
+const connectionListeners = new Set<(status: FirestoreConnectionStatus) => void>();
+
+function setConnectionStatus(next: FirestoreConnectionStatus) {
+  if (connectionStatus === next) return;
+  connectionStatus = next;
+  connectionListeners.forEach((cb) => {
+    try {
+      cb(next);
+    } catch {
+      // ignore listener error
+    }
+  });
+}
+
+export function subscribeFirestoreConnectionStatus(
+  listener: (status: FirestoreConnectionStatus) => void
+): () => void {
+  connectionListeners.add(listener);
+  listener(connectionStatus);
+  return () => {
+    connectionListeners.delete(listener);
+  };
+}
+
+export function isFirestoreNetworkError(error: unknown): boolean {
+  const err = error as { code?: string; message?: string };
+  const code = String(err?.code || '').toLowerCase();
+  const message = String(err?.message || '').toLowerCase();
+  return (
+    code === 'unavailable' ||
+    code === 'deadline-exceeded' ||
+    message.includes('the client is offline') ||
+    message.includes('could not reach cloud firestore') ||
+    message.includes("backend didn't respond") ||
+    message.includes('network request failed') ||
+    message.includes('failed to fetch')
+  );
+}
+
+let connectionCheckInFlight = false;
+let reconnectTimer: number | null = null;
+let reconnectAttempt = 0;
+const MAX_SILENT_RECONNECT_ATTEMPTS = 5;
+const SILENT_RECONNECT_BASE_MS = 3000;
+const SILENT_RECONNECT_MAX_MS = 30000;
+
+function clearSilentReconnectTimer() {
+  if (typeof window !== 'undefined' && reconnectTimer !== null) {
+    window.clearTimeout(reconnectTimer);
+    reconnectTimer = null;
+  }
+}
+
+function scheduleSilentReconnect() {
+  if (typeof window === 'undefined') return;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+  if (reconnectTimer !== null || reconnectAttempt >= MAX_SILENT_RECONNECT_ATTEMPTS) return;
+
+  const delay = Math.min(
+    SILENT_RECONNECT_BASE_MS * Math.pow(2, reconnectAttempt),
+    SILENT_RECONNECT_MAX_MS
+  );
+  reconnectAttempt += 1;
+
+  reconnectTimer = window.setTimeout(() => {
+    reconnectTimer = null;
+    retryFirestoreConnection().catch(() => {});
+  }, delay);
+}
+
+export function reportFirestoreOffline() {
+  setConnectionStatus('offline');
+  scheduleSilentReconnect();
+}
+
+export function reportFirestoreOnline() {
+  reconnectAttempt = 0;
+  clearSilentReconnectTimer();
+  setConnectionStatus('online');
+}
+
+// Safe connection test using getDocFromServer; any backend reply (even missing doc or permission notice) confirms connectivity
+export async function testConnection(): Promise<boolean> {
+  if (connectionCheckInFlight) return connectionStatus === 'online';
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-    return;
+    setConnectionStatus('offline');
+    return false;
   }
   connectionCheckInFlight = true;
   try {
     const testDoc = await getDocFromServer(doc(db, 'test', 'connection'));
+    reportFirestoreOnline();
     if (testDoc.exists()) {
       console.log('Firestore connected.');
     }
+    return true;
   } catch (error) {
-    const err = error as { code?: string; message?: string };
-    const message = err?.message || '';
-    if (message.includes('the client is offline') || err?.code === 'unavailable') {
-      console.warn('Firestore backend temporarily unreachable; operating with local fallback until reconnected.');
-    } else {
-      console.debug('Firestore connection check notice:', message || error);
+    if (isFirestoreNetworkError(error)) {
+      reportFirestoreOffline();
+      console.warn('Firestore backend temporarily unreachable; silently reconnecting in background.');
+      return false;
     }
+    // Server responded (e.g., permission-denied or not-found), so backend IS reachable
+    reportFirestoreOnline();
+    return true;
   } finally {
     connectionCheckInFlight = false;
   }
 }
 
-// Run connection check in background and re-enable/re-check when network returns
+export async function retryFirestoreConnection(): Promise<boolean> {
+  setConnectionStatus('retrying');
+  try {
+    await enableNetwork(db);
+  } catch {
+    // ignore enableNetwork errors; testConnection handles final status silently
+  }
+  return testConnection();
+}
+
+// Delay initial ping briefly so auth & initial state hydration do not contend with the boot check
 if (typeof window !== 'undefined') {
   window.setTimeout(() => {
     testConnection().catch(() => {});
-  }, 0);
+  }, 800);
+  window.addEventListener('offline', () => {
+    clearSilentReconnectTimer();
+    setConnectionStatus('offline');
+  });
   window.addEventListener('online', () => {
-    enableNetwork(db)
-      .catch(() => {})
-      .finally(() => {
-        testConnection().catch(() => {});
-      });
+    reconnectAttempt = 0;
+    clearSilentReconnectTimer();
+    retryFirestoreConnection().catch(() => {});
   });
 } else {
   testConnection().catch(() => {});

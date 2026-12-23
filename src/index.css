@@ -106,9 +106,14 @@
   h1, h2, h3, h4, h5, h6 {
     color: inherit;
     text-wrap: balance;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.012em;
+    line-height: 1.38;
     hyphens: none;
     -webkit-hyphens: none;
+  }
+
+  th, td {
+    line-height: 1.5;
   }
 
   /* 2. Tactile 150ms scale press on buttons (preserve full descender box for g, j, p, q, y) */
@@ -323,13 +328,13 @@ button:active:not(:disabled):not(.no-scale-press) {
 /* 2. Text-Box Spacing: preserve full descenders (g, j, p, q, y) across labels, buttons & headings */
 .kbelia-trim,
 .kbelia-label-trim {
-  line-height: 1.45;
-  padding-top: 0.03em;
-  padding-bottom: 0.14em;
+  line-height: 1.48;
+  padding-top: 0.05em;
+  padding-bottom: 0.16em;
 }
 
 .kbelia-trim-numeric {
-  line-height: 1.25;
+  line-height: 1.38;
 }
 
 /* 3. Editorial Link Utility with 0.2em underline offset clearing g and y */
@@ -365,6 +370,7 @@ button:active:not(:disabled):not(.no-scale-press) {
   font-feature-settings: "c2sc" 1, "smcp" 1;
   font-synthesis-small-caps: auto;
   letter-spacing: 0.045em;
+  line-height: 1.45;
   font-weight: 600;
 }
 
@@ -1552,10 +1558,10 @@ html.dark .kbelia-progress-shimmer::after {
     opacity: 0;
   }
   12% {
-    opacity: 0.92;
+    opacity: 0.62;
   }
   52% {
-    opacity: 0.86;
+    opacity: 0.56;
   }
   74% {
     transform: translateY(calc(-1 * var(--kbelia-prism-span, 180px)));
@@ -1573,10 +1579,10 @@ html.dark .kbelia-progress-shimmer::after {
     opacity: 0;
   }
   12% {
-    opacity: 0.9;
+    opacity: 0.6;
   }
   52% {
-    opacity: 0.85;
+    opacity: 0.55;
   }
   74% {
     transform: translateX(var(--kbelia-prism-span, 260px));
@@ -1603,10 +1609,10 @@ html.dark .kbelia-progress-shimmer::after {
     opacity: 0;
   }
   16% {
-    opacity: 0.78;
+    opacity: 0.54;
   }
   60% {
-    opacity: 0.65;
+    opacity: 0.44;
   }
   82% {
     transform: translateX(135%);
@@ -1630,19 +1636,19 @@ html.dark .kbelia-progress-shimmer::after {
 }
 
 .kbelia-chart-prism-sheen-v {
-  animation: kbeliaChartPrismSweepV 3.9s cubic-bezier(0.35, 0, 0.25, 1) infinite;
+  animation: kbeliaChartPrismSweepV 5.2s cubic-bezier(0.35, 0, 0.25, 1) infinite;
   will-change: transform, opacity;
 }
 
 .kbelia-chart-prism-sheen-h {
-  animation: kbeliaChartPrismSweepH 4.1s cubic-bezier(0.35, 0, 0.25, 1) infinite;
+  animation: kbeliaChartPrismSweepH 5.4s cubic-bezier(0.35, 0, 0.25, 1) infinite;
   will-change: transform, opacity;
 }
 
 .kbelia-donut-3d-orbit {
   transform-box: view-box;
   transform-origin: 50% 50%;
-  animation: kbeliaDonut3DOrbit 5.8s linear infinite;
+  animation: kbeliaDonut3DOrbit 8.2s linear infinite;
   will-change: transform;
 }
 

@@ -26,6 +26,7 @@ import { showToast } from '../components/ToastNotification';
 import { hashPortalPassword } from '../utils/securityUtils';
 import { getMentorCredentialHash, loadLocalPortalUsers } from '../services/dataService';
 import { getUniqueDemoAvatarUrl, isLegacyAvatarUrl } from '../utils/visualAssets';
+import { resetUrlToRoot } from '../utils/rbacRouteGuard';
 
 export interface AuthUser {
   uid: string;
@@ -636,13 +637,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         );
 
         if (!matchedMentor && !matchedMentorUser) {
-          const msg = `Emel “${cleanEmail}” tidak didaftarkan sebagai Mentor. Sila hubungi Pentadbir KBelia untuk pendaftaran akaun mentor.`;
+          const msg = `Emel “${cleanEmail}” tidak didaftarkan sebagai Mentor. Sila hubungi Pentadbir K-Belia untuk pendaftaran akaun mentor.`;
           setAuthError(msg);
           return { success: false, error: msg };
         }
 
         const resolvedMentorId = matchedMentor?.id || matchedMentorUser?.mentorId || 'mentor-1';
-        const resolvedMentorName = matchedMentor?.name || matchedMentorUser?.fullName || 'Mentor KBelia';
+        const resolvedMentorName = matchedMentor?.name || matchedMentorUser?.fullName || 'Mentor K-Belia';
         const resolvedMentorEmail = matchedMentor?.email || matchedMentorUser?.email || cleanEmail;
         const resolvedMentorPhone = matchedMentor?.phone || matchedMentorUser?.phone || '';
         const resolvedMentorAvatar = resolveFreshAvatarUrl(
@@ -690,7 +691,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             setIsLoginModalOpen(false);
             return { success: true };
           } catch {
-            const msg = 'Emel atau kata laluan Mentor tidak tepat. Sila semak dengan Pentadbir KBelia atau gunakan butang Demo Mentor di bawah.';
+            const msg = 'Emel atau kata laluan Mentor tidak tepat. Sila semak dengan Pentadbir K-Belia atau gunakan butang Demo Mentor di bawah.';
             setAuthError(msg);
             return { success: false, error: msg };
           }
@@ -738,20 +739,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           const fbUser = cred.user;
           const authUserData: AuthUser = {
             uid: fbUser.uid,
-            displayName: fbUser.displayName || 'Pentadbir KBelia',
+            displayName: fbUser.displayName || 'Pentadbir K-Belia',
             email: fbUser.email,
             photoURL: fbUser.photoURL,
             isDemo: false
           };
           const userProf: UserProfile = {
             userId: fbUser.uid,
-            fullName: fbUser.displayName || 'Pentadbir Sistem KBelia',
+            fullName: fbUser.displayName || 'Pentadbir Sistem K-Belia',
             email: fbUser.email || cleanEmail,
             role: 'admin',
             district: 'Kota Bharu',
             avatarUrl: resolveFreshAvatarUrl(fbUser.photoURL, {
               id: fbUser.uid,
-              fullName: fbUser.displayName || 'Pentadbir Sistem KBelia',
+              fullName: fbUser.displayName || 'Pentadbir Sistem K-Belia',
               role: 'admin'
             }),
             createdAt: new Date().toISOString()
@@ -1014,7 +1015,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (type === 'admin') {
       const avatar = getUniqueDemoAvatarUrl({
         id: 'admin-nabil-01',
-        fullName: 'Nabil Wahab (Pentadbir KBelia)',
+        fullName: 'Nabil Wahab (Pentadbir K-Belia)',
         role: 'admin'
       });
       authUser = {
@@ -1026,7 +1027,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       };
       profile = {
         userId: 'admin-nabil-01',
-        fullName: 'Nabil Wahab (Pentadbir KBelia)',
+        fullName: 'Nabil Wahab (Pentadbir K-Belia)',
         email: ADMIN_EMAIL,
         role: 'admin',
         phone: '+60199001122',
@@ -1038,19 +1039,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } else if (type === 'admin_sec') {
       const avatar = getUniqueDemoAvatarUrl({
         id: 'admin-urusetia-02',
-        fullName: 'Pegawai Admin KBelia Kelantan',
+        fullName: 'Pegawai Admin K-Belia Kelantan',
         role: 'admin'
       });
       authUser = {
         uid: 'admin-urusetia-02',
-        displayName: 'Admin KBelia Kelantan (Demo)',
+        displayName: 'Admin K-Belia Kelantan (Demo)',
         email: 'urusetia@kbelia.kelantan.gov.my',
         photoURL: avatar,
         isDemo: true
       };
       profile = {
         userId: 'admin-urusetia-02',
-        fullName: 'Pegawai Admin KBelia Kelantan',
+        fullName: 'Pegawai Admin K-Belia Kelantan',
         email: 'urusetia@kbelia.kelantan.gov.my',
         role: 'admin',
         phone: '+6097481000',
@@ -1315,6 +1316,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setSessionCountdownSeconds(WARNING_COUNTDOWN_SEC);
     try {
       clearStoredSession();
+      resetUrlToRoot();
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('kbelia_user_logout'));
+      }
       await fbSignOut(auth);
     } catch (error) {
       console.warn('Firebase logout notice:', error);

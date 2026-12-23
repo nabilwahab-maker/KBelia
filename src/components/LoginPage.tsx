@@ -261,9 +261,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
                 <div className="text-[0.8125rem] text-black dark:text-white/75 mt-0.5">
                   {isEn ? 'Role:' : 'Peranan:'}{' '}
                   {isAdmin
-                    ? (isEn ? 'KBelia Administrator' : 'Pentadbir KBelia')
+                    ? (isEn ? 'K-Belia Administrator' : 'Pentadbir K-Belia')
                     : isMentor
-                      ? (isEn ? 'KBelia Mentor' : 'Mentor KBelia')
+                      ? (isEn ? 'K-Belia Mentor' : 'Mentor K-Belia')
                       : (isEn ? 'Youth Entrepreneur' : 'Usahawan Belia')}
                 </div>
               </div>
@@ -613,13 +613,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
                   <span>{isEn ? 'Admin Demo' : 'Demo Pentadbir'}</span>
                 </div>
                 <div className="text-[0.8125rem] text-black/70 dark:text-white/75 truncate mt-0.5">
-                  {isEn ? 'KBelia Administrator' : 'Pentadbir KBelia'}
+                  {isEn ? 'K-Belia Administrator' : 'Pentadbir K-Belia'}
                 </div>
               </button>
             </div>
 
             <div className="text-center text-[0.8125rem] text-black/70 dark:text-white/75 pt-1">
-              {isEn ? 'Copyright © 2026 KBelia Kelantan Portal' : 'Hak Cipta Terpelihara © 2026 Portal KBelia Kelantan'}
+              {isEn ? 'Copyright © 2026 K-Belia Kelantan Portal' : 'Hak Cipta Terpelihara © 2026 Portal K-Belia Kelantan'}
             </div>
           </div>
 
@@ -667,13 +667,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setActiveTab }) => {
             <div className="p-6 space-y-4">
               <p className="text-[0.9375rem] text-black dark:text-white leading-relaxed">
                 {isEn
-                  ? 'For registered entrepreneur account security, please contact the Kelantan KBelia Administrator or email our official administrator desk:'
-                  : 'Untuk keselamatan akaun usahawan berdaftar, sila hubungi pihak Pentadbir KBelia Kelantan atau hantar permohonan ke emel rasmi pentadbir:'}
+                  ? 'For registered entrepreneur account security, please contact the Kelantan K-Belia Administrator or email our official administrator desk:'
+                  : 'Untuk keselamatan akaun usahawan berdaftar, sila hubungi pihak Pentadbir K-Belia Kelantan atau hantar permohonan ke emel rasmi pentadbir:'}
               </p>
 
               <div className={`p-3 rounded-xl text-sm ${activeFormTheme.footerNoticeCardClass}`}>
                 <div className="font-bold text-black dark:text-white">
-                  {isEn ? 'Kelantan KBelia Administrator' : 'Pentadbir KBelia Kelantan'}
+                  {isEn ? 'Kelantan K-Belia Administrator' : 'Pentadbir K-Belia Kelantan'}
                 </div>
                 <div className="text-black dark:text-white/75 mt-0.5">
                   {isEn ? 'Email:' : 'Emel:'} urusetia@kbelia.kelantan.gov.my

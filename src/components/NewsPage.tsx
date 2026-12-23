@@ -495,7 +495,7 @@ export const NewsPage: React.FC<NewsPageProps> = ({
                 className={roleTheme.compactPrimaryButtonClass}
               >
                 <RotateCcw className="w-3.5 h-3.5" />
-                <span>{isEn ? 'Reset' : 'Set Semula'}</span>
+                <span>{isEn ? 'Reset' : 'Reset'}</span>
               </button>
             )}
           </div>
@@ -686,7 +686,7 @@ export const NewsPage: React.FC<NewsPageProps> = ({
                 </button>
               ) : (
                 <span className="text-sm text-black/70 dark:text-white/75">
-                  {isEn ? 'Official KBelia Kelantan Portal Announcement' : 'Pengumuman rasmi Portal KBelia Negeri Kelantan'}
+                  {isEn ? 'Official K-Belia Kelantan Portal Announcement' : 'Pengumuman rasmi Portal K-Belia Negeri Kelantan'}
                 </span>
               )}
 

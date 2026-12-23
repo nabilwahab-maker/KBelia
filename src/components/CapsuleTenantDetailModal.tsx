@@ -125,8 +125,8 @@ export const CapsuleTenantDetailModal: React.FC<CapsuleTenantDetailModalProps> =
   const whatsappHref = cleanPhone
     ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent(
         isEn
-          ? `Hello ${businessName}, I saw your kiosk unit at ${displaySlot.name} (${slot.code}) on the KBelia Kelantan Portal and would like to inquire about your products or services.`
-          : `Assalamualaikum ${businessName}, saya melihat premis kiosk anda di ${displaySlot.name} (${slot.code}) melalui Portal KBelia Kelantan dan berminat untuk membuat pertanyaan mengenai produk atau perkhidmatan anda.`
+          ? `Hello ${businessName}, I saw your kiosk unit at ${displaySlot.name} (${slot.code}) on the K-Belia Kelantan Portal and would like to inquire about your products or services.`
+          : `Assalamualaikum ${businessName}, saya melihat premis kiosk anda di ${displaySlot.name} (${slot.code}) melalui Portal K-Belia Kelantan dan berminat untuk membuat pertanyaan mengenai produk atau perkhidmatan anda.`
       )}`
     : '#';
 
@@ -153,8 +153,8 @@ export const CapsuleTenantDetailModal: React.FC<CapsuleTenantDetailModalProps> =
       navigator.share({
         title: `${displaySlot.name} - ${businessName}`,
         text: isEn
-          ? `View active kiosk unit ${businessName} at ${displaySlot.hubLocation} on KBelia Kelantan`
-          : `Lihat premis kiosk beroperasi ${businessName} di ${displaySlot.hubLocation} melalui Portal KBelia Kelantan`,
+          ? `View active kiosk unit ${businessName} at ${displaySlot.hubLocation} on K-Belia Kelantan`
+          : `Lihat premis kiosk beroperasi ${businessName} di ${displaySlot.hubLocation} melalui Portal K-Belia Kelantan`,
         url: window.location.href,
       }).catch(console.error);
     } else {
@@ -308,7 +308,7 @@ export const CapsuleTenantDetailModal: React.FC<CapsuleTenantDetailModalProps> =
 
               <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[0.8125rem] font-bold bg-white dark:bg-slate-800 text-black dark:text-white border border-emerald-200 dark:border-emerald-800 shadow-2xs">
                 <ShieldCheck className="w-3.5 h-3.5 text-black dark:text-white" />
-                {isEn ? 'Verified KBelia Tenant' : 'Penyewa Sah KBelia'}
+                {isEn ? 'Verified K-Belia Tenant' : 'Penyewa Sah K-Belia'}
               </span>
             </div>
 

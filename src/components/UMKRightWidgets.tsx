@@ -25,8 +25,8 @@ export const UMKRightWidgets: React.FC<UMKRightWidgetsProps> = ({
   const roleTheme = getRoleTheme(dashboardRole);
   const waHref = `https://wa.me/601155552026?text=${encodeURIComponent(
     isEn
-      ? 'Hello KBelia Admin, I would like to inquire about kiosk rentals'
-      : 'Salam Admin KBelia, saya ingin bertanya berkaitan sewaan kiosk niaga'
+      ? 'Hello K-Belia Admin, I would like to inquire about kiosk rentals'
+      : 'Salam Admin K-Belia, saya ingin bertanya berkaitan sewaan kiosk niaga'
   )}`;
   return (
     <div className="space-y-4 w-full min-w-0">
@@ -67,7 +67,7 @@ export const UMKRightWidgets: React.FC<UMKRightWidgetsProps> = ({
       >
         <div className="flex items-center gap-2.5 text-sm font-bold text-black dark:text-white mb-2.5">
           <CardHeaderSvgEmblem kind="helpdesk" role="mentor" className="w-8 h-8 shrink-0" />
-          <span>{isEn ? 'KBelia Helpdesk' : 'Khidmat Bantuan KBelia'}</span>
+          <span>{isEn ? 'K-Belia Helpdesk' : 'Khidmat Bantuan K-Belia'}</span>
         </div>
         <p className="text-[0.875rem] text-black dark:text-white leading-relaxed mb-3">
           {isEn

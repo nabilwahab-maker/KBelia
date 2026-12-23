@@ -14,6 +14,7 @@ export const KBELIA_ACRONYMS = new Set([
   'ICT',
   'UMK',
   'KBELIA',
+  'K-BELIA',
   'PKP',
   'URL',
   'POS',
@@ -48,7 +49,7 @@ export const KBELIA_ACRONYMS = new Set([
   'EN'
 ]);
 
-const ACRONYM_SPLIT_REGEX = /(\b(?:F&B|B2B|B2C|[A-Z0-9]{2,8})\b)/g;
+const ACRONYM_SPLIT_REGEX = /(\b(?:K-BELIA|F&B|B2B|B2C|[A-Z0-9]{2,8})\b)/g;
 
 /**
  * Splits prose into plain text and recognized official acronyms so

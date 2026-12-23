@@ -59,7 +59,7 @@ export const B2BAdPreviewCard: React.FC<B2BAdPreviewCardProps> = ({
             src={previewSrc}
             alt={title || (isEn ? 'Business Network Ad Preview' : 'Pratonton Iklan Ruang Niaga')}
             fallbackType="b2b"
-            fallbackLabel={authorBusiness || (isEn ? 'KBelia Business Network' : 'Ruang Niaga KBelia')}
+            fallbackLabel={authorBusiness || (isEn ? 'K-Belia Business Network' : 'Ruang Niaga K-Belia')}
             className="w-full h-full object-cover"
           />
         </div>

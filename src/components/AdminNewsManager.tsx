@@ -38,6 +38,17 @@ import {
   getWorkspaceActiveRowClass
 } from './GoogleWorkspaceSplitPane';
 import { ActionButtonGroup } from './ReferenceTableKit';
+import {
+  BulkActionBar,
+  CompactColumn,
+  CompactDataTable,
+  ListViewModeToggle,
+  SideDetailDrawer,
+  exportRowsToCsv,
+  runBulkChunked,
+  useBulkSelection,
+  useListViewMode
+} from './ScalableListKit';
 import { resolveMediaUrl } from '../utils/visualAssets';
 import { localizeNewsCategory, localizeNewsDisplay } from '../utils/i18nHelpers';
 
@@ -88,6 +99,9 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
   const [sortPreset, setSortPreset] = useState<string>(DEFAULT_SORT_VALUE);
   const [selectedNewsId, setSelectedNewsId] = useState<string | null>(null);
   const [mobilePreviewOpen, setMobilePreviewOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [isBulkProcessing, setIsBulkProcessing] = useState(false);
+  const [viewMode, setViewMode] = useListViewMode('admin_news', 'split');
 
   const newsSortOptions = useMemo(
     () =>
@@ -133,14 +147,19 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
     });
   }, [newsItems, searchQuery, statusFilter, categoryFilter, pinnedFilter, sortPreset]);
 
-  const newsPagination = usePagination(filteredList, 7, [
-    searchQuery,
-    statusFilter,
-    categoryFilter,
-    pinnedFilter,
-    sortPreset,
-    filteredList.length
-  ]);
+  const newsPagination = usePagination(
+    filteredList,
+    7,
+    [searchQuery, statusFilter, categoryFilter, pinnedFilter, sortPreset, filteredList.length],
+    'admin_news'
+  );
+
+  const bulk = useBulkSelection(
+    filteredList,
+    newsPagination.paginatedItems,
+    (item) => item.id,
+    [searchQuery, statusFilter, categoryFilter, pinnedFilter, sortPreset]
+  );
 
   const selectedNews = useMemo(
     () =>
@@ -150,6 +169,20 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
       null,
     [filteredList, selectedNewsId, newsPagination.paginatedItems]
   );
+
+  const selectedNewsIndex = useMemo(
+    () => (selectedNews ? filteredList.findIndex((item) => item.id === selectedNews.id) : -1),
+    [filteredList, selectedNews]
+  );
+
+  const navigateDrawerNews = (delta: number) => {
+    const nextIdx = selectedNewsIndex + delta;
+    if (nextIdx < 0 || nextIdx >= filteredList.length) return;
+    const nextItem = filteredList[nextIdx];
+    setSelectedNewsId(nextItem.id);
+    const targetPage = Math.floor(nextIdx / newsPagination.pageSize) + 1;
+    if (targetPage !== newsPagination.currentPage) newsPagination.setCurrentPage(targetPage);
+  };
 
   const activeFilterCount =
     (statusFilter !== 'all' ? 1 : 0) +
@@ -215,14 +248,14 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
         isPinned,
         imageUrl,
         authorId: user?.uid || 'admin',
-        authorName: userProfile?.fullName || user?.displayName || 'Pentadbir KBelia',
+        authorName: userProfile?.fullName || user?.displayName || 'Pentadbir K-Belia',
         publishedAt: existing?.publishedAt,
         createdAt: existing?.createdAt
       });
 
       if (saved.status === 'published' && notifyAllUsers) {
         emitAdminOrMentorNotification({
-          title: `Berita Baharu: ${saved.title}`,
+          title: isEn ? `News Update: ${saved.title}` : `Berita Baharu: ${saved.title}`,
           message: saved.summary,
           sender: saved.authorName,
           senderRole: 'admin',
@@ -345,6 +378,148 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
 
   const hasActiveFilters = Boolean(searchQuery.trim() || activeFilterCount > 0);
 
+  const handleBulkNewsUpdate = async (patch: Partial<Pick<PortalNews, 'status' | 'isPinned'>>, successLabel: string) => {
+    if (bulk.selectedItems.length === 0) return;
+    setIsBulkProcessing(true);
+    try {
+      const { succeeded, failed } = await runBulkChunked(bulk.selectedItems, async (item) => {
+        await savePortalNewsRecord({ ...item, ...patch });
+      });
+      bulk.clearSelection();
+      onRefresh();
+      showToast(
+        `${successLabel} (${succeeded}${failed > 0 ? `, ${failed} ${isEn ? 'failed' : 'gagal'}` : ''}).`,
+        failed > 0 ? 'warning' : 'success'
+      );
+    } finally {
+      setIsBulkProcessing(false);
+    }
+  };
+
+  const handleBulkDeleteNews = () => {
+    if (bulk.selectedItems.length === 0) return;
+    const targets = [...bulk.selectedItems];
+    confirmDelete({
+      itemName: isEn ? `${targets.length} selected news articles` : `${targets.length} artikel berita dipilih`,
+      itemType: isEn ? 'Bulk News Delete' : 'Padam Berita Pukal',
+      onConfirm: async () => {
+        setIsBulkProcessing(true);
+        try {
+          const { succeeded, failed } = await runBulkChunked(targets, async (item) => {
+            await deletePortalNewsRecord(item.id);
+          });
+          bulk.clearSelection();
+          onRefresh();
+          showToast(
+            isEn
+              ? `Deleted ${succeeded} article(s)${failed > 0 ? ` (${failed} failed)` : ''}.`
+              : `${succeeded} artikel dipadam${failed > 0 ? ` (${failed} gagal)` : ''}.`,
+            failed > 0 ? 'warning' : 'success'
+          );
+        } finally {
+          setIsBulkProcessing(false);
+        }
+      }
+    });
+  };
+
+  const handleBulkExportNews = () => {
+    const rowsToExport = bulk.selectedItems.length > 0 ? bulk.selectedItems : filteredList;
+    exportRowsToCsv(
+      'kbelia_berita',
+      ['ID', isEn ? 'Title' : 'Tajuk', isEn ? 'Category' : 'Kategori', isEn ? 'Status' : 'Status', isEn ? 'Pinned' : 'Dipin', isEn ? 'Date' : 'Tarikh'],
+      rowsToExport.map((item) => [
+        item.id,
+        localizeNewsDisplay(item, language).title,
+        localizeNewsCategory(item.category, language),
+        item.status === 'published' ? (isEn ? 'Published' : 'Disiar') : (isEn ? 'Draft' : 'Draf'),
+        item.isPinned ? (isEn ? 'Yes' : 'Ya') : (isEn ? 'No' : 'Tidak'),
+        formatDate(item.publishedAt || item.updatedAt)
+      ])
+    );
+    showToast(
+      isEn ? `Exported ${rowsToExport.length} article(s) to CSV.` : `${rowsToExport.length} artikel dieksport ke CSV.`,
+      'success'
+    );
+  };
+
+  const newsColumns: CompactColumn<PortalNews>[] = [
+    {
+      id: 'title',
+      header: isEn ? 'Article' : 'Artikel',
+      render: (item) => {
+        const disp = localizeNewsDisplay(item, language);
+        return (
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className={`w-9 h-7 rounded-md overflow-hidden shrink-0 border ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
+              {item.imageUrl ? (
+                <img
+                  src={resolveMediaUrl(item.imageUrl)}
+                  alt={disp.title}
+                  width={36}
+                  height={28}
+                  decoding="async"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center text-black/45 dark:text-white/45">
+                  <Newspaper className="w-3.5 h-3.5" />
+                </div>
+              )}
+            </div>
+            <div className="min-w-0">
+              <p className="font-semibold text-black dark:text-white truncate max-w-[280px]">
+                {disp.title}
+              </p>
+              {item.isPinned && (
+                <span className={`text-[11px] font-semibold ${adminTheme.accentTextClass}`}>
+                  {isEn ? 'Featured Highlight' : 'Sorotan Utama'}
+                </span>
+              )}
+            </div>
+          </div>
+        );
+      }
+    },
+    {
+      id: 'category',
+      header: isEn ? 'Category' : 'Kategori',
+      hideOnMobile: true,
+      render: (item) => (
+        <span className="text-black/70 dark:text-white/75 whitespace-nowrap">
+          {localizeNewsCategory(item.category, language)}
+        </span>
+      )
+    },
+    {
+      id: 'status',
+      header: isEn ? 'Status' : 'Status',
+      render: (item) => (
+        <span
+          className={`text-xs font-semibold whitespace-nowrap ${
+            item.status === 'published'
+              ? 'text-emerald-700 dark:text-emerald-300'
+              : 'text-amber-700 dark:text-amber-300'
+          }`}
+        >
+          {item.status === 'published' ? (isEn ? 'Published' : 'Disiar') : (isEn ? 'Draft' : 'Draf')}
+        </span>
+      )
+    },
+    {
+      id: 'date',
+      header: isEn ? 'Updated' : 'Tarikh',
+      align: 'right',
+      hideBelowMd: true,
+      render: (item) => (
+        <span className="tabular-nums text-xs text-black/60 dark:text-white/60 whitespace-nowrap">
+          {formatDate(item.publishedAt || item.updatedAt)}
+        </span>
+      )
+    }
+  ];
+
   return (
     <div className="space-y-4 animate-dashboard-tab">
       <WorkspaceHeaderCard
@@ -380,6 +555,9 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
         sortOptions={newsSortOptions}
         sortValue={sortPreset}
         onSortChange={setSortPreset}
+        extraControls={
+          <ListViewModeToggle role="admin" mode={viewMode} onChange={setViewMode} />
+        }
         filterContent={
           <>
             <div>
@@ -691,6 +869,44 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
         </form>
       )}
 
+      <BulkActionBar
+        role="admin"
+        selectedCount={bulk.selectedCount}
+        totalFilteredCount={filteredList.length}
+        allPageSelected={bulk.allPageSelected}
+        allFilteredSelected={bulk.allFilteredSelected}
+        onSelectAllFiltered={bulk.selectAllFiltered}
+        onClearSelection={bulk.clearSelection}
+        isProcessing={isBulkProcessing}
+        onExportCsv={handleBulkExportNews}
+        actions={[
+          {
+            label: isEn ? 'Publish' : 'Siarkan',
+            tone: 'primary',
+            icon: <Send className="w-3.5 h-3.5" />,
+            onClick: () => handleBulkNewsUpdate({ status: 'published' }, isEn ? 'Published articles' : 'Artikel disiarkan')
+          },
+          {
+            label: isEn ? 'Move to Draft' : 'Jadikan Draf',
+            tone: 'secondary',
+            icon: <FileEdit className="w-3.5 h-3.5" />,
+            onClick: () => handleBulkNewsUpdate({ status: 'draft' }, isEn ? 'Moved to draft' : 'Ditukar ke draf')
+          },
+          {
+            label: isEn ? 'Pin' : 'Pin',
+            tone: 'secondary',
+            icon: <Pin className="w-3.5 h-3.5" />,
+            onClick: () => handleBulkNewsUpdate({ isPinned: true }, isEn ? 'Pinned articles' : 'Artikel dipin')
+          },
+          {
+            label: isEn ? 'Delete' : 'Padam',
+            tone: 'danger',
+            icon: <Trash2 className="w-3.5 h-3.5" />,
+            onClick: handleBulkDeleteNews
+          }
+        ]}
+      />
+
       {filteredList.length === 0 ? (
         <div className={`rounded-2xl border backdrop-blur-xs p-10 text-center space-y-3 ${adminTheme.surfaceClass}`}>
           <Newspaper className="w-8 h-8 text-black/35 dark:text-white/35 mx-auto" />
@@ -715,7 +931,7 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
                 }}
                 className={`px-4 py-2 rounded-xl text-sm font-semibold cursor-pointer ${adminTheme.secondaryButtonClass}`}
               >
-                {isEn ? 'Reset Filters' : 'Set Semula Penapis'}
+                {isEn ? 'Reset Filters' : 'Reset Filter'}
               </button>
             )}
             <button
@@ -728,6 +944,35 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
             </button>
           </div>
         </div>
+      ) : viewMode === 'compact' ? (
+        <CompactDataTable
+          role="admin"
+          items={newsPagination.paginatedItems}
+          getId={(item) => item.id}
+          columns={newsColumns}
+          selectedRowId={drawerOpen ? selectedNews?.id : null}
+          onRowClick={(item) => {
+            setSelectedNewsId(item.id);
+            setDrawerOpen(true);
+          }}
+          selectable
+          isChecked={bulk.isSelected}
+          onToggleOne={bulk.toggleOne}
+          allPageSelected={bulk.allPageSelected}
+          somePageSelected={bulk.somePageSelected}
+          onTogglePage={bulk.togglePage}
+          footer={
+            <PaginationBar
+              currentPage={newsPagination.currentPage}
+              totalItems={newsPagination.totalItems}
+              itemsPerPage={newsPagination.pageSize}
+              onPageChange={newsPagination.setCurrentPage}
+              onPageSizeChange={newsPagination.setPageSize}
+              itemLabel={isEn ? 'articles' : 'artikel'}
+              accent="amber"
+            />
+          }
+        />
       ) : (
         <GoogleWorkspaceSplitPane
           role="admin"
@@ -751,7 +996,7 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
                   }}
                   className={`font-bold hover:underline cursor-pointer ${adminTheme.accentTextClass}`}
                 >
-                  {isEn ? 'Reset' : 'Set Semula'}
+                  {isEn ? 'Reset' : 'Reset'}
                 </button>
               )}
             </div>
@@ -828,8 +1073,9 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
             <PaginationBar
               currentPage={newsPagination.currentPage}
               totalItems={newsPagination.totalItems}
-              itemsPerPage={7}
+              itemsPerPage={newsPagination.pageSize}
               onPageChange={newsPagination.setCurrentPage}
+              onPageSizeChange={newsPagination.setPageSize}
               itemLabel={isEn ? 'articles' : 'artikel'}
               accent="amber"
             />
@@ -857,7 +1103,7 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
                   subtitle={localizeNewsCategory(selectedNews.category, language)}
                   meta={
                     <>
-                      <span>{isEn ? 'By' : 'Oleh'} {dispSelected.authorName || (isEn ? 'KBelia Admin' : 'Pentadbir KBelia')}</span>
+                      <span>{isEn ? 'By' : 'Oleh'} {dispSelected.authorName || (isEn ? 'K-Belia Admin' : 'Pentadbir K-Belia')}</span>
                       <span>·</span>
                       <span className="tabular-nums">{formatDate(selectedNews.publishedAt || selectedNews.updatedAt)}</span>
                       {selectedNews.isPinned && (
@@ -975,6 +1221,86 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
           }
         />
       )}
+
+      <SideDetailDrawer
+        role="admin"
+        open={viewMode === 'compact' && drawerOpen && Boolean(selectedNews)}
+        onClose={() => setDrawerOpen(false)}
+        title={selectedNews ? localizeNewsDisplay(selectedNews, language).title : undefined}
+        positionIndex={selectedNewsIndex >= 0 ? selectedNewsIndex : undefined}
+        totalCount={filteredList.length}
+        canPrev={selectedNewsIndex > 0}
+        canNext={selectedNewsIndex >= 0 && selectedNewsIndex < filteredList.length - 1}
+        onPrev={() => navigateDrawerNews(-1)}
+        onNext={() => navigateDrawerNews(1)}
+      >
+        {selectedNews && (() => {
+          const dispSelected = localizeNewsDisplay(selectedNews, language);
+          return (
+            <div>
+              <SidePreviewHeader
+                role="admin"
+                title={dispSelected.title}
+                meta={
+                  <span>
+                    {localizeNewsCategory(selectedNews.category, language)} ·{' '}
+                    {selectedNews.status === 'published' ? (isEn ? 'Published' : 'Disiar') : (isEn ? 'Draft' : 'Draf')} ·{' '}
+                    {formatDate(selectedNews.publishedAt || selectedNews.updatedAt)}
+                  </span>
+                }
+                actions={
+                  <ActionButtonGroup
+                    roleOverride="admin"
+                    primaryActions={[
+                      {
+                        label: selectedNews.isPinned ? (isEn ? 'Unpin' : 'Nyahpin') : (isEn ? 'Pin' : 'Pin'),
+                        tone: 'secondary',
+                        icon: selectedNews.isPinned ? <PinOff className="w-3.5 h-3.5" /> : <Pin className="w-3.5 h-3.5" />,
+                        onClick: () => handleQuickTogglePin(selectedNews)
+                      }
+                    ]}
+                    onEdit={() => {
+                      setDrawerOpen(false);
+                      handleOpenEdit(selectedNews);
+                    }}
+                    editLabel={isEn ? 'Edit Article' : 'Edit Berita'}
+                    onDelete={() =>
+                      confirmDelete({
+                        itemName: dispSelected.title,
+                        itemType: isEn ? 'Portal News' : 'Berita Portal',
+                        onConfirm: () => handleDelete(selectedNews.id)
+                      })
+                    }
+                    deleteLabel={isEn ? 'Delete Article' : 'Padam Berita'}
+                  />
+                }
+              />
+              <div className="p-4 sm:p-5 space-y-4">
+                {selectedNews.imageUrl && (
+                  <div className={`w-full h-48 rounded-xl overflow-hidden border ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
+                    <img
+                      src={resolveMediaUrl(selectedNews.imageUrl)}
+                      alt={dispSelected.title}
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                )}
+                <div className={`p-3.5 rounded-xl border ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
+                  <p className="text-sm font-medium text-black/85 dark:text-white/90 leading-relaxed">
+                    {dispSelected.summary}
+                  </p>
+                </div>
+                <div className={`p-4 rounded-xl border ${adminTheme.surfaceClass} ${adminTheme.dividerClass}`}>
+                  <div className="text-sm text-black/85 dark:text-white/90 leading-relaxed whitespace-pre-line">
+                    {dispSelected.content}
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
+      </SideDetailDrawer>
     </div>
   );
 };

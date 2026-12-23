@@ -124,6 +124,17 @@ import {
   WorkspaceHeaderCard,
   getWorkspaceActiveRowClass
 } from './GoogleWorkspaceSplitPane';
+import {
+  BulkActionBar,
+  CompactColumn,
+  CompactDataTable,
+  ListViewModeToggle,
+  SideDetailDrawer,
+  exportRowsToCsv,
+  runBulkChunked,
+  useBulkSelection,
+  useListViewMode
+} from './ScalableListKit';
 import { getUniqueDemoAvatarUrl, isLegacyAvatarUrl, resolveMenteeVisuals } from '../utils/visualAssets';
 import {
   DEFAULT_SORT_VALUE,
@@ -183,7 +194,7 @@ const getLogbookQuickTemplates = (
           tasks: [
             'Update full product catalog with pricing and photos on WhatsApp Business',
             'Produce 3 short product demo or customer testimonial videos',
-            'Add the KBelia digital business card link to all social media bios'
+            'Add the K-Belia digital business card link to all social media bios'
           ]
         },
         {
@@ -200,7 +211,7 @@ const getLogbookQuickTemplates = (
         },
         {
           id: 'grant-prep',
-          label: 'KBelia Grant Preparation',
+          label: 'K-Belia Grant Preparation',
           topic: 'Document Audit & Youth Entrepreneur Grant Application Readiness',
           minutes:
             'Verified all 4 core grant eligibility criteria including active SSM certificate, 3-month sales statements, equipment fund utilization plan, and production capacity projections.',
@@ -233,7 +244,7 @@ const getLogbookQuickTemplates = (
           tasks: [
             'Kemaskini katalog produk lengkap dengan harga & gambar di WhatsApp Business',
             'Hasilkan 3 video pendek demonstrasi produk atau testimoni pelanggan',
-            'Aktifkan pautan kad digital KBelia pada bio semua saluran sosial'
+            'Aktifkan pautan kad digital K-Belia pada bio semua saluran sosial'
           ]
         },
         {
@@ -250,7 +261,7 @@ const getLogbookQuickTemplates = (
         },
         {
           id: 'grant-prep',
-          label: 'Persediaan Geran KBelia',
+          label: 'Persediaan Geran K-Belia',
           topic: 'Audit Dokumen & Persediaan Permohonan Geran Usahawan Belia',
           minutes:
             'Menyemak kelengkapan 4 syarat asas kelayakan geran termasuk sijil SSM aktif, penyata jualan 3 bulan, pelan penggunaan dana peralatan dan unjuran peningkatan kapasiti pengeluaran.',
@@ -729,6 +740,12 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
   const [selectedEndorsementId, setSelectedEndorsementId] = useState<string>('');
   const [mobileEndorsementOpen, setMobileEndorsementOpen] = useState(false);
   const [readinessFilterTab, setReadinessFilterTab] = useState<'all' | 'ready' | 'incomplete' | 'endorsed'>('all');
+  const [mentorListViewMode, setMentorListViewMode] = useListViewMode('mentor_portal', 'split');
+  const [sessionDrawerOpen, setSessionDrawerOpen] = useState(false);
+  const [pendingGrantDrawerOpen, setPendingGrantDrawerOpen] = useState(false);
+  const [endorsedDrawerOpen, setEndorsedDrawerOpen] = useState(false);
+  const [logDrawerOpen, setLogDrawerOpen] = useState(false);
+  const [isMentorBulkProcessing, setIsMentorBulkProcessing] = useState(false);
 
   // Mentee Directory & Grant Check Filter States
   const [menteeSearch, setMenteeSearch] = useState('');
@@ -1110,11 +1127,62 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
   });
 
   // Unconditional pagination hooks across MentorPortal lists
-  const overviewPagination = usePagination(overviewRegistrations, 7, [overviewSearch, overviewStatusFilter, overviewDistrictFilter, overviewSortPreset, overviewSortBy, overviewSortDir, currentMentor.id]);
-  const applicationsPagination = usePagination(filteredRegistrations, 7, [searchQuery, statusFilter, modeFilter, applicationsSortPreset, applicationsSortBy, applicationsSortDir, currentMentor.id]);
-  const endorsementsPagination = usePagination(filteredEndorsements, 7, [endorsementsSearch, endorsementsGrantFilter, endorsementsSortPreset, endorsementsSortBy, endorsementsSortDir, currentMentor.id, filteredEndorsements.length]);
-  const logsPagination = usePagination(filteredLogs, 7, [logsSearch, logsStatusFilter, logsSortPreset, logsSortBy, logsSortDir, currentMentor.id, filteredLogs.length]);
-  const youthGrantsPagination = usePagination(filteredYouthGrants, 5, [grantReviewSearch, grantReviewDistrictFilter, grantReviewTierFilter, grantReviewSortPreset, currentMentor.id, filteredYouthGrants.length]);
+  const overviewPagination = usePagination(
+    overviewRegistrations,
+    7,
+    [overviewSearch, overviewStatusFilter, overviewDistrictFilter, overviewSortPreset, overviewSortBy, overviewSortDir, currentMentor.id],
+    'mentor_overview'
+  );
+  const applicationsPagination = usePagination(
+    filteredRegistrations,
+    7,
+    [searchQuery, statusFilter, modeFilter, applicationsSortPreset, applicationsSortBy, applicationsSortDir, currentMentor.id],
+    'mentor_sessions'
+  );
+  const endorsementsPagination = usePagination(
+    filteredEndorsements,
+    7,
+    [endorsementsSearch, endorsementsGrantFilter, endorsementsSortPreset, endorsementsSortBy, endorsementsSortDir, currentMentor.id, filteredEndorsements.length],
+    'mentor_endorsed'
+  );
+  const logsPagination = usePagination(
+    filteredLogs,
+    7,
+    [logsSearch, logsStatusFilter, logsSortPreset, logsSortBy, logsSortDir, currentMentor.id, filteredLogs.length],
+    'mentor_logs'
+  );
+  const youthGrantsPagination = usePagination(
+    filteredYouthGrants,
+    5,
+    [grantReviewSearch, grantReviewDistrictFilter, grantReviewTierFilter, grantReviewSortPreset, currentMentor.id, filteredYouthGrants.length],
+    'mentor_pending_grants'
+  );
+
+  // Unconditional bulk selection hooks across MentorPortal lists
+  const sessionsBulk = useBulkSelection(
+    filteredRegistrations,
+    applicationsPagination.paginatedItems,
+    (r) => r.id,
+    [searchQuery, statusFilter, modeFilter, applicationsSortPreset, currentSubTab]
+  );
+  const pendingGrantsBulk = useBulkSelection(
+    filteredYouthGrants,
+    youthGrantsPagination.paginatedItems,
+    (g) => g.id,
+    [grantReviewSearch, grantReviewDistrictFilter, grantReviewTierFilter, grantReviewSortPreset, endorsementSubTab, currentSubTab]
+  );
+  const endorsedBulk = useBulkSelection(
+    filteredEndorsements,
+    endorsementsPagination.paginatedItems,
+    (e) => e.id,
+    [endorsementsSearch, endorsementsGrantFilter, endorsementsSortPreset, endorsementSubTab, currentSubTab]
+  );
+  const logsBulk = useBulkSelection(
+    filteredLogs,
+    logsPagination.paginatedItems,
+    (l) => l.id,
+    [logsSearch, logsStatusFilter, logsSortPreset, currentSubTab]
+  );
 
   const showToast = (msg: string) => {
     setIsSuccessToast(msg);
@@ -1759,6 +1827,128 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
         });
         await deleteMentoringLogRecord(log.id);
         showToast(isEn ? 'Coaching session record deleted.' : 'Rekod sesi bimbingan berjaya dipadam.');
+      }
+    });
+  };
+
+  const handleBulkSessionStatus = async (nextStatus: 'confirmed' | 'completed') => {
+    const targets = sessionsBulk.selectedItems.filter((r) => r.status !== nextStatus);
+    if (targets.length === 0) return;
+    setIsMentorBulkProcessing(true);
+    try {
+      const { succeeded, failed } = await runBulkChunked(targets, async (mentee) => {
+        handleStatusChange(mentee, nextStatus);
+      });
+      sessionsBulk.clearSelection();
+      showToast(
+        isEn
+          ? `${succeeded} session(s) updated to ${localizeMentorshipStatus(nextStatus, language)}${failed > 0 ? `, ${failed} failed` : ''}.`
+          : `${succeeded} sesi dikemas kini kepada ${localizeMentorshipStatus(nextStatus, language)}${failed > 0 ? `, ${failed} gagal` : ''}.`
+      );
+    } finally {
+      setIsMentorBulkProcessing(false);
+    }
+  };
+
+  const handleBulkExportSessionsCsv = () => {
+    const rows = sessionsBulk.selectedItems.map((r) => [
+      r.entrepreneurName,
+      r.businessName,
+      r.district,
+      r.topic,
+      r.preferredDate || '',
+      r.preferredTime || '',
+      r.meetingLink ? 'Google Meet' : r.mode,
+      localizeMentorshipStatus(r.status, language)
+    ]);
+    exportRowsToCsv(
+      `sesi_mentor_${new Date().toISOString().slice(0, 10)}.csv`,
+      ['Usahawan', 'Perniagaan', 'Daerah', 'Topik', 'Tarikh', 'Masa', 'Mod', 'Status'],
+      rows
+    );
+    showToast(
+      isEn ? `Exported ${rows.length} session(s) to CSV.` : `${rows.length} sesi dieksport ke CSV.`
+    );
+  };
+
+  const handleBulkExportPendingGrantsCsv = () => {
+    const rows = pendingGrantsBulk.selectedItems.map((g) => [
+      g.businessName,
+      g.applicantName,
+      g.district || '',
+      g.programTitle,
+      g.grantAmount || g.amount || '',
+      g.status
+    ]);
+    exportRowsToCsv(
+      `geran_perlu_sokongan_${new Date().toISOString().slice(0, 10)}.csv`,
+      ['Perniagaan', 'Pemohon', 'Daerah', 'Program', 'Nilai', 'Status'],
+      rows
+    );
+    showToast(
+      isEn ? `Exported ${rows.length} grant application(s) to CSV.` : `${rows.length} permohonan geran dieksport ke CSV.`
+    );
+  };
+
+  const handleBulkExportEndorsedCsv = () => {
+    const rows = endorsedBulk.selectedItems.map((e) => [
+      e.endorsementCode,
+      e.menteeName,
+      e.businessName,
+      e.district,
+      e.recommendedAmount,
+      e.issuedAt
+    ]);
+    exportRowsToCsv(
+      `surat_sokongan_mentor_${new Date().toISOString().slice(0, 10)}.csv`,
+      ['Kod Perakuan', 'Usahawan', 'Perniagaan', 'Daerah', 'Jumlah Disyorkan', 'Tarikh Keluar'],
+      rows
+    );
+    showToast(
+      isEn ? `Exported ${rows.length} endorsement letter(s) to CSV.` : `${rows.length} surat perakuan dieksport ke CSV.`
+    );
+  };
+
+  const handleBulkExportLogsCsv = () => {
+    const rows = logsBulk.selectedItems.map((l) => {
+      const total = l.actionItems?.length || 0;
+      const done = l.actionItems?.filter((a) => a.completed).length || 0;
+      return [l.sessionDate, l.menteeName, l.businessName, l.topic, `${done}/${total}`, l.minutes || ''];
+    });
+    exportRowsToCsv(
+      `rekod_sesi_mentor_${new Date().toISOString().slice(0, 10)}.csv`,
+      ['Tarikh', 'Usahawan', 'Perniagaan', 'Topik', 'Tugasan Selesai', 'Ringkasan'],
+      rows
+    );
+    showToast(
+      isEn ? `Exported ${rows.length} session log(s) to CSV.` : `${rows.length} rekod sesi dieksport ke CSV.`
+    );
+  };
+
+  const handleBulkDeleteLogs = () => {
+    const targets = logsBulk.selectedItems;
+    if (targets.length === 0) return;
+    confirmDelete({
+      itemName: isEn ? `${targets.length} selected session logs` : `${targets.length} rekod sesi dipilih`,
+      itemType: isEn ? 'Session Logs' : 'Rekod Sesi Mentor',
+      confirmLabel: isEn ? 'Delete Selected' : 'Padam Dipilih',
+      onConfirm: async () => {
+        setIsMentorBulkProcessing(true);
+        try {
+          const deleteIds = new Set(targets.map((t) => t.id));
+          saveLogEntries(logEntries.filter((item) => !deleteIds.has(item.id)));
+          const { succeeded, failed } = await runBulkChunked(targets, async (l) => {
+            await deleteMentoringLogRecord(l.id);
+          });
+          logsBulk.clearSelection();
+          showToast(
+            isEn
+              ? `${succeeded} session log(s) deleted${failed > 0 ? `, ${failed} failed` : ''}.`
+              : `${succeeded} rekod sesi dipadam${failed > 0 ? `, ${failed} gagal` : ''}.`
+          );
+        } finally {
+          setIsMentorBulkProcessing(false);
+        }
       }
     });
   };
@@ -2516,7 +2706,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                       key={`inbox-session-${reg.id}`}
                       className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
                     >
-                      <div className="min-w-0 flex-1 space-y-0.5">
+                      <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="text-[11px] font-semibold uppercase tracking-wide text-amber-600 dark:text-amber-400">
                             {isEn ? 'Session Approval' : 'Sahkan Sesi'}
@@ -2549,7 +2739,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                         key={`inbox-grant-${grant.id}`}
                         className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
                       >
-                        <div className="min-w-0 flex-1 space-y-0.5">
+                        <div className="min-w-0 flex-1 space-y-1">
                           <div className="flex items-center gap-2 flex-wrap">
                             <span className={`text-[11px] font-semibold uppercase tracking-wide ${mentorTheme.accentStrongTextClass}`}>
                               {isEn ? 'Grant Review' : 'Sokongan Geran'}
@@ -2588,7 +2778,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                       key={`inbox-log-${reg.id}`}
                       className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
                     >
-                      <div className="min-w-0 flex-1 space-y-0.5">
+                      <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="text-[11px] font-semibold uppercase tracking-wide text-blue-600 dark:text-blue-400">
                             {isEn ? 'Missing Logbook' : 'Log Sesi Belum Diisi'}
@@ -2662,7 +2852,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                   <button
                     type="button"
                     onClick={() => handleSubTabChange('sessions')}
-                    className={`text-xs font-semibold inline-flex items-center gap-0.5 hover:underline cursor-pointer ${mentorTheme.accentTextClass}`}
+                    className={`text-xs font-semibold inline-flex items-center gap-1 hover:underline cursor-pointer ${mentorTheme.accentTextClass}`}
                   >
                     <span>{isEn ? 'All Sessions' : 'Semua Sesi'}</span>
                     <ChevronRight className="w-3.5 h-3.5" />
@@ -2700,7 +2890,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                             />
                           </div>
 
-                          <div className="min-w-0 flex-1 space-y-0.5">
+                          <div className="min-w-0 flex-1 space-y-1">
                             <div className="flex items-center gap-2 flex-wrap">
                               <span className="text-sm font-semibold text-slate-900 dark:text-[#F1F6FA] leading-snug break-words">
                                 {reg.entrepreneurName}
@@ -2798,7 +2988,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                   <button
                     type="button"
                     onClick={() => handleSubTabChange('schedule')}
-                    className={`font-semibold inline-flex items-center gap-0.5 hover:underline cursor-pointer ${mentorTheme.accentTextClass}`}
+                    className={`font-semibold inline-flex items-center gap-1 hover:underline cursor-pointer ${mentorTheme.accentTextClass}`}
                   >
                     <span>{isEn ? 'Schedule' : 'Jadual'}</span>
                     <ChevronRight className="w-3.5 h-3.5" />
@@ -2836,7 +3026,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                 <button
                   type="button"
                   onClick={() => handleSubTabChange('endorsements')}
-                  className={`text-xs font-semibold inline-flex items-center gap-0.5 hover:underline cursor-pointer ${mentorTheme.accentTextClass}`}
+                  className={`text-xs font-semibold inline-flex items-center gap-1 hover:underline cursor-pointer ${mentorTheme.accentTextClass}`}
                 >
                   <span>{isEn ? 'View All' : 'Lihat Semua'}</span>
                   <ChevronRight className="w-3.5 h-3.5" />
@@ -2848,21 +3038,21 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
               {mentorEndorsements.slice(0, 3).map((end) => (
                 <div
                   key={end.id}
-                  className="py-3 md:px-4 first:md:pl-0 last:md:pr-0 flex items-center justify-between gap-3"
+                  className="py-4 md:px-5 first:md:pl-0 last:md:pr-0 flex items-center justify-between gap-4"
                 >
-                  <div className="min-w-0 flex-1 space-y-0.5">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-sm font-semibold text-slate-900 dark:text-[#F1F6FA] truncate">
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <div className="flex items-center gap-x-2.5 gap-y-1 flex-wrap">
+                      <span className="text-sm font-semibold text-slate-900 dark:text-[#F1F6FA] truncate leading-snug">
                         {end.menteeName}
                       </span>
-                      <span className={`text-xs font-mono font-semibold tabular-nums shrink-0 ${mentorTheme.accentStrongTextClass}`}>
+                      <span className={`text-xs font-mono font-semibold tabular-nums shrink-0 leading-snug ${mentorTheme.accentStrongTextClass}`}>
                         {end.recommendedAmount}
                       </span>
                     </div>
-                    <p className="text-xs text-slate-700 dark:text-slate-300 truncate">
+                    <p className="text-xs text-slate-700 dark:text-slate-300 truncate leading-snug">
                       {end.businessName} &middot; {localizeDistrict(end.district, language)}
                     </p>
-                    <p className="text-[11px] font-mono text-slate-500 dark:text-slate-400 truncate">
+                    <p className="text-xs font-mono text-slate-500 dark:text-slate-400 truncate leading-snug">
                       {end.endorsementCode} &middot; {end.issuedAt}
                     </p>
                   </div>
@@ -3156,8 +3346,9 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                 <PaginationBar
                   currentPage={overviewPagination.currentPage}
                   totalItems={overviewPagination.totalItems}
-                  itemsPerPage={7}
+                  itemsPerPage={overviewPagination.pageSize}
                   onPageChange={overviewPagination.setCurrentPage}
+                  onPageSizeChange={overviewPagination.setPageSize}
                   itemLabel={isEn ? 'entrepreneurs' : 'usahawan'}
                 />
               )}
@@ -3267,6 +3458,11 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
               sortOptions={applicationsSortOptions}
               sortValue={applicationsSortPreset}
               onSortChange={setApplicationsSortPreset}
+              extraControls={
+                sessionScheduleMode === 'list' ? (
+                  <ListViewModeToggle role="mentor" mode={mentorListViewMode} onChange={setMentorListViewMode} />
+                ) : undefined
+              }
               filterContent={
                 <>
                   <div>
@@ -3337,6 +3533,245 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                   {!isEn ? 'Cuba tukar tab status atau kata kunci carian.' : 'Try changing the status tab or search query.'}
                 </p>
               </div>
+            ) : mentorListViewMode === 'compact' ? (
+              (() => {
+                const activeSessionIdx = activeSession
+                  ? filteredRegistrations.findIndex((r) => r.id === activeSession.id)
+                  : -1;
+                const navigateSession = (nextIdx: number) => {
+                  const target = filteredRegistrations[nextIdx];
+                  if (!target) return;
+                  setSelectedSessionId(target.id);
+                  const targetPage = Math.floor(nextIdx / applicationsPagination.pageSize) + 1;
+                  if (targetPage !== applicationsPagination.currentPage) {
+                    applicationsPagination.setCurrentPage(targetPage);
+                  }
+                };
+                const sessionColumns: CompactColumn<MentorshipRegistration>[] = [
+                  {
+                    id: 'mentee',
+                    header: isEn ? 'Entrepreneur / Business' : 'Usahawan / Perniagaan',
+                    render: (r) => (
+                      <div className="min-w-0 max-w-[230px]">
+                        <p className="font-semibold text-slate-900 dark:text-[#F1F5F9] truncate">{r.entrepreneurName}</p>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                          {r.businessName} · {localizeDistrict(r.district, language)}
+                        </p>
+                      </div>
+                    )
+                  },
+                  {
+                    id: 'topic',
+                    header: isEn ? 'Topic' : 'Topik',
+                    hideBelowMd: true,
+                    render: (r) => (
+                      <span className="text-slate-700 dark:text-slate-300 truncate block max-w-[200px]">{r.topic}</span>
+                    )
+                  },
+                  {
+                    id: 'schedule',
+                    header: isEn ? 'Schedule' : 'Jadual',
+                    hideOnMobile: true,
+                    render: (r) => (
+                      <span className="text-xs text-slate-600 dark:text-slate-400 tabular-nums whitespace-nowrap">
+                        {r.preferredDate || (isEn ? 'Flexible' : 'Fleksibel')} · {r.preferredTime || '10:00 AM'}
+                      </span>
+                    )
+                  },
+                  {
+                    id: 'mode',
+                    header: isEn ? 'Mode' : 'Mod',
+                    hideBelowMd: true,
+                    render: (r) => (
+                      <span className="text-xs text-slate-600 dark:text-slate-400 whitespace-nowrap">
+                        {localizeMentorshipMode(r.meetingLink ? 'Google Meet' : r.mode, language)}
+                      </span>
+                    )
+                  },
+                  {
+                    id: 'status',
+                    header: isEn ? 'Status' : 'Status',
+                    align: 'right',
+                    render: (r) => (
+                      <span
+                        className={`text-xs font-semibold whitespace-nowrap ${
+                          r.status === 'completed'
+                            ? 'text-emerald-700 dark:text-emerald-400'
+                            : r.status === 'confirmed'
+                            ? 'text-[#1D4ED8] dark:text-[#60A5FA]'
+                            : r.status === 'pending'
+                            ? 'text-amber-700 dark:text-amber-300'
+                            : 'text-rose-700 dark:text-rose-400'
+                        }`}
+                      >
+                        {localizeMentorshipStatus(r.status, language)}
+                      </span>
+                    )
+                  }
+                ];
+                return (
+                  <div className="space-y-3">
+                    <BulkActionBar
+                      role="mentor"
+                      selectedCount={sessionsBulk.selectedCount}
+                      totalFilteredCount={filteredRegistrations.length}
+                      allPageSelected={sessionsBulk.allPageSelected}
+                      allFilteredSelected={sessionsBulk.allFilteredSelected}
+                      onSelectAllFiltered={sessionsBulk.selectAllFiltered}
+                      onClearSelection={sessionsBulk.clearSelection}
+                      onExportCsv={handleBulkExportSessionsCsv}
+                      isProcessing={isMentorBulkProcessing}
+                      actions={[
+                        {
+                          label: isEn ? 'Confirm' : 'Sahkan',
+                          icon: <Calendar className="w-3.5 h-3.5" />,
+                          tone: 'primary',
+                          onClick: () => handleBulkSessionStatus('confirmed')
+                        },
+                        {
+                          label: isEn ? 'Mark Completed' : 'Tanda Selesai',
+                          icon: <CheckCircle2 className="w-3.5 h-3.5" />,
+                          tone: 'secondary',
+                          onClick: () => handleBulkSessionStatus('completed')
+                        }
+                      ]}
+                    />
+                    <CompactDataTable
+                      role="mentor"
+                      items={applicationsPagination.paginatedItems}
+                      getId={(r) => r.id}
+                      columns={sessionColumns}
+                      selectedRowId={sessionDrawerOpen ? activeSession?.id : null}
+                      onRowClick={(r) => {
+                        setSelectedSessionId(r.id);
+                        setSessionDrawerOpen(true);
+                      }}
+                      selectable
+                      isChecked={sessionsBulk.isSelected}
+                      onToggleOne={sessionsBulk.toggleOne}
+                      allPageSelected={sessionsBulk.allPageSelected}
+                      somePageSelected={sessionsBulk.somePageSelected}
+                      onTogglePage={sessionsBulk.togglePage}
+                      footer={
+                        <PaginationBar
+                          currentPage={applicationsPagination.currentPage}
+                          totalItems={applicationsPagination.totalItems}
+                          itemsPerPage={applicationsPagination.pageSize}
+                          onPageChange={applicationsPagination.setCurrentPage}
+                          onPageSizeChange={applicationsPagination.setPageSize}
+                          itemLabel={isEn ? 'sessions' : 'sesi'}
+                        />
+                      }
+                    />
+                    <SideDetailDrawer
+                      role="mentor"
+                      open={sessionDrawerOpen && Boolean(activeSession)}
+                      onClose={() => setSessionDrawerOpen(false)}
+                      title={activeSession ? `${activeSession.entrepreneurName} · ${activeSession.businessName}` : undefined}
+                      positionIndex={activeSessionIdx >= 0 ? activeSessionIdx : undefined}
+                      totalCount={filteredRegistrations.length}
+                      canPrev={activeSessionIdx > 0}
+                      canNext={activeSessionIdx >= 0 && activeSessionIdx < filteredRegistrations.length - 1}
+                      onPrev={() => navigateSession(activeSessionIdx - 1)}
+                      onNext={() => navigateSession(activeSessionIdx + 1)}
+                    >
+                      {activeSession && (
+                        <div>
+                          <SidePreviewHeader
+                            role="mentor"
+                            media={
+                              activeVisuals ? (
+                                <div className={`w-14 h-14 rounded-xl overflow-hidden border bg-white dark:bg-slate-900 ${mentorTheme.dividerClass}`}>
+                                  <PortalImage
+                                    src={activeVisuals.businessUrl}
+                                    alt={activeSession.businessName}
+                                    fallbackType="business"
+                                    className="w-full h-full object-cover"
+                                  />
+                                </div>
+                              ) : undefined
+                            }
+                            title={activeSession.entrepreneurName}
+                            status={
+                              <span
+                                className={`px-2.5 py-0.5 rounded-lg text-xs font-semibold ${
+                                  activeSession.status === 'completed'
+                                    ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
+                                    : activeSession.status === 'confirmed'
+                                    ? mentorTheme.activeNavClass
+                                    : 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300'
+                                }`}
+                              >
+                                {localizeMentorshipStatus(activeSession.status, language)}
+                              </span>
+                            }
+                            subtitle={activeSession.businessName}
+                            meta={
+                              <>
+                                <span>{localizeDistrict(activeSession.district, language)}</span>
+                                <span>&middot;</span>
+                                <span>{localizeBusinessCategory(activeSession.businessCategory, language)}</span>
+                              </>
+                            }
+                            actions={
+                              <ActionButtonGroup
+                                roleOverride="mentor"
+                                primaryActions={[
+                                  ...(activeSession.status === 'pending'
+                                    ? [{ label: isEn ? 'Confirm Session' : 'Sahkan Sesi', icon: <Calendar className="w-3.5 h-3.5" />, tone: 'primary' as const, onClick: () => handleStatusChange(activeSession, 'confirmed') }]
+                                    : activeSession.status === 'confirmed'
+                                    ? [{ label: isEn ? 'Mark Completed' : 'Tandakan Selesai', icon: <CheckCircle2 className="w-3.5 h-3.5" />, tone: 'primary' as const, onClick: () => handleStatusChange(activeSession, 'completed') }]
+                                    : []),
+                                  {
+                                    label: isEn ? 'Grant Support' : 'Sokongan Geran',
+                                    icon: <Award className="w-3.5 h-3.5" />,
+                                    tone: 'secondary',
+                                    onClick: () => {
+                                      setActiveEndorsementGrantId(null);
+                                      setNewEndorsementMenteeName(activeSession.entrepreneurName);
+                                      setNewEndorsementBusinessName(activeSession.businessName);
+                                      setNewEndorsementDistrict(activeSession.district);
+                                      setIsNewEndorsementModalOpen(true);
+                                    }
+                                  }
+                                ]}
+                                onEdit={() => handleOpenNotesModal(activeSession)}
+                                editLabel={activeSession.mentorActionPlan ? (isEn ? 'Update Notes' : 'Kemaskini Nota') : (isEn ? 'Add Notes' : 'Tambah Nota')}
+                              />
+                            }
+                          />
+                          <div className="p-4 sm:p-5 space-y-4">
+                            <SidePreviewMetricsStrip
+                              role="mentor"
+                              items={[
+                                { label: isEn ? 'Date' : 'Tarikh', value: activeSession.preferredDate || (isEn ? 'Flexible' : 'Fleksibel'), mono: true },
+                                { label: isEn ? 'Time' : 'Masa', value: activeSession.preferredTime || '10:00 AM', mono: true },
+                                { label: isEn ? 'Mode' : 'Mod', value: localizeMentorshipMode(activeMode, language) }
+                              ]}
+                            />
+                            <div className={`p-3.5 rounded-xl border space-y-1.5 ${mentorTheme.surfaceMutedClass} ${mentorTheme.dividerClass}`}>
+                              <span className="text-[11px] font-semibold kbelia-small-caps text-slate-500 dark:text-slate-400 block">
+                                {isEn ? 'Coaching Topic' : 'Topik Bimbingan'}
+                              </span>
+                              <p className="text-sm font-medium text-slate-900 dark:text-[#F1F5F9]">{activeSession.topic}</p>
+                            </div>
+                            {(activeSession.mentorActionPlan || activeSession.notes) && (
+                              <div className={`p-3.5 rounded-xl border space-y-2 text-sm text-slate-800 dark:text-slate-200 ${mentorTheme.surfaceMutedClass} ${mentorTheme.dividerClass}`}>
+                                {activeSession.mentorActionPlan && <p className="whitespace-pre-line leading-relaxed">{activeSession.mentorActionPlan}</p>}
+                                {activeSession.notes && (
+                                  <p className={`text-xs text-slate-600 dark:text-slate-400 pt-1 border-t ${mentorTheme.dividerClass}`}>
+                                    {isEn ? 'Mentor Notes' : 'Catatan Mentor'}: {activeSession.notes}
+                                  </p>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </SideDetailDrawer>
+                  </div>
+                );
+              })()
             ) : (
               <GoogleWorkspaceSplitPane
                 role="mentor"
@@ -3357,7 +3792,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                         }}
                         className={`font-bold hover:underline cursor-pointer ${mentorTheme.accentTextClass}`}
                       >
-                        {isEn ? 'Reset' : 'Set Semula'}
+                        {isEn ? 'Reset' : 'Reset'}
                       </button>
                     )}
                   </div>
@@ -3436,8 +3871,9 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                   <PaginationBar
                     currentPage={applicationsPagination.currentPage}
                     totalItems={applicationsPagination.totalItems}
-                    itemsPerPage={7}
+                    itemsPerPage={applicationsPagination.pageSize}
                     onPageChange={applicationsPagination.setCurrentPage}
+                    onPageSizeChange={applicationsPagination.setPageSize}
                     itemLabel={isEn ? 'sessions' : 'sesi'}
                   />
                 }
@@ -3578,8 +4014,8 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                                       onClick: () => {
                                         const url = `https://wa.me/${activeCleanPhone}?text=${encodeURIComponent(
                                           isEn
-                                            ? `Hi ${activeSession.entrepreneurName}, I am your mentor from KBelia Entrepreneur Hub.`
-                                            : `Salam ${activeSession.entrepreneurName}, saya mentor anda dari Hab Usahawan KBelia.`
+                                            ? `Hi ${activeSession.entrepreneurName}, I am your mentor from K-Belia Entrepreneur Hub.`
+                                            : `Salam ${activeSession.entrepreneurName}, saya mentor anda dari Hab Usahawan K-Belia.`
                                         )}`;
                                         if (typeof window !== 'undefined') {
                                           window.open(url, '_blank', 'noopener,noreferrer');
@@ -3845,7 +4281,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                     }}
                     className={`px-4 py-2 text-sm font-semibold cursor-pointer ${mentorTheme.secondaryButtonClass}`}
                   >
-                    {!isEn ? 'Set Semula' : 'Reset'}
+                    {!isEn ? 'Reset' : 'Reset'}
                   </button>
                 )}
               </div>
@@ -3867,7 +4303,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                         }}
                         className={`font-bold hover:underline cursor-pointer ${mentorTheme.accentTextClass}`}
                       >
-                        {isEn ? 'Reset' : 'Set Semula'}
+                        {isEn ? 'Reset' : 'Reset'}
                       </button>
                     )}
                   </div>
@@ -4168,8 +4604,8 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                             <a
                               href={`https://wa.me/${activeMenteeCleanPhone}?text=${encodeURIComponent(
                                 isEn
-                                  ? `Hi ${activeMentee.menteeName}, I am your mentor from KBelia.`
-                                  : `Salam ${activeMentee.menteeName}, saya mentor anda dari KBelia.`
+                                  ? `Hi ${activeMentee.menteeName}, I am your mentor from K-Belia.`
+                                  : `Salam ${activeMentee.menteeName}, saya mentor anda dari K-Belia.`
                               )}`}
                               target="_blank"
                               rel="noopener noreferrer"
@@ -4316,8 +4752,8 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                       </h3>
                       <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
                         {isEn
-                          ? 'Evaluation of 4 core criteria before issuing the KBelia Grant Endorsement Letter.'
-                          : 'Penilaian 4 syarat teras sebelum pengeluaran Surat Sokongan Geran KBelia.'}
+                          ? 'Evaluation of 4 core criteria before issuing the K-Belia Grant Endorsement Letter.'
+                          : 'Penilaian 4 syarat teras sebelum pengeluaran Surat Sokongan Geran K-Belia.'}
                       </p>
                     </div>
                   </div>
@@ -4900,52 +5336,55 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                 else setEndorsementsSortPreset(val);
               }}
               extraControls={
-                <RowActionMenu
-                  ariaLabel={isEn ? 'Status filter and list actions' : 'Menu tapis status dan tindakan senarai'}
-                  menuWidthClass="w-60"
-                  buttonClassName={mentorTheme.iconButtonClass}
-                  items={[
-                    {
-                      label: isEn ? `Filter: Needs Support (${pendingMentorGrants.length})` : `Tapis: Perlu Sokongan (${pendingMentorGrants.length})`,
-                      icon: <Clock className="w-3.5 h-3.5" />,
-                      tone: endorsementSubTab === 'pending_endorsement' ? 'accent' : 'default',
-                      onClick: () => {
-                        setEndorsementSubTab('pending_endorsement');
-                        setMobileEndorsementOpen(false);
+                <div className="flex items-center gap-2 shrink-0">
+                  <ListViewModeToggle role="mentor" mode={mentorListViewMode} onChange={setMentorListViewMode} />
+                  <RowActionMenu
+                    ariaLabel={isEn ? 'Status filter and list actions' : 'Menu tapis status dan tindakan senarai'}
+                    menuWidthClass="w-60"
+                    buttonClassName={mentorTheme.iconButtonClass}
+                    items={[
+                      {
+                        label: isEn ? `Filter: Needs Support (${pendingMentorGrants.length})` : `Filter: Perlu Sokongan (${pendingMentorGrants.length})`,
+                        icon: <Clock className="w-3.5 h-3.5" />,
+                        tone: endorsementSubTab === 'pending_endorsement' ? 'accent' : 'default',
+                        onClick: () => {
+                          setEndorsementSubTab('pending_endorsement');
+                          setMobileEndorsementOpen(false);
+                        }
+                      },
+                      {
+                        label: isEn ? `Filter: Endorsed Letters (${activeEndorsements.length})` : `Filter: Surat Disokong (${activeEndorsements.length})`,
+                        icon: <CheckCircle2 className="w-3.5 h-3.5" />,
+                        tone: endorsementSubTab === 'endorsed' ? 'accent' : 'default',
+                        onClick: () => {
+                          setEndorsementSubTab('endorsed');
+                          setMobileEndorsementOpen(false);
+                        }
+                      },
+                      {
+                        label: isEn ? 'Refresh List' : 'Muat Semula Senarai',
+                        icon: <RefreshCw className="w-3.5 h-3.5" />,
+                        dividerBefore: true,
+                        onClick: () => {
+                          onRefresh?.();
+                          triggerToast(
+                            isEn ? 'Grant support list refreshed.' : 'Senarai sokongan geran dikemas kini.',
+                            'info'
+                          );
+                        }
+                      },
+                      {
+                        label: isEn ? 'Reset Filters' : 'Reset Filter',
+                        icon: <RotateCcw className="w-3.5 h-3.5" />,
+                        disabled:
+                          endorsementSubTab === 'pending_endorsement'
+                            ? !hasActivePendingFilters
+                            : !hasActiveEndorsedFilters,
+                        onClick: resetActiveEndorsementTabFilters
                       }
-                    },
-                    {
-                      label: isEn ? `Filter: Endorsed Letters (${activeEndorsements.length})` : `Tapis: Surat Disokong (${activeEndorsements.length})`,
-                      icon: <CheckCircle2 className="w-3.5 h-3.5" />,
-                      tone: endorsementSubTab === 'endorsed' ? 'accent' : 'default',
-                      onClick: () => {
-                        setEndorsementSubTab('endorsed');
-                        setMobileEndorsementOpen(false);
-                      }
-                    },
-                    {
-                      label: isEn ? 'Refresh List' : 'Muat Semula Senarai',
-                      icon: <RefreshCw className="w-3.5 h-3.5" />,
-                      dividerBefore: true,
-                      onClick: () => {
-                        onRefresh?.();
-                        triggerToast(
-                          isEn ? 'Grant support list refreshed.' : 'Senarai sokongan geran dikemas kini.',
-                          'info'
-                        );
-                      }
-                    },
-                    {
-                      label: isEn ? 'Reset Filters' : 'Set Semula Penapis',
-                      icon: <RotateCcw className="w-3.5 h-3.5" />,
-                      disabled:
-                        endorsementSubTab === 'pending_endorsement'
-                          ? !hasActivePendingFilters
-                          : !hasActiveEndorsedFilters,
-                      onClick: resetActiveEndorsementTabFilters
-                    }
-                  ]}
-                />
+                    ]}
+                  />
+                </div>
               }
               filterContent={
                 endorsementSubTab === 'pending_endorsement' ? (
@@ -5048,10 +5487,172 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                       onClick={resetActiveEndorsementTabFilters}
                       className={`px-3.5 py-1.5 text-xs font-semibold cursor-pointer ${mentorTheme.secondaryButtonClass}`}
                     >
-                      {isEn ? 'Reset Filters' : 'Set Semula Penapis'}
+                      {isEn ? 'Reset Filters' : 'Reset Filter'}
                     </button>
                   )}
                 </div>
+              ) : mentorListViewMode === 'compact' ? (
+                (() => {
+                  const activePendingIdx = activePendingGrant
+                    ? filteredYouthGrants.findIndex((g) => g.id === activePendingGrant.id)
+                    : -1;
+                  const navigatePendingGrant = (nextIdx: number) => {
+                    const target = filteredYouthGrants[nextIdx];
+                    if (!target) return;
+                    setSelectedPendingGrantId(target.id);
+                    const targetPage = Math.floor(nextIdx / youthGrantsPagination.pageSize) + 1;
+                    if (targetPage !== youthGrantsPagination.currentPage) {
+                      youthGrantsPagination.setCurrentPage(targetPage);
+                    }
+                  };
+                  const pendingGrantColumns: CompactColumn<GrantApplication>[] = [
+                    {
+                      id: 'business',
+                      header: isEn ? 'Business / Applicant' : 'Perniagaan / Pemohon',
+                      render: (g) => (
+                        <div className="min-w-0 max-w-[240px]">
+                          <p className="font-semibold text-slate-900 dark:text-[#F1F5F9] truncate">{g.businessName}</p>
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                            {g.applicantName} · {localizeDistrict(g.district || 'Kelantan', language)}
+                          </p>
+                        </div>
+                      )
+                    },
+                    {
+                      id: 'program',
+                      header: isEn ? 'Program' : 'Program',
+                      hideBelowMd: true,
+                      render: (g) => (
+                        <span className="text-slate-700 dark:text-slate-300 truncate block max-w-[200px]">{g.programTitle}</span>
+                      )
+                    },
+                    {
+                      id: 'amount',
+                      header: isEn ? 'Amount' : 'Nilai',
+                      align: 'right',
+                      render: (g) => (
+                        <span className="font-mono font-semibold text-slate-900 dark:text-[#F1F5F9] whitespace-nowrap">
+                          {g.grantAmount || g.amount || 'RM3,000'}
+                        </span>
+                      )
+                    },
+                    {
+                      id: 'status',
+                      header: isEn ? 'Status' : 'Status',
+                      align: 'right',
+                      render: (g) => (
+                        <span className={`text-xs font-semibold whitespace-nowrap ${g.status === 'revision_required' ? 'text-rose-700 dark:text-rose-400' : 'text-amber-700 dark:text-amber-300'}`}>
+                          {g.status === 'revision_required' ? (isEn ? 'Revision' : 'Menunggu Baiki') : (isEn ? 'Needs Support' : 'Perlu Sokongan')}
+                        </span>
+                      )
+                    }
+                  ];
+                  return (
+                    <div className="space-y-3">
+                      <BulkActionBar
+                        role="mentor"
+                        selectedCount={pendingGrantsBulk.selectedCount}
+                        totalFilteredCount={filteredYouthGrants.length}
+                        allPageSelected={pendingGrantsBulk.allPageSelected}
+                        allFilteredSelected={pendingGrantsBulk.allFilteredSelected}
+                        onSelectAllFiltered={pendingGrantsBulk.selectAllFiltered}
+                        onClearSelection={pendingGrantsBulk.clearSelection}
+                        onExportCsv={handleBulkExportPendingGrantsCsv}
+                        actions={[]}
+                      />
+                      <CompactDataTable
+                        role="mentor"
+                        items={youthGrantsPagination.paginatedItems}
+                        getId={(g) => g.id}
+                        columns={pendingGrantColumns}
+                        selectedRowId={pendingGrantDrawerOpen ? activePendingGrant?.id : null}
+                        onRowClick={(g) => {
+                          setSelectedPendingGrantId(g.id);
+                          setPendingGrantDrawerOpen(true);
+                        }}
+                        selectable
+                        isChecked={pendingGrantsBulk.isSelected}
+                        onToggleOne={pendingGrantsBulk.toggleOne}
+                        allPageSelected={pendingGrantsBulk.allPageSelected}
+                        somePageSelected={pendingGrantsBulk.somePageSelected}
+                        onTogglePage={pendingGrantsBulk.togglePage}
+                        footer={
+                          <PaginationBar
+                            currentPage={youthGrantsPagination.currentPage}
+                            totalItems={youthGrantsPagination.totalItems}
+                            itemsPerPage={youthGrantsPagination.pageSize}
+                            onPageChange={youthGrantsPagination.setCurrentPage}
+                            onPageSizeChange={youthGrantsPagination.setPageSize}
+                            itemLabel={isEn ? 'grant applications' : 'permohonan geran'}
+                          />
+                        }
+                      />
+                      <SideDetailDrawer
+                        role="mentor"
+                        open={pendingGrantDrawerOpen && Boolean(activePendingGrant)}
+                        onClose={() => setPendingGrantDrawerOpen(false)}
+                        title={activePendingGrant?.businessName}
+                        positionIndex={activePendingIdx >= 0 ? activePendingIdx : undefined}
+                        totalCount={filteredYouthGrants.length}
+                        canPrev={activePendingIdx > 0}
+                        canNext={activePendingIdx >= 0 && activePendingIdx < filteredYouthGrants.length - 1}
+                        onPrev={() => navigatePendingGrant(activePendingIdx - 1)}
+                        onNext={() => navigatePendingGrant(activePendingIdx + 1)}
+                      >
+                        {activePendingGrant && (
+                          <div>
+                            <SidePreviewHeader
+                              role="mentor"
+                              media={
+                                <div className={`w-12 h-12 rounded-xl border flex items-center justify-center ${mentorTheme.activeMiniBtnClass}`}>
+                                  <Award className="w-5 h-5" />
+                                </div>
+                              }
+                              title={activePendingGrant.businessName}
+                              subtitle={activePendingGrant.programTitle}
+                              meta={
+                                <>
+                                  <span>{activePendingGrant.applicantName}</span>
+                                  <span>&middot;</span>
+                                  <span>{localizeDistrict(activePendingGrant.district || 'Kelantan', language)}</span>
+                                </>
+                              }
+                              actions={
+                                <button
+                                  type="button"
+                                  onClick={() => openEndorseGrantModal(activePendingGrant)}
+                                  className={`px-3.5 py-2 text-xs font-semibold inline-flex items-center gap-1.5 ${mentorTheme.primaryButtonClass}`}
+                                >
+                                  <Award className="w-3.5 h-3.5" />
+                                  <span>{isEn ? 'Confirm Support' : 'Sahkan Sokongan'}</span>
+                                </button>
+                              }
+                            />
+                            <div className="p-4 sm:p-5 space-y-4">
+                              <SidePreviewMetricsStrip
+                                role="mentor"
+                                columns={3}
+                                items={[
+                                  { label: isEn ? 'Grant Tier' : 'Nilai Geran', value: activePendingGrant.grantAmount || activePendingGrant.amount || 'RM3,000', accent: true, mono: true },
+                                  { label: isEn ? 'Recipient Bank' : 'Bank Penerima', value: activePendingGrant.bankName || '-' },
+                                  { label: isEn ? 'Bank Account' : 'No. Akaun', value: activePendingGrant.bankAccountNumber || '-', mono: true }
+                                ]}
+                              />
+                              {activePendingGrant.fundPurpose && (
+                                <div className={`p-3.5 rounded-xl border ${mentorTheme.surfaceMutedClass} ${mentorTheme.dividerClass}`}>
+                                  <span className="text-[11px] font-semibold kbelia-small-caps text-slate-500 dark:text-slate-400 block mb-1">
+                                    {isEn ? 'Proposed Fund Usage' : 'Cadangan Penggunaan Dana'}
+                                  </span>
+                                  <p className="text-sm text-slate-900 dark:text-[#F1F5F9] leading-relaxed">{activePendingGrant.fundPurpose}</p>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        )}
+                      </SideDetailDrawer>
+                    </div>
+                  );
+                })()
               ) : (
                 <GoogleWorkspaceSplitPane
                   role="mentor"
@@ -5067,7 +5668,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                           onClick={resetActiveEndorsementTabFilters}
                           className={`font-bold hover:underline cursor-pointer ${mentorTheme.accentTextClass}`}
                         >
-                          {isEn ? 'Reset' : 'Set Semula'}
+                          {isEn ? 'Reset' : 'Reset'}
                         </button>
                       )}
                     </div>
@@ -5117,8 +5718,9 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                     <PaginationBar
                       currentPage={youthGrantsPagination.currentPage}
                       totalItems={youthGrantsPagination.totalItems}
-                      itemsPerPage={5}
+                      itemsPerPage={youthGrantsPagination.pageSize}
                       onPageChange={youthGrantsPagination.setCurrentPage}
+                      onPageSizeChange={youthGrantsPagination.setPageSize}
                       itemLabel={isEn ? 'grant applications' : 'permohonan geran'}
                     />
                   }
@@ -5335,10 +5937,195 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                     onClick={resetActiveEndorsementTabFilters}
                     className={`px-3.5 py-1.5 text-xs font-semibold cursor-pointer ${mentorTheme.secondaryButtonClass}`}
                   >
-                    {isEn ? 'Reset Filters' : 'Set Semula Penapis'}
+                    {isEn ? 'Reset Filters' : 'Reset Filter'}
                   </button>
                 )}
               </div>
+            ) : mentorListViewMode === 'compact' ? (
+              (() => {
+                const activeEndorsedIdx = activeEndorsement
+                  ? filteredEndorsements.findIndex((e) => e.id === activeEndorsement.id)
+                  : -1;
+                const navigateEndorsed = (nextIdx: number) => {
+                  const target = filteredEndorsements[nextIdx];
+                  if (!target) return;
+                  setSelectedEndorsementId(target.id);
+                  const targetPage = Math.floor(nextIdx / endorsementsPagination.pageSize) + 1;
+                  if (targetPage !== endorsementsPagination.currentPage) {
+                    endorsementsPagination.setCurrentPage(targetPage);
+                  }
+                };
+                const endorsedColumns: CompactColumn<GrantEndorsementLetter>[] = [
+                  {
+                    id: 'mentee',
+                    header: isEn ? 'Entrepreneur / Business' : 'Usahawan / Perniagaan',
+                    render: (e) => (
+                      <div className="min-w-0 max-w-[230px]">
+                        <p className="font-semibold text-slate-900 dark:text-[#F1F5F9] truncate">{e.menteeName}</p>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                          {e.businessName} · {localizeDistrict(e.district, language)}
+                        </p>
+                      </div>
+                    )
+                  },
+                  {
+                    id: 'code',
+                    header: isEn ? 'Code' : 'Kod Perakuan',
+                    hideBelowMd: true,
+                    render: (e) => (
+                      <MiddleTruncate text={e.endorsementCode} startChars={11} endChars={5} className="font-mono text-xs text-slate-600 dark:text-slate-400" />
+                    )
+                  },
+                  {
+                    id: 'amount',
+                    header: isEn ? 'Amount' : 'Nilai',
+                    align: 'right',
+                    render: (e) => (
+                      <span className="font-mono font-semibold text-slate-900 dark:text-[#F1F5F9] whitespace-nowrap">
+                        {e.recommendedAmount}
+                      </span>
+                    )
+                  },
+                  {
+                    id: 'date',
+                    header: isEn ? 'Issued' : 'Tarikh',
+                    align: 'right',
+                    hideOnMobile: true,
+                    render: (e) => (
+                      <span className="font-mono text-xs text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap">
+                        {e.issuedAt}
+                      </span>
+                    )
+                  }
+                ];
+                return (
+                  <div className="space-y-3">
+                    <BulkActionBar
+                      role="mentor"
+                      selectedCount={endorsedBulk.selectedCount}
+                      totalFilteredCount={filteredEndorsements.length}
+                      allPageSelected={endorsedBulk.allPageSelected}
+                      allFilteredSelected={endorsedBulk.allFilteredSelected}
+                      onSelectAllFiltered={endorsedBulk.selectAllFiltered}
+                      onClearSelection={endorsedBulk.clearSelection}
+                      onExportCsv={handleBulkExportEndorsedCsv}
+                      actions={[]}
+                    />
+                    <CompactDataTable
+                      role="mentor"
+                      items={endorsementsPagination.paginatedItems}
+                      getId={(e) => e.id}
+                      columns={endorsedColumns}
+                      selectedRowId={endorsedDrawerOpen ? activeEndorsement?.id : null}
+                      onRowClick={(e) => {
+                        setSelectedEndorsementId(e.id);
+                        setEndorsedDrawerOpen(true);
+                      }}
+                      selectable
+                      isChecked={endorsedBulk.isSelected}
+                      onToggleOne={endorsedBulk.toggleOne}
+                      allPageSelected={endorsedBulk.allPageSelected}
+                      somePageSelected={endorsedBulk.somePageSelected}
+                      onTogglePage={endorsedBulk.togglePage}
+                      footer={
+                        <PaginationBar
+                          currentPage={endorsementsPagination.currentPage}
+                          totalItems={endorsementsPagination.totalItems}
+                          itemsPerPage={endorsementsPagination.pageSize}
+                          onPageChange={endorsementsPagination.setCurrentPage}
+                          onPageSizeChange={endorsementsPagination.setPageSize}
+                          itemLabel={isEn ? 'endorsements' : 'perakuan'}
+                        />
+                      }
+                    />
+                    <SideDetailDrawer
+                      role="mentor"
+                      open={endorsedDrawerOpen && Boolean(activeEndorsement)}
+                      onClose={() => setEndorsedDrawerOpen(false)}
+                      title={activeEndorsement ? `${activeEndorsement.menteeName} · ${activeEndorsement.endorsementCode}` : undefined}
+                      positionIndex={activeEndorsedIdx >= 0 ? activeEndorsedIdx : undefined}
+                      totalCount={filteredEndorsements.length}
+                      canPrev={activeEndorsedIdx > 0}
+                      canNext={activeEndorsedIdx >= 0 && activeEndorsedIdx < filteredEndorsements.length - 1}
+                      onPrev={() => navigateEndorsed(activeEndorsedIdx - 1)}
+                      onNext={() => navigateEndorsed(activeEndorsedIdx + 1)}
+                    >
+                      {activeEndorsement && (
+                        <div>
+                          <SidePreviewHeader
+                            role="mentor"
+                            media={
+                              <div className={`w-12 h-12 rounded-xl border flex items-center justify-center ${mentorTheme.activeMiniBtnClass}`}>
+                                <FileText className="w-5 h-5" />
+                              </div>
+                            }
+                            title={activeEndorsement.menteeName}
+                            subtitle={activeEndorsement.businessName}
+                            meta={
+                              <>
+                                <span className="font-mono">{activeEndorsement.endorsementCode}</span>
+                                <span>&middot;</span>
+                                <span>{activeEndorsement.issuedAt}</span>
+                              </>
+                            }
+                            actions={
+                              <div className="flex flex-wrap items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const html = generateMentorEndorsementOfficialHtml(activeEndorsement);
+                                    void openAndPrintDocument(html, `Perakuan_Geran_${activeEndorsement.endorsementCode}`);
+                                  }}
+                                  className={`px-3 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 ${mentorTheme.secondaryButtonClass}`}
+                                >
+                                  <Printer className="w-3.5 h-3.5" />
+                                  <span>{isEn ? 'Print' : 'Cetak'}</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    const html = generateMentorEndorsementOfficialHtml(activeEndorsement);
+                                    const ok = await downloadHtmlAsPdf(html, `Perakuan_Geran_${activeEndorsement.endorsementCode}`);
+                                    if (ok) triggerToast(isEn ? 'Official endorsement letter downloaded as PDF.' : 'Surat perakuan rasmi dimuat turun sebagai PDF.', 'success');
+                                  }}
+                                  className={`px-3 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 ${mentorTheme.primaryButtonClass}`}
+                                >
+                                  <Download className="w-3.5 h-3.5" />
+                                  <span>PDF</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setSelectedEndorsementForView(activeEndorsement)}
+                                  className={`px-3 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 ${mentorTheme.secondaryButtonClass}`}
+                                >
+                                  <Eye className="w-3.5 h-3.5" />
+                                  <span>{isEn ? 'Fullscreen' : 'Skrin Penuh'}</span>
+                                </button>
+                              </div>
+                            }
+                          />
+                          <div className="p-4 sm:p-5 space-y-4">
+                            <SidePreviewMetricsStrip
+                              role="mentor"
+                              items={[
+                                { label: isEn ? 'Recommended Amount' : 'Jumlah Disyorkan', value: activeEndorsement.recommendedAmount, accent: true, mono: true },
+                                { label: isEn ? 'District' : 'Daerah', value: localizeDistrict(activeEndorsement.district, language) },
+                                { label: isEn ? 'Issued Date' : 'Tarikh Keluar', value: activeEndorsement.issuedAt, mono: true }
+                              ]}
+                            />
+                            <div className={`p-3.5 rounded-xl border space-y-1.5 ${mentorTheme.surfaceMutedClass} ${mentorTheme.dividerClass}`}>
+                              <span className="text-[11px] font-semibold kbelia-small-caps text-slate-500 dark:text-slate-400 block">
+                                {isEn ? 'Justification' : 'Justifikasi Sokongan'}
+                              </span>
+                              <p className="text-sm text-slate-900 dark:text-[#F1F5F9] leading-relaxed">{activeEndorsement.justification}</p>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </SideDetailDrawer>
+                  </div>
+                );
+              })()
             ) : (
               <GoogleWorkspaceSplitPane
                 role="mentor"
@@ -5354,7 +6141,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                         onClick={resetActiveEndorsementTabFilters}
                         className={`font-bold hover:underline cursor-pointer ${mentorTheme.accentTextClass}`}
                       >
-                        {isEn ? 'Reset' : 'Set Semula'}
+                        {isEn ? 'Reset' : 'Reset'}
                       </button>
                     )}
                   </div>
@@ -5400,8 +6187,9 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                   <PaginationBar
                     currentPage={endorsementsPagination.currentPage}
                     totalItems={endorsementsPagination.totalItems}
-                    itemsPerPage={7}
+                    itemsPerPage={endorsementsPagination.pageSize}
                     onPageChange={endorsementsPagination.setCurrentPage}
+                    onPageSizeChange={endorsementsPagination.setPageSize}
                     itemLabel={isEn ? 'endorsements' : 'perakuan'}
                   />
                 }
@@ -5489,7 +6277,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                         <div className="max-w-xl mx-auto bg-white text-slate-900 rounded-xl border border-slate-200 p-5 sm:p-6 space-y-4 shadow-2xs">
                           <div className="text-center pb-3 border-b-2 border-slate-900 space-y-1">
                             <p className="text-[11px] font-bold kbelia-small-caps text-[#1D4ED8]">
-                              {isEn ? 'Kelantan Youth Entrepreneur Development Hub' : 'Hab Pembangunan Usahawan Belia Kelantan'} (<span className="kbelia-acro">KBelia</span>)
+                              {isEn ? 'Kelantan Youth Entrepreneur Development Hub' : 'Hab Pembangunan Usahawan Belia Kelantan'} (<span className="kbelia-acro">K-Belia</span>)
                             </p>
                             <h4 className="font-display text-sm sm:text-base font-black kbelia-small-caps tracking-tight text-slate-900">
                               {isEn ? 'Mentor Grant Endorsement Letter' : 'Surat Perakuan Sokongan Mentor'}
@@ -5636,11 +6424,11 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                 </p>
               </div>
               <div className="p-4">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-xs font-semibold text-slate-600 dark:text-slate-400 leading-snug">
                     {isEn ? 'Completion Progress' : 'Kemajuan Tugasan'}
                   </span>
-                  <span className={`font-display text-sm font-bold tabular-nums ${mentorTheme.accentStrongTextClass}`}>
+                  <span className={`font-display text-sm font-bold tabular-nums leading-snug ${mentorTheme.accentStrongTextClass}`}>
                     {allLogTasks.length === 0
                       ? isEn
                         ? 'No tasks yet'
@@ -5699,6 +6487,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
               sortOptions={logsSortOptions}
               sortValue={logsSortPreset}
               onSortChange={setLogsSortPreset}
+              extraControls={<ListViewModeToggle role="mentor" mode={mentorListViewMode} onChange={setMentorListViewMode} />}
               filterContent={
                 <div>
                   <span className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
@@ -5764,10 +6553,200 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                     }}
                     className={`px-3.5 py-1.5 text-xs font-semibold cursor-pointer ${mentorTheme.secondaryButtonClass}`}
                   >
-                    {isEn ? 'Reset Filters' : 'Set Semula Penapis'}
+                    {isEn ? 'Reset Filters' : 'Reset Filter'}
                   </button>
                 )}
               </div>
+            ) : mentorListViewMode === 'compact' ? (
+              (() => {
+                const activeLogIdx = activeLog
+                  ? filteredLogs.findIndex((l) => l.id === activeLog.id)
+                  : -1;
+                const navigateLog = (nextIdx: number) => {
+                  const target = filteredLogs[nextIdx];
+                  if (!target) return;
+                  setSelectedLogId(target.id);
+                  const targetPage = Math.floor(nextIdx / logsPagination.pageSize) + 1;
+                  if (targetPage !== logsPagination.currentPage) {
+                    logsPagination.setCurrentPage(targetPage);
+                  }
+                };
+                const logColumns: CompactColumn<MentoringLogEntry>[] = [
+                  {
+                    id: 'mentee',
+                    header: isEn ? 'Entrepreneur / Business' : 'Usahawan / Perniagaan',
+                    render: (l) => (
+                      <div className="min-w-0 max-w-[220px]">
+                        <p className="font-semibold text-slate-900 dark:text-[#F1F5F9] truncate">{l.menteeName}</p>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">{l.businessName}</p>
+                      </div>
+                    )
+                  },
+                  {
+                    id: 'topic',
+                    header: isEn ? 'Topic' : 'Topik',
+                    hideBelowMd: true,
+                    render: (l) => (
+                      <span className="text-slate-700 dark:text-slate-300 truncate block max-w-[220px]">{l.topic}</span>
+                    )
+                  },
+                  {
+                    id: 'tasks',
+                    header: isEn ? 'Tasks' : 'Tugasan',
+                    align: 'right',
+                    hideOnMobile: true,
+                    render: (l) => {
+                      const total = l.actionItems?.length || 0;
+                      const done = l.actionItems?.filter((a) => a.completed).length || 0;
+                      return (
+                        <span className={`text-xs font-semibold tabular-nums whitespace-nowrap ${total > 0 && done === total ? 'text-emerald-600 dark:text-emerald-400' : mentorTheme.accentStrongTextClass}`}>
+                          {total > 0 ? `${done}/${total}` : (isEn ? 'Recorded' : 'Direkod')}
+                        </span>
+                      );
+                    }
+                  },
+                  {
+                    id: 'date',
+                    header: isEn ? 'Date' : 'Tarikh',
+                    align: 'right',
+                    render: (l) => (
+                      <span className="font-mono text-xs text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap">
+                        {l.sessionDate}
+                      </span>
+                    )
+                  }
+                ];
+                return (
+                  <div className="space-y-3">
+                    <BulkActionBar
+                      role="mentor"
+                      selectedCount={logsBulk.selectedCount}
+                      totalFilteredCount={filteredLogs.length}
+                      allPageSelected={logsBulk.allPageSelected}
+                      allFilteredSelected={logsBulk.allFilteredSelected}
+                      onSelectAllFiltered={logsBulk.selectAllFiltered}
+                      onClearSelection={logsBulk.clearSelection}
+                      onExportCsv={handleBulkExportLogsCsv}
+                      isProcessing={isMentorBulkProcessing}
+                      actions={[
+                        {
+                          label: isEn ? 'Delete' : 'Padam',
+                          icon: <Trash2 className="w-3.5 h-3.5" />,
+                          tone: 'danger',
+                          onClick: handleBulkDeleteLogs
+                        }
+                      ]}
+                    />
+                    <CompactDataTable
+                      role="mentor"
+                      items={logsPagination.paginatedItems}
+                      getId={(l) => l.id}
+                      columns={logColumns}
+                      selectedRowId={logDrawerOpen ? activeLog?.id : null}
+                      onRowClick={(l) => {
+                        setSelectedLogId(l.id);
+                        setLogDrawerOpen(true);
+                      }}
+                      selectable
+                      isChecked={logsBulk.isSelected}
+                      onToggleOne={logsBulk.toggleOne}
+                      allPageSelected={logsBulk.allPageSelected}
+                      somePageSelected={logsBulk.somePageSelected}
+                      onTogglePage={logsBulk.togglePage}
+                      footer={
+                        <PaginationBar
+                          currentPage={logsPagination.currentPage}
+                          totalItems={logsPagination.totalItems}
+                          itemsPerPage={logsPagination.pageSize}
+                          onPageChange={logsPagination.setCurrentPage}
+                          onPageSizeChange={logsPagination.setPageSize}
+                          itemLabel={isEn ? 'session logs' : 'rekod sesi'}
+                        />
+                      }
+                    />
+                    <SideDetailDrawer
+                      role="mentor"
+                      open={logDrawerOpen && Boolean(activeLog)}
+                      onClose={() => setLogDrawerOpen(false)}
+                      title={activeLog ? `${activeLog.menteeName} · ${activeLog.sessionDate}` : undefined}
+                      positionIndex={activeLogIdx >= 0 ? activeLogIdx : undefined}
+                      totalCount={filteredLogs.length}
+                      canPrev={activeLogIdx > 0}
+                      canNext={activeLogIdx >= 0 && activeLogIdx < filteredLogs.length - 1}
+                      onPrev={() => navigateLog(activeLogIdx - 1)}
+                      onNext={() => navigateLog(activeLogIdx + 1)}
+                    >
+                      {activeLog && (
+                        <div>
+                          <SidePreviewHeader
+                            role="mentor"
+                            media={
+                              <div className={`w-12 h-12 rounded-xl border flex items-center justify-center ${mentorTheme.activeMiniBtnClass}`}>
+                                <FileText className="w-5 h-5" />
+                              </div>
+                            }
+                            title={activeLog.menteeName}
+                            subtitle={activeLog.topic}
+                            meta={
+                              <>
+                                <span>{activeLog.businessName}</span>
+                                <span>&middot;</span>
+                                <span className="font-mono tabular-nums">{activeLog.sessionDate}</span>
+                              </>
+                            }
+                            actions={
+                              <ActionButtonGroup
+                                roleOverride="mentor"
+                                primaryActions={[
+                                  {
+                                    label: 'PDF',
+                                    icon: <Download className="w-3.5 h-3.5" />,
+                                    tone: 'primary',
+                                    onClick: async () => {
+                                      const html = generateMentorLogbookOfficialHtml({
+                                        log: activeLog,
+                                        mentorName: currentMentor.name,
+                                        mentorAgency: currentMentor.agency,
+                                        mentorDesignation: currentMentor.title
+                                      });
+                                      const ok = await downloadHtmlAsPdf(html, `Rekod_Sesi_${activeLog.menteeName.replace(/\s+/g, '_')}`);
+                                      if (ok) triggerToast(isEn ? 'Coaching session log downloaded as PDF.' : 'Rekod sesi dimuat turun sebagai PDF.', 'success');
+                                    }
+                                  }
+                                ]}
+                                onEdit={() => openEditLogModal(activeLog)}
+                                editLabel={isEn ? 'Edit Record' : 'Sunting Rekod'}
+                                onDelete={() => handleDeleteLogEntry(activeLog)}
+                                deleteLabel={isEn ? 'Delete Record' : 'Padam Rekod'}
+                              />
+                            }
+                          />
+                          <div className="p-4 sm:p-5 space-y-4">
+                            <div className="space-y-1.5">
+                              <span className="text-xs font-semibold kbelia-small-caps text-slate-500 dark:text-slate-400 block">
+                                {isEn ? 'Session Discussion Summary' : 'Ringkasan Perbincangan Sesi'}
+                              </span>
+                              <p className="text-sm text-slate-900 dark:text-[#F1F5F9] leading-relaxed whitespace-pre-line">{activeLog.minutes}</p>
+                            </div>
+                            {activeLog.actionItems && activeLog.actionItems.length > 0 && (
+                              <div className={`divide-y border-t border-b ${mentorTheme.dividerClass}`}>
+                                {activeLog.actionItems.map((task) => (
+                                  <div key={task.id} className="py-2.5 flex items-center justify-between gap-2 text-sm">
+                                    <span className={task.completed ? 'line-through text-slate-400 dark:text-slate-500' : 'text-slate-900 dark:text-[#F1F5F9]'}>
+                                      {task.task}
+                                    </span>
+                                    <span className="text-xs font-mono text-slate-500 dark:text-slate-400 shrink-0">{task.dueDate}</span>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </SideDetailDrawer>
+                  </div>
+                );
+              })()
             ) : (
               <GoogleWorkspaceSplitPane
                 role="mentor"
@@ -5787,7 +6766,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                         }}
                         className={`font-bold hover:underline cursor-pointer ${mentorTheme.accentTextClass}`}
                       >
-                        {isEn ? 'Reset' : 'Set Semula'}
+                        {isEn ? 'Reset' : 'Reset'}
                       </button>
                     )}
                   </div>
@@ -5860,8 +6839,9 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                   <PaginationBar
                     currentPage={logsPagination.currentPage}
                     totalItems={logsPagination.totalItems}
-                    itemsPerPage={7}
+                    itemsPerPage={logsPagination.pageSize}
                     onPageChange={logsPagination.setCurrentPage}
+                    onPageSizeChange={logsPagination.setPageSize}
                     itemLabel={isEn ? 'session logs' : 'rekod sesi'}
                   />
                 }
@@ -6330,7 +7310,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                       label: 'Excel (.xlsx)',
                       icon: <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />,
                       tone: 'secondary',
-                      title: isEn ? 'Export Excel (.xlsx)' : 'Eksport Excel (.xlsx)',
+                      title: isEn ? 'Export Excel (.xlsx)' : 'Export Excel (.xlsx)',
                       onClick: () => {
                         try {
                           exportMentorReportToExcel({
@@ -6363,7 +7343,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                       onClick: () =>
                         openAndPrintDocument(
                           buildSummaryReportHtml(),
-                          isEn ? 'KBelia Mentor Summary Report' : 'Laporan Ringkas Mentor KBelia'
+                          isEn ? 'K-Belia Mentor Summary Report' : 'Laporan Ringkas Mentor K-Belia'
                         )
                     },
                     {
@@ -6914,7 +7894,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                     {isEn ? 'Youth Grant Endorsement Form' : 'Borang Perakuan Geran Belia'}
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    {isEn ? 'KBelia · Mentor Panel' : 'KBelia · Panel Mentor'}
+                    {isEn ? 'K-Belia · Mentor Panel' : 'K-Belia · Panel Mentor'}
                   </p>
                 </div>
               </div>
@@ -7279,7 +8259,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
             <div className="text-center space-y-1 pb-4 border-b-2 border-slate-900">
               <div className="flex items-center justify-center gap-3">
                 <div className="px-2.5 h-10 rounded-xl bg-emerald-800 text-white flex items-center justify-center font-black text-[0.8125rem] shrink-0">
-                  <span className="kbelia-acro">KBelia</span>
+                  <span className="kbelia-acro">K-Belia</span>
                 </div>
                 <div className="text-left">
                   <h3 className="font-black text-base tracking-tight text-black kbelia-small-caps">
@@ -7287,7 +8267,7 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                   </h3>
                   <p className="text-[0.875rem] font-semibold text-black kbelia-small-caps">
                     {isEn ? 'Mentor Coaching & Entrepreneurship Panel' : 'Panel Bimbingan Mentor & Keusahawanan'} &bull;{' '}
-                    {isEn ? 'Portal' : 'Portal'} <span className="kbelia-acro">KBelia</span>
+                    {isEn ? 'Portal' : 'Portal'} <span className="kbelia-acro">K-Belia</span>
                   </p>
                 </div>
               </div>
@@ -7900,8 +8880,8 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                 >
                   <option value="Bersemuka di Kampus">
                     {isEn
-                      ? 'In-Person at Entrepreneur Hub (KBelia Coaching Room)'
-                      : 'Bersemuka di Hab Usahawan (Bilik Bimbingan KBelia)'}
+                      ? 'In-Person at Entrepreneur Hub (K-Belia Coaching Room)'
+                      : 'Bersemuka di Hab Usahawan (Bilik Bimbingan K-Belia)'}
                   </option>
                   <option value="Google Meet">Google Meet</option>
                 </select>

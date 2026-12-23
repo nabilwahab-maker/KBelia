@@ -362,9 +362,9 @@ export const CommunityAnalyticsWidget: React.FC<CommunityAnalyticsWidgetProps> =
                       innerRadius={64}
                       outerRadius={98}
                       paddingAngle={2.5}
-                      cornerRadius={4}
-                      strokeWidth={1.25}
-                      stroke="rgba(255,255,255,0.35)"
+                      cornerRadius={6}
+                      strokeWidth={1}
+                      stroke="rgba(255,255,255,0.24)"
                       filter="url(#kbelia-community-sector-donut-3d)"
                       isAnimationActive={!prefersReducedMotion}
                       animationDuration={720}
@@ -393,33 +393,33 @@ export const CommunityAnalyticsWidget: React.FC<CommunityAnalyticsWidgetProps> =
                 />
 
                 {/* Center Percentage Readout */}
-                <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-6">
-                  <span className="text-[0.8125rem] font-semibold text-black/75 dark:text-white/80 truncate max-w-[120px]">
+                <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-1 text-center px-5">
+                  <span className="text-[0.8125rem] font-semibold text-black/75 dark:text-white/80 truncate max-w-[120px] leading-snug">
                     {activeSector.shortName}
                   </span>
-                  <span className="text-2xl sm:text-3xl font-extrabold font-mono leading-tight mt-0.5">
+                  <span className="text-2xl sm:text-3xl font-extrabold font-mono leading-snug">
                     <LivingNumber value={activeSector.entrepreneurs} tone="belia" />
                   </span>
-                  <span className="text-[0.8125rem] font-medium text-black/75 dark:text-white/80 tabular-nums">
+                  <span className="text-[0.8125rem] font-medium text-black/75 dark:text-white/80 tabular-nums leading-snug">
                     {isEn ? 'Merchants' : 'Peniaga'}
                   </span>
                 </div>
               </div>
 
               {/* Compact Tidy Legend */}
-              <div className="grid grid-cols-2 gap-x-3 gap-y-2 pt-3 border-t border-slate-300 dark:border-slate-700">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2.5 pt-4 border-t border-slate-300 dark:border-slate-700">
                 {sectorBreakdown.map((sec, idx) => (
                   <button
                     key={sec.name}
                     type="button"
                     onClick={() => setActiveSectorIndex(idx)}
-                    className={`flex items-center justify-between gap-2 text-left text-[0.8125rem] font-medium px-2.5 py-1.5 rounded-xl border transition-colors cursor-pointer ${
+                    className={`flex items-center justify-between gap-3 text-left text-[0.8125rem] font-medium px-3 py-2 rounded-xl border transition-colors cursor-pointer ${
                       activeSectorIndex === idx
                         ? `${roleTheme.activeMiniBtnClass} font-bold`
                         : 'border-transparent text-black/80 dark:text-white/80 hover:text-black dark:hover:text-white'
                     }`}
                   >
-                    <span className="flex items-center gap-1.5 min-w-0">
+                    <span className="flex items-center gap-2 min-w-0">
                       <span
                         className="w-2.5 h-2.5 rounded-xs shrink-0"
                         style={{ backgroundColor: sec.color }}

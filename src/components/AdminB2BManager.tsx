@@ -45,6 +45,17 @@ import {
   getWorkspaceActiveRowClass
 } from './GoogleWorkspaceSplitPane';
 import { ActionButtonGroup } from './ReferenceTableKit';
+import {
+  BulkActionBar,
+  CompactColumn,
+  CompactDataTable,
+  ListViewModeToggle,
+  SideDetailDrawer,
+  exportRowsToCsv,
+  runBulkChunked,
+  useBulkSelection,
+  useListViewMode
+} from './ScalableListKit';
 
 const adminTheme = getRoleTheme('admin');
 
@@ -86,6 +97,9 @@ export const AdminB2BManager: React.FC = () => {
   const [sortBy, setSortBy] = useState<string>(DEFAULT_SORT_VALUE);
   const [selectedB2BId, setSelectedB2BId] = useState<string | null>(null);
   const [mobilePreviewOpen, setMobilePreviewOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [isBulkProcessing, setIsBulkProcessing] = useState(false);
+  const [viewMode, setViewMode] = useListViewMode('admin_b2b', 'split');
 
   useEffect(() => {
     const loadLocalB2B = (): B2BListing[] => {
@@ -199,13 +213,19 @@ export const AdminB2BManager: React.FC = () => {
     });
   }, [listings, searchQuery, filterType, districtFilter, sortBy, language]);
 
-  const b2bPagination = usePagination(filteredListings, 7, [
-    searchQuery,
-    filterType,
-    districtFilter,
-    sortBy,
-    filteredListings.length
-  ]);
+  const b2bPagination = usePagination(
+    filteredListings,
+    7,
+    [searchQuery, filterType, districtFilter, sortBy, filteredListings.length],
+    'admin_b2b'
+  );
+
+  const bulk = useBulkSelection(
+    filteredListings,
+    b2bPagination.paginatedItems,
+    (item) => item.id,
+    [searchQuery, filterType, districtFilter, sortBy]
+  );
 
   const selectedListing = useMemo(
     () =>
@@ -215,6 +235,20 @@ export const AdminB2BManager: React.FC = () => {
       null,
     [filteredListings, selectedB2BId, b2bPagination.paginatedItems]
   );
+
+  const selectedListingIndex = useMemo(
+    () => (selectedListing ? filteredListings.findIndex((item) => item.id === selectedListing.id) : -1),
+    [filteredListings, selectedListing]
+  );
+
+  const navigateDrawerB2B = (delta: number) => {
+    const nextIdx = selectedListingIndex + delta;
+    if (nextIdx < 0 || nextIdx >= filteredListings.length) return;
+    const nextItem = filteredListings[nextIdx];
+    setSelectedB2BId(nextItem.id);
+    const targetPage = Math.floor(nextIdx / b2bPagination.pageSize) + 1;
+    if (targetPage !== b2bPagination.currentPage) b2bPagination.setCurrentPage(targetPage);
+  };
 
   const displaySelectedListing = useMemo(
     () => (selectedListing ? localizeB2BDisplay(selectedListing, language) : null),
@@ -233,7 +267,7 @@ export const AdminB2BManager: React.FC = () => {
     setTitle('');
     setType('supply');
     setAuthorBusiness('');
-    setAuthorName(userProfile?.fullName || (isEn ? 'KBelia Secretariat' : 'Urusetia KBelia'));
+    setAuthorName(userProfile?.fullName || (isEn ? 'K-Belia Secretariat' : 'Urusetia K-Belia'));
     setDistrict('Kota Bharu');
     setWhatsapp('01123456789');
     setDescription('');
@@ -313,7 +347,7 @@ export const AdminB2BManager: React.FC = () => {
     const item: B2BListing = {
       id: editingId || `b2b-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
       ownerId: existing?.ownerId || user?.uid || 'admin',
-      authorName: authorName.trim() || userProfile?.fullName || (isEn ? 'KBelia Secretariat' : 'Urusetia KBelia'),
+      authorName: authorName.trim() || userProfile?.fullName || (isEn ? 'K-Belia Secretariat' : 'Urusetia K-Belia'),
       authorBusiness: authorBusiness.trim(),
       district,
       type,
@@ -375,6 +409,138 @@ export const AdminB2BManager: React.FC = () => {
 
   const hasActiveFilters = Boolean(searchQuery.trim() || activeFilterCount > 0);
 
+  const handleBulkB2BType = async (nextType: 'supply' | 'demand') => {
+    const targets = bulk.selectedItems.filter((item) => item.type !== nextType);
+    if (targets.length === 0) return;
+    setIsBulkProcessing(true);
+    try {
+      const { succeeded, failed } = await runBulkChunked(targets, async (item) => {
+        const saved = await saveB2BListingRecord({ ...item, type: nextType });
+        setListings((prev) => prev.map((x) => (x.id === saved.id ? saved : x)));
+      });
+      bulk.clearSelection();
+      showToast(
+        isEn
+          ? `Updated ${succeeded} ad(s)${failed > 0 ? ` (${failed} failed)` : ''}.`
+          : `${succeeded} iklan dikemas kini${failed > 0 ? ` (${failed} gagal)` : ''}.`,
+        failed > 0 ? 'warning' : 'success'
+      );
+    } finally {
+      setIsBulkProcessing(false);
+    }
+  };
+
+  const handleBulkDeleteB2B = () => {
+    if (bulk.selectedItems.length === 0) return;
+    const targets = [...bulk.selectedItems];
+    confirmDelete({
+      itemName: isEn ? `${targets.length} selected B2B ads` : `${targets.length} iklan Ruang Niaga dipilih`,
+      itemType: isEn ? 'Bulk B2B Delete' : 'Padam Iklan B2B Pukal',
+      onConfirm: async () => {
+        setIsBulkProcessing(true);
+        try {
+          const { succeeded, failed } = await runBulkChunked(targets, async (item) => {
+            await deleteB2BListingRecord(item.id);
+            setListings((prev) => prev.filter((x) => x.id !== item.id));
+          });
+          bulk.clearSelection();
+          showToast(
+            isEn
+              ? `Deleted ${succeeded} ad(s)${failed > 0 ? ` (${failed} failed)` : ''}.`
+              : `${succeeded} iklan dipadam${failed > 0 ? ` (${failed} gagal)` : ''}.`,
+            failed > 0 ? 'warning' : 'success'
+          );
+        } finally {
+          setIsBulkProcessing(false);
+        }
+      }
+    });
+  };
+
+  const handleBulkExportB2B = () => {
+    const rowsToExport = bulk.selectedItems.length > 0 ? bulk.selectedItems : filteredListings;
+    exportRowsToCsv(
+      'kbelia_ruang_niaga_b2b',
+      ['ID', isEn ? 'Title' : 'Tajuk', isEn ? 'Type' : 'Jenis', isEn ? 'Company' : 'Syarikat', isEn ? 'Representative' : 'Wakil', isEn ? 'District' : 'Daerah', 'WhatsApp', isEn ? 'Date' : 'Tarikh'],
+      rowsToExport.map((item) => {
+        const disp = localizeB2BDisplay(item, language);
+        return [
+          item.id,
+          disp.title,
+          item.type === 'supply' ? (isEn ? 'Supplying' : 'Membekal') : (isEn ? 'Seeking' : 'Mencari'),
+          disp.authorBusiness,
+          disp.authorName,
+          disp.district,
+          item.whatsapp,
+          disp.date
+        ];
+      })
+    );
+    showToast(
+      isEn ? `Exported ${rowsToExport.length} ad(s) to CSV.` : `${rowsToExport.length} iklan dieksport ke CSV.`,
+      'success'
+    );
+  };
+
+  const b2bColumns: CompactColumn<B2BListing>[] = [
+    {
+      id: 'title',
+      header: isEn ? 'Listing' : 'Iklan',
+      render: (item) => {
+        const disp = localizeB2BDisplay(item, language);
+        return (
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className={`w-8 h-8 rounded-lg overflow-hidden shrink-0 border ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
+              <PortalImage
+                src={resolveB2BImage(item)}
+                alt={disp.title}
+                fallbackType="b2b"
+                fallbackLabel={disp.authorBusiness}
+                className="w-full h-full object-cover"
+              />
+            </div>
+            <div className="min-w-0">
+              <p className="font-semibold text-black dark:text-white truncate max-w-[260px]">
+                {disp.title}
+              </p>
+              <p className="text-[11px] text-black/55 dark:text-white/55 truncate max-w-[240px]">
+                {disp.authorBusiness}
+              </p>
+            </div>
+          </div>
+        );
+      }
+    },
+    {
+      id: 'type',
+      header: isEn ? 'Type' : 'Jenis',
+      render: (item) => (
+        <span
+          className={`text-xs font-semibold whitespace-nowrap ${
+            item.type === 'supply'
+              ? 'text-emerald-700 dark:text-emerald-300'
+              : 'text-[#9A5628] dark:text-[#D98A4E]'
+          }`}
+        >
+          {item.type === 'supply' ? (isEn ? 'Supplying' : 'Membekal') : (isEn ? 'Seeking' : 'Mencari')}
+        </span>
+      )
+    },
+    {
+      id: 'district',
+      header: isEn ? 'District' : 'Daerah',
+      hideOnMobile: true,
+      render: (item) => <span className="text-black/70 dark:text-white/75 whitespace-nowrap">{item.district}</span>
+    },
+    {
+      id: 'whatsapp',
+      header: 'WhatsApp',
+      align: 'right',
+      hideBelowMd: true,
+      render: (item) => <span className="font-mono text-xs text-black/65 dark:text-white/65 tabular-nums whitespace-nowrap">+{item.whatsapp}</span>
+    }
+  ];
+
   return (
     <div className="space-y-4 animate-dashboard-tab">
       <WorkspaceHeaderCard
@@ -409,6 +575,9 @@ export const AdminB2BManager: React.FC = () => {
         sortOptions={b2bSortOptions}
         sortValue={sortBy}
         onSortChange={setSortBy}
+        extraControls={
+          <ListViewModeToggle role="admin" mode={viewMode} onChange={setViewMode} />
+        }
         filterContent={
           <>
             <div>
@@ -679,6 +848,36 @@ export const AdminB2BManager: React.FC = () => {
         </form>
       )}
 
+      <BulkActionBar
+        role="admin"
+        selectedCount={bulk.selectedCount}
+        totalFilteredCount={filteredListings.length}
+        allPageSelected={bulk.allPageSelected}
+        allFilteredSelected={bulk.allFilteredSelected}
+        onSelectAllFiltered={bulk.selectAllFiltered}
+        onClearSelection={bulk.clearSelection}
+        isProcessing={isBulkProcessing}
+        onExportCsv={handleBulkExportB2B}
+        actions={[
+          {
+            label: isEn ? 'Mark Supply' : 'Tanda Membekal',
+            tone: 'primary',
+            onClick: () => handleBulkB2BType('supply')
+          },
+          {
+            label: isEn ? 'Mark Seeking' : 'Tanda Mencari',
+            tone: 'secondary',
+            onClick: () => handleBulkB2BType('demand')
+          },
+          {
+            label: isEn ? 'Delete' : 'Padam',
+            tone: 'danger',
+            icon: <Trash2 className="w-3.5 h-3.5" />,
+            onClick: handleBulkDeleteB2B
+          }
+        ]}
+      />
+
       {filteredListings.length === 0 ? (
         <div className={`rounded-2xl border backdrop-blur-xs py-14 px-6 text-center space-y-2 ${adminTheme.surfaceClass}`}>
           <Megaphone className="w-10 h-10 text-black/30 dark:text-white/30 mx-auto" />
@@ -698,10 +897,39 @@ export const AdminB2BManager: React.FC = () => {
               }}
               className={`mt-1 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold cursor-pointer ${adminTheme.secondaryButtonClass}`}
             >
-              {isEn ? 'Reset' : 'Set Semula'}
+              {isEn ? 'Reset' : 'Reset'}
             </button>
           )}
         </div>
+      ) : viewMode === 'compact' ? (
+        <CompactDataTable
+          role="admin"
+          items={b2bPagination.paginatedItems}
+          getId={(item) => item.id}
+          columns={b2bColumns}
+          selectedRowId={drawerOpen ? selectedListing?.id : null}
+          onRowClick={(item) => {
+            setSelectedB2BId(item.id);
+            setDrawerOpen(true);
+          }}
+          selectable
+          isChecked={bulk.isSelected}
+          onToggleOne={bulk.toggleOne}
+          allPageSelected={bulk.allPageSelected}
+          somePageSelected={bulk.somePageSelected}
+          onTogglePage={bulk.togglePage}
+          footer={
+            <PaginationBar
+              currentPage={b2bPagination.currentPage}
+              totalItems={b2bPagination.totalItems}
+              itemsPerPage={b2bPagination.pageSize}
+              onPageChange={b2bPagination.setCurrentPage}
+              onPageSizeChange={b2bPagination.setPageSize}
+              itemLabel={isEn ? 'ads' : 'iklan'}
+              accent="amber"
+            />
+          }
+        />
       ) : (
         <GoogleWorkspaceSplitPane
           role="admin"
@@ -726,7 +954,7 @@ export const AdminB2BManager: React.FC = () => {
                   }}
                   className={`font-bold hover:underline cursor-pointer ${adminTheme.accentTextClass}`}
                 >
-                  {isEn ? 'Reset' : 'Set Semula'}
+                  {isEn ? 'Reset' : 'Reset'}
                 </button>
               )}
             </div>
@@ -791,8 +1019,9 @@ export const AdminB2BManager: React.FC = () => {
             <PaginationBar
               currentPage={b2bPagination.currentPage}
               totalItems={b2bPagination.totalItems}
-              itemsPerPage={7}
+              itemsPerPage={b2bPagination.pageSize}
               onPageChange={b2bPagination.setCurrentPage}
+              onPageSizeChange={b2bPagination.setPageSize}
               itemLabel={isEn ? 'ads' : 'iklan'}
               accent="amber"
             />
@@ -886,6 +1115,71 @@ export const AdminB2BManager: React.FC = () => {
           }
         />
       )}
+
+      <SideDetailDrawer
+        role="admin"
+        open={viewMode === 'compact' && drawerOpen && Boolean(selectedListing && displaySelectedListing)}
+        onClose={() => setDrawerOpen(false)}
+        title={displaySelectedListing?.title}
+        positionIndex={selectedListingIndex >= 0 ? selectedListingIndex : undefined}
+        totalCount={filteredListings.length}
+        canPrev={selectedListingIndex > 0}
+        canNext={selectedListingIndex >= 0 && selectedListingIndex < filteredListings.length - 1}
+        onPrev={() => navigateDrawerB2B(-1)}
+        onNext={() => navigateDrawerB2B(1)}
+      >
+        {selectedListing && displaySelectedListing && (
+          <div>
+            <SidePreviewHeader
+              role="admin"
+              title={displaySelectedListing.title}
+              subtitle={displaySelectedListing.authorBusiness}
+              meta={
+                <span>
+                  {displaySelectedListing.authorName} · {displaySelectedListing.district} · {displaySelectedListing.date}
+                </span>
+              }
+              actions={
+                <ActionButtonGroup
+                  roleOverride="admin"
+                  onEdit={() => {
+                    setDrawerOpen(false);
+                    handleOpenEdit(selectedListing);
+                  }}
+                  editLabel={isEn ? 'Edit Ad' : 'Edit Iklan'}
+                  onDelete={() => handleDelete(selectedListing)}
+                  deleteLabel={isEn ? 'Delete Ad' : 'Padam Iklan'}
+                />
+              }
+            />
+            <div className="p-4 sm:p-5 space-y-4">
+              <div className={`w-full h-48 rounded-xl overflow-hidden border ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
+                <PortalImage
+                  src={resolveB2BImage(selectedListing)}
+                  alt={displaySelectedListing.title}
+                  fallbackType="b2b"
+                  fallbackLabel={displaySelectedListing.authorBusiness}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              <SidePreviewMetricsStrip
+                role="admin"
+                columns={3}
+                items={[
+                  { label: isEn ? 'Business Rep' : 'Wakil Perniagaan', value: displaySelectedListing.authorName || '-' },
+                  { label: isEn ? 'District' : 'Daerah', value: displaySelectedListing.district },
+                  { label: 'WhatsApp', value: `+${displaySelectedListing.whatsapp}`, mono: true, accent: true }
+                ]}
+              />
+              <div className={`p-4 rounded-xl border ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
+                <p className="text-sm text-black/85 dark:text-white/90 leading-relaxed whitespace-pre-line">
+                  {displaySelectedListing.description || (isEn ? 'No additional description provided.' : 'Tiada keterangan tambahan disertakan.')}
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+      </SideDetailDrawer>
     </div>
   );
 };

@@ -123,7 +123,7 @@ export const generateSinglePageA4OfferLetterHtml = (
                     letter-spacing: -0.25px;
                     line-height: 1.2;
                   ">
-                    PORTAL PEMBANGUNAN USAHAWAN BELIA KELANTAN (KBelia)
+                    PORTAL PEMBANGUNAN USAHAWAN BELIA KELANTAN (K-Belia)
                   </div>
                   <div style="
                     font-size: 11px;
@@ -360,7 +360,7 @@ export const generateSinglePageA4OfferLetterHtml = (
                     IMBAS KOD QR PENGESAHAN KETULENAN
                   </div>
                   <div style="font-size:10.5px;color:#475569;line-height:1.35;margin-top:2px;">
-                    Disahkan dalam Pangkalan Data Portal KBelia Negeri Kelantan.
+                    Disahkan dalam Pangkalan Data Portal K-Belia Negeri Kelantan.
                   </div>
                   <div style="font-size:10px;font-family:monospace;color:#0F172A;font-weight:700;margin-top:3px;">
                     REF: ${escapeHtml(refNumber)} · DIGEST: ${checksum}
@@ -394,7 +394,7 @@ export const generateSinglePageA4OfferLetterHtml = (
                     text-align: center;
                     padding: 4px;
                   ">
-                    <div style="font-size:6.5px;font-weight:800;letter-spacing:0.7px;color:#1E3A8A;">PORTAL KBELIA</div>
+                    <div style="font-size:6.5px;font-weight:800;letter-spacing:0.7px;color:#1E3A8A;">PORTAL K-BELIA</div>
                     <div style="font-size:9px;font-weight:900;color:#B45309;margin:2px 0;line-height:1.05;">LULUS RASMI</div>
                     <div style="font-size:6px;font-weight:700;letter-spacing:0.4px;color:#475569;">KELANTAN DARUL NAIM</div>
                   </div>
@@ -405,7 +405,7 @@ export const generateSinglePageA4OfferLetterHtml = (
                     Pengesahan Digital Pentadbir
                   </div>
                   <div style="font-family:Georgia,serif;font-style:italic;font-size:14px;font-weight:700;color:#0F172A;border-bottom:1.5px solid #0F172A;padding-bottom:3px;margin:4px 0 4px auto;display:inline-block;">
-                    Urusetia Portal KBelia
+                    Urusetia Portal K-Belia
                   </div>
                   <div style="font-size:11px;font-weight:800;color:#0F172A;">
                     PENTADBIRAN HAB KAPSUL NIAGA BELIA
@@ -427,7 +427,7 @@ export const generateSinglePageA4OfferLetterHtml = (
               color: #475569;
               line-height: 1.4;
             ">
-              Surat tawaran ini dijana secara elektronik melalui Portal KBelia dan sah di bawah Akta Tandatangan Digital 1997 serta Akta Perdagangan Elektronik 2006. Sebarang pindaan tanpa kebenaran bertulis membatalkan tawaran ini secara serta-merta.
+              Surat tawaran ini dijana secara elektronik melalui Portal K-Belia dan sah di bawah Akta Tandatangan Digital 1997 serta Akta Perdagangan Elektronik 2006. Sebarang pindaan tanpa kebenaran bertulis membatalkan tawaran ini secara serta-merta.
             </div>
           </div>
         </div>
@@ -491,8 +491,8 @@ export const downloadOfferLetterPdf = async (
     });
     pdf.setProperties({
       title: `Surat Tawaran Penempatan Kiosk - ${booking.slotCode}`,
-      subject: 'Dokumen Rasmi Portal KBelia Kelantan',
-      author: 'Urusetia Portal KBelia'
+      subject: 'Dokumen Rasmi Portal K-Belia Kelantan',
+      author: 'Urusetia Portal K-Belia'
     });
 
     if (imgHeight <= pageHeight + 2) {
@@ -517,8 +517,8 @@ export const downloadOfferLetterPdf = async (
       const fallbackPdf = new jsPDF('p', 'mm', 'a4');
       fallbackPdf.setProperties({
         title: `Surat Tawaran Penempatan Kiosk - ${booking.slotCode}`,
-        subject: 'Dokumen Rasmi Portal KBelia Kelantan',
-        author: 'Urusetia Portal KBelia'
+        subject: 'Dokumen Rasmi Portal K-Belia Kelantan',
+        author: 'Urusetia Portal K-Belia'
       });
       // Royal Navy & Antique Gold double border
       fallbackPdf.setDrawColor(30, 58, 138);
@@ -534,7 +534,7 @@ export const downloadOfferLetterPdf = async (
       fallbackPdf.text('SURAT TAWARAN PENEMPATAN KIOSK BELIA', 20, 27);
       fallbackPdf.setFontSize(10);
       fallbackPdf.setFont('helvetica', 'normal');
-      fallbackPdf.text('Portal Pembangunan Usahawan Belia Kelantan (KBelia)', 20, 34);
+      fallbackPdf.text('Portal Pembangunan Usahawan Belia Kelantan (K-Belia)', 20, 34);
       fallbackPdf.text(`Nombor Rujukan: ${refNumber}    Tarikh: ${formattedDate}`, 20, 40);
       fallbackPdf.line(20, 44, 190, 44);
 
@@ -558,7 +558,7 @@ export const downloadOfferLetterPdf = async (
       fallbackPdf.line(20, 128, 190, 128);
       fallbackPdf.setFontSize(9);
       fallbackPdf.text(`Semakan Pengesahan QR: ${buildVerificationQrPayload(refNumber)}`, 20, 136);
-      fallbackPdf.text('Dokumen ini disahkan secara digital di bawah inisiatif Portal KBelia Kelantan.', 20, 143);
+      fallbackPdf.text('Dokumen ini disahkan secara digital di bawah inisiatif Portal K-Belia Kelantan.', 20, 143);
       fallbackPdf.save(fileName);
       return true;
     } catch {
@@ -662,7 +662,7 @@ export const generateOfficialApprovalReportHtml = (params: OfficialApprovalRepor
                     color: #B45309;
                     margin-bottom: 3px;
                   ">
-                    HAB USAHAWAN BELIA KELANTAN · PORTAL KBELIA
+                    HAB USAHAWAN BELIA KELANTAN · PORTAL K-BELIA
                   </div>
                   <div style="
                     font-size: 18px;
@@ -844,7 +844,7 @@ export const generateOfficialApprovalReportHtml = (params: OfficialApprovalRepor
                     PENGESAHAN AUDIT QR
                   </div>
                   <div style="font-size:10.5px;color:#475569;line-height:1.35;margin-top:2px;">
-                    Salinan audit rasmi disahkan oleh Jawatankuasa Penyelaras Portal KBelia.
+                    Salinan audit rasmi disahkan oleh Jawatankuasa Penyelaras Portal K-Belia.
                   </div>
                   <div style="font-size:9.5px;font-family:monospace;color:#0F172A;font-weight:700;margin-top:3px;">
                     DIGEST: ${checksum}
@@ -876,7 +876,7 @@ export const generateOfficialApprovalReportHtml = (params: OfficialApprovalRepor
               color: #475569;
               font-family: monospace;
             ">
-              <span>DOKUMEN RASMI PORTAL KBELIA KELANTAN · INTEGRITI BERAUDIT</span>
+              <span>DOKUMEN RASMI PORTAL K-BELIA KELANTAN · INTEGRITI BERAUDIT</span>
               <span>KOD KESELAMATAN: KBN-AUDIT-SEC-${new Date().getFullYear()} · ${checksum}</span>
             </div>
           </div>
@@ -932,8 +932,8 @@ export const downloadOfficialApprovalReportPdf = async (
     });
     pdf.setProperties({
       title: `Ringkasan Rasmi Kelulusan - ${params.reportRef}`,
-      subject: 'Dokumen Rasmi Portal KBelia Kelantan',
-      author: 'Urusetia Portal KBelia'
+      subject: 'Dokumen Rasmi Portal K-Belia Kelantan',
+      author: 'Urusetia Portal K-Belia'
     });
 
     let position = 0;
@@ -958,8 +958,8 @@ export const downloadOfficialApprovalReportPdf = async (
       const fallbackPdf = new jsPDF('p', 'mm', 'a4');
       fallbackPdf.setProperties({
         title: `Ringkasan Rasmi Kelulusan - ${params.reportRef}`,
-        subject: 'Dokumen Rasmi Portal KBelia Kelantan',
-        author: 'Urusetia Portal KBelia'
+        subject: 'Dokumen Rasmi Portal K-Belia Kelantan',
+        author: 'Urusetia Portal K-Belia'
       });
       fallbackPdf.setDrawColor(30, 58, 138);
       fallbackPdf.setLineWidth(1.2);
@@ -973,7 +973,7 @@ export const downloadOfficialApprovalReportPdf = async (
       fallbackPdf.text('LAPORAN RASMI KELULUSAN PERMOHONAN', 20, 25);
       fallbackPdf.setFontSize(9);
       fallbackPdf.setFont('helvetica', 'normal');
-      fallbackPdf.text('Hab Pembangunan Usahawan Belia Kelantan (KBelia)', 20, 31);
+      fallbackPdf.text('Hab Pembangunan Usahawan Belia Kelantan (K-Belia)', 20, 31);
       fallbackPdf.text(`Nombor Rujukan: ${params.reportRef}    Tarikh: ${params.reportDate}`, 20, 36);
       fallbackPdf.line(20, 40, 190, 40);
 
@@ -1077,8 +1077,8 @@ export const downloadHtmlAsPdf = async (
     });
     pdf.setProperties({
       title: extractedTitle,
-      subject: 'Dokumen Rasmi Portal KBelia Kelantan',
-      author: 'Urusetia Portal KBelia'
+      subject: 'Dokumen Rasmi Portal K-Belia Kelantan',
+      author: 'Urusetia Portal K-Belia'
     });
 
     if (imgHeight <= pageHeight + 3) {
@@ -1107,8 +1107,8 @@ export const downloadHtmlAsPdf = async (
       const h = isLandscape ? 210 : 297;
       pdf.setProperties({
         title: extractedTitle,
-        subject: 'Dokumen Rasmi Portal KBelia Kelantan',
-        author: 'Urusetia Portal KBelia'
+        subject: 'Dokumen Rasmi Portal K-Belia Kelantan',
+        author: 'Urusetia Portal K-Belia'
       });
       pdf.setDrawColor(30, 58, 138);
       pdf.setLineWidth(1.2);
@@ -1120,7 +1120,7 @@ export const downloadHtmlAsPdf = async (
       pdf.setFont('helvetica', 'bold');
       pdf.setFontSize(13);
       pdf.setTextColor(15, 23, 42);
-      pdf.text('PORTAL PEMBANGUNAN USAHAWAN BELIA KELANTAN (KBelia)', 20, 26);
+      pdf.text('PORTAL PEMBANGUNAN USAHAWAN BELIA KELANTAN (K-Belia)', 20, 26);
       pdf.setFontSize(11);
       pdf.text(extractedTitle, 20, 34);
       pdf.line(20, 38, w - 20, 38);

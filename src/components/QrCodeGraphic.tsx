@@ -61,7 +61,7 @@ export const QrCodeGraphic: React.FC<QrCodeGraphicProps> = ({
         labelBottom:
           downloadLabelBottom ||
           caption ||
-          (isEn ? 'OFFICIAL KBELIA PORTAL VERIFICATION' : 'PENGESAHAN RASMI PORTAL KBELIA'),
+          (isEn ? 'OFFICIAL K-BELIA PORTAL VERIFICATION' : 'PENGESAHAN RASMI PORTAL K-BELIA'),
         sublabelBottom: subcaption
       });
       if (ok) {

@@ -566,7 +566,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ setActiveTab }) => {
                         >
                           Dasar Privasi
                         </button>{' '}
-                        KBelia Kelantan.
+                        K-Belia Kelantan.
                       </>
                     )}
                   </span>
@@ -628,7 +628,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ setActiveTab }) => {
             </div>
 
             <div className="text-center text-[0.8125rem] text-black/70 dark:text-white/75 pt-1">
-              {isEn ? 'Copyright © 2026 KBelia Kelantan Portal' : 'Hak Cipta Terpelihara © 2026 Portal KBelia Kelantan'}
+              {isEn ? 'Copyright © 2026 K-Belia Kelantan Portal' : 'Hak Cipta Terpelihara © 2026 Portal K-Belia Kelantan'}
             </div>
           </div>
 
@@ -661,7 +661,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ setActiveTab }) => {
             <div className={`px-6 pt-5 pb-3.5 flex items-center justify-between border-b ${beliaTheme.surfaceMutedClass} ${beliaTheme.dividerClass}`}>
               <div className="flex items-center gap-2 text-black dark:text-white/85 font-bold text-sm">
                 <ShieldCheck className={`w-4 h-4 ${beliaTheme.accentTextClass}`} />
-                <span>{isEn ? 'KBelia Registration Terms & Conditions' : 'Terma & Syarat Pendaftaran KBelia'}</span>
+                <span>{isEn ? 'K-Belia Registration Terms & Conditions' : 'Terma & Syarat Pendaftaran K-Belia'}</span>
               </div>
               <button
                 type="button"

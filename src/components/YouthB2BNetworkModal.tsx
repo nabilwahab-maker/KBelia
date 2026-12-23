@@ -128,7 +128,7 @@ export const YouthB2BNetworkModal: React.FC<YouthB2BNetworkModalProps> = ({
       id: `b2b-${Date.now()}`,
       ownerId: user?.uid || 'guest',
       authorName: userProfile?.fullName || user?.displayName || (language === 'en' ? 'Youth Entrepreneur' : 'Usahawan Belia'),
-      authorBusiness: userProfile?.businessName || (language === 'en' ? 'Youth Business Kiosk' : 'Perniagaan Belia KBelia'),
+      authorBusiness: userProfile?.businessName || (language === 'en' ? 'Youth Business Kiosk' : 'Perniagaan Belia K-Belia'),
       district: newDistrict,
       type: newType,
       title: newTitle.trim(),
@@ -428,8 +428,8 @@ export const YouthB2BNetworkModal: React.FC<YouthB2BNetworkModalProps> = ({
                 <a
                   href={item.whatsapp ? `https://wa.me/${item.whatsapp.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(
                     language === 'en'
-                      ? `Hi ${item.authorName}, I saw your B2B supplier listing “${item.title}” on the KBelia Portal.`
-                      : `Salam ${item.authorName}, saya melihat iklan pembekal B2B anda “${item.title}” di Portal KBelia.`
+                      ? `Hi ${item.authorName}, I saw your B2B supplier listing “${item.title}” on the K-Belia Portal.`
+                      : `Salam ${item.authorName}, saya melihat iklan pembekal B2B anda “${item.title}” di Portal K-Belia.`
                   )}` : '#'}
                   target={item.whatsapp ? '_blank' : undefined}
                   rel={item.whatsapp ? 'noopener noreferrer' : undefined}

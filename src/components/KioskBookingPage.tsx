@@ -1540,41 +1540,41 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                               </p>
                             </div>
 
-                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3 border-t border-slate-200 dark:border-zinc-700 text-xs sm:text-[13px]">
-                              <div className="space-y-0.5">
-                                <span className="text-black/55 dark:text-white/60 block">
+                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-4 border-t border-slate-200 dark:border-zinc-700 text-xs sm:text-[13px]">
+                              <div className="space-y-1.5">
+                                <span className="text-black/55 dark:text-white/60 block leading-snug">
                                   {isEn ? 'Size' : 'Saiz'}
                                 </span>
-                                <span className="font-bold text-black dark:text-white flex items-center gap-1.5 tabular-nums">
+                                <span className="font-bold text-black dark:text-white flex items-center gap-2 tabular-nums leading-snug">
                                   <Maximize2 className="w-3.5 h-3.5 text-black/60 dark:text-white/65 shrink-0" />
                                   <span className="truncate">
                                     {localizeCapsuleSize(currentSlot.size, language)}
                                   </span>
                                 </span>
                               </div>
-                              <div className="space-y-0.5">
-                                <span className="text-black/55 dark:text-white/60 block">
+                              <div className="space-y-1.5">
+                                <span className="text-black/55 dark:text-white/60 block leading-snug">
                                   {isEn ? 'Power' : 'Kuasa'}
                                 </span>
-                                <span className="font-bold text-black dark:text-white flex items-center gap-1.5">
+                                <span className="font-bold text-black dark:text-white flex items-center gap-2 leading-snug">
                                   <Zap className="w-3.5 h-3.5 text-black/60 dark:text-white/65 shrink-0" />
                                   <span>13A</span>
                                 </span>
                               </div>
-                              <div className="space-y-0.5">
-                                <span className="text-black/55 dark:text-white/60 block">
+                              <div className="space-y-1.5">
+                                <span className="text-black/55 dark:text-white/60 block leading-snug">
                                   {isEn ? 'Internet' : 'Internet'}
                                 </span>
-                                <span className="font-bold text-black dark:text-white flex items-center gap-1.5">
+                                <span className="font-bold text-black dark:text-white flex items-center gap-2 leading-snug">
                                   <Wifi className="w-3.5 h-3.5 text-black/60 dark:text-white/65 shrink-0" />
                                   <span>WiFi</span>
                                 </span>
                               </div>
-                              <div className="space-y-0.5">
-                                <span className="text-black/55 dark:text-white/60 block">
+                              <div className="space-y-1.5">
+                                <span className="text-black/55 dark:text-white/60 block leading-snug">
                                   {isEn ? 'Subsidy' : 'Subsidi'}
                                 </span>
-                                <span className="font-bold text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5 tabular-nums">
+                                <span className="font-bold text-emerald-700 dark:text-emerald-400 flex items-center gap-2 tabular-nums leading-snug">
                                   <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
                                   <span>{isEn ? `Save RM ${Math.max(0, marketRate - monthlyRate)}` : `Jimat RM ${Math.max(0, marketRate - monthlyRate)}`}</span>
                                 </span>
@@ -3153,11 +3153,9 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                     content={
                       activeFilterCount > 0
                         ? isEn
-                          ? `Filters (${activeFilterCount} active)`
-                          : `Penapis (${activeFilterCount} aktif)`
-                        : isEn
-                        ? 'Filters'
-                        : 'Penapis'
+                          ? `Filter (${activeFilterCount} active)`
+                          : `Filter (${activeFilterCount} aktif)`
+                        : 'Filter'
                     }
                   >
                     <button
@@ -3166,11 +3164,9 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                       aria-label={
                         activeFilterCount > 0
                           ? isEn
-                            ? `Filters (${activeFilterCount} active)`
-                            : `Penapis (${activeFilterCount} aktif)`
-                          : isEn
-                          ? 'Filters'
-                          : 'Penapis'
+                            ? `Filter (${activeFilterCount} active)`
+                            : `Filter (${activeFilterCount} aktif)`
+                          : 'Filter'
                       }
                       onClick={() => setIsFilterPopoverOpen((prev) => !prev)}
                       className={`min-h-[38px] px-3 rounded-xl border inline-flex items-center justify-center gap-1.5 text-sm font-semibold transition-colors cursor-pointer ${
@@ -3264,7 +3260,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                           }}
                           className="text-xs font-semibold text-black/70 dark:text-white/75 hover:underline cursor-pointer"
                         >
-                          {isEn ? 'Reset' : 'Set Semula'}
+                          {isEn ? 'Reset' : 'Reset'}
                         </button>
                         <button
                           type="button"
@@ -3313,7 +3309,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                                   }}
                                   className={roleTheme.compactSecondaryButtonClass}
                                 >
-                                  {isEn ? 'Reset' : 'Set Semula'}
+                                  {isEn ? 'Reset' : 'Reset'}
                                 </button>
                               )}
                               <button
@@ -3840,7 +3836,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                     }}
                     className={roleTheme.compactSecondaryButtonClass}
                   >
-                    {isEn ? 'Reset Filters' : 'Set Semula Penapis'}
+                    {isEn ? 'Reset Filters' : 'Reset Filter'}
                   </button>
                 )}
               </div>

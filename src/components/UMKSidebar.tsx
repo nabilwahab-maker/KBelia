@@ -147,7 +147,7 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
     return (
       <span
         aria-label={`${count} ${isMs ? 'perkara baharu' : 'pending items'}`}
-        className={`min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-bold tabular-nums inline-flex items-center justify-center shrink-0 leading-none ${
+        className={`min-w-[22px] h-5 px-2 rounded-full text-[11px] font-bold tabular-nums inline-flex items-center justify-center shrink-0 leading-normal ${
           isActive ? roleTheme.badgeOnActiveClass : roleTheme.badgeClass
         }`}
       >
@@ -161,7 +161,7 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
     return (
       <span
         aria-label={`${count} ${isMs ? 'perkara baharu' : 'pending items'}`}
-        className={`absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 rounded-full text-[10px] font-bold tabular-nums inline-flex items-center justify-center leading-none ring-2 ring-white dark:ring-[#101412] ${roleTheme.badgeClass}`}
+        className={`absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold tabular-nums inline-flex items-center justify-center leading-normal ring-2 ring-white dark:ring-[#101412] ${roleTheme.badgeClass}`}
       >
         {count > 9 ? '9+' : count}
       </span>
@@ -180,14 +180,14 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
   };
 
   const navBtnBase =
-    'relative w-full flex items-center justify-between gap-2 px-3 py-2.5 text-[0.9375rem] font-medium rounded-xl border transition-all duration-150 text-left cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current/30';
+    'relative w-full flex items-center justify-between gap-2.5 px-3.5 py-2.5 text-[0.9375rem] font-medium rounded-xl border transition-all duration-150 text-left cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current/30';
   const navBtnActive = roleTheme.activeNavClass;
   const navBtnIdle =
     'border-transparent text-slate-700 dark:text-stone-300 hover:bg-black/[0.04] dark:hover:bg-white/[0.05] hover:text-slate-950 dark:hover:text-white';
 
   const categoryHeaderClass =
-    'text-[0.75rem] font-semibold tracking-wide text-slate-500 dark:text-stone-400 px-2.5 pb-1 whitespace-nowrap truncate';
-  const categoryDividerClass = `pt-3.5 border-t space-y-1 ${roleTheme.dividerClass}`;
+    'text-[0.75rem] font-semibold tracking-wide text-slate-500 dark:text-stone-400 px-3 pb-2 whitespace-nowrap truncate';
+  const categoryDividerClass = `pt-4 border-t space-y-1.5 ${roleTheme.dividerClass}`;
 
   const miniBtnBase =
     'relative p-2.5 rounded-xl border transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current/30';
@@ -621,7 +621,7 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
         {isMobileOpen && onCloseMobile && (
           <div className={`md:hidden flex items-center justify-between pb-2 border-b ${roleTheme.dividerClass}`}>
             <span className="text-[0.875rem] font-bold text-slate-900 dark:text-[#F5F3EE]">
-              {isMs ? 'Navigasi KBelia' : 'KBelia Navigation'}
+              {isMs ? 'Navigasi K-Belia' : 'K-Belia Navigation'}
             </span>
             <button
               type="button"
@@ -668,7 +668,7 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
               onClick={() => setSidebarSearch('')}
               className="text-sm font-semibold text-black hover:text-emerald-700 dark:text-white/80 dark:hover:text-white transition-colors kbelia-link cursor-pointer"
             >
-              {isMs ? 'Set Semula' : 'Reset'}
+              {isMs ? 'Reset' : 'Reset'}
             </button>
           </div>
         )}

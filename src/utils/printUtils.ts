@@ -98,7 +98,7 @@ export const buildWatermarkSvg = (): string => `
       <circle cx="100" cy="100" r="88" fill="none" stroke="#1E3A8A" stroke-width="2.5" stroke-dasharray="6 4"/>
       <circle cx="100" cy="100" r="76" fill="none" stroke="#B45309" stroke-width="1.4"/>
       <path d="M100 32 L144 48 V86 C144 118 124 142 100 154 C76 142 56 118 56 86 V48 Z" fill="none" stroke="#1E3A8A" stroke-width="2.2"/>
-      <text x="100" y="96" text-anchor="middle" fill="#1E3A8A" font-family="Georgia, serif" font-weight="900" font-size="34" letter-spacing="2">KBELIA</text>
+      <text x="100" y="96" text-anchor="middle" fill="#1E3A8A" font-family="Georgia, serif" font-weight="900" font-size="26" letter-spacing="1.2">K-BELIA</text>
       <text x="100" y="116" text-anchor="middle" fill="#B45309" font-family="system-ui, sans-serif" font-weight="800" font-size="9" letter-spacing="2.2">DOKUMEN RASMI NEGERI</text>
     </svg>
   </div>
@@ -110,7 +110,7 @@ export const buildWatermarkSvg = (): string => `
 export const buildDigitalSealHtml = (sealLabel: string = 'DISAHKAN RASMI'): string => `
   <div class="digital-seal-stamp" aria-hidden="true">
     <div class="digital-seal-inner">
-      <div class="seal-top">PORTAL KBELIA</div>
+      <div class="seal-top">PORTAL K-BELIA</div>
       <div class="seal-mid">${escapeHtml(sealLabel)}</div>
       <div class="seal-bot">KELANTAN DARUL NAIM</div>
     </div>
@@ -206,7 +206,7 @@ export const generateOfferLetterOfficialHtml = (
     toolbarLabel: 'Surat Tawaran Rasmi Kiosk Belia',
     badgeText: 'DOKUMEN RASMI',
     agencyKicker: 'INISIATIF PEMERKASAAN USAHAWAN BELIA KELANTAN',
-    agencyHeading: 'PORTAL PEMBANGUNAN USAHAWAN BELIA KELANTAN (KBelia)',
+    agencyHeading: 'PORTAL PEMBANGUNAN USAHAWAN BELIA KELANTAN (K-Belia)',
     agencySubheading: 'Urusetia Pengurusan Hab Kapsul Niaga Modular & Keusahawanan Belia, Kota Bharu, Kelantan',
     refNumber,
     issueDate: formattedDate,
@@ -214,9 +214,9 @@ export const generateOfferLetterOfficialHtml = (
     bodyHtml,
     auditCode: refNumber,
     signatoryTitle: 'PENTADBIRAN HAB KAPSUL NIAGA BELIA',
-    signatorySub: 'Hab Pembangunan Usahawan Belia Kelantan (KBelia)',
+    signatorySub: 'Hab Pembangunan Usahawan Belia Kelantan (K-Belia)',
     sealText: 'LULUS RASMI',
-    legalNote: 'Surat tawaran ini dijana secara elektronik melalui Portal KBelia dan sah di bawah Akta Tandatangan Digital 1997 serta Akta Perdagangan Elektronik 2006.'
+    legalNote: 'Surat tawaran ini dijana secara elektronik melalui Portal K-Belia dan sah di bawah Akta Tandatangan Digital 1997 serta Akta Perdagangan Elektronik 2006.'
   });
 };
 
@@ -590,7 +590,7 @@ const buildOfficialLetterheadShell = (options: {
               <div class="qr-svg-wrap">${qrSvg}</div>
               <div>
                 <div style="font-size:10.5px;font-weight:800;color:#1E3A8A;letter-spacing:0.4px;">IMBAS KOD QR PENGESAHAN</div>
-                <div style="font-size:10px;color:#475569;line-height:1.35;">Sahih melalui Sistem Semakan Awam Portal KBelia Kelantan.</div>
+                <div style="font-size:10px;color:#475569;line-height:1.35;">Sahih melalui Sistem Semakan Awam Portal K-Belia Kelantan.</div>
                 <div style="font-size:10px;font-family:monospace;font-weight:700;color:#0F172A;margin-top:2px;">RUJ: ${escapeHtml(options.auditCode)}</div>
               </div>
             </div>
@@ -604,7 +604,7 @@ const buildOfficialLetterheadShell = (options: {
             </div>
           </div>
           <div class="legal-disclaimer">
-            <span>${escapeHtml(options.legalNote || 'Dokumen rasmi ini dijana secara elektronik melalui Portal KBelia Kelantan dan sah tanpa tandatangan basah.')}</span>
+            <span>${escapeHtml(options.legalNote || 'Dokumen rasmi ini dijana secara elektronik melalui Portal K-Belia Kelantan dan sah tanpa tandatangan basah.')}</span>
             <span style="font-family:monospace;">DIGEST: ${checksum} · Halaman 1 daripada 1</span>
           </div>
         </div>
@@ -639,7 +639,7 @@ export const generateTenancyAgreementOfficialHtml = (
       <div class="doc-banner-status">${escapeHtml(signedStatus)}</div>
     </div>
     <p class="exec-lead-para">
-      Perjanjian ini dimeterai pada <strong>${escapeHtml(formattedDate)}</strong> antara <strong>Pentadbiran Hab Pembangunan Usahawan Belia Kelantan (KBelia)</strong> ("Pemberi Sewa") dan pihak Penyewa mengikut butiran berikut:
+      Perjanjian ini dimeterai pada <strong>${escapeHtml(formattedDate)}</strong> antara <strong>Pentadbiran Hab Pembangunan Usahawan Belia Kelantan (K-Belia)</strong> ("Pemberi Sewa") dan pihak Penyewa mengikut butiran berikut:
     </p>
     <div class="section-title">Jadual A: Butiran Penyewa &amp; Premis Kiosk</div>
     <table class="info-table">
@@ -673,10 +673,10 @@ export const generateTenancyAgreementOfficialHtml = (
 
   return buildOfficialLetterheadShell({
     title: `Perjanjian Sewa Kiosk - ${booking.slotCode} - ${refNumber}`,
-    toolbarLabel: 'Perjanjian Penyewaan Digital Kiosk KBelia',
+    toolbarLabel: 'Perjanjian Penyewaan Digital Kiosk K-Belia',
     badgeText: booking.tenancySigned ? 'Dimeterai Sah' : 'Draf Perjanjian',
-    agencyKicker: 'HAB USAHAWAN BELIA KELANTAN · PORTAL KBELIA',
-    agencyHeading: 'PORTAL PEMBANGUNAN USAHAWAN BELIA KELANTAN (KBelia)',
+    agencyKicker: 'HAB USAHAWAN BELIA KELANTAN · PORTAL K-BELIA',
+    agencyHeading: 'PORTAL PEMBANGUNAN USAHAWAN BELIA KELANTAN (K-Belia)',
     agencySubheading: 'Urus Setia Penempatan Kiosk Modular & Keusahawanan Belia, 15000 Kota Bharu, Kelantan',
     refNumber,
     issueDate: formattedDate,
@@ -684,7 +684,7 @@ export const generateTenancyAgreementOfficialHtml = (
     bodyHtml,
     auditCode: refNumber,
     signatoryTitle: 'PENTADBIRAN HAB KAPSUL NIAGA BELIA',
-    signatorySub: 'Hab Pembangunan Usahawan Belia Kelantan (KBelia)',
+    signatorySub: 'Hab Pembangunan Usahawan Belia Kelantan (K-Belia)',
     sealText: booking.tenancySigned ? 'METERAI SAH' : 'DRAF RASMI'
   });
 };
@@ -702,7 +702,7 @@ export const generateGrantApprovalOfficialHtml = (grant: GrantApplication): stri
       <div class="doc-banner-status">STATUS: ${escapeHtml(statusLabel)}</div>
     </div>
     <p class="exec-lead-para">
-      Sukacita dimaklumkan bahawa Jawatankuasa Penilaian Dana Usahawan Belia Negeri Kelantan (KBelia) telah meneliti dan mengesahkan permohonan geran mengikut butiran berikut:
+      Sukacita dimaklumkan bahawa Jawatankuasa Penilaian Dana Usahawan Belia Negeri Kelantan (K-Belia) telah meneliti dan mengesahkan permohonan geran mengikut butiran berikut:
     </p>
     <table class="info-table">
       <tr><th>Nama Pemohon</th><td><strong>${escapeHtml(grant.applicantName)}</strong></td></tr>
@@ -715,7 +715,7 @@ export const generateGrantApprovalOfficialHtml = (grant: GrantApplication): stri
       <tr><th>Catatan Kelulusan Pegawai</th><td>${escapeHtml(grant.adminNotes || 'Permohonan diluluskan untuk penyaluran peruntukan geran mengikut tatacara kewangan semasa.')}</td></tr>
     </table>
     <div class="highlight-card">
-      <strong>Peringatan Pemantauan &amp; Audit:</strong> Penerima geran dikehendaki menyimpan resit perolehan peralatan dan stok serta mengemas kini laporan jualan bulanan di Portal Usahawan Belia KBelia bagi tujuan audit berkala.
+      <strong>Peringatan Pemantauan &amp; Audit:</strong> Penerima geran dikehendaki menyimpan resit perolehan peralatan dan stok serta mengemas kini laporan jualan bulanan di Portal Usahawan Belia K-Belia bagi tujuan audit berkala.
     </div>
   `;
 
@@ -724,7 +724,7 @@ export const generateGrantApprovalOfficialHtml = (grant: GrantApplication): stri
     toolbarLabel: 'Surat Kelulusan Geran Belia Kelantan',
     badgeText: statusLabel,
     agencyKicker: 'KERAJAAN NEGERI KELANTAN · UNIT DANA & GERAN BELIA',
-    agencyHeading: 'PORTAL PEMBANGUNAN USAHAWAN BELIA KELANTAN (KBelia)',
+    agencyHeading: 'PORTAL PEMBANGUNAN USAHAWAN BELIA KELANTAN (K-Belia)',
     agencySubheading: 'Jawatankuasa Pembiayaan Mikro & Geran Digital Belia Kelantan',
     refNumber: refCode,
     issueDate,
@@ -746,7 +746,7 @@ export const generateMentorEndorsementOfficialHtml = (endorsement: GrantEndorsem
       <div class="doc-banner-status">SYOR PERUNTUKAN: ${escapeHtml(endorsement.recommendedAmount)} · ${endorsement.status === 'active' ? 'SAH & AKTIF' : 'DITARIK BALIK'}</div>
     </div>
     <p class="exec-lead-para">
-      Kepada Jawatankuasa Pemilihan Geran Usahawan Belia Kelantan (KBelia), saya selaku Mentor yang menyelia perkembangan perniagaan usahawan berikut memperakukan permohonan geran ini berdasarkan rekod prestasi bimbingan semasa:
+      Kepada Jawatankuasa Pemilihan Geran Usahawan Belia Kelantan (K-Belia), saya selaku Mentor yang menyelia perkembangan perniagaan usahawan berikut memperakukan permohonan geran ini berdasarkan rekod prestasi bimbingan semasa:
     </p>
     <table class="info-table">
       <tr><th>Nama Usahawan Belia</th><td><strong>${escapeHtml(endorsement.menteeName)}</strong></td></tr>
@@ -765,10 +765,10 @@ export const generateMentorEndorsementOfficialHtml = (endorsement: GrantEndorsem
 
   return buildOfficialLetterheadShell({
     title: `Surat Perakuan Geran - ${endorsement.endorsementCode}`,
-    toolbarLabel: 'Surat Perakuan Rasmi Mentor KBelia',
+    toolbarLabel: 'Surat Perakuan Rasmi Mentor K-Belia',
     badgeText: endorsement.recommendedAmount,
     agencyKicker: 'HAB USAHAWAN BELIA KELANTAN · PANEL BIMBINGAN MENTOR',
-    agencyHeading: 'HAB PEMBANGUNAN USAHAWAN BELIA KELANTAN (KBelia)',
+    agencyHeading: 'HAB PEMBANGUNAN USAHAWAN BELIA KELANTAN (K-Belia)',
     agencySubheading: 'Pusat Operasi Hab Usahawan Belia Kelantan, 15000 Kota Bharu, Kelantan · Tel: +609-771 7000',
     refNumber: endorsement.endorsementCode,
     issueDate,
@@ -829,7 +829,7 @@ export const generateMentorSummaryReportHtml = (params: {
       <div class="doc-banner-status">TARIKH JANAAN: ${escapeHtml(params.generatedDate)}</div>
     </div>
     <p class="exec-lead-para">
-      Ringkasan aktiviti bimbingan bagi <strong>${escapeHtml(params.mentorName)}</strong> (${escapeHtml(params.mentorAgency)}) di bawah Portal Pembangunan Usahawan Belia Kelantan (KBelia).
+      Ringkasan aktiviti bimbingan bagi <strong>${escapeHtml(params.mentorName)}</strong> (${escapeHtml(params.mentorAgency)}) di bawah Portal Pembangunan Usahawan Belia Kelantan (K-Belia).
     </p>
     <div class="section-title">1. Ringkasan Angka Utama</div>
     <table class="info-table">
@@ -868,10 +868,10 @@ export const generateMentorSummaryReportHtml = (params: {
 
   return buildOfficialLetterheadShell({
     title: `Laporan Ringkas Mentor - ${params.mentorName} - ${params.refCode}`,
-    toolbarLabel: 'Laporan Ringkas Bimbingan Mentor KBelia',
+    toolbarLabel: 'Laporan Ringkas Bimbingan Mentor K-Belia',
     badgeText: 'Laporan Rasmi',
     agencyKicker: 'HAB USAHAWAN BELIA KELANTAN · PANEL MENTOR',
-    agencyHeading: 'PORTAL PEMBANGUNAN USAHAWAN BELIA KELANTAN (KBelia)',
+    agencyHeading: 'PORTAL PEMBANGUNAN USAHAWAN BELIA KELANTAN (K-Belia)',
     agencySubheading: 'Laporan Kemajuan & Rekod Bimbingan Usahawan Belia Kelantan',
     refNumber: params.refCode,
     issueDate: params.generatedDate,
@@ -944,10 +944,10 @@ export const generateMentorLogbookOfficialHtml = (params: {
 
   return buildOfficialLetterheadShell({
     title: `Rekod Sesi Bimbingan - ${log.businessName}`,
-    toolbarLabel: 'Rekod Sesi Bimbingan Mentor KBelia',
+    toolbarLabel: 'Rekod Sesi Bimbingan Mentor K-Belia',
     badgeText: 'Rekod Sesi',
     agencyKicker: 'HAB USAHAWAN BELIA KELANTAN · PANEL BIMBINGAN MENTOR',
-    agencyHeading: 'PORTAL PEMBANGUNAN USAHAWAN BELIA KELANTAN (KBelia)',
+    agencyHeading: 'PORTAL PEMBANGUNAN USAHAWAN BELIA KELANTAN (K-Belia)',
     agencySubheading: 'Dokumen Minit Sesi & Pelan Tindakan Susulan Usahawan Belia',
     refNumber: log.id.toUpperCase(),
     issueDate: sessionDateFormatted,
@@ -1248,7 +1248,7 @@ export const generateYouthCertificateOfficialHtml = (params: {
           <div>${buildKbeliaCrestSvg(58)}</div>
           <div class="cert-top-kicker">HAB PEMBANGUNAN USAHAWAN BELIA NEGERI KELANTAN</div>
           <h1 class="cert-main-title">SIJIL PENGIKTIRAFAN KEUSAHAWANAN BELIA</h1>
-          <div class="cert-subtitle">Pendaftaran Rasmi Ekosistem Niaga &amp; Inkubasi Portal KBelia</div>
+          <div class="cert-subtitle">Pendaftaran Rasmi Ekosistem Niaga &amp; Inkubasi Portal K-Belia</div>
           <div class="cert-divider"></div>
 
           <div class="cert-intro">Dengan ini diperakui dan disahkan bahawa</div>
@@ -1256,7 +1256,7 @@ export const generateYouthCertificateOfficialHtml = (params: {
           <div class="cert-business-name">${escapeHtml(params.businessName || 'Perusahaan Belia Berdaftar Negeri Kelantan')}</div>
 
           <p class="cert-citation">
-            telah didaftarkan secara sah di bawah <strong>Ekosistem Pemerkasaan Usahawan Belia Kelantan (KBelia)</strong>
+            telah didaftarkan secara sah di bawah <strong>Ekosistem Pemerkasaan Usahawan Belia Kelantan (K-Belia)</strong>
             dan layak mengakses kemudahan Kiosk Modular Bersubsidi, Klinik Bimbingan Mentor, Direktori Perniagaan Rasmi, serta Skim Bantuan Geran Usahawan Muda.
           </p>
 
@@ -1284,7 +1284,7 @@ export const generateYouthCertificateOfficialHtml = (params: {
               <div style="line-height:0;">${qrSvg}</div>
               <div>
                 <div style="font-size:10px;font-weight:800;color:#1E3A8A;letter-spacing:0.5px;">IMBAS UNTUK PENGESAHAN SAHIH</div>
-                <div style="font-size:9.5px;color:#475569;margin-top:2px;">Pangkalan Data Rasmi Portal KBelia</div>
+                <div style="font-size:9.5px;color:#475569;margin-top:2px;">Pangkalan Data Rasmi Portal K-Belia</div>
                 <div style="font-size:10px;font-family:monospace;font-weight:700;color:#0F172A;margin-top:2px;">RUJ: ${escapeHtml(params.refCode)}</div>
               </div>
             </div>
@@ -1292,8 +1292,8 @@ export const generateYouthCertificateOfficialHtml = (params: {
             <div class="cert-seal-sign">
               ${buildDigitalSealHtml('KEAHLIAN SAH')}
               <div class="cert-signatory">
-                <div class="cert-sign-script">Urusetia Induk KBelia</div>
-                <div style="font-size:12px;font-weight:800;color:#0F172A;">URUSETIA INDUK PORTAL KBELIA</div>
+                <div class="cert-sign-script">Urusetia Induk K-Belia</div>
+                <div style="font-size:12px;font-weight:800;color:#0F172A;">URUSETIA INDUK PORTAL K-BELIA</div>
                 <div style="font-size:10.5px;color:#475569;">Hab Pembangunan Usahawan Belia Negeri Kelantan</div>
               </div>
             </div>
@@ -1336,7 +1336,7 @@ export const generateOfficialReceiptHtml = (
   const bodyHtml = `
     <div class="doc-banner">
       <div class="exec-doc-kicker">PERAKAUNAN RASMI KIOSK</div>
-      <div class="doc-banner-title">RESIT RASMI PEMBAYARAN KOMITMEN &amp; SEWAAN KIOSK KBelia</div>
+      <div class="doc-banner-title">RESIT RASMI PEMBAYARAN KOMITMEN &amp; SEWAAN KIOSK K-Belia</div>
       <div class="doc-banner-status">${isPaid ? 'TRANSAKSI BERJAYA &amp; DIPERAKUI' : 'MENUNGGU PEMBAYARAN ATAS TALIAN'}</div>
     </div>
     <table class="info-table">
@@ -1363,18 +1363,18 @@ export const generateOfficialReceiptHtml = (
   `;
 
   return buildOfficialLetterheadShell({
-    title: `Resit Rasmi KBelia - ${refNumber}`,
+    title: `Resit Rasmi K-Belia - ${refNumber}`,
     toolbarLabel: 'Resit Rasmi Bayaran Sewaan Kiosk',
     badgeText: isPaid ? 'Lunas' : 'Belum Bayar',
-    agencyKicker: 'SISTEM PERAKAUNAN BERSEPADU KBelia · KERAJAAN NEGERI KELANTAN',
-    agencyHeading: 'PORTAL PEMBANGUNAN USAHAWAN BELIA KELANTAN (KBelia)',
+    agencyKicker: 'SISTEM PERAKAUNAN BERSEPADU K-Belia · KERAJAAN NEGERI KELANTAN',
+    agencyHeading: 'PORTAL PEMBANGUNAN USAHAWAN BELIA KELANTAN (K-Belia)',
     agencySubheading: 'Pejabat Bendahari & Urus Setia Hab Kapsul Niaga Belia Kelantan',
     refNumber,
     issueDate,
     statusText: isPaid ? 'LUNAS & SAH' : 'BELUM BAYAR',
     bodyHtml,
     auditCode: booking.paymentReference || refNumber,
-    signatoryTitle: 'UNIT KEWANGAN & PEROLEHAN KBelia',
+    signatoryTitle: 'UNIT KEWANGAN & PEROLEHAN K-Belia',
     signatorySub: 'Resit dijana secara automatik oleh sistem dan sah tanpa tandatangan basah.',
     sealText: isPaid ? 'RESIT SAH' : 'INVOIS KOMITMEN'
   });
@@ -1415,7 +1415,7 @@ export const generateCashflowStatementOfficialHtml = (params: {
         <div style="display:inline-block;padding:14px;background:#FFFFFF;border:2px solid #1E3A8A;">
           ${standeeQrSvg}
         </div>
-        <div style="margin-top:12px;font-size:12px;font-weight:700;color:#1E3A8A;">Sokongan Pembayaran DuitNow QR &amp; Pengesahan Usahawan KBelia</div>
+        <div style="margin-top:12px;font-size:12px;font-weight:700;color:#1E3A8A;">Sokongan Pembayaran DuitNow QR &amp; Pengesahan Usahawan K-Belia</div>
       </div>
     `;
 
@@ -1423,16 +1423,16 @@ export const generateCashflowStatementOfficialHtml = (params: {
       title: `Standee QR Kaunter - ${params.businessName}`,
       toolbarLabel: 'Standee QR Pembayaran Tanpa Tunai Kiosk',
       badgeText: 'DuitNow QR',
-      agencyKicker: 'EKOSISTEM TANPA TUNAI KBelia · KERAJAAN NEGERI KELANTAN',
-      agencyHeading: 'PORTAL PEMBANGUNAN USAHAWAN BELIA KELANTAN (KBelia)',
+      agencyKicker: 'EKOSISTEM TANPA TUNAI K-Belia · KERAJAAN NEGERI KELANTAN',
+      agencyHeading: 'PORTAL PEMBANGUNAN USAHAWAN BELIA KELANTAN (K-Belia)',
       agencySubheading: 'Papan Paparan Kaunter Rasmi Usahawan Kiosk Modular',
       refNumber: refCode,
       issueDate: todayStr,
       statusText: 'AKTIF BERDAFTAR',
       bodyHtml,
       auditCode: refCode,
-      signatoryTitle: 'PENGESAHAN DAGANG DIGITAL KBelia',
-      signatorySub: 'Hab Pembangunan Usahawan Belia Kelantan (KBelia)',
+      signatoryTitle: 'PENGESAHAN DAGANG DIGITAL K-Belia',
+      signatorySub: 'Hab Pembangunan Usahawan Belia Kelantan (K-Belia)',
       sealText: 'QR BERDAFTAR'
     });
   }
@@ -1483,10 +1483,10 @@ export const generateCashflowStatementOfficialHtml = (params: {
 
   return buildOfficialLetterheadShell({
     title: `Penyata Aliran Tunai - ${params.businessName}`,
-    toolbarLabel: 'Penyata Buku Tunai & Jualan Kiosk KBelia',
+    toolbarLabel: 'Penyata Buku Tunai & Jualan Kiosk K-Belia',
     badgeText: 'Rekod POS',
-    agencyKicker: 'SISTEM BUKU TUNAI USAHAWAN KBelia · NEGERI KELANTAN',
-    agencyHeading: 'PORTAL PEMBANGUNAN USAHAWAN BELIA KELANTAN (KBelia)',
+    agencyKicker: 'SISTEM BUKU TUNAI USAHAWAN K-Belia · NEGERI KELANTAN',
+    agencyHeading: 'PORTAL PEMBANGUNAN USAHAWAN BELIA KELANTAN (K-Belia)',
     agencySubheading: 'Penyata Rekod Kewangan Harian Untuk Kegunaan Audit Mentor & Permohonan Geran',
     refNumber: refCode,
     issueDate: todayStr,
@@ -1494,7 +1494,7 @@ export const generateCashflowStatementOfficialHtml = (params: {
     bodyHtml,
     auditCode: refCode,
     signatoryTitle: 'REKOD KEWANGAN USAHAWAN BELIA',
-    signatorySub: 'Dijana menerusi Modul Buku Tunai Bersepadu Portal KBelia',
+    signatorySub: 'Dijana menerusi Modul Buku Tunai Bersepadu Portal K-Belia',
     sealText: 'PENYATA SAH'
   });
 };
@@ -1513,7 +1513,7 @@ const detectOrientationFromHtml = (html: string): 'portrait' | 'landscape' =>
  */
 export const openAndPrintDocument = (
   contentHtml: string,
-  documentTitle: string = 'Salinan Dokumen Rasmi KBelia'
+  documentTitle: string = 'Salinan Dokumen Rasmi K-Belia'
 ): Promise<boolean> => {
   return printHtmlViaIframe(contentHtml, documentTitle);
 };
@@ -1523,7 +1523,7 @@ export const openAndPrintDocument = (
  */
 export const printHtmlViaIframe = (
   contentHtml: string,
-  documentTitle: string = 'Salinan Dokumen Rasmi KBelia'
+  documentTitle: string = 'Salinan Dokumen Rasmi K-Belia'
 ): Promise<boolean> => {
   const orientation = detectOrientationFromHtml(contentHtml);
   const triggerFallback = () => {
@@ -1668,7 +1668,7 @@ export const printHtmlViaIframe = (
 export const downloadHtmlDocument = (
   contentHtml: string,
   fileName: string,
-  documentTitle: string = 'Dokumen Rasmi KBelia'
+  documentTitle: string = 'Dokumen Rasmi K-Belia'
 ): void => {
   const completeHtml = (contentHtml.trim().toLowerCase().startsWith('<!doctype html>') || contentHtml.trim().toLowerCase().startsWith('<html'))
     ? contentHtml

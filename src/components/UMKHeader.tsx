@@ -308,7 +308,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
         rows: [
           {
             label: isEn ? 'Department' : 'Jabatan atau Bahagian',
-            value: userProfile?.department || (isEn ? 'KBelia Kelantan Secretariat' : 'Urus Setia KBelia Kelantan'),
+            value: userProfile?.department || (isEn ? 'K-Belia Kelantan Secretariat' : 'Urus Setia K-Belia Kelantan'),
             icon: 'building' as const,
           },
           {
@@ -407,7 +407,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
           )}
 
           {/* KBelia Brand Wordmark -> Navigate Home cleanly */}
-          <Tooltip side="bottom" content={isEn ? 'KBelia — Back to Home' : 'KBelia — Kembali ke Laman Utama'}>
+          <Tooltip side="bottom" content={isEn ? 'K-Belia — Back to Home' : 'K-Belia — Kembali ke Laman Utama'}>
             <button
               id="kbelia-logo-btn"
               type="button"
@@ -423,7 +423,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                 )
               }
               className={`flex items-center gap-2.5 hover:opacity-95 transition-opacity text-left shrink-0 cursor-pointer ${isSidebarCollapsed ? 'justify-center' : ''}`}
-              aria-label={isEn ? 'KBelia — Back to Home' : 'KBelia — Kembali ke Laman Utama'}
+              aria-label={isEn ? 'K-Belia — Back to Home' : 'K-Belia — Kembali ke Laman Utama'}
             >
               <KBeliaLogo size="sm" showWordmark={false} />
 
@@ -431,7 +431,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                 <div className="leading-tight">
                   <div className="flex items-center gap-2">
                     <span className="font-display text-base font-bold tracking-tight text-black dark:text-white">
-                      KBelia
+                      K-Belia
                     </span>
                   </div>
                   <p className="text-[0.8125rem] text-black/75 dark:text-white/80 font-medium">
@@ -606,7 +606,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                               <GraduationCap className="w-3.5 h-3.5" />
                               <span>{isEn ? 'Mentor Portal Modules' : 'Modul Portal Mentor'}</span>
                             </div>
-                            <div className="space-y-0.5">
+                            <div className="space-y-1">
                               {searchResults.mentorQuickLinks.map(item => (
                                 <button
                                   key={item.id}
@@ -640,7 +640,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                               <Building2 className="w-3.5 h-3.5" />
                               <span>{t('search_results_kiosks')}</span>
                             </div>
-                            <div className="space-y-0.5">
+                            <div className="space-y-1">
                               {searchResults.matchedSlots.map(rawSlot => {
                                 const slot = localizeSlotDisplay(rawSlot, language);
                                 return (
@@ -684,7 +684,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                               <Store className="w-3.5 h-3.5" />
                               <span>{t('search_results_merchants')}</span>
                             </div>
-                            <div className="space-y-0.5">
+                            <div className="space-y-1">
                               {searchResults.matchedBiz.map(biz => (
                                 <button
                                   key={biz.id}
@@ -721,7 +721,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                               <Award className="w-3.5 h-3.5" />
                               <span>{t('search_results_grants')}</span>
                             </div>
-                            <div className="space-y-0.5">
+                            <div className="space-y-1">
                               {searchResults.matchedProg.map(rawProg => {
                                 const prog = localizeProgramDisplay(rawProg, language);
                                 return (
@@ -889,11 +889,11 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                   </span>
                 </span>
 
-                <span className="hidden sm:flex flex-col items-start text-left min-w-0">
-                  <span className="text-[0.8125rem] font-semibold text-slate-900 dark:text-white max-w-[135px] lg:max-w-[175px] truncate leading-tight">
+                <span className="hidden sm:flex flex-col items-start text-left gap-0.5 min-w-0">
+                  <span className="text-[0.8125rem] font-semibold text-slate-900 dark:text-white max-w-[140px] lg:max-w-[180px] truncate leading-snug">
                     {displayName}
                   </span>
-                  <span className={`text-[0.6875rem] font-semibold leading-tight mt-0.5 truncate max-w-[135px] lg:max-w-[175px] ${roleTheme.accentTextClass}`}>
+                  <span className={`text-[0.75rem] font-semibold leading-snug truncate max-w-[140px] lg:max-w-[180px] ${roleTheme.accentTextClass}`}>
                     {roleLabel}
                   </span>
                 </span>
@@ -932,20 +932,20 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                         )}
                       </div>
                     </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1.5">
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex items-center gap-2">
                         <span className="text-sm font-bold text-slate-900 dark:text-white leading-snug truncate">
                           {displayName}
                         </span>
                         <ShieldCheck className={`w-4 h-4 shrink-0 ${roleTheme.accentTextClass}`} />
                       </div>
-                      <div className="text-xs text-slate-600 dark:text-stone-400 truncate mt-0.5">
+                      <div className="text-xs text-slate-600 dark:text-stone-400 truncate leading-snug">
                         {user.email}
                       </div>
-                      <div className="mt-1.5 inline-flex items-center gap-1.5 text-[0.75rem] font-semibold">
+                      <div className="pt-0.5 inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.75rem] font-semibold leading-snug">
                         <span className={roleTheme.accentTextClass}>{roleLabel}</span>
                         <span className="text-slate-400 dark:text-slate-500">•</span>
-                        <span className="inline-flex items-center gap-1 text-slate-600 dark:text-stone-400 font-medium">
+                        <span className="inline-flex items-center gap-1.5 text-slate-600 dark:text-stone-400 font-medium">
                           <Clock className="w-3 h-3 shrink-0" />
                           <span>{isDemoSession ? (isEn ? 'Live Firebase Demo' : 'Demo Data Langsung Firebase') : t('active_session')}</span>
                         </span>
@@ -954,8 +954,8 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                   </div>
 
                   {/* Ringkasan Maklumat Ringkas */}
-                  <div className="px-4 py-3 space-y-1.5">
-                    <div className="text-[0.7rem] font-bold uppercase tracking-wider text-slate-500 dark:text-stone-400">
+                  <div className="px-4 py-3.5 space-y-2">
+                    <div className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-stone-400">
                       {roleDetails.sectionTitle}
                     </div>
                     {roleDetails.rows.map((row) => (
@@ -985,7 +985,7 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                   </div>
 
                   {/* Pintasan Akaun */}
-                  <div className="p-2 space-y-0.5">
+                  <div className="p-2 space-y-1">
                     <button
                       id="kbelia-dropdown-profile-btn"
                       type="button"

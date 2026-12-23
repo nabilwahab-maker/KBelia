@@ -41,7 +41,7 @@ export const ErrorRetryPanel: React.FC<ErrorRetryPanelProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-start gap-2.5 min-w-0">
           <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
-          <div className="min-w-0 space-y-0.5">
+          <div className="min-w-0 space-y-1">
             <p className="text-sm font-bold text-black dark:text-white leading-snug">
               {resolvedTitle}
             </p>
@@ -95,7 +95,7 @@ export class AppErrorBoundary extends React.Component<
   }
 
   componentDidCatch(error: unknown) {
-    console.error('KBelia AppErrorBoundary caught error:', error);
+    console.error('K-Belia AppErrorBoundary caught error:', error);
   }
 
   handleRetry = () => {

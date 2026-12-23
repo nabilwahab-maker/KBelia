@@ -52,7 +52,7 @@ const getCourses = (isEn: boolean): CourseModule[] => [
           'Gunakan pembayaran QR tanpa tunai untuk mengelakkan ketirisan tunai fizikal.'
         ],
     isCompleted: false,
-    badge: isEn ? 'KBelia Smart Finance Badge' : 'Lencana Kewangan Bijak KBelia'
+    badge: isEn ? 'K-Belia Smart Finance Badge' : 'Lencana Kewangan Bijak K-Belia'
   },
   {
     id: '2',
@@ -76,7 +76,7 @@ const getCourses = (isEn: boolean): CourseModule[] => [
           'Pastikan suis elektrik dan soket tidak terlebih beban.'
         ],
     isCompleted: false,
-    badge: isEn ? 'KBelia Hygiene Standard Badge' : 'Lencana Kebersihan Piawai KBelia'
+    badge: isEn ? 'K-Belia Hygiene Standard Badge' : 'Lencana Kebersihan Piawai K-Belia'
   },
   {
     id: '3',
@@ -188,7 +188,7 @@ export const MicroLearningAcademyModal: React.FC<MicroLearningAcademyModalProps>
                 {isEn ? 'Youth Entrepreneurship Micro-Learning Academy' : 'Akademi Mikro-Latihan Keusahawanan Belia'}
               </h3>
               <span className="text-[0.8125rem] font-semibold text-black dark:text-white/75">
-                {isEn ? 'Kelantan Youth Entrepreneur Development Hub (KBelia)' : 'Hab Pembangunan Usahawan Belia Kelantan (KBelia)'}
+                {isEn ? 'Kelantan Youth Entrepreneur Development Hub (K-Belia)' : 'Hab Pembangunan Usahawan Belia Kelantan (K-Belia)'}
               </span>
             </div>
           </div>

@@ -40,6 +40,14 @@ import {
   programGeranInkubasiImg,
   ruangNiagaBannerImg
 } from '../utils/visualAssets';
+import {
+  createUniqueBusinessBannerSvgDataUrl,
+  createUniqueProductCardSvgDataUrl,
+  uniqueBakeryPastryImg,
+  uniqueGadgetRepairImg,
+  uniqueGiftHamperImg,
+  uniqueSkincareHerbsImg
+} from '../utils/uniqueVisualGenerator';
 
 // ============================================================================
 // 50 KELANTAN YOUTH ENTREPRENEURS (BELIA-01 .. BELIA-50)
@@ -579,7 +587,7 @@ const RAW_BELIA_BLUEPRINTS: RawBeliaBlueprint[] = [
   }
 ];
 
-// Additional 35 realistic Kelantan youth entrepreneurs (belia-16 .. belia-50)
+// Additional 85 realistic Kelantan youth entrepreneurs (belia-16 .. belia-100)
 const EXTRA_BELIA_PROFILES_DATA: {
   name: string;
   gender: 'M' | 'F';
@@ -625,7 +633,62 @@ const EXTRA_BELIA_PROFILES_DATA: {
   { name: 'Nurul Nadia Binti Che Arifin', gender: 'F', district: 'Tumpat', biz: 'Beg Kanvas Lukis Tangan Berangan', tagline: 'Totebag kanvas tebal corak floral & wau minimalis', cat: 'Fesyen, Batik & Kraf Kelantan', prod: 'Totebag Kanvas Tebal Berpoket & Zip', price: 45, prodCat: 'Aksesori & Beg' },
   { name: 'Ahmad Naufal Bin Kamaruzzaman', gender: 'M', district: 'Jeli', biz: 'Kiosk Jus Buah Segar & Asam Boi Jeli', tagline: 'Jus mangga susu pekat & air tembikai tanpa gula', cat: 'Makanan & Minuman (F&B)', prod: 'Jus Mangga Susu Pekat & Nata de Coco', price: 7.5, prodCat: 'Minuman' },
   { name: 'Siti Zulaikha Binti Ab Rahman', gender: 'F', district: 'Kuala Krai', biz: 'Dapur Popia Sira Sambal & Karipap Mini', tagline: 'Karipap pusing daging kentang rangup sejuk beku', cat: 'Makanan & Minuman (F&B)', prod: 'Pek Karipap Pusing Daging Kentang (12 Biji)', price: 14, prodCat: 'Makanan Sejuk Beku' },
-  { name: 'Muhammad Akmal Bin Che Seman', gender: 'M', district: 'Kota Bharu', biz: 'Klinik Laptop & Rangkaian Pejabat Kecil KB', tagline: 'Baik pulih perkakasan, naik taraf SSD & penyelenggaraan WiFi', cat: 'Teknologi & Servis Digital', prod: 'Pakej Naik Taraf SSD 512GB & Servis Dalaman', price: 165, prodCat: 'Servis IT' }
+  { name: 'Muhammad Akmal Bin Che Seman', gender: 'M', district: 'Kota Bharu', biz: 'Klinik Laptop & Rangkaian Pejabat Kecil KB', tagline: 'Baik pulih perkakasan, naik taraf SSD & penyelenggaraan WiFi', cat: 'Teknologi & Servis Digital', prod: 'Pakej Naik Taraf SSD 512GB & Servis Dalaman', price: 165, prodCat: 'Servis IT' },
+  // 50 new entrepreneurs (belia-51 .. belia-100) — 5 per district x 10 districts, balanced categories (9/9/8/8/8/8)
+  { name: 'Muhammad Syazwan Bin Mohd Nordin', gender: 'M', district: 'Kota Bharu', biz: 'Dapur Nasi Dagang Wakaf Che Yeh', tagline: 'Nasi dagang beras kampung & gulai ikan aya pekat', cat: 'Makanan & Minuman (F&B)', prod: 'Pek Nasi Dagang Gulai Ikan Aya (2 Hidangan)', price: 16, prodCat: 'Makanan Tempatan' },
+  { name: 'Nurul Izzah Binti Che Hassan', gender: 'F', district: 'Bachok', biz: 'Sulam & Songket Moden Jelawat', tagline: 'Busana sulam tangan & selendang songket kontemporari', cat: 'Fesyen, Batik & Kraf Kelantan', prod: 'Selendang Songket Tenun Minimalis Pastel', price: 88, prodCat: 'Fesyen Belia' },
+  { name: 'Ahmad Daniel Bin Kamarul Zaman', gender: 'M', district: 'Pasir Mas', biz: 'Koding Kelate Studio & Aplikasi Mikro', tagline: 'Sistem inventori ringkas & QR menu kedai makan', cat: 'Teknologi & Servis Digital', prod: 'Pakej Setup Sistem QR Menu & POS Mikro', price: 240, prodCat: 'Perisian' },
+  { name: 'Siti Aishah Binti Ismail', gender: 'F', district: 'Tumpat', biz: 'Ladang Harumanis & Tin Kampung Laut', tagline: 'Buah tin segar ladang & jem tin tanpa gula', cat: 'Pertanian & Agrotek', prod: 'Kotak Buah Tin Segar Petikan Pagi (400g)', price: 32, prodCat: 'Buah Segar' },
+  { name: 'Wan Nur Syafiqah Binti Wan Aziz', gender: 'F', district: 'Pasir Puteh', biz: 'Seri Herbal Facial & Spa Bukit Yong', tagline: 'Rawatan wajah herba & skrub beras pulut kampung', cat: 'Kecantikan & Kesihatan', prod: 'Set Skrub Beras Pulut & Masker Kunyit (150g)', price: 34, prodCat: 'Penjagaan Kulit' },
+  { name: 'Muhammad Farhan Bin Razak', gender: 'M', district: 'Machang', biz: 'Kedai Gajet & Aksesori Kereta Labok', tagline: 'Pemasangan kamera pemuka & aksesori dalaman kemas', cat: 'Runcit & Gaya Hidup', prod: 'Pek Penjagaan Dalaman Kereta & Mikrofiber', price: 45, prodCat: 'Aksesori Kereta' },
+  { name: 'Nor Hidayati Binti Yusof', gender: 'F', district: 'Tanah Merah', biz: 'Kafe Waffle & Aiskrim Gula Nise TM', tagline: 'Waffle rangup panas bersama aiskrim gula melaka', cat: 'Makanan & Minuman (F&B)', prod: 'Waffle Rangup Topping Gula Nise & Kacang', price: 11, prodCat: 'Pencuci Mulut' },
+  { name: 'Ahmad Firdaus Bin Md Nor', gender: 'M', district: 'Kuala Krai', biz: 'Kraf Kayu Palet & Rak Estetik Guchil', tagline: 'Rak display kafe, dulang kayu & papan tanda ukir', cat: 'Fesyen, Batik & Kraf Kelantan', prod: 'Rak Display Kayu Pine 3 Tingkat Minimalis', price: 92, prodCat: 'Kraf Tangan' },
+  { name: 'Nik Ahmad Hakim Bin Nik Abdullah', gender: 'M', district: 'Gua Musang', biz: 'Studio Drone & Pemetaan Kebun GM', tagline: 'Rakaman udara ladang, hartanah & promosi pelancongan', cat: 'Teknologi & Servis Digital', prod: 'Pakej Video Drone HD Promosi Perniagaan', price: 280, prodCat: 'Media Digital' },
+  { name: 'Nurul Hanim Binti Mat Daud', gender: 'F', district: 'Jeli', biz: 'Kebun Halia Bentong & Kunyit Gunung Reng', tagline: 'Halia tua segar, serbuk kunyit & anak pokok herba', cat: 'Pertanian & Agrotek', prod: 'Pek Serbuk Kunyit & Halia Organik (250g)', price: 19, prodCat: 'Produk Agrotek' },
+
+  { name: 'Che Siti Aminah Binti Che Omar', gender: 'F', district: 'Kota Bharu', biz: 'Aromaterapi Balqis & Balm Herba KB', tagline: 'Balm serai wangi, minyak panas & diffuser semula jadi', cat: 'Kecantikan & Kesihatan', prod: 'Balm Serai Wangi & Peppermint Penenang (50g)', price: 22, prodCat: 'Penjagaan Diri' },
+  { name: 'Muhammad Alif Haikal Bin Zulkifli', gender: 'M', district: 'Bachok', biz: 'Pasar Mini Segar & Bakeri Tawang', tagline: 'Barangan dapur harian & roti segar terus dari oven', cat: 'Runcit & Gaya Hidup', prod: 'Bakul Pek Asas Dapur Kombo Jimat', price: 39, prodCat: 'Runcit Harian' },
+  { name: 'Wan Ahmad Mujahid Bin Wan Salleh', gender: 'M', district: 'Pasir Mas', biz: 'Kiosk Kopi Tarek & Roti Bakar Bunut Susu', tagline: 'Kopi kampung panggang pekat & roti bakar kaya mentega', cat: 'Makanan & Minuman (F&B)', prod: 'Botol Pati Kopi Kampung Panggang (500ml)', price: 18, prodCat: 'Minuman' },
+  { name: 'Nur Syazana Binti Mohd Latif', gender: 'F', district: 'Tumpat', biz: 'Batik Blok & Tudung Bawal Wakaf Bharu', tagline: 'Tudung bawal kapas batik cop tangan eksklusif', cat: 'Fesyen, Batik & Kraf Kelantan', prod: 'Tudung Bawal Kapas Voile Batik Cop Tangan', price: 49, prodCat: 'Fesyen Belia' },
+  { name: 'Muhammad Hakim Bin Abd Halim', gender: 'M', district: 'Pasir Puteh', biz: 'Servis Baik Pulih Printer & CCTV Tok Bali', tagline: 'Pemasangan CCTV rumah kedai & penyelenggaraan pencetak', cat: 'Teknologi & Servis Digital', prod: 'Pakej Servis & Pemasangan CCTV 2 Kamera', price: 350, prodCat: 'Servis IT' },
+  { name: 'Nor Azrina Binti Che Mahmood', gender: 'F', district: 'Machang', biz: 'Agro Jagung Manis & Benih Pulai Chondong', tagline: 'Jagung manis mutiara petik segar & pati jagung asli', cat: 'Pertanian & Agrotek', prod: 'Kotak Jagung Manis Mutiara Segar (10 Tongkol)', price: 15, prodCat: 'Hasil Tani' },
+  { name: 'Ahmad Tarmizi Bin Idris', gender: 'M', district: 'Tanah Merah', biz: 'Klinik Urutan Sukan & Bekam Belia TM', tagline: 'Terapi otot sukan & urutan pemulihan badan lelaki', cat: 'Kecantikan & Kesihatan', prod: 'Sesi Urutan Pemulihan Otot Belakang (45 Minit)', price: 55, prodCat: 'Terapi Kesihatan' },
+  { name: 'Siti Rahmah Binti Mohd Shukor', gender: 'F', district: 'Kuala Krai', biz: 'Kedai Alat Tulis & Cenderamata Pahi', tagline: 'Set hadiah korporat, buku nota kustom & stiker label', cat: 'Runcit & Gaya Hidup', prod: 'Set Stiker Label Produk Kalis Air (100 Keping)', price: 28, prodCat: 'Percetakan' },
+  { name: 'Muhammad Danial Bin Ramlee', gender: 'M', district: 'Gua Musang', biz: 'Gerai Mi Celup & Sup Tulang Bandar Lama', tagline: 'Mi celup kuah tulang rebus 6 jam & sambal lada jeruk', cat: 'Makanan & Minuman (F&B)', prod: 'Pek Pes Sup Tulang & Minyak Bawang (300g)', price: 17, prodCat: 'Pes & Perasa' },
+  { name: 'Nurul Ainina Binti Ahmad Fauzi', gender: 'F', district: 'Jeli', biz: 'Bantal Kekabu & Jahitan Kustom Batu Melintang', tagline: 'Sarung kusyen batik kapas & bantal kekabu asli', cat: 'Fesyen, Batik & Kraf Kelantan', prod: 'Bantal Kekabu Asli Sarung Batik Kapas', price: 42, prodCat: 'Kraf Tangan' },
+
+  { name: 'Tengku Muhammad Adam Bin Tengku Nasir', gender: 'M', district: 'Kota Bharu', biz: 'Studio Grafik 3D & Pembungkusan Lundang', tagline: 'Rekaan kotak produk premium & mockup jualan dalam talian', cat: 'Teknologi & Servis Digital', prod: 'Pakej Rekaan Kotak Produk & Mockup 3D', price: 180, prodCat: 'Rekaan Digital' },
+  { name: 'Nurul Atiqah Binti Harun', gender: 'F', district: 'Bachok', biz: 'Ternakan Puyuh & Telur Segar Gunong', tagline: 'Daging puyuh perap berempah & telur puyuh segar', cat: 'Pertanian & Agrotek', prod: 'Pek Daging Puyuh Perap Rempah Kampung (4 Ekor)', price: 26, prodCat: 'Hasil Ternakan' },
+  { name: 'Ahmad Syakir Bin Zainuddin', gender: 'M', district: 'Pasir Mas', biz: 'Dapur Sabun Organik & Pewangi Fabrik PM', tagline: 'Sabun basuh pinggan limau nipis & semburan fabrik wangi', cat: 'Kecantikan & Kesihatan', prod: 'Semburan Pewangi Fabrik Bunga Melur (250ml)', price: 20, prodCat: 'Penjagaan Diri' },
+  { name: 'Nor Fazira Binti Abdullah', gender: 'F', district: 'Tumpat', biz: 'Boutique Jam & Aksesori Minimalis Pengkalan Kubor', tagline: 'Jam tangan gaya harian & kotak hadiah eksklusif', cat: 'Runcit & Gaya Hidup', prod: 'Set Hadiah Jam Tangan Minimalis & Kad Ucapan', price: 69, prodCat: 'Gaya Hidup' },
+  { name: 'Muhammad Ikram Bin Che Mat', gender: 'M', district: 'Pasir Puteh', biz: 'Ikan Bakar & Keropok Lekor Pantai Bisikan Bayu', tagline: 'Keropok lekor isi ikan tamban penuh & sos manis pedas', cat: 'Makanan & Minuman (F&B)', prod: 'Pek Keropok Lekor Vakum Sejuk Beku (1kg)', price: 19, prodCat: 'Makanan Sejuk Beku' },
+  { name: 'Wan Nurul Huda Binti Wan Mansor', gender: 'F', district: 'Machang', biz: 'Butik Telekung & Kaftan Harian Machang', tagline: 'Telekung cotton sejuk sulam renda kemas mesra travel', cat: 'Fesyen, Batik & Kraf Kelantan', prod: 'Telekung Cotton Sulam Renda Travel Mini', price: 115, prodCat: 'Fesyen Muslimah' },
+  { name: 'Muhammad Arif Bin Mohd Noor', gender: 'M', district: 'Tanah Merah', biz: 'TM Auto-Automation & Chatbot WhatsApp', tagline: 'Integrasi balasan automatik & borang tempahan kedai', cat: 'Teknologi & Servis Digital', prod: 'Pakej Setup Balasan Auto WhatsApp Niaga', price: 175, prodCat: 'Automasi Digital' },
+  { name: 'Siti Khairunnisa Binti Awang', gender: 'F', district: 'Kuala Krai', biz: 'Ladang Nanas MD2 & Madu Bukit Sireh', tagline: 'Nanas MD2 manis berjus & jus nanas perahan segar', cat: 'Pertanian & Agrotek', prod: 'Nanas MD2 Gred A Ladang (2 Biji)', price: 22, prodCat: 'Buah Segar' },
+  { name: 'Ahmad Zulfikar Bin Mohd Azmi', gender: 'M', district: 'Gua Musang', biz: 'Kedai Sukan & Minuman Tenaga Belia GM', tagline: 'Makanan tambahan asas & kelengkapan jogging tempatan', cat: 'Kecantikan & Kesihatan', prod: 'Set Botol Air Sukan & Gel Penyejuk Otot', price: 46, prodCat: 'Kesihatan & Kecergasan' },
+  { name: 'Nurul Fariha Binti Che Sulaiman', gender: 'F', district: 'Jeli', biz: 'Kedai Bunga Segar & Bouquet Surprise Jeli', tagline: 'Gubahan bunga konvo, kotak coklat & belon acara', cat: 'Runcit & Gaya Hidup', prod: 'Bouquet Hadiah Mini Bunga Kering & Coklat', price: 48, prodCat: 'Hadiah & Acara' },
+
+  { name: 'Muhammad Naim Bin Rosdi', gender: 'M', district: 'Kota Bharu', biz: 'Laksam & Laksa Lemak Kampung Sireh', tagline: 'Laksam kukus lembut kuah ikan segar & ulam kampung', cat: 'Makanan & Minuman (F&B)', prod: 'Set Laksam Kuah Ikan Segar & Sambal (2 Pek)', price: 15, prodCat: 'Makanan Tempatan' },
+  { name: 'Che Nurul Syuhada Binti Che Din', gender: 'F', district: 'Bachok', biz: 'Kraf Kerang & Hiasan Dinding Pantai Melawi', tagline: 'Bingkai gambar & cenderamata unik hasil pantai Bachok', cat: 'Fesyen, Batik & Kraf Kelantan', prod: 'Bingkai Cermin Hiasan Kerang Laut Kraf Tangan', price: 54, prodCat: 'Cenderamata' },
+  { name: 'Ahmad Hazim Bin Shafie', gender: 'M', district: 'Pasir Mas', biz: 'Servis Suntingan Video & Reels Usahawan PM', tagline: 'Video pendek TikTok, sarikata dinamik & iklan produk', cat: 'Teknologi & Servis Digital', prod: 'Pakej Suntingan 5 Video Pendek Reels/TikTok', price: 160, prodCat: 'Media Digital' },
+  { name: 'Siti Nur Aisyah Binti Mat Yaacob', gender: 'F', district: 'Tumpat', biz: 'Agro Cili Fertigasi & Sos Lada Kampung Delima', tagline: 'Cili kulai segar & sos cili padi pedas asli', cat: 'Pertanian & Agrotek', prod: 'Sos Cili Kulai Fertigasi Botol Kaca (320ml)', price: 13.5, prodCat: 'Produk Agrotek' },
+  { name: 'Nik Nurul Iman Binti Nik Mohd', gender: 'F', district: 'Pasir Puteh', biz: 'Henna Pengantin & Penjagaan Kuku Selising', tagline: 'Inai daun semula jadi tahan lama & rawatan kuku halal', cat: 'Kecantikan & Kesihatan', prod: 'Set Inai Daun Asli Celup & Kon Pengantin', price: 29, prodCat: 'Penjagaan Diri' },
+  { name: 'Muhammad Luqmanul Hakim Bin Suhaimi', gender: 'M', district: 'Machang', biz: 'Kedai Buku & Peralatan Kampus Bukit Ilmu', tagline: 'Cetakan tesis pantas, binding kulit keras & alat tulis', cat: 'Runcit & Gaya Hidup', prod: 'Pakej Jilid Kulit Keras & Cetakan Warna', price: 38, prodCat: 'Percetakan' },
+  { name: 'Nor Syafinas Binti Kamarudin', gender: 'F', district: 'Tanah Merah', biz: 'Dapur Kuih Akok & Bahulu Kemahang', tagline: 'Bahulu cermai lembut gebu & tempahan doorgift majlis', cat: 'Makanan & Minuman (F&B)', prod: 'Kotak Bahulu Cermai Gula Asli (25 Biji)', price: 16, prodCat: 'Kuih Tradisi' },
+  { name: 'Ahmad Muiz Bin Che Ismail', gender: 'M', district: 'Kuala Krai', biz: 'Kemeja Linen & Bundle Kurasi Dabong', tagline: 'Pakaian lelaki terpakai berkualiti tinggi & kemeja santai', cat: 'Fesyen, Batik & Kraf Kelantan', prod: 'Kemeja Flannel Vintage Kurasi Gred A', price: 45, prodCat: 'Fesyen Belia' },
+  { name: 'Muhammad Raziq Bin Mohd Fauzi', gender: 'M', district: 'Gua Musang', biz: 'Kedai Servis PC & Internet Desa Paloh', tagline: 'Baik pulih komputer, pasang router mesh & bekalan kabel', cat: 'Teknologi & Servis Digital', prod: 'Servis Pembersihan PC & Tukar Thermal Paste', price: 75, prodCat: 'Servis IT' },
+  { name: 'Wan Nurul Fatiha Binti Wan Ahmad', gender: 'F', district: 'Jeli', biz: 'Kebun Durian & Kopi Kampung Kuala Balah', tagline: 'Pes tempoyak asli, bubuk kopi & anak benih durian', cat: 'Pertanian & Agrotek', prod: 'Bekas Pes Tempoyak Asli Segar (400g)', price: 25, prodCat: 'Hasil Tani' },
+
+  { name: 'Nurul Iffah Binti Mohd Amin', gender: 'F', district: 'Kota Bharu', biz: 'Klinik Kulit & Serum Vitamin C Cherang', tagline: 'Serum pencerah ringan & pelembap sesuai cuaca tropika', cat: 'Kecantikan & Kesihatan', prod: 'Serum Niacinamide & Vitamin C (30ml)', price: 49, prodCat: 'Penjagaan Kulit' },
+  { name: 'Muhammad Haziq Irfan Bin Salleh', gender: 'M', district: 'Bachok', biz: 'Bengkel Cuci Kasut & Beg Kulit Bachok', tagline: 'Cucian mendalam kasut kanvas, suede & beg tangan', cat: 'Runcit & Gaya Hidup', prod: 'Servis Cuci Mendalam & Kalis Air Kasut', price: 32, prodCat: 'Perkhidmatan' },
+  { name: 'Siti Nabilah Binti Che Zakaria', gender: 'F', district: 'Pasir Mas', biz: 'Kek Batik Indulgence & Tiramisu Lemal', tagline: 'Kek batik coklat gelap cair bersama lapisan krim keju', cat: 'Makanan & Minuman (F&B)', prod: 'Bekas Kek Batik Indulgence Premium (500g)', price: 28, prodCat: 'Pastri & Kek' },
+  { name: 'Ahmad Afiq Bin Mohamad', gender: 'M', district: 'Tumpat', biz: 'Bengkel Anyaman Mengkuang & Tikar Palekbang', tagline: 'Beg silang & tikar lipat anyaman mengkuang moden', cat: 'Fesyen, Batik & Kraf Kelantan', prod: 'Tikar Lipat Anyaman Mengkuang Saiz Sederhana', price: 65, prodCat: 'Kraf Tangan' },
+  { name: 'Nurul Nadhirah Binti Ramli', gender: 'F', district: 'Pasir Puteh', biz: 'Kelas Asas Canva & Akaun Media Sosial PP', tagline: 'Bimbingan rekabentuk poster produk & iklan setempat', cat: 'Teknologi & Servis Digital', prod: 'Bengkel 1 Hari Template Poster Canva Niaga', price: 95, prodCat: 'Latihan Digital' },
+  { name: 'Muhammad Amirul Bin Che Yusoff', gender: 'M', district: 'Machang', biz: 'Ternakan Lebah Madu Tualang Temangan', tagline: 'Madu lebah hutan asli disaring bersih terus ke botol', cat: 'Pertanian & Agrotek', prod: 'Botol Madu Lebah Hutan Tualang Asli (250g)', price: 42, prodCat: 'Madu & Herba' },
+  { name: 'Che Wan Nurul Ain Binti Che Wan Isa', gender: 'F', district: 'Tanah Merah', biz: 'Sabun Susu Kambing & Minyak Kelapa Dara TM', tagline: 'Penjagaan kulit sensitif berasaskan minyak kelapa dara', cat: 'Kecantikan & Kesihatan', prod: 'Minyak Kelapa Dara Perahan Sejuk (120ml)', price: 30, prodCat: 'Penjagaan Kulit' },
+  { name: 'Muhammad Fikri Bin Zainal', gender: 'M', district: 'Kuala Krai', biz: 'Perkhidmatan Runner & Kotak Penghantaran KK', tagline: 'Servis hantar bungkusan pantas & kurier sejuk beku tempatan', cat: 'Runcit & Gaya Hidup', prod: 'Kotak Penebat Haba Penghantaran Sejuk Beku', price: 24, prodCat: 'Logistik Mikro' },
+  { name: 'Nor Hayati Binti Mat Zin', gender: 'F', district: 'Gua Musang', biz: 'Dapur Sambal Hitam & Ikan Bilis Kesedar', tagline: 'Sambal hitam belimbing buluh pedas manis tahan lama', cat: 'Makanan & Minuman (F&B)', prod: 'Balang Sambal Hitam Belimbing Buluh (200g)', price: 18, prodCat: 'Pes & Perasa' },
+  { name: 'Tengku Nurul Iman Binti Tengku Rosli', gender: 'F', district: 'Jeli', biz: 'Selendang Chiffon & Pin Tudung Estetik Jeli', tagline: 'Selendang chiffon voile flowy bersama bros mutiara', cat: 'Fesyen, Batik & Kraf Kelantan', prod: 'Set 2 Helai Selendang Chiffon & Pin Mutiara', price: 52, prodCat: 'Fesyen Belia' }
 ];
 
 const EXTRA_BANNER_BY_CATEGORY: Record<BusinessCategory, string> = {
@@ -727,7 +790,7 @@ export const LIFELIKE_MENTOR_PROFILES: MentorProfile[] = [
     id: 'mentor-1',
     name: 'Prof. Madya Dr. Wan Azhar',
     title: 'Ketua Panel Bimbingan Pemasaran Digital & Hab Usahawan',
-    agency: 'Hab Usahawan KBelia (Mentor Dalaman)',
+    agency: 'Hab Usahawan K-Belia (Mentor Dalaman)',
     expertise: [
       'Pemasaran Digital & E-Dagang',
       'Strategi Penjenamaan & Jualan Dalam Talian',
@@ -791,7 +854,7 @@ export const LIFELIKE_MENTOR_PROFILES: MentorProfile[] = [
     id: 'mentor-4',
     name: 'Ts. Dr. Norazila Binti Mat Deris',
     title: 'Pakar Agroteknologi & Pemprosesan Makanan (Hab Usahawan Jeli)',
-    agency: 'Hab Usahawan KBelia (Mentor Dalaman)',
+    agency: 'Hab Usahawan K-Belia (Mentor Dalaman)',
     expertise: [
       'Pembungkusan & Ketahanan Produk Makanan',
       'Pensijilan Halal & Piawaian Keselamatan Makanan',
@@ -913,25 +976,25 @@ export const LIFELIKE_MENTOR_USERS: UserProfile[] = LIFELIKE_MENTOR_PROFILES.map
 export const LIFELIKE_ADMIN_USERS: UserProfile[] = [
   {
     userId: 'admin-nabil-01',
-    fullName: 'Nabil Wahab (Pentadbir KBelia)',
+    fullName: 'Nabil Wahab (Pentadbir K-Belia)',
     email: 'nabilwahab03020302@gmail.com',
     role: 'admin',
     phone: '+60199001122',
     district: 'Kota Bharu',
     designation: 'Pentadbir Utama Portal',
-    avatarUrl: getUniqueDemoAvatarUrl({ id: 'admin-nabil-01', fullName: 'Nabil Wahab (Pentadbir KBelia)', gender: 'M', role: 'admin' }),
+    avatarUrl: getUniqueDemoAvatarUrl({ id: 'admin-nabil-01', fullName: 'Nabil Wahab (Pentadbir K-Belia)', gender: 'M', role: 'admin' }),
     createdAt: '2026-03-01T08:00:00.000Z',
     updatedAt: '2026-11-15T09:00:00.000Z'
   },
   {
     userId: 'admin-urusetia-02',
-    fullName: 'Pegawai Admin KBelia Kelantan',
+    fullName: 'Pegawai Admin K-Belia Kelantan',
     email: 'urusetia@kbelia.kelantan.gov.my',
     role: 'admin',
     phone: '+6097481000',
     district: 'Kota Bharu',
     designation: 'Pegawai Penyelaras Negeri',
-    avatarUrl: getUniqueDemoAvatarUrl({ id: 'admin-urusetia-02', fullName: 'Pegawai Admin KBelia Kelantan', gender: 'F', role: 'admin' }),
+    avatarUrl: getUniqueDemoAvatarUrl({ id: 'admin-urusetia-02', fullName: 'Pegawai Admin K-Belia Kelantan', gender: 'F', role: 'admin' }),
     createdAt: '2026-03-01T08:00:00.000Z',
     updatedAt: '2026-11-15T09:00:00.000Z'
   }
@@ -944,54 +1007,143 @@ export const LIFELIKE_ALL_USERS: UserProfile[] = [
 ];
 
 // ============================================================================
-// 50 BUSINESSES & 76 PRODUCTS
+// 100 BUSINESSES & 126 PRODUCTS (including 50 new businesses belia-51..100)
 // ============================================================================
 
-export const LIFELIKE_BUSINESSES: BusinessListing[] = ALL_BELIA_BLUEPRINTS.map((b, idx) => ({
-  id: `biz-${String(idx + 1).padStart(2, '0')}`,
-  ownerId: b.uid,
-  ownerName: b.fullName,
-  ownerEmail: b.email,
-  ownerPhone: b.phone,
-  businessName: b.businessName,
-  tagline: b.tagline,
-  category: b.category,
-  district: b.district,
-  description: b.description,
-  ssmNumber: b.ssmNumber,
-  whatsapp: b.phone.replace('+', ''),
-  instagram: b.instagram,
-  tiktok: b.tiktok,
-  logoUrl: b.logoUrl,
-  bannerUrl: b.bannerUrl,
-  bankName: b.bankName,
-  bankAccountNumber: b.bankAcc,
-  businessHours: b.hours,
-  businessAddress: b.address,
-  isApproved: true,
-  isFeatured: Boolean(b.isFeatured),
-  ...(b.capsuleSlotId ? { capsuleSlotId: b.capsuleSlotId } : {}),
-  rating: Number((4.5 + ((idx % 5) * 0.1)).toFixed(1)),
-  reviewsCount: 12 + idx * 2,
-  createdAt: `2026-03-${String((idx % 25) + 1).padStart(2, '0')}T08:00:00.000Z`,
-  updatedAt: '2026-11-15T09:00:00.000Z'
-}));
+export const LIFELIKE_BUSINESSES: BusinessListing[] = (() => {
+  const usedBannerUrls = new Set<string>();
+  const usedNewPhotos = new Set<string>();
+
+  const pickExclusiveNewPhoto = (b: RawBeliaBlueprint): string | null => {
+    const text = `${b.businessName} ${b.tagline} ${b.category}`.toLowerCase();
+    if (!usedNewPhotos.has('bakery') && (text.includes('roti') || text.includes('bakeri') || text.includes('pastry'))) {
+      usedNewPhotos.add('bakery');
+      return uniqueBakeryPastryImg;
+    }
+    if (!usedNewPhotos.has('skincare') && (text.includes('sabun') || text.includes('skincare') || text.includes('kelapa dara') || b.category === 'Kecantikan & Kesihatan')) {
+      usedNewPhotos.add('skincare');
+      return uniqueSkincareHerbsImg;
+    }
+    if (!usedNewPhotos.has('gadget') && (text.includes('gajet') || text.includes('laptop') || text.includes('telefon') || text.includes('pc'))) {
+      usedNewPhotos.add('gadget');
+      return uniqueGadgetRepairImg;
+    }
+    if (!usedNewPhotos.has('gift') && (text.includes('bunga') || text.includes('bouquet') || text.includes('hadiah') || text.includes('cenderamata'))) {
+      usedNewPhotos.add('gift');
+      return uniqueGiftHamperImg;
+    }
+    return null;
+  };
+
+  return ALL_BELIA_BLUEPRINTS.map((b, idx) => {
+    const id = `biz-${String(idx + 1).padStart(2, '0')}`;
+    const exclusiveNewPhoto = idx >= 10 ? pickExclusiveNewPhoto(b) : null;
+    const candidateBanner = exclusiveNewPhoto || b.bannerUrl;
+    const isReusableRealPhoto =
+      Boolean(candidateBanner) &&
+      !candidateBanner.startsWith('data:image/svg+xml') &&
+      !usedBannerUrls.has(candidateBanner);
+
+    const uniqueBannerUrl = isReusableRealPhoto
+      ? candidateBanner
+      : createUniqueBusinessBannerSvgDataUrl({
+          id,
+          businessName: b.businessName,
+          category: b.category,
+          district: b.district,
+          tagline: b.tagline
+        });
+    usedBannerUrls.add(uniqueBannerUrl);
+
+    return {
+      id,
+      ownerId: b.uid,
+      ownerName: b.fullName,
+      ownerEmail: b.email,
+      ownerPhone: b.phone,
+      businessName: b.businessName,
+      tagline: b.tagline,
+      category: b.category,
+      district: b.district,
+      description: b.description,
+      ssmNumber: b.ssmNumber,
+      whatsapp: b.phone.replace('+', ''),
+      instagram: b.instagram,
+      tiktok: b.tiktok,
+      logoUrl: b.logoUrl,
+      bannerUrl: uniqueBannerUrl,
+      bankName: b.bankName,
+      bankAccountNumber: b.bankAcc,
+      businessHours: b.hours,
+      businessAddress: b.address,
+      isApproved: true,
+      isFeatured: Boolean(b.isFeatured),
+      ...(b.capsuleSlotId ? { capsuleSlotId: b.capsuleSlotId } : {}),
+      rating: Number((4.5 + ((idx % 5) * 0.1)).toFixed(1)),
+      reviewsCount: 12 + idx * 2,
+      createdAt: `2026-03-${String((idx % 25) + 1).padStart(2, '0')}T08:00:00.000Z`,
+      updatedAt: '2026-11-15T09:00:00.000Z'
+    };
+  });
+})();
 
 export const LIFELIKE_PRODUCTS: ProductItem[] = (() => {
   const list: ProductItem[] = [];
+  const usedProductImages = new Set<string>();
   let prodCounter = 1;
+
+  const resolveUniqueProductImage = (
+    prodId: string,
+    candidate: string,
+    productName: string,
+    businessCategory: BusinessCategory,
+    productCategory: string,
+    district: string,
+    price: number,
+    businessName: string
+  ): string => {
+    const canKeepPhoto =
+      Boolean(candidate) &&
+      !candidate.startsWith('data:image/svg+xml') &&
+      !usedProductImages.has(candidate);
+
+    const chosen = canKeepPhoto
+      ? candidate
+      : createUniqueProductCardSvgDataUrl({
+          id: prodId,
+          productName,
+          businessCategory,
+          productCategory,
+          district,
+          price,
+          businessName
+        });
+    usedProductImages.add(chosen);
+    return chosen;
+  };
+
   ALL_BELIA_BLUEPRINTS.forEach((b, bizIdx) => {
     const bizId = `biz-${String(bizIdx + 1).padStart(2, '0')}`;
     b.products.forEach((p, pIdx) => {
+      const prodId = `prod-${String(prodCounter).padStart(2, '0')}`;
       list.push({
-        id: `prod-${String(prodCounter).padStart(2, '0')}`,
+        id: prodId,
         businessId: bizId,
         ownerId: b.uid,
         name: p.name,
         price: p.price,
         description: p.description,
         category: p.category,
-        imageUrl: p.imageUrl,
+        imageUrl: resolveUniqueProductImage(
+          prodId,
+          p.imageUrl,
+          p.name,
+          b.category,
+          p.category,
+          b.district,
+          p.price,
+          b.businessName
+        ),
         inStock: true,
         createdAt: `2026-03-${String(((bizIdx + pIdx) % 25) + 1).padStart(2, '0')}T08:00:00.000Z`,
         updatedAt: '2026-11-15T09:00:00.000Z'
@@ -1000,15 +1152,27 @@ export const LIFELIKE_PRODUCTS: ProductItem[] = (() => {
     });
     // Add a realistic secondary item for the first 22 businesses so catalog > 75 products
     if (bizIdx >= 3 && bizIdx < 25) {
+      const prodId = `prod-${String(prodCounter).padStart(2, '0')}`;
+      const comboName = `Pek Kombo Istimewa ${b.businessName}`.slice(0, 120);
+      const comboPrice = Number((b.products[0].price * 1.65).toFixed(2));
       list.push({
-        id: `prod-${String(prodCounter).padStart(2, '0')}`,
+        id: prodId,
         businessId: bizId,
         ownerId: b.uid,
-        name: `Pek Kombo Istimewa ${b.businessName}`.slice(0, 120),
-        price: Number((b.products[0].price * 1.65).toFixed(2)),
+        name: comboName,
+        price: comboPrice,
         description: `Pakej jimat gabungan pilihan pelanggan daripada ${b.businessName} di ${b.district}.`,
         category: b.products[0].category,
-        imageUrl: b.products[0].imageUrl,
+        imageUrl: resolveUniqueProductImage(
+          prodId,
+          '',
+          comboName,
+          b.category,
+          b.products[0].category,
+          b.district,
+          comboPrice,
+          b.businessName
+        ),
         inStock: true,
         createdAt: '2026-04-02T09:00:00.000Z',
         updatedAt: '2026-11-15T09:00:00.000Z'
@@ -1536,7 +1700,7 @@ export const LIFELIKE_PROGRAMS: YouthProgram[] = [
     date: 'Permohonan Dibuka: 1 - 30 Setiap Bulan',
     location: 'Atas Talian & Hab Usahawan Bachok',
     description: 'Bantuan subsidi sewaan kiosk belia sehingga 50% selama 6 bulan pertama serta pembiayaan mikro permulaan RM3,000 untuk belia Kelantan berumur 18-35 tahun.',
-    organizer: 'Unit Pembangunan Usahawan Belia & Hab Usahawan KBelia',
+    organizer: 'Unit Pembangunan Usahawan Belia & Hab Usahawan K-Belia',
     grantAmount: 'RM3,000 + Subsidi Sewa Kiosk',
     registrationLink: '#',
     imageUrl: programGeranInkubasiImg,
@@ -1581,7 +1745,7 @@ export const LIFELIKE_PROGRAMS: YouthProgram[] = [
     date: '18 Disember 2026 (Jumaat)',
     location: 'Hab Usahawan Jeli & Makmal Teknologi Makanan',
     description: 'Bengkel intensif penyediaan fail permohonan MeSTI, piawaian label nutrisi dan ujian jangka hayat makanan tahan lama.',
-    organizer: 'Unit Pensijilan Kualiti Hab Usahawan KBelia',
+    organizer: 'Unit Pensijilan Kualiti Hab Usahawan K-Belia',
     grantAmount: 'Percuma (Termasuk Kit Sampel)',
     registrationLink: '#',
     imageUrl: maduKelulutHidupImg,
@@ -1626,7 +1790,7 @@ export const LIFELIKE_PROGRAMS: YouthProgram[] = [
     date: '5 – 6 Februari 2027',
     location: 'Hab Agrotek Kuala Krai & Gua Musang',
     description: 'Program inkubasi 6 bulan bagi belia pertanian muda yang ingin memulakan kebun fertigasi moden dan ternakan lebah kelulut berskala komersial.',
-    organizer: 'Kluster Agrotek KBelia Kelantan',
+    organizer: 'Kluster Agrotek K-Belia Kelantan',
     grantAmount: 'Kit Fertigasi RM4,000',
     registrationLink: '#',
     imageUrl: kioskKosongAgroSegarImg,
@@ -1641,7 +1805,7 @@ export const LIFELIKE_PROGRAMS: YouthProgram[] = [
     date: '20 Februari 2027 (Sabtu)',
     location: 'Dewan Latihan Kota Bharu Sentral',
     description: 'Sesi praktikal pengurusan rekod jualan harian, pengasingan akaun bank syarikat dan penyediaan penyata untung rugi mudah.',
-    organizer: 'Panel Akauntan Bertauliah KBelia',
+    organizer: 'Panel Akauntan Bertauliah K-Belia',
     grantAmount: 'Percuma + Sijil Penyertaan',
     registrationLink: '#',
     imageUrl: programGeranInkubasiImg,
@@ -1893,7 +2057,7 @@ export const LIFELIKE_MENTORSHIP_REGISTRATIONS: MentorshipRegistration[] = [
     preferredTime: '10:00 AM - 11:00 AM',
     mode: 'Bersemuka di Kampus',
     status: 'pending',
-    notes: 'Permohonan baharu didaftarkan melalui Kaunter Urusan Pantas Usahawan KBelia.',
+    notes: 'Permohonan baharu didaftarkan melalui Kaunter Urusan Pantas Usahawan K-Belia.',
     mentorActionPlan: '',
     meetingLink: '',
     createdAt: '2026-11-14T09:30:00Z',
@@ -2117,7 +2281,7 @@ export const LIFELIKE_B2B_LISTINGS: B2BListing[] = [
     district: 'Tumpat',
     type: 'supply',
     title: 'Percetakan Pelekat Kalis Minyak, Pouch & Kotak Produk Belia',
-    description: 'Diskaun khas 20% bagi ahli KBelia berdaftar untuk cetakan pelekat label makanan, cawan kopi bercetak dan bunting kiosk.',
+    description: 'Diskaun khas 20% bagi ahli K-Belia berdaftar untuk cetakan pelekat label makanan, cawan kopi bercetak dan bunting kiosk.',
     whatsapp: '60148877123',
     imageUrl: ruangNiagaBannerImg,
     date: '4 hari lepas',
@@ -2231,14 +2395,14 @@ export const LIFELIKE_PORTAL_NEWS: PortalNews[] = [
   {
     id: 'news-demo-01',
     title: 'Permohonan Kiosk Belia Kelantan Sesi 2026 Dibuka Dengan Subsidi Sewaan 50%',
-    summary: 'Hab Usahawan KBelia melancarkan pengambilan baharu tapak kiosk modular di 10 daerah Kelantan untuk usahawan muda berumur 18 hingga 35 tahun.',
-    content: 'Pentadbir Pembangunan Usahawan Belia Kelantan (KBelia) mengumumkan pembukaan permohonan tapak Kiosk Belia Sesi 2026.\n\nInisiatif ini menawarkan subsidi sewaan sehingga 50% bagi tempoh enam bulan pertama bagi membantu usahawan muda memulakan operasi fizikal tanpa beban kos permulaan tinggi.',
+    summary: 'Hab Usahawan K-Belia melancarkan pengambilan baharu tapak kiosk modular di 10 daerah Kelantan untuk usahawan muda berumur 18 hingga 35 tahun.',
+    content: 'Pentadbir Pembangunan Usahawan Belia Kelantan (K-Belia) mengumumkan pembukaan permohonan tapak Kiosk Belia Sesi 2026.\n\nInisiatif ini menawarkan subsidi sewaan sehingga 50% bagi tempoh enam bulan pertama bagi membantu usahawan muda memulakan operasi fizikal tanpa beban kos permulaan tinggi.',
     category: 'Pengumuman',
     imageUrl: kioskKosongRetailFnbImg,
     status: 'published',
     isPinned: true,
     authorId: 'admin-nabil-01',
-    authorName: 'Pentadbir Nabil (Admin KBelia)',
+    authorName: 'Pentadbir Nabil (Admin K-Belia)',
     publishedAt: '2026-11-12T09:00:00.000Z',
     updatedAt: '2026-11-12T09:00:00.000Z',
     createdAt: '2026-11-12T09:00:00.000Z'
@@ -2253,7 +2417,7 @@ export const LIFELIKE_PORTAL_NEWS: PortalNews[] = [
     status: 'published',
     isPinned: false,
     authorId: 'admin-nabil-01',
-    authorName: 'Pentadbir Nabil (Admin KBelia)',
+    authorName: 'Pentadbir Nabil (Admin K-Belia)',
     publishedAt: '2026-11-10T10:30:00.000Z',
     updatedAt: '2026-11-10T10:30:00.000Z',
     createdAt: '2026-11-10T10:30:00.000Z'
@@ -2268,7 +2432,7 @@ export const LIFELIKE_PORTAL_NEWS: PortalNews[] = [
     status: 'published',
     isPinned: false,
     authorId: 'admin-nabil-01',
-    authorName: 'Penganjur Acara KBelia',
+    authorName: 'Penganjur Acara K-Belia',
     publishedAt: '2026-11-08T14:15:00.000Z',
     updatedAt: '2026-11-08T14:15:00.000Z',
     createdAt: '2026-11-08T14:15:00.000Z'
@@ -2283,7 +2447,7 @@ export const LIFELIKE_PORTAL_NEWS: PortalNews[] = [
     status: 'published',
     isPinned: false,
     authorId: 'admin-nabil-01',
-    authorName: 'Unit Teknikal & Fasiliti KBelia',
+    authorName: 'Unit Teknikal & Fasiliti K-Belia',
     publishedAt: '2026-11-05T11:20:00.000Z',
     updatedAt: '2026-11-05T11:20:00.000Z',
     createdAt: '2026-11-05T11:20:00.000Z'
@@ -2320,7 +2484,7 @@ export const LIFELIKE_PORTAL_NEWS: PortalNews[] = [
   },
   {
     id: 'news-demo-07',
-    title: 'Kejayaan 50 Usahawan Muda Berdaftar Menjana Jualan Konsisten Di Bawah KBelia',
+    title: 'Kejayaan 50 Usahawan Muda Berdaftar Menjana Jualan Konsisten Di Bawah K-Belia',
     summary: 'Rangkaian direktori usahawan belia merentasi 10 daerah Kelantan mencatat peningkatan tempahan B2B dan transaksi tanpa tunai.',
     content: 'Kerjasama strategik antara peniaga kopi, batik, agrotek dan pembekal percetakan tempatan berjaya mengurangkan kos bahan mentah sehingga 18%.',
     category: 'Info Terkini',
@@ -2328,7 +2492,7 @@ export const LIFELIKE_PORTAL_NEWS: PortalNews[] = [
     status: 'published',
     isPinned: false,
     authorId: 'admin-nabil-01',
-    authorName: 'Pentadbir Nabil (Admin KBelia)',
+    authorName: 'Pentadbir Nabil (Admin K-Belia)',
     publishedAt: '2026-10-22T09:00:00.000Z',
     updatedAt: '2026-10-22T09:00:00.000Z',
     createdAt: '2026-10-22T09:00:00.000Z'
@@ -2343,7 +2507,7 @@ export const LIFELIKE_PORTAL_NEWS: PortalNews[] = [
     status: 'draft',
     isPinned: false,
     authorId: 'admin-nabil-01',
-    authorName: 'Pentadbir Nabil (Admin KBelia)',
+    authorName: 'Pentadbir Nabil (Admin K-Belia)',
     publishedAt: '',
     updatedAt: '2026-11-15T16:00:00.000Z',
     createdAt: '2026-11-15T16:00:00.000Z'
@@ -2426,7 +2590,7 @@ export const LIFELIKE_COMMUNITY_POSTS: CommunityPost[] = [
   {
     id: 'comm-demo-05',
     title: 'Strategi Naikkan Jualan QR & Pesanan Ulangan Pelanggan Untuk Kiosk Makanan Petang',
-    content: 'Selepas meletakkan kod QR Kad Digital KBelia bersama kad kesetiaan pembelian ke-5 di bungkusan, pelanggan tetap kami meningkat hampir 35%. Kongsikan teknik anda!',
+    content: 'Selepas meletakkan kod QR Kad Digital K-Belia bersama kad kesetiaan pembelian ke-5 di bungkusan, pelanggan tetap kami meningkat hampir 35%. Kongsikan teknik anda!',
     category: 'Pemasaran & Jualan',
     district: 'Kota Bharu',
     authorId: 'belia-06',
@@ -2530,20 +2694,20 @@ export const LIFELIKE_COMMUNITY_POSTS: CommunityPost[] = [
 ];
 
 export const LIFELIKE_COMMUNITY_REPLIES: CommunityReply[] = [
-  { id: 'comm-rep-01', postId: 'comm-demo-01', content: 'Usahawan yang mempunyai rekod Buku Tunai sekurang-kurangnya 2 minggu berturut-turut lebih cepat lulus saringan kerana penilai dapat melihat margin untung bersih.', authorId: 'admin-nabil-01', authorName: 'Pentadbir KBelia', authorRole: 'admin', isAccepted: true, createdAt: '2026-11-10T11:15:00.000Z' },
+  { id: 'comm-rep-01', postId: 'comm-demo-01', content: 'Usahawan yang mempunyai rekod Buku Tunai sekurang-kurangnya 2 minggu berturut-turut lebih cepat lulus saringan kerana penilai dapat melihat margin untung bersih.', authorId: 'admin-nabil-01', authorName: 'Pentadbir K-Belia', authorRole: 'admin', isAccepted: true, createdAt: '2026-11-10T11:15:00.000Z' },
   { id: 'comm-rep-02', postId: 'comm-demo-01', content: 'Terima kasih Dr. Wan Azhar atas panduan jelas ini. Saya sudah muat naik rekod tunai 14 hari di Buku Tunai.', authorId: 'demo-tenant-1', authorName: 'Ahmad Faizul Bin Razak', authorRole: 'user', isAccepted: false, createdAt: '2026-11-11T14:20:00.000Z' },
-  { id: 'comm-rep-03', postId: 'comm-demo-02', content: 'Setiap unit kapsul standard 10x10 dilengkapi soket kuasa 13A dengan MCB berasingan yang mencukupi untuk 1 chiller sederhana dan peralatan minuman ringan.', authorId: 'admin-nabil-01', authorName: 'Pentadbir KBelia', authorRole: 'admin', isAccepted: true, createdAt: '2026-11-11T15:00:00.000Z' },
+  { id: 'comm-rep-03', postId: 'comm-demo-02', content: 'Setiap unit kapsul standard 10x10 dilengkapi soket kuasa 13A dengan MCB berasingan yang mencukupi untuk 1 chiller sederhana dan peralatan minuman ringan.', authorId: 'admin-nabil-01', authorName: 'Pentadbir K-Belia', authorRole: 'admin', isAccepted: true, createdAt: '2026-11-11T15:00:00.000Z' },
   { id: 'comm-rep-04', postId: 'comm-demo-02', content: 'Betul kata Admin. Letakkan chiller di sudut belakang dan paparan QR bayaran di sebelah kiri kaunter supaya barisan bergerak sehala.', authorId: 'belia-06', authorName: 'Nurul Hidayah', authorRole: 'user', isAccepted: false, createdAt: '2026-11-12T08:45:00.000Z' },
-  { id: 'comm-rep-05', postId: 'comm-demo-03', content: 'Syarikat cetak kami di Wakaf Bharu ada menyediakan pelekat kalis minyak saiz custom serta diskaun ahli KBelia. Boleh semak Ruang Niaga!', authorId: 'belia-13', authorName: 'Nik Muhammad Irfan', authorRole: 'user', isAccepted: true, createdAt: '2026-11-12T18:00:00.000Z' },
+  { id: 'comm-rep-05', postId: 'comm-demo-03', content: 'Syarikat cetak kami di Wakaf Bharu ada menyediakan pelekat kalis minyak saiz custom serta diskaun ahli K-Belia. Boleh semak Ruang Niaga!', authorId: 'belia-13', authorName: 'Nik Muhammad Irfan', authorRole: 'user', isAccepted: true, createdAt: '2026-11-12T18:00:00.000Z' },
   { id: 'comm-rep-06', postId: 'comm-demo-04', content: 'Untuk permohonan Geran Benih RM3,000, pendaftaran SSM aktif sudah memadai. Lesen premis diselesaikan selepas kelulusan tapak kapsul.', authorId: 'user-mentor-1', authorName: 'Prof. Madya Dr. Wan Azhar', authorRole: 'mentor', isAccepted: true, createdAt: '2026-11-13T11:05:00.000Z' },
   { id: 'comm-rep-07', postId: 'comm-demo-05', content: 'Cuba gabungkan waktu siaran video pendek jam 4.00 petang dengan tawaran kombo petang untuk pekerja pulang kerja.', authorId: 'user-mentor-1', authorName: 'Prof. Madya Dr. Wan Azhar', authorRole: 'mentor', isAccepted: false, createdAt: '2026-11-14T07:15:00.000Z' },
   { id: 'comm-rep-08', postId: 'comm-demo-05', content: 'Saya di Bachok guna pelekat kod QR Kad Digital pada penutup cawan kopi, berjaya tarik ramai pelanggan ulang pesanan lewat WhatsApp.', authorId: 'demo-tenant-1', authorName: 'Ahmad Faizul Bin Razak', authorRole: 'user', isAccepted: false, createdAt: '2026-11-14T08:30:00.000Z' },
   { id: 'comm-rep-09', postId: 'comm-demo-06', content: 'Setuju sangat! Video belakang tabir proses mencanting batik biasanya mendapat tontonan paling tinggi.', authorId: 'demo-tenant-3', authorName: 'Muhammad Harith Bin Yusoff', authorRole: 'user', isAccepted: false, createdAt: '2026-11-14T15:10:00.000Z' },
   { id: 'comm-rep-10', postId: 'comm-demo-06', content: 'Tahniah Syafiqah, teruskan momentum siaran langsung dengan penyediaan stok saiz siap bungkus.', authorId: 'user-mentor-2', authorName: 'Puan Siti Aminah', authorRole: 'mentor', isAccepted: false, createdAt: '2026-11-14T18:20:00.000Z' },
   { id: 'comm-rep-11', postId: 'comm-demo-07', content: 'Unit Makmal Teknologi Makanan di Hab Jeli ada menyediakan bimbingan ujian sampel berkumpulan dengan subsidi khas.', authorId: 'user-mentor-4', authorName: 'Ts. Dr. Norazila', authorRole: 'mentor', isAccepted: false, createdAt: '2026-11-14T14:00:00.000Z' },
-  { id: 'comm-rep-12', postId: 'comm-demo-07', content: 'Boleh daftar bengkel Halal & label nutrisi 18 Disember nanti di tab Program & Geran untuk semakan percuma.', authorId: 'admin-nabil-01', authorName: 'Pentadbir KBelia', authorRole: 'admin', isAccepted: true, createdAt: '2026-11-14T17:10:00.000Z' },
+  { id: 'comm-rep-12', postId: 'comm-demo-07', content: 'Boleh daftar bengkel Halal & label nutrisi 18 Disember nanti di tab Program & Geran untuk semakan percuma.', authorId: 'admin-nabil-01', authorName: 'Pentadbir K-Belia', authorRole: 'admin', isAccepted: true, createdAt: '2026-11-14T17:10:00.000Z' },
   { id: 'comm-rep-13', postId: 'comm-demo-08', content: 'Wah terbaik inisiatif ini! Saya dari Kampung Laut nak tumpang 4 kotak pek sejuk beku hari Jumaat nanti.', authorId: 'belia-10', authorName: 'Tengku Nor Azlina', authorRole: 'user', isAccepted: false, createdAt: '2026-11-14T19:00:00.000Z' },
-  { id: 'comm-rep-14', postId: 'comm-demo-08', content: 'Inilah semangat jaringan usahawan daerah yang kita mahukan dalam komuniti KBelia!', authorId: 'user-mentor-10', authorName: 'En. Nik Mohd Ridzuan', authorRole: 'mentor', isAccepted: false, createdAt: '2026-11-15T08:00:00.000Z' },
+  { id: 'comm-rep-14', postId: 'comm-demo-08', content: 'Inilah semangat jaringan usahawan daerah yang kita mahukan dalam komuniti K-Belia!', authorId: 'user-mentor-10', authorName: 'En. Nik Mohd Ridzuan', authorRole: 'mentor', isAccepted: false, createdAt: '2026-11-15T08:00:00.000Z' },
   { id: 'comm-rep-15', postId: 'comm-demo-09', content: 'Boleh kongsikan jenis kertas resit thermal yang tahan panas jika diletak berhampiran mesin kopi?', authorId: 'demo-tenant-1', authorName: 'Ahmad Faizul Bin Razak', authorRole: 'user', isAccepted: false, createdAt: '2026-11-15T09:20:00.000Z' },
   { id: 'comm-rep-16', postId: 'comm-demo-09', content: 'Gunakan kertas thermal BPA-free gred tebal 70gsm, tulisan kekal jelas walaupun suhu kaunter panas.', authorId: 'belia-07', authorName: 'Muhammad Farhan Bin Zulkifli', authorRole: 'user', isAccepted: false, createdAt: '2026-11-15T11:00:00.000Z' },
   { id: 'comm-rep-17', postId: 'comm-demo-01', content: 'Jangan lupa pastikan nama pemilik akaun bank syarikat sama dengan penama SSM bagi melancarkan penyaluran geran.', authorId: 'user-mentor-3', authorName: 'En. Khairul Hafiz, CA', authorRole: 'mentor', isAccepted: false, createdAt: '2026-11-14T14:20:00.000Z' },
@@ -2599,7 +2763,7 @@ export const LIFELIKE_YOUTH_EVENTS: YouthEvent[] = [
     time: '9.30 PG - 1.00 PTG',
     district: 'Kota Bharu',
     location: 'Auditorium Hab Digital Kota Bharu',
-    organizer: 'Pusat Hab Usahawan KBelia',
+    organizer: 'Pusat Hab Usahawan K-Belia',
     boothsAvailable: 4,
     totalBooths: 12,
     fee: 'Percuma (Atas Jemputan)',
@@ -2671,7 +2835,7 @@ export const LIFELIKE_YOUTH_EVENTS: YouthEvent[] = [
     time: '9.00 PG - 1.00 PTG',
     district: 'Tumpat',
     location: 'Pusat Komuniti Wakaf Bharu, Tumpat',
-    organizer: 'Studio Belia Multimedia & KBelia Tumpat',
+    organizer: 'Studio Belia Multimedia & K-Belia Tumpat',
     boothsAvailable: 12,
     totalBooths: 25,
     fee: 'Percuma',
@@ -2722,7 +2886,7 @@ export const LIFELIKE_NOTIFICATIONS: YouthNotification[] = [
     title: 'Permohonan Kiosk Aktif',
     message: 'Perjanjian sewaan digital D’Kelate Artisan Coffee & Pastry telah disahkan.',
     category: 'status',
-    sender: 'Admin KBelia',
+    sender: 'Admin K-Belia',
     senderRole: 'admin',
     targetRole: 'youth',
     targetUserId: 'demo-tenant-1',
@@ -2762,9 +2926,9 @@ export const LIFELIKE_NOTIFICATIONS: YouthNotification[] = [
   {
     id: 'notif-04',
     title: 'Rekod Usahawan & Mentor Aktif',
-    message: 'Ekosistem data langsung KBelia Kelantan kini disegerakkan.',
+    message: 'Ekosistem data langsung K-Belia Kelantan kini disegerakkan.',
     category: 'announcement',
-    sender: 'Sistem KBelia',
+    sender: 'Sistem K-Belia',
     senderRole: 'system',
     targetRole: 'admin',
     targetUserId: 'admin-nabil-01',
@@ -2778,7 +2942,7 @@ export const LIFELIKE_NOTIFICATIONS: YouthNotification[] = [
     title: 'Karnival Niaga Belia Kelantan',
     message: 'Tempahan reruai dibuka di Dataran Muhammadi, Kota Bharu.',
     category: 'announcement',
-    sender: 'Admin KBelia',
+    sender: 'Admin K-Belia',
     senderRole: 'admin',
     targetRole: 'all',
     targetUserId: '',

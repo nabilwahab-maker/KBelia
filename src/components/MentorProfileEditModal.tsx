@@ -46,7 +46,7 @@ export const MentorProfileEditModal: React.FC<MentorProfileEditModalProps> = ({
   const isCreating = !mentor;
   const [name, setName] = useState(mentor?.name || '');
   const [title, setTitle] = useState(mentor?.title || '');
-  const [agency, setAgency] = useState(mentor?.agency || 'Hab Usahawan KBelia (Mentor Dalaman)');
+  const [agency, setAgency] = useState(mentor?.agency || 'Hab Usahawan K-Belia (Mentor Dalaman)');
   const [phone, setPhone] = useState(mentor?.phone || '');
   const [email, setEmail] = useState(mentor?.email || '');
   const [avatarUrl, setAvatarUrl] = useState(
@@ -54,7 +54,7 @@ export const MentorProfileEditModal: React.FC<MentorProfileEditModalProps> = ({
       ? mentor.avatarUrl
       : getUniqueDemoAvatarUrl({
           id: mentor?.id || 'mentor-new',
-          fullName: mentor?.name || 'Mentor KBelia',
+          fullName: mentor?.name || 'Mentor K-Belia',
           role: 'mentor'
         })
   );
@@ -108,7 +108,7 @@ export const MentorProfileEditModal: React.FC<MentorProfileEditModalProps> = ({
     if (isOpen) {
       setName(mentor?.name || '');
       setTitle(mentor?.title || '');
-      setAgency(mentor?.agency || 'Hab Usahawan KBelia (Mentor Dalaman)');
+      setAgency(mentor?.agency || 'Hab Usahawan K-Belia (Mentor Dalaman)');
       setPhone(mentor?.phone || '');
       setEmail(mentor?.email || '');
       setAvatarUrl(
@@ -116,7 +116,7 @@ export const MentorProfileEditModal: React.FC<MentorProfileEditModalProps> = ({
           ? mentor.avatarUrl
           : getUniqueDemoAvatarUrl({
               id: mentor?.id || 'mentor-new',
-              fullName: mentor?.name || 'Mentor KBelia',
+              fullName: mentor?.name || 'Mentor K-Belia',
               role: 'mentor'
             })
       );

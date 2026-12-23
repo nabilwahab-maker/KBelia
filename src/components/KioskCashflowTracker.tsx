@@ -6,7 +6,8 @@ import {
   Plus,
   Search,
   Calendar,
-  X
+  X,
+  Trash2
 } from 'lucide-react';
 import { KioskDailySale } from '../types';
 import { useAuth } from '../context/AuthContext';
@@ -38,6 +39,17 @@ import {
   getWorkspaceActiveRowClass
 } from './GoogleWorkspaceSplitPane';
 import { ActionButtonGroup } from './ReferenceTableKit';
+import {
+  BulkActionBar,
+  CompactColumn,
+  CompactDataTable,
+  ListViewModeToggle,
+  SideDetailDrawer,
+  exportRowsToCsv,
+  runBulkChunked,
+  useBulkSelection,
+  useListViewMode
+} from './ScalableListKit';
 
 interface KioskCashflowTrackerProps {
   kioskName?: string;
@@ -70,7 +82,7 @@ const formatMonthLabel = (ym: string, lang: 'ms' | 'en' = 'ms'): string => {
 };
 
 export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
-  kioskName = 'Kiosk Kapsul KBelia',
+  kioskName = 'Kiosk Kapsul K-Belia',
   records: externalRecords
 }) => {
   const { language } = useLanguage();
@@ -116,6 +128,9 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
   });
   const [selectedRecordId, setSelectedRecordId] = useState<string | null>(null);
   const [mobilePreviewOpen, setMobilePreviewOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [isBulkProcessing, setIsBulkProcessing] = useState(false);
+  const [viewMode, setViewMode] = useListViewMode('belia_cashflow', 'split');
 
   useEffect(() => {
     let demoSyncItems: KioskDailySale[] = [];
@@ -252,16 +267,28 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
     });
   }, [salesRecords, salesSearch, monthFilter, categoryFilter, amountFilter, sortBy, sortConfig, language]);
 
-  const salesPagination = usePagination(filteredSortedSales, 7, [
-    salesRecords.length,
-    salesSearch,
-    monthFilter,
-    categoryFilter,
-    amountFilter,
-    sortBy,
-    sortConfig.key,
-    sortConfig.dir
-  ]);
+  const salesPagination = usePagination(
+    filteredSortedSales,
+    7,
+    [
+      salesRecords.length,
+      salesSearch,
+      monthFilter,
+      categoryFilter,
+      amountFilter,
+      sortBy,
+      sortConfig.key,
+      sortConfig.dir
+    ],
+    'belia_cashflow'
+  );
+
+  const cashflowBulk = useBulkSelection(
+    filteredSortedSales,
+    salesPagination.paginatedItems,
+    (r) => r.id,
+    [salesSearch, monthFilter, categoryFilter, amountFilter, sortBy]
+  );
 
   const activeFilterCount =
     (monthFilter !== 'Semua' ? 1 : 0) +
@@ -283,6 +310,20 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
     filteredSortedSales[0] ||
     null;
 
+  const activeSaleIdx = activeSale
+    ? filteredSortedSales.findIndex((r) => r.id === activeSale.id)
+    : -1;
+
+  const navigateSale = (nextIdx: number) => {
+    const target = filteredSortedSales[nextIdx];
+    if (!target) return;
+    setSelectedRecordId(target.id);
+    const targetPage = Math.floor(nextIdx / salesPagination.pageSize) + 1;
+    if (targetPage !== salesPagination.currentPage) {
+      salesPagination.setCurrentPage(targetPage);
+    }
+  };
+
   const handleExportSales = () => {
     const targetList =
       selectedIds.length > 0
@@ -303,7 +344,7 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
     exportSalesToExcel(targetList, kioskName);
     showToast({
       type: 'success',
-      title: isEn ? 'Excel Export Successful' : 'Eksport Excel Berjaya',
+      title: isEn ? 'Excel Export Successful' : 'Export Excel Berjaya',
       message: isEn
         ? `${targetList.length} sales records downloaded as an .xlsx file.`
         : `${targetList.length} rekod jualan telah dimuat turun sebagai fail .xlsx.`
@@ -388,6 +429,154 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
       setValidationError(err?.message || (isEn ? 'Failed to delete record.' : 'Gagal memadam rekod.'));
     }
   };
+
+  const handleBulkExportSalesCsv = () => {
+    const targetList = cashflowBulk.selectedItems;
+    if (targetList.length === 0) return;
+    const rows = targetList.map((r) => {
+      const gross = r.cashSales + r.qrSales;
+      const net = gross - r.expenses;
+      return [
+        r.date,
+        r.cashSales.toFixed(2),
+        r.qrSales.toFixed(2),
+        r.expenses.toFixed(2),
+        gross.toFixed(2),
+        net.toFixed(2),
+        localizeCashflowDisplay(r, language).notes || ''
+      ];
+    });
+    exportRowsToCsv(
+      `aliran_tunai_${new Date().toISOString().slice(0, 10)}.csv`,
+      ['Tarikh', 'Tunai (RM)', 'DuitNow QR (RM)', 'Belanja (RM)', 'Jumlah Kotor (RM)', 'Baki Bersih (RM)', 'Catatan'],
+      rows
+    );
+    showToast({
+      type: 'success',
+      title: isEn ? 'CSV Exported' : 'CSV Dieksport',
+      message: isEn ? `${rows.length} sales record(s) exported to CSV.` : `${rows.length} rekod jualan dieksport ke CSV.`
+    });
+  };
+
+  const handleBulkExportSalesExcel = () => {
+    const targetList = cashflowBulk.selectedItems;
+    if (targetList.length === 0) return;
+    exportSalesToExcel(targetList, kioskName);
+    showToast({
+      type: 'success',
+      title: isEn ? 'Excel Export Successful' : 'Export Excel Berjaya',
+      message: isEn
+        ? `${targetList.length} sales records downloaded as an .xlsx file.`
+        : `${targetList.length} rekod jualan telah dimuat turun sebagai fail .xlsx.`
+    });
+  };
+
+  const handleBulkDeleteSales = () => {
+    const targets = cashflowBulk.selectedItems;
+    if (targets.length === 0) return;
+    confirmDelete({
+      itemName: isEn ? `${targets.length} selected sales records` : `${targets.length} rekod jualan dipilih`,
+      itemType: isEn ? 'Daily Sales Records' : 'Rekod Jualan Harian',
+      onConfirm: async () => {
+        setIsBulkProcessing(true);
+        try {
+          const { succeeded, failed } = await runBulkChunked(targets, async (r) => {
+            await deleteCashflowRecord(r.id, ownerId);
+            removeSaleId(r.id);
+          });
+          const deletedIdSet = new Set(targets.map((t) => t.id));
+          setSalesRecords((prev) => prev.filter((item) => !deletedIdSet.has(item.id)));
+          cashflowBulk.clearSelection();
+          showToast({
+            type: failed > 0 ? 'warning' : 'info',
+            title: isEn ? 'Bulk Delete Complete' : 'Padam Pukal Selesai',
+            message: isEn
+              ? `${succeeded} record(s) deleted${failed > 0 ? `, ${failed} failed` : ''}.`
+              : `${succeeded} rekod dipadam${failed > 0 ? `, ${failed} gagal` : ''}.`
+          });
+        } finally {
+          setIsBulkProcessing(false);
+        }
+      }
+    });
+  };
+
+  const cashflowColumns: CompactColumn<KioskDailySale>[] = [
+    {
+      id: 'date',
+      header: isEn ? 'Date' : 'Tarikh',
+      render: (r) => (
+        <div className="min-w-0 max-w-[180px]">
+          <p className="font-semibold text-slate-900 dark:text-[#F4F1EA] tabular-nums whitespace-nowrap">
+            {formatSaleDate(r.date, language)}
+          </p>
+          <p className="text-[11px] text-slate-500 dark:text-stone-400 truncate md:hidden">
+            {localizeCashflowDisplay(r, language).notes || (isEn ? 'Daily sales' : 'Rekod jualan')}
+          </p>
+        </div>
+      )
+    },
+    {
+      id: 'notes',
+      header: isEn ? 'Notes' : 'Catatan',
+      hideBelowMd: true,
+      render: (r) => (
+        <span className="text-slate-600 dark:text-stone-400 truncate block max-w-[220px]">
+          {localizeCashflowDisplay(r, language).notes || (isEn ? 'Daily sales record' : 'Rekod jualan harian')}
+        </span>
+      )
+    },
+    {
+      id: 'cash',
+      header: isEn ? 'Cash' : 'Tunai',
+      align: 'right',
+      hideOnMobile: true,
+      render: (r) => (
+        <span className="font-mono text-slate-700 dark:text-stone-300 whitespace-nowrap">
+          RM {r.cashSales.toFixed(2)}
+        </span>
+      )
+    },
+    {
+      id: 'qr',
+      header: 'QR',
+      align: 'right',
+      hideOnMobile: true,
+      render: (r) => (
+        <span className="font-mono text-slate-700 dark:text-stone-300 whitespace-nowrap">
+          RM {r.qrSales.toFixed(2)}
+        </span>
+      )
+    },
+    {
+      id: 'expenses',
+      header: isEn ? 'Expenses' : 'Belanja',
+      align: 'right',
+      hideBelowMd: true,
+      render: (r) => (
+        <span className="font-mono text-slate-500 dark:text-stone-400 whitespace-nowrap">
+          RM {r.expenses.toFixed(2)}
+        </span>
+      )
+    },
+    {
+      id: 'net',
+      header: isEn ? 'Net' : 'Bersih',
+      align: 'right',
+      render: (r) => {
+        const net = r.cashSales + r.qrSales - r.expenses;
+        return (
+          <span
+            className={`font-mono font-bold whitespace-nowrap ${
+              net >= 0 ? 'text-[#0B6E52] dark:text-[#34D399]' : 'text-rose-600 dark:text-rose-400'
+            }`}
+          >
+            {net >= 0 ? '+' : ''}RM {net.toFixed(2)}
+          </span>
+        );
+      }
+    }
+  ];
 
   const totalRevenue = salesRecords.reduce((acc, r) => acc + r.cashSales + r.qrSales, 0);
   const totalExpenses = salesRecords.reduce((acc, r) => acc + r.expenses, 0);
@@ -635,10 +824,10 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
                 {
                   label:
                     selectedIds.length > 0
-                      ? `${isEn ? 'Export Excel' : 'Eksport Excel'} (${selectedIds.length})`
+                      ? `${isEn ? 'Export Excel' : 'Export Excel'} (${selectedIds.length})`
                       : isEn
                       ? 'Export Excel'
-                      : 'Eksport Excel',
+                      : 'Export Excel',
                   icon: <Download className="w-3.5 h-3.5" />,
                   tone: 'secondary',
                   onClick: handleExportSales
@@ -663,6 +852,7 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
         onSortChange={(val) => {
           if (val) setSortBy(val);
         }}
+        extraControls={<ListViewModeToggle role="belia" mode={viewMode} onChange={setViewMode} />}
         filterContent={
           <>
             <div>
@@ -742,6 +932,192 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
         }
       />
 
+      {viewMode === 'compact' ? (
+        filteredSortedSales.length === 0 ? (
+          <div className={`rounded-2xl border py-12 px-6 text-center space-y-2 ${beliaTheme.surfaceClass}`}>
+            <Coins className="w-9 h-9 text-slate-400 dark:text-stone-500 mx-auto" />
+            <h4 className="text-sm font-semibold text-slate-900 dark:text-[#F4F1EA]">
+              {salesRecords.length === 0
+                ? (isEn ? 'No Sales Records Yet' : 'Belum Ada Catatan Jualan')
+                : (isEn ? 'No Matching Records Found' : 'Tiada Rekod Padan Dengan Carian')}
+            </h4>
+            {salesRecords.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSalesSearch('');
+                  setMonthFilter('Semua');
+                  setCategoryFilter('all');
+                  setAmountFilter('all');
+                }}
+                className={`text-xs font-semibold hover:underline cursor-pointer ${beliaTheme.accentTextClass}`}
+              >
+                {isEn ? 'Reset Filters' : 'Reset'}
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="space-y-3">
+            <BulkActionBar
+              role="belia"
+              selectedCount={cashflowBulk.selectedCount}
+              totalFilteredCount={filteredSortedSales.length}
+              allPageSelected={cashflowBulk.allPageSelected}
+              allFilteredSelected={cashflowBulk.allFilteredSelected}
+              onSelectAllFiltered={cashflowBulk.selectAllFiltered}
+              onClearSelection={cashflowBulk.clearSelection}
+              onExportCsv={handleBulkExportSalesCsv}
+              isProcessing={isBulkProcessing}
+              actions={[
+                {
+                  label: isEn ? 'Export Excel' : 'Export Excel',
+                  icon: <Download className="w-3.5 h-3.5" />,
+                  tone: 'primary',
+                  onClick: handleBulkExportSalesExcel
+                },
+                {
+                  label: isEn ? 'Delete' : 'Padam',
+                  icon: <Trash2 className="w-3.5 h-3.5" />,
+                  tone: 'danger',
+                  onClick: handleBulkDeleteSales
+                }
+              ]}
+            />
+            <CompactDataTable
+              role="belia"
+              items={salesPagination.paginatedItems}
+              getId={(r) => r.id}
+              columns={cashflowColumns}
+              selectedRowId={drawerOpen ? activeSale?.id : null}
+              onRowClick={(r) => {
+                setSelectedRecordId(r.id);
+                setDrawerOpen(true);
+              }}
+              selectable
+              isChecked={cashflowBulk.isSelected}
+              onToggleOne={cashflowBulk.toggleOne}
+              allPageSelected={cashflowBulk.allPageSelected}
+              somePageSelected={cashflowBulk.somePageSelected}
+              onTogglePage={cashflowBulk.togglePage}
+              footer={
+                <PaginationBar
+                  currentPage={salesPagination.currentPage}
+                  totalItems={salesPagination.totalItems}
+                  itemsPerPage={salesPagination.pageSize}
+                  onPageChange={salesPagination.setCurrentPage}
+                  onPageSizeChange={salesPagination.setPageSize}
+                  itemLabel={isEn ? 'sales records' : 'rekod jualan'}
+                />
+              }
+            />
+            <SideDetailDrawer
+              role="belia"
+              open={drawerOpen && Boolean(activeSale)}
+              onClose={() => setDrawerOpen(false)}
+              title={activeSale ? formatSaleDate(activeSale.date, language) : undefined}
+              positionIndex={activeSaleIdx >= 0 ? activeSaleIdx : undefined}
+              totalCount={filteredSortedSales.length}
+              canPrev={activeSaleIdx > 0}
+              canNext={activeSaleIdx >= 0 && activeSaleIdx < filteredSortedSales.length - 1}
+              onPrev={() => navigateSale(activeSaleIdx - 1)}
+              onNext={() => navigateSale(activeSaleIdx + 1)}
+            >
+              {activeSale && (() => {
+                const displayActiveSale = localizeCashflowDisplay(activeSale, language);
+                const totalSale = activeSale.cashSales + activeSale.qrSales;
+                const net = totalSale - activeSale.expenses;
+                return (
+                  <div>
+                    <SidePreviewHeader
+                      role="belia"
+                      media={
+                        <div className={`w-12 h-12 rounded-2xl border flex items-center justify-center ${beliaTheme.activeMiniBtnClass}`}>
+                          <Coins className="w-5 h-5" />
+                        </div>
+                      }
+                      title={
+                        isEn
+                          ? `Entry for ${formatSaleDate(activeSale.date, language)}`
+                          : `Catatan ${formatSaleDate(activeSale.date, language)}`
+                      }
+                      status={
+                        <span
+                          className={`px-2.5 py-0.5 rounded-lg text-xs font-semibold tabular-nums ${
+                            net >= 0
+                              ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
+                              : 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300'
+                          }`}
+                        >
+                          {net >= 0 ? (isEn ? 'Positive Balance' : 'Baki Positif') : isEn ? 'Deficit Balance' : 'Baki Defisit'}
+                        </span>
+                      }
+                      subtitle={activeSale.businessName || kioskName}
+                      meta={
+                        <>
+                          <span className="font-mono tabular-nums">{activeSale.date}</span>
+                          <span>&middot;</span>
+                          <span className="tabular-nums">
+                            {isEn ? 'Total Sales' : 'Jumlah Jualan'}: RM {totalSale.toFixed(2)}
+                          </span>
+                        </>
+                      }
+                      actions={
+                        <ActionButtonGroup
+                          roleOverride="belia"
+                          onEdit={() => setEditingRecord(activeSale)}
+                          editLabel={isEn ? 'Edit Record' : 'Sunting Rekod'}
+                          onDelete={() =>
+                            confirmDelete({
+                              itemName: `${activeSale.date} - RM ${totalSale.toFixed(2)}`,
+                              itemType: isEn ? 'Daily Sales Record' : 'Rekod Jualan Harian',
+                              onConfirm: () => handleDeleteRecord(activeSale.id)
+                            })
+                          }
+                          deleteLabel={isEn ? 'Delete Record' : 'Padam Rekod'}
+                        />
+                      }
+                    />
+                    <div className="p-4 sm:p-5 space-y-4">
+                      <SidePreviewMetricsStrip
+                        role="belia"
+                        items={[
+                          { label: isEn ? 'Cash Sales' : 'Jualan Tunai', value: `RM ${activeSale.cashSales.toFixed(2)}`, mono: true },
+                          { label: isEn ? 'DuitNow QR Payments' : 'Bayaran DuitNow QR', value: `RM ${activeSale.qrSales.toFixed(2)}`, mono: true },
+                          { label: isEn ? 'Daily Expenses' : 'Perbelanjaan Harian', value: `RM ${activeSale.expenses.toFixed(2)}`, mono: true }
+                        ]}
+                      />
+                      <SidePreviewMetricsStrip
+                        role="belia"
+                        columns={2}
+                        items={[
+                          { label: isEn ? 'Gross Sales Total' : 'Jumlah Jualan Kotor', value: `RM ${totalSale.toFixed(2)}`, mono: true },
+                          {
+                            label: isEn ? 'Daily Net Balance' : 'Baki Bersih Harian',
+                            value: `RM ${net.toFixed(2)}`,
+                            mono: true,
+                            accent: net >= 0
+                          }
+                        ]}
+                      />
+                      <div className="space-y-1.5">
+                        <h5 className="text-xs kbelia-small-caps text-slate-500 dark:text-stone-400">
+                          {isEn ? 'Daily Notes' : 'Catatan Harian'}
+                        </h5>
+                        <div className={`p-3.5 rounded-xl border text-sm text-slate-800 dark:text-stone-200 leading-relaxed whitespace-pre-line ${beliaTheme.surfaceMutedClass} ${beliaTheme.dividerClass}`}>
+                          {displayActiveSale.notes ||
+                            (isEn
+                              ? 'No additional notes recorded for this date.'
+                              : 'Tiada catatan tambahan direkodkan untuk tarikh ini.')}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
+            </SideDetailDrawer>
+          </div>
+        )
+      ) : (
       <GoogleWorkspaceSplitPane
         role="belia"
         leftSelectionScope="cashflow-sales"
@@ -818,7 +1194,7 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
                 }}
                 className={`text-xs font-semibold hover:underline cursor-pointer ${beliaTheme.accentTextClass}`}
               >
-                {isEn ? 'Reset Filters' : 'Set Semula'}
+                {isEn ? 'Reset Filters' : 'Reset'}
               </button>
             </div>
           ) : (
@@ -899,8 +1275,9 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
               variant="compact"
               currentPage={salesPagination.currentPage}
               totalItems={salesPagination.totalItems}
-              itemsPerPage={7}
+              itemsPerPage={salesPagination.pageSize}
               onPageChange={salesPagination.setCurrentPage}
+              onPageSizeChange={salesPagination.setPageSize}
               itemLabel={isEn ? 'sales records' : 'rekod jualan'}
             />
           ) : undefined
@@ -1013,6 +1390,7 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
           })()
         }
       />
+      )}
 
       <EditCashflowModal
         isOpen={Boolean(editingRecord)}

@@ -20,7 +20,9 @@ import {
   Trash2,
   Plus,
   Clock,
-  Download
+  Download,
+  History,
+  ArrowUpRight
 } from 'lucide-react';
 import {
   CapsuleBooking,
@@ -69,6 +71,17 @@ import {
 } from './GoogleWorkspaceSplitPane';
 import { useModalDismiss } from '../hooks/useModalDismiss';
 import { ActionButtonGroup } from './ReferenceTableKit';
+import {
+  BulkActionBar,
+  CompactColumn,
+  CompactDataTable,
+  ListViewModeToggle,
+  SideDetailDrawer,
+  exportRowsToCsv,
+  runBulkChunked,
+  useBulkSelection,
+  useListViewMode
+} from './ScalableListKit';
 
 const adminTheme = getRoleTheme('admin');
 
@@ -105,6 +118,9 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
   const { language } = useLanguage();
   const isEn = language === 'en';
   const [activeTab, setActiveTab] = useState<'overview' | 'grants' | 'facility' | 'audit'>('overview');
+  const [auditLocationFilter, setAuditLocationFilter] = useState<'all' | 'pending' | 'approved' | 'rejected'>('all');
+  const [auditActivityFilter, setAuditActivityFilter] = useState<'all' | 'kiosk' | 'grant' | 'facility'>('all');
+  const [auditVisibleCount, setAuditVisibleCount] = useState(12);
   const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'revision_required' | 'approved' | 'rejected'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [adminNoteInput, setAdminNoteInput] = useState<{ [key: string]: string }>({});
@@ -130,9 +146,14 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
   // Selection states for Google Workspace Split-Pane previews
   const [selectedGrantId, setSelectedGrantId] = useState<string | null>(null);
   const [mobileGrantOpen, setMobileGrantOpen] = useState(false);
+  const [grantDrawerOpen, setGrantDrawerOpen] = useState(false);
 
   const [selectedTicketId, setSelectedTicketId] = useState<string | null>(null);
   const [mobileTicketOpen, setMobileTicketOpen] = useState(false);
+  const [ticketDrawerOpen, setTicketDrawerOpen] = useState(false);
+
+  const [viewMode, setViewMode] = useListViewMode('admin_approval_queue', 'split');
+  const [isBulkProcessing, setIsBulkProcessing] = useState(false);
 
   const [grantSortPreset, setGrantSortPreset] = useState<string>(DEFAULT_SORT_VALUE);
 
@@ -205,18 +226,32 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
     }
   });
 
-  const grantsPagination = usePagination(sortedGrants, 7, [
-    statusFilter,
-    searchQuery,
-    grantSortPreset,
-    sortedGrants.length
-  ]);
-  const ticketsPagination = usePagination(sortedTickets, 7, [
-    ticketSearch,
-    ticketStatusFilter,
-    ticketSortPreset,
-    sortedTickets.length
-  ]);
+  const grantsPagination = usePagination(
+    sortedGrants,
+    7,
+    [statusFilter, searchQuery, grantSortPreset, sortedGrants.length],
+    'admin_grants'
+  );
+  const ticketsPagination = usePagination(
+    sortedTickets,
+    7,
+    [ticketSearch, ticketStatusFilter, ticketSortPreset, sortedTickets.length],
+    'admin_tickets'
+  );
+
+  const grantsBulk = useBulkSelection(
+    sortedGrants,
+    grantsPagination.paginatedItems,
+    (g) => g.id,
+    [statusFilter, searchQuery, grantSortPreset, activeTab]
+  );
+
+  const ticketsBulk = useBulkSelection(
+    sortedTickets,
+    ticketsPagination.paginatedItems,
+    (t) => t.id,
+    [ticketSearch, ticketStatusFilter, ticketSortPreset, activeTab]
+  );
 
   const selectedGrant = useMemo(
     () =>
@@ -235,6 +270,33 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
       null,
     [sortedTickets, selectedTicketId, ticketsPagination.paginatedItems]
   );
+
+  const selectedGrantIdx = selectedGrant
+    ? sortedGrants.findIndex((g) => g.id === selectedGrant.id)
+    : -1;
+  const selectedTicketIdx = selectedTicket
+    ? sortedTickets.findIndex((t) => t.id === selectedTicket.id)
+    : -1;
+
+  const navigateGrant = (nextIdx: number) => {
+    const target = sortedGrants[nextIdx];
+    if (!target) return;
+    setSelectedGrantId(target.id);
+    const targetPage = Math.floor(nextIdx / grantsPagination.pageSize) + 1;
+    if (targetPage !== grantsPagination.currentPage) {
+      grantsPagination.setCurrentPage(targetPage);
+    }
+  };
+
+  const navigateTicket = (nextIdx: number) => {
+    const target = sortedTickets[nextIdx];
+    if (!target) return;
+    setSelectedTicketId(target.id);
+    const targetPage = Math.floor(nextIdx / ticketsPagination.pageSize) + 1;
+    if (targetPage !== ticketsPagination.currentPage) {
+      ticketsPagination.setCurrentPage(targetPage);
+    }
+  };
 
   const handleApproveBooking = async (id: string) => {
     setActionLoading(id);
@@ -275,8 +337,8 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
       endorsementCode: grant.endorsementCode || `PERAKUAN-${grant.id.slice(0, 8).toUpperCase()}`,
       grantApplicationId: grant.id,
       mentorId: grant.endorsedByMentorId || 'mentor-1',
-      mentorName: grant.endorsedByMentorName || 'Panel Mentor KBelia',
-      mentorAgency: 'Hab Usahawan KBelia',
+      mentorName: grant.endorsedByMentorName || 'Panel Mentor K-Belia',
+      mentorAgency: 'Hab Usahawan K-Belia',
       mentorDesignation: 'Panel Penilai & Pembimbing Mentor',
       menteeId: grant.applicantId,
       menteeName: grant.applicantName,
@@ -286,7 +348,7 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
       district: (grant.district as KelantanDistrict) || 'Kota Bharu',
       recommendedAmount: grant.grantAmount || grant.amount || 'RM3,000',
       grantProgramTitle: grant.programTitle,
-      justification: grant.mentorSupportNotes || grant.fundPurpose || 'Permohonan ini telah disemak dan disokong oleh Mentor bertauliah KBelia.',
+      justification: grant.mentorSupportNotes || grant.fundPurpose || 'Permohonan ini telah disemak dan disokong oleh Mentor bertauliah K-Belia.',
       businessReadinessRemark: 'Disahkan layak melalui semakan kesediaan operasi Mentor.',
       issuedAt: (grant.mentorEndorsedAt || grant.updatedAt || new Date().toISOString()).split('T')[0],
       status: 'active'
@@ -319,7 +381,7 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
     }
     setActionLoading(id);
     try {
-      await onApproveGrant(id, adminNoteInput[id] || 'Bantuan dana geran diluluskan oleh panel penilai Hab Usahawan KBelia.');
+      await onApproveGrant(id, adminNoteInput[id] || 'Bantuan dana geran diluluskan oleh panel penilai Hab Usahawan K-Belia.');
     } catch (err: any) {
       if (err?.message === 'MENTOR_ENDORSEMENT_REQUIRED') {
         showToast(
@@ -426,7 +488,7 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
           senderRole: 'admin',
           targetRole: 'youth',
           targetUserId: grant.applicantId,
-          sender: isEn ? 'KBelia Admin' : 'Admin KBelia',
+          sender: isEn ? 'K-Belia Admin' : 'Admin K-Belia',
           actionTab: 'ceed'
         });
       }
@@ -487,6 +549,342 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
     }
   };
 
+  const handleBulkApproveGrants = async () => {
+    const targets = grantsBulk.selectedItems;
+    if (targets.length === 0) return;
+    const eligible = targets.filter((g) => g.mentorEndorsed && g.status !== 'approved');
+    const skippedNotEndorsed = targets.filter((g) => !g.mentorEndorsed).length;
+    if (eligible.length === 0) {
+      showToast(
+        isEn
+          ? 'None of the selected grants are ready for approval (Mentor endorsement required first).'
+          : 'Tiada permohonan dipilih yang boleh diluluskan (Sokongan Mentor wajib dahulu).',
+        'warning'
+      );
+      return;
+    }
+    setIsBulkProcessing(true);
+    try {
+      const { succeeded, failed } = await runBulkChunked(eligible, async (grant) => {
+        await onApproveGrant(
+          grant.id,
+          adminNoteInput[grant.id] || 'Bantuan dana geran diluluskan secara pukal oleh panel penilai Hab Usahawan K-Belia.'
+        );
+      });
+      grantsBulk.clearSelection();
+      onRefresh?.();
+      const skipMsg =
+        skippedNotEndorsed > 0
+          ? isEn
+            ? ` (${skippedNotEndorsed} skipped: awaiting Mentor endorsement)`
+            : ` (${skippedNotEndorsed} dilangkau: tiada sokongan Mentor)`
+          : '';
+      showToast(
+        isEn
+          ? `${succeeded} grant(s) approved${failed > 0 ? `, ${failed} failed` : ''}.${skipMsg}`
+          : `${succeeded} permohonan geran diluluskan${failed > 0 ? `, ${failed} gagal` : ''}.${skipMsg}`,
+        failed > 0 ? 'warning' : 'success'
+      );
+    } finally {
+      setIsBulkProcessing(false);
+    }
+  };
+
+  const handleBulkSetGrantStatus = async (nextStatus: 'pending' | 'revision_required') => {
+    const targets = grantsBulk.selectedItems.filter((g) => g.status !== nextStatus);
+    if (targets.length === 0) return;
+    setIsBulkProcessing(true);
+    try {
+      const { succeeded, failed } = await runBulkChunked(targets, async (grant) => {
+        await updateGrantApplicationStatus(grant.id, nextStatus, grant.adminNotes || '', grant);
+      });
+      grantsBulk.clearSelection();
+      onRefresh?.();
+      showToast(
+        isEn
+          ? `${succeeded} grant(s) updated${failed > 0 ? `, ${failed} failed` : ''}.`
+          : `${succeeded} permohonan geran dikemas kini${failed > 0 ? `, ${failed} gagal` : ''}.`,
+        failed > 0 ? 'warning' : 'success'
+      );
+    } finally {
+      setIsBulkProcessing(false);
+    }
+  };
+
+  const handleBulkExportGrantsCsv = () => {
+    const rows = grantsBulk.selectedItems.map((g) => [
+      g.businessName,
+      g.applicantName,
+      g.programTitle,
+      g.grantAmount,
+      g.district || '',
+      g.status,
+      g.disbursementStatus || 'pending',
+      g.mentorEndorsed ? 'Ya' : 'Tidak',
+      g.endorsedByMentorName || '',
+      g.bankName || '',
+      g.bankAccountNumber || ''
+    ]);
+    exportRowsToCsv(
+      `geran_belia_${new Date().toISOString().slice(0, 10)}.csv`,
+      [
+        'Perniagaan',
+        'Pemohon',
+        'Program Geran',
+        'Nilai Dimohon',
+        'Daerah',
+        'Status',
+        'Agihan Dana',
+        'Sokongan Mentor',
+        'Nama Mentor',
+        'Bank',
+        'No. Akaun'
+      ],
+      rows
+    );
+    showToast(
+      isEn ? `Exported ${rows.length} grant record(s) to CSV.` : `${rows.length} rekod geran dieksport ke CSV.`,
+      'success'
+    );
+  };
+
+  const handleBulkDeleteGrants = () => {
+    const targets = grantsBulk.selectedItems;
+    if (targets.length === 0) return;
+    confirmDelete({
+      itemName: isEn ? `${targets.length} selected grant applications` : `${targets.length} permohonan geran dipilih`,
+      itemType: isEn ? 'Grant Applications' : 'Permohonan Geran',
+      onConfirm: async () => {
+        setIsBulkProcessing(true);
+        try {
+          const { succeeded, failed } = await runBulkChunked(targets, async (g) => {
+            await deleteGrantApplication(g.id);
+          });
+          grantsBulk.clearSelection();
+          onRefresh?.();
+          showToast(
+            isEn
+              ? `${succeeded} grant(s) deleted${failed > 0 ? `, ${failed} failed` : ''}.`
+              : `${succeeded} permohonan geran dipadam${failed > 0 ? `, ${failed} gagal` : ''}.`,
+            failed > 0 ? 'warning' : 'info'
+          );
+        } finally {
+          setIsBulkProcessing(false);
+        }
+      }
+    });
+  };
+
+  const handleBulkTicketStatus = async (nextStatus: MaintenanceTicket['status']) => {
+    const targets = ticketsBulk.selectedItems.filter((t) => t.status !== nextStatus);
+    if (targets.length === 0) return;
+    setIsBulkProcessing(true);
+    try {
+      const { succeeded, failed } = await runBulkChunked(targets, async (ticket) => {
+        if (onUpdateTicketStatus) {
+          await onUpdateTicketStatus(
+            ticket.id,
+            nextStatus,
+            nextStatus === 'resolved'
+              ? (isEn ? 'Repair work completed and verified.' : 'Kerja baik pulih selesai dan disahkan.')
+              : (isEn ? 'Technician assigned for inspection.' : 'Juruteknik telah ditugaskan untuk pemeriksaan.')
+          );
+        } else {
+          await updateMaintenanceTicketStatus(ticket.id, nextStatus, ticket.adminNotes, ticket);
+        }
+      });
+      ticketsBulk.clearSelection();
+      onRefresh?.();
+      showToast(
+        isEn
+          ? `${succeeded} ticket(s) updated${failed > 0 ? `, ${failed} failed` : ''}.`
+          : `${succeeded} tiket aduan dikemas kini${failed > 0 ? `, ${failed} gagal` : ''}.`,
+        failed > 0 ? 'warning' : 'success'
+      );
+    } finally {
+      setIsBulkProcessing(false);
+    }
+  };
+
+  const handleBulkExportTicketsCsv = () => {
+    const rows = ticketsBulk.selectedItems.map((t) => [
+      t.slotCode,
+      t.kioskName,
+      t.issueCategory,
+      t.reporterName,
+      t.reporterPhone || '',
+      localizeTicketStatus(t.status, language),
+      t.description || ''
+    ]);
+    exportRowsToCsv(
+      `tiket_fasiliti_${new Date().toISOString().slice(0, 10)}.csv`,
+      ['Kod Kiosk', 'Nama Kiosk', 'Kategori', 'Pelapor', 'Telefon', 'Status', 'Butiran'],
+      rows
+    );
+    showToast(
+      isEn ? `Exported ${rows.length} ticket(s) to CSV.` : `${rows.length} tiket dieksport ke CSV.`,
+      'success'
+    );
+  };
+
+  const handleBulkDeleteTickets = () => {
+    const targets = ticketsBulk.selectedItems;
+    if (targets.length === 0) return;
+    confirmDelete({
+      itemName: isEn ? `${targets.length} selected maintenance tickets` : `${targets.length} tiket aduan dipilih`,
+      itemType: isEn ? 'Maintenance Tickets' : 'Tiket Aduan Fasiliti',
+      onConfirm: async () => {
+        setIsBulkProcessing(true);
+        try {
+          const { succeeded, failed } = await runBulkChunked(targets, async (t) => {
+            await deleteMaintenanceTicket(t.id);
+          });
+          ticketsBulk.clearSelection();
+          onRefresh?.();
+          showToast(
+            isEn
+              ? `${succeeded} ticket(s) deleted${failed > 0 ? `, ${failed} failed` : ''}.`
+              : `${succeeded} tiket aduan dipadam${failed > 0 ? `, ${failed} gagal` : ''}.`,
+            failed > 0 ? 'warning' : 'info'
+          );
+        } finally {
+          setIsBulkProcessing(false);
+        }
+      }
+    });
+  };
+
+  const grantColumns: CompactColumn<GrantApplication>[] = [
+    {
+      id: 'business',
+      header: isEn ? 'Business / Applicant' : 'Perniagaan / Pemohon',
+      render: (g) => (
+        <div className="min-w-0 max-w-[260px]">
+          <p className="font-semibold text-stone-900 dark:text-[#F5F2EC] truncate">{g.businessName}</p>
+          <p className="text-[11px] text-stone-500 dark:text-stone-400 truncate">
+            {g.applicantName} · {localizeBusinessCategory(g.businessCategory, language)}
+          </p>
+        </div>
+      )
+    },
+    {
+      id: 'program',
+      header: isEn ? 'Grant Program' : 'Program Geran',
+      hideBelowMd: true,
+      render: (g) => (
+        <span className="text-stone-700 dark:text-stone-300 truncate block max-w-[200px]">{g.programTitle}</span>
+      )
+    },
+    {
+      id: 'amount',
+      header: isEn ? 'Amount' : 'Nilai',
+      align: 'right',
+      render: (g) => (
+        <span className="font-mono font-semibold text-stone-900 dark:text-[#F5F2EC] whitespace-nowrap">
+          {g.grantAmount}
+        </span>
+      )
+    },
+    {
+      id: 'endorsement',
+      header: isEn ? 'Mentor' : 'Sokongan Mentor',
+      hideOnMobile: true,
+      render: (g) => (
+        <span
+          className={`text-xs font-semibold whitespace-nowrap ${
+            g.mentorEndorsed
+              ? 'text-emerald-700 dark:text-emerald-400'
+              : 'text-amber-700 dark:text-amber-300'
+          }`}
+        >
+          {g.mentorEndorsed ? (isEn ? 'Endorsed' : 'Disokong') : (isEn ? 'Awaiting' : 'Belum')}
+        </span>
+      )
+    },
+    {
+      id: 'status',
+      header: isEn ? 'Status' : 'Status',
+      align: 'right',
+      render: (g) => (
+        <span
+          className={`text-xs font-semibold whitespace-nowrap ${
+            g.disbursementStatus === 'disbursed' || g.status === 'approved'
+              ? 'text-emerald-700 dark:text-emerald-400'
+              : g.status === 'revision_required' || g.status === 'rejected'
+              ? 'text-rose-700 dark:text-rose-400'
+              : g.status === 'cancelled'
+              ? 'text-stone-500 dark:text-stone-400'
+              : 'text-amber-700 dark:text-amber-300'
+          }`}
+        >
+          {g.disbursementStatus === 'disbursed'
+            ? (isEn ? 'Disbursed' : 'Dana Disalur')
+            : g.status === 'approved'
+            ? (isEn ? 'Approved' : 'Diluluskan')
+            : g.status === 'revision_required'
+            ? (isEn ? 'Needs Revision' : 'Perlu Baiki')
+            : g.status === 'rejected'
+            ? (isEn ? 'Rejected' : 'Ditolak')
+            : g.status === 'cancelled'
+            ? (isEn ? 'Cancelled' : 'Dibatalkan')
+            : (isEn ? 'Pending' : 'Menunggu')}
+        </span>
+      )
+    }
+  ];
+
+  const ticketColumns: CompactColumn<MaintenanceTicket>[] = [
+    {
+      id: 'slot',
+      header: isEn ? 'Kiosk' : 'Kiosk',
+      render: (t) => (
+        <div className="min-w-0 max-w-[240px]">
+          <p className="font-semibold text-stone-900 dark:text-[#F5F2EC] truncate">
+            <span className="font-mono">{t.slotCode}</span> · {t.kioskName}
+          </p>
+          <p className="text-[11px] text-stone-500 dark:text-stone-400 truncate sm:hidden">{t.issueCategory}</p>
+        </div>
+      )
+    },
+    {
+      id: 'category',
+      header: isEn ? 'Category' : 'Kategori',
+      hideOnMobile: true,
+      render: (t) => (
+        <span className="text-stone-700 dark:text-stone-300 truncate block max-w-[180px]">{t.issueCategory}</span>
+      )
+    },
+    {
+      id: 'reporter',
+      header: isEn ? 'Reporter' : 'Pelapor',
+      hideBelowMd: true,
+      render: (t) => (
+        <span className="text-stone-600 dark:text-stone-400 whitespace-nowrap">
+          {t.reporterName}
+          {t.reporterPhone ? ` · ${t.reporterPhone}` : ''}
+        </span>
+      )
+    },
+    {
+      id: 'status',
+      header: isEn ? 'Status' : 'Status',
+      align: 'right',
+      render: (t) => (
+        <span
+          className={`text-xs font-semibold whitespace-nowrap ${
+            t.status === 'resolved'
+              ? 'text-emerald-700 dark:text-emerald-400'
+              : t.status === 'in_progress'
+              ? 'text-[#9A5628] dark:text-[#D98A4E]'
+              : 'text-amber-700 dark:text-amber-300'
+          }`}
+        >
+          {localizeTicketStatus(t.status, language)}
+        </span>
+      )
+    }
+  ];
+
   // State for Official Approval Report Modal
   const [showOfficialReport, setShowOfficialReport] = useState(false);
 
@@ -496,12 +894,296 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
     Boolean(actionLoading)
   );
 
-  // District Demand Calculation
-  const districtDemandCount: { [key: string]: number } = {};
-  bookings.forEach(b => {
-    const loc = b.hubLocation || 'Lain-lain';
-    districtDemandCount[loc] = (districtDemandCount[loc] || 0) + 1;
-  });
+  // Location Demand Aggregation (with status breakdown & vacant slot matching)
+  const locationDemandRows = useMemo(() => {
+    const fallbackLabel = isEn ? 'Others' : 'Lain-lain';
+    const map = new Map<
+      string,
+      {
+        location: string;
+        total: number;
+        approved: number;
+        pending: number;
+        rejected: number;
+        cancelled: number;
+      }
+    >();
+
+    bookings.forEach(b => {
+      const loc = b.hubLocation?.trim() || fallbackLabel;
+      const current = map.get(loc) || {
+        location: loc,
+        total: 0,
+        approved: 0,
+        pending: 0,
+        rejected: 0,
+        cancelled: 0
+      };
+      current.total += 1;
+      if (b.status === 'approved') current.approved += 1;
+      else if (b.status === 'pending') current.pending += 1;
+      else if (b.status === 'rejected') current.rejected += 1;
+      else if (b.status === 'cancelled') current.cancelled += 1;
+      map.set(loc, current);
+    });
+
+    const totalBookingsCount = bookings.length;
+
+    return Array.from(map.values())
+      .map(entry => {
+        const locLower = entry.location.toLowerCase();
+        const matchedSlots = slots.filter(
+          s =>
+            s.hubLocation?.trim().toLowerCase() === locLower ||
+            (s.district && locLower.includes(s.district.toLowerCase()))
+        );
+        const availableSlots = matchedSlots.filter(s => s.status === 'available').length;
+        const barTotal = entry.approved + entry.pending + entry.rejected;
+        const decidedCount = entry.approved + entry.rejected;
+        const approvalRate = decidedCount > 0 ? Math.round((entry.approved / decidedCount) * 100) : null;
+        const sharePercent = totalBookingsCount > 0 ? Math.round((entry.total / totalBookingsCount) * 100) : 0;
+
+        return {
+          ...entry,
+          barTotal,
+          approvalRate,
+          sharePercent,
+          availableSlots,
+          matchedSlotCount: matchedSlots.length
+        };
+      })
+      .sort((a, b) => b.total - a.total || b.pending - a.pending || a.location.localeCompare(b.location));
+  }, [bookings, slots, isEn]);
+
+  const filteredLocationRows = useMemo(() => {
+    if (auditLocationFilter === 'all') return locationDemandRows;
+    return locationDemandRows
+      .filter(row => row[auditLocationFilter] > 0)
+      .sort((a, b) => b[auditLocationFilter] - a[auditLocationFilter] || b.total - a.total || a.location.localeCompare(b.location));
+  }, [locationDemandRows, auditLocationFilter]);
+
+  // Unified Real Activity & Decisions Feed
+  const auditActivityItems = useMemo(() => {
+    type AuditTone = 'emerald' | 'amber' | 'rose' | 'blue' | 'stone';
+    interface AuditActivityItem {
+      id: string;
+      category: 'kiosk' | 'grant' | 'facility';
+      title: string;
+      decisionLabel: string;
+      tone: AuditTone;
+      referenceCode?: string;
+      subtitle: string;
+      note?: string;
+      timestampMs: number;
+      formattedTime: string;
+      isDecision: boolean;
+      targetTab: 'overview' | 'grants' | 'facility';
+      targetId?: string;
+    }
+
+    const locale = isEn ? 'en-MY' : 'ms-MY';
+    const formatter = new Intl.DateTimeFormat(locale, {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit'
+    });
+
+    const parseTime = (value?: string): { ms: number; label: string } => {
+      if (!value) return { ms: 0, label: isEn ? 'Date unavailable' : 'Tarikh tidak direkodkan' };
+      const ms = Date.parse(value);
+      if (Number.isNaN(ms)) return { ms: 0, label: value };
+      return { ms, label: formatter.format(new Date(ms)) };
+    };
+
+    const items: AuditActivityItem[] = [];
+
+    bookings.forEach(b => {
+      let decisionLabel = isEn ? 'New Kiosk Application' : 'Permohonan Kiosk Baharu';
+      let tone: AuditTone = 'amber';
+      let isDecision = false;
+
+      if (b.status === 'approved' && b.paymentStatus === 'paid') {
+        decisionLabel = isEn ? 'Kiosk Approved · Paid' : 'Kiosk Lulus · Lunas';
+        tone = 'emerald';
+        isDecision = true;
+      } else if (b.status === 'approved') {
+        decisionLabel = isEn ? 'Kiosk Approved' : 'Kiosk Lulus';
+        tone = 'emerald';
+        isDecision = true;
+      } else if (b.status === 'rejected') {
+        decisionLabel = isEn ? 'Kiosk Rejected' : 'Kiosk Ditolak';
+        tone = 'rose';
+        isDecision = true;
+      } else if (b.status === 'cancelled') {
+        decisionLabel = isEn ? 'Booking Cancelled' : 'Tempahan Dibatalkan';
+        tone = 'stone';
+        isDecision = true;
+      }
+
+      const rawTime = b.status === 'approved' && b.paymentStatus === 'paid' && b.paidAt
+        ? b.paidAt
+        : (b.updatedAt || b.createdAt);
+      const parsed = parseTime(rawTime);
+
+      items.push({
+        id: `kiosk-${b.id}`,
+        category: 'kiosk',
+        title: b.businessName || b.applicantName,
+        decisionLabel,
+        tone,
+        referenceCode: b.slotCode,
+        subtitle: `${b.applicantName} · ${b.hubLocation}`,
+        note: b.adminNotes?.trim() || undefined,
+        timestampMs: parsed.ms,
+        formattedTime: parsed.label,
+        isDecision,
+        targetTab: 'overview',
+        targetId: b.id
+      });
+    });
+
+    grantApplications.forEach(g => {
+      let decisionLabel = isEn ? 'New Grant Application' : 'Permohonan Geran Baharu';
+      let tone: AuditTone = 'amber';
+      let isDecision = false;
+
+      if (g.disbursementStatus === 'disbursed') {
+        decisionLabel = isEn ? 'Grant Disbursed' : 'Geran Disalurkan';
+        tone = 'emerald';
+        isDecision = true;
+      } else if (g.status === 'approved') {
+        decisionLabel = isEn ? 'Grant Approved' : 'Geran Diluluskan';
+        tone = 'emerald';
+        isDecision = true;
+      } else if (g.status === 'revision_required') {
+        decisionLabel = isEn ? 'Revision Required' : 'Perlu Semakan Semula';
+        tone = 'amber';
+        isDecision = true;
+      } else if (g.status === 'rejected') {
+        decisionLabel = isEn ? 'Grant Rejected' : 'Geran Ditolak';
+        tone = 'rose';
+        isDecision = true;
+      } else if (g.status === 'cancelled') {
+        decisionLabel = isEn ? 'Grant Cancelled' : 'Geran Dibatalkan';
+        tone = 'stone';
+        isDecision = true;
+      }
+
+      const rawTime = g.disbursedAt || g.updatedAt || g.createdAt;
+      const parsed = parseTime(rawTime);
+
+      items.push({
+        id: `grant-${g.id}`,
+        category: 'grant',
+        title: g.businessName || g.applicantName,
+        decisionLabel,
+        tone,
+        referenceCode: g.disbursementRef || g.grantAmount || g.amount,
+        subtitle: `${g.applicantName} · ${g.programTitle}`,
+        note: g.adminNotes?.trim() || undefined,
+        timestampMs: parsed.ms,
+        formattedTime: parsed.label,
+        isDecision,
+        targetTab: 'grants',
+        targetId: g.id
+      });
+    });
+
+    grantEndorsements.forEach(e => {
+      const parsed = parseTime(e.updatedAt || e.issuedAt);
+      const isRevoked = e.status === 'revoked';
+
+      items.push({
+        id: `endorse-${e.id}`,
+        category: 'grant',
+        title: e.businessName || e.menteeName,
+        decisionLabel: isRevoked
+          ? (isEn ? 'Endorsement Revoked' : 'Perakuan Ditarik Balik')
+          : (isEn ? 'Mentor Endorsement Issued' : 'Perakuan Mentor Dikeluarkan'),
+        tone: isRevoked ? 'rose' : 'blue',
+        referenceCode: e.endorsementCode,
+        subtitle: `${isEn ? 'Mentor' : 'Mentor'}: ${e.mentorName} · ${e.recommendedAmount}`,
+        note: e.businessReadinessRemark?.trim() || undefined,
+        timestampMs: parsed.ms,
+        formattedTime: parsed.label,
+        isDecision: true,
+        targetTab: 'grants',
+        targetId: e.grantApplicationId
+      });
+    });
+
+    maintenanceTickets.forEach(t => {
+      let decisionLabel = isEn ? 'Ticket Received' : 'Aduan Diterima';
+      let tone: AuditTone = 'stone';
+      let isDecision = false;
+
+      if (t.status === 'resolved') {
+        decisionLabel = isEn ? 'Ticket Resolved' : 'Tiket Selesai';
+        tone = 'emerald';
+        isDecision = true;
+      } else if (t.status === 'in_progress') {
+        decisionLabel = isEn ? 'In Progress' : 'Sedang Dibaiki';
+        tone = 'amber';
+        isDecision = true;
+      }
+
+      const parsed = parseTime(t.updatedAt || t.createdAt);
+
+      items.push({
+        id: `ticket-${t.id}`,
+        category: 'facility',
+        title: t.issueCategory,
+        decisionLabel,
+        tone,
+        referenceCode: t.slotCode,
+        subtitle: `${t.kioskName} · ${t.reporterName}`,
+        note: t.adminNotes?.trim() || undefined,
+        timestampMs: parsed.ms,
+        formattedTime: parsed.label,
+        isDecision,
+        targetTab: 'facility',
+        targetId: t.id
+      });
+    });
+
+    return items.sort((a, b) => b.timestampMs - a.timestampMs);
+  }, [bookings, grantApplications, grantEndorsements, maintenanceTickets, isEn]);
+
+  const filteredAuditActivities = useMemo(() => {
+    if (auditActivityFilter === 'all') return auditActivityItems;
+    return auditActivityItems.filter(item => item.category === auditActivityFilter);
+  }, [auditActivityItems, auditActivityFilter]);
+
+  const auditSummary = useMemo(() => {
+    const pendingBookings = bookings.filter(b => b.status === 'pending').length;
+    const pendingGrants = grantApplications.filter(g => g.status === 'pending').length;
+    const openTickets = maintenanceTickets.filter(t => t.status !== 'resolved').length;
+    const topLocation = locationDemandRows[0] || null;
+    const recordedDecisions = auditActivityItems.filter(item => item.isDecision).length;
+    return {
+      totalBookings: bookings.length,
+      totalPending: pendingBookings + pendingGrants + openTickets,
+      pendingBookings,
+      pendingGrants,
+      openTickets,
+      topLocation,
+      recordedDecisions,
+      totalActivities: auditActivityItems.length
+    };
+  }, [bookings, grantApplications, maintenanceTickets, locationDemandRows, auditActivityItems]);
+
+  const handleOpenAuditActivity = (targetTab: 'overview' | 'grants' | 'facility', targetId?: string) => {
+    setActiveTab(targetTab);
+    if (targetTab === 'grants' && targetId) {
+      setSelectedGrantId(targetId);
+      setMobileGrantOpen(true);
+    } else if (targetTab === 'facility' && targetId) {
+      setSelectedTicketId(targetId);
+      setMobileTicketOpen(true);
+    }
+  };
 
   return (
     <div className={`rounded-3xl border p-5 md:p-6 shadow-xs overflow-visible animate-dashboard-tab ${adminTheme.surfaceClass}`}>
@@ -572,7 +1254,7 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
             }`}
           >
             <TrendingUp className="w-3.5 h-3.5" />
-            <TabLabel text={isEn ? 'Audit Map' : 'Peta Audit'} />
+            <TabLabel text={isEn ? 'Demand Analytics & Admin Audit' : 'Analitik Permintaan & Audit Admin'} />
           </button>
         </div>
 
@@ -921,6 +1603,7 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
             sortOptions={grantSortOptions}
             sortValue={grantSortPreset}
             onSortChange={setGrantSortPreset}
+            extraControls={<ListViewModeToggle role="admin" mode={viewMode} onChange={setViewMode} />}
             filterContent={
               <div>
                 <span className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1.5">
@@ -973,9 +1656,220 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                   }}
                   className={`mt-1 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold cursor-pointer ${adminTheme.secondaryButtonClass}`}
                 >
-                  {isEn ? 'Reset' : 'Set Semula'}
+                  {isEn ? 'Reset' : 'Reset'}
                 </button>
               )}
+            </div>
+          ) : viewMode === 'compact' ? (
+            <div className="space-y-3">
+              <BulkActionBar
+                role="admin"
+                selectedCount={grantsBulk.selectedCount}
+                totalFilteredCount={sortedGrants.length}
+                allPageSelected={grantsBulk.allPageSelected}
+                allFilteredSelected={grantsBulk.allFilteredSelected}
+                onSelectAllFiltered={grantsBulk.selectAllFiltered}
+                onClearSelection={grantsBulk.clearSelection}
+                onExportCsv={handleBulkExportGrantsCsv}
+                isProcessing={isBulkProcessing}
+                actions={[
+                  {
+                    label: isEn ? 'Approve Eligible' : 'Luluskan Layak',
+                    icon: <CheckCircle2 className="w-3.5 h-3.5" />,
+                    tone: 'primary',
+                    onClick: handleBulkApproveGrants
+                  },
+                  {
+                    label: isEn ? 'Needs Revision' : 'Perlu Baiki',
+                    icon: <Clock className="w-3.5 h-3.5" />,
+                    tone: 'secondary',
+                    onClick: () => handleBulkSetGrantStatus('revision_required')
+                  },
+                  {
+                    label: isEn ? 'Delete' : 'Padam',
+                    icon: <Trash2 className="w-3.5 h-3.5" />,
+                    tone: 'danger',
+                    onClick: handleBulkDeleteGrants
+                  }
+                ]}
+              />
+              <CompactDataTable
+                role="admin"
+                items={grantsPagination.paginatedItems}
+                getId={(g) => g.id}
+                columns={grantColumns}
+                selectedRowId={grantDrawerOpen ? selectedGrant?.id : null}
+                onRowClick={(grant) => {
+                  setSelectedGrantId(grant.id);
+                  setGrantDrawerOpen(true);
+                }}
+                selectable
+                isChecked={grantsBulk.isSelected}
+                onToggleOne={grantsBulk.toggleOne}
+                allPageSelected={grantsBulk.allPageSelected}
+                somePageSelected={grantsBulk.somePageSelected}
+                onTogglePage={grantsBulk.togglePage}
+                footer={
+                  <PaginationBar
+                    currentPage={grantsPagination.currentPage}
+                    totalItems={grantsPagination.totalItems}
+                    itemsPerPage={grantsPagination.pageSize}
+                    onPageChange={grantsPagination.setCurrentPage}
+                    onPageSizeChange={grantsPagination.setPageSize}
+                    itemLabel={isEn ? 'grant applications' : 'permohonan geran'}
+                    accent="amber"
+                  />
+                }
+              />
+              <SideDetailDrawer
+                role="admin"
+                open={grantDrawerOpen && Boolean(selectedGrant)}
+                onClose={() => setGrantDrawerOpen(false)}
+                title={selectedGrant?.businessName}
+                positionIndex={selectedGrantIdx >= 0 ? selectedGrantIdx : undefined}
+                totalCount={sortedGrants.length}
+                canPrev={selectedGrantIdx > 0}
+                canNext={selectedGrantIdx >= 0 && selectedGrantIdx < sortedGrants.length - 1}
+                onPrev={() => navigateGrant(selectedGrantIdx - 1)}
+                onNext={() => navigateGrant(selectedGrantIdx + 1)}
+              >
+                {selectedGrant && (
+                  <div>
+                    <SidePreviewHeader
+                      role="admin"
+                      media={
+                        <div className={`w-12 h-12 rounded-xl border flex items-center justify-center ${adminTheme.activeMiniBtnClass}`}>
+                          <Coins className="w-5 h-5" />
+                        </div>
+                      }
+                      title={selectedGrant.businessName}
+                      status={
+                        <span
+                          className={`px-2.5 py-0.5 rounded-lg text-[11px] font-bold ${
+                            selectedGrant.disbursementStatus === 'disbursed' || selectedGrant.status === 'approved'
+                              ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                              : selectedGrant.status === 'revision_required' || selectedGrant.status === 'rejected'
+                              ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
+                              : selectedGrant.status === 'cancelled'
+                              ? 'bg-stone-500/15 text-stone-600 dark:text-stone-300'
+                              : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                          }`}
+                        >
+                          {selectedGrant.disbursementStatus === 'disbursed'
+                            ? (isEn ? 'Disbursed' : 'Dana Disalur')
+                            : selectedGrant.status === 'approved'
+                            ? (isEn ? 'Approved' : 'Diluluskan')
+                            : selectedGrant.status === 'revision_required'
+                            ? (isEn ? 'Needs Revision' : 'Perlu Baiki')
+                            : selectedGrant.status === 'rejected'
+                            ? (isEn ? 'Rejected' : 'Ditolak')
+                            : selectedGrant.status === 'cancelled'
+                            ? (isEn ? 'Cancelled' : 'Dibatalkan')
+                            : (isEn ? 'Pending Review' : 'Menunggu Semakan')}
+                        </span>
+                      }
+                      subtitle={selectedGrant.programTitle}
+                      meta={
+                        <>
+                          <span>{selectedGrant.applicantName}</span>
+                          <span>·</span>
+                          <span><AcronymText text={localizeBusinessCategory(selectedGrant.businessCategory, language)} /></span>
+                          <span>·</span>
+                          <span>
+                            <span className="kbelia-acro">SSM</span>:{' '}
+                            {selectedGrant.ssmNumber ? (
+                              <MiddleTruncate text={selectedGrant.ssmNumber} startChars={8} endChars={5} />
+                            ) : (
+                              (isEn ? 'Exempted' : 'Dikecualikan')
+                            )}
+                          </span>
+                        </>
+                      }
+                      actions={
+                        <ActionButtonGroup
+                          roleOverride="admin"
+                          primaryActions={[
+                            {
+                              label: isEn ? 'Approve' : 'Luluskan',
+                              icon: <CheckCircle2 className="w-3.5 h-3.5" />,
+                              tone: 'primary',
+                              disabled: actionLoading === selectedGrant.id || selectedGrant.status === 'approved' || !selectedGrant.mentorEndorsed,
+                              onClick: () => handleApproveGrant(selectedGrant.id)
+                            },
+                            {
+                              label: isEn ? 'Reject' : 'Tolak',
+                              icon: <XCircle className="w-3.5 h-3.5" />,
+                              tone: 'danger',
+                              disabled: actionLoading === selectedGrant.id || selectedGrant.status === 'rejected',
+                              onClick: () =>
+                                setRejectModalData({
+                                  type: 'grant',
+                                  id: selectedGrant.id,
+                                  name: selectedGrant.applicantName,
+                                  business: selectedGrant.businessName,
+                                  slotOrProgram: `${selectedGrant.programTitle} (${selectedGrant.grantAmount})`
+                                })
+                            }
+                          ]}
+                          onEdit={() => setEditingGrant(selectedGrant)}
+                          editLabel={isEn ? 'Edit Record' : 'Sunting Rekod'}
+                          onDelete={() =>
+                            confirmDelete({
+                              itemName: `${selectedGrant.businessName} (${selectedGrant.programTitle})`,
+                              itemType: isEn ? 'Grant Application' : 'Permohonan Geran',
+                              onConfirm: () => handleDeleteGrantRecord(selectedGrant)
+                            })
+                          }
+                          deleteLabel={isEn ? 'Delete Record' : 'Padam Rekod'}
+                        />
+                      }
+                    />
+                    <div className="p-4 sm:p-5 space-y-4">
+                      <SidePreviewMetricsStrip
+                        role="admin"
+                        columns={3}
+                        items={[
+                          { label: isEn ? 'Requested Grant Amount' : 'Nilai Geran Dimohon', value: selectedGrant.grantAmount, accent: true, mono: true },
+                          { label: isEn ? 'Recipient Bank' : 'Bank Penerima', value: selectedGrant.bankName || '-' },
+                          { label: isEn ? 'Bank Account No.' : 'Nombor Akaun Bank', value: selectedGrant.bankAccountNumber || '-', mono: true }
+                        ]}
+                      />
+                      {selectedGrant.mentorEndorsed && (
+                        <button
+                          type="button"
+                          onClick={() => void handleDownloadGrantEndorsementPdf(selectedGrant)}
+                          className={`w-full px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer ${adminTheme.secondaryButtonClass}`}
+                        >
+                          <Download className="w-3.5 h-3.5" />
+                          <span>{isEn ? 'Download Endorsement Letter (PDF)' : 'Muat Turun Surat Sokongan (PDF)'}</span>
+                        </button>
+                      )}
+                      {selectedGrant.fundPurpose && (
+                        <div className={`p-3.5 rounded-xl border ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
+                          <span className="text-[11px] font-semibold kbelia-small-caps text-stone-500 dark:text-stone-400 block mb-1">
+                            {isEn ? 'Proposed Fund Usage' : 'Cadangan Penggunaan Dana'}
+                          </span>
+                          <p className="text-sm text-stone-900 dark:text-[#F5F2EC] leading-relaxed kbelia-prose">
+                            {selectedGrant.fundPurpose}
+                          </p>
+                        </div>
+                      )}
+                      <div className={`p-3.5 rounded-xl border space-y-2.5 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
+                        <label className="text-[11px] font-semibold kbelia-small-caps text-stone-500 dark:text-stone-400 block">
+                          {isEn ? 'Officer Remarks' : 'Catatan Pegawai'}
+                        </label>
+                        <input
+                          type="text"
+                          placeholder={isEn ? 'Enter officer remarks' : 'Masukkan catatan pegawai'}
+                          value={adminNoteInput[selectedGrant.id] ?? (selectedGrant.adminNotes || '')}
+                          onChange={(e) => setAdminNoteInput({ ...adminNoteInput, [selectedGrant.id]: e.target.value })}
+                          className={`w-full px-3 py-2 rounded-xl text-sm border focus:outline-none ${adminTheme.inputClass}`}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </SideDetailDrawer>
             </div>
           ) : (
             <GoogleWorkspaceSplitPane
@@ -996,7 +1890,7 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                       }}
                       className={`font-bold hover:underline cursor-pointer ${adminTheme.accentTextClass}`}
                     >
-                      {isEn ? 'Reset' : 'Set Semula'}
+                      {isEn ? 'Reset' : 'Reset'}
                     </button>
                   )}
                 </div>
@@ -1079,8 +1973,9 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                 <PaginationBar
                   currentPage={grantsPagination.currentPage}
                   totalItems={grantsPagination.totalItems}
-                  itemsPerPage={7}
+                  itemsPerPage={grantsPagination.pageSize}
                   onPageChange={grantsPagination.setCurrentPage}
+                  onPageSizeChange={grantsPagination.setPageSize}
                   itemLabel={isEn ? 'grant applications' : 'permohonan geran'}
                   accent="amber"
                 />
@@ -1403,6 +2298,7 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
               sortOptions={ticketSortOptions}
               sortValue={ticketSortPreset}
               onSortChange={setTicketSortPreset}
+              extraControls={<ListViewModeToggle role="admin" mode={viewMode} onChange={setViewMode} />}
               filterContent={
                 <div>
                   <span className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1.5">
@@ -1457,8 +2353,171 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                   }}
                   className={`mt-1 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold border cursor-pointer ${adminTheme.secondaryButtonClass}`}
                 >
-                  {isEn ? 'Reset' : 'Set Semula'}
+                  {isEn ? 'Reset' : 'Reset'}
                 </button>
+              </div>
+            ) : viewMode === 'compact' ? (
+              <div className="space-y-3">
+                <BulkActionBar
+                  role="admin"
+                  selectedCount={ticketsBulk.selectedCount}
+                  totalFilteredCount={sortedTickets.length}
+                  allPageSelected={ticketsBulk.allPageSelected}
+                  allFilteredSelected={ticketsBulk.allFilteredSelected}
+                  onSelectAllFiltered={ticketsBulk.selectAllFiltered}
+                  onClearSelection={ticketsBulk.clearSelection}
+                  onExportCsv={handleBulkExportTicketsCsv}
+                  isProcessing={isBulkProcessing}
+                  actions={[
+                    {
+                      label: isEn ? 'Mark In Progress' : 'Sedang Dibaiki',
+                      icon: <Wrench className="w-3.5 h-3.5" />,
+                      tone: 'secondary',
+                      onClick: () => handleBulkTicketStatus('in_progress')
+                    },
+                    {
+                      label: isEn ? 'Mark Resolved' : 'Selesai',
+                      icon: <CheckCircle2 className="w-3.5 h-3.5" />,
+                      tone: 'primary',
+                      onClick: () => handleBulkTicketStatus('resolved')
+                    },
+                    {
+                      label: isEn ? 'Delete' : 'Padam',
+                      icon: <Trash2 className="w-3.5 h-3.5" />,
+                      tone: 'danger',
+                      onClick: handleBulkDeleteTickets
+                    }
+                  ]}
+                />
+                <CompactDataTable
+                  role="admin"
+                  items={ticketsPagination.paginatedItems}
+                  getId={(t) => t.id}
+                  columns={ticketColumns}
+                  selectedRowId={ticketDrawerOpen ? selectedTicket?.id : null}
+                  onRowClick={(ticket) => {
+                    setSelectedTicketId(ticket.id);
+                    setTicketDrawerOpen(true);
+                  }}
+                  selectable
+                  isChecked={ticketsBulk.isSelected}
+                  onToggleOne={ticketsBulk.toggleOne}
+                  allPageSelected={ticketsBulk.allPageSelected}
+                  somePageSelected={ticketsBulk.somePageSelected}
+                  onTogglePage={ticketsBulk.togglePage}
+                  footer={
+                    <PaginationBar
+                      currentPage={ticketsPagination.currentPage}
+                      totalItems={ticketsPagination.totalItems}
+                      itemsPerPage={ticketsPagination.pageSize}
+                      onPageChange={ticketsPagination.setCurrentPage}
+                      onPageSizeChange={ticketsPagination.setPageSize}
+                      itemLabel={isEn ? 'tickets' : 'tiket aduan'}
+                      accent="amber"
+                    />
+                  }
+                />
+                <SideDetailDrawer
+                  role="admin"
+                  open={ticketDrawerOpen && Boolean(selectedTicket)}
+                  onClose={() => setTicketDrawerOpen(false)}
+                  title={selectedTicket ? `${selectedTicket.slotCode} · ${selectedTicket.issueCategory}` : undefined}
+                  positionIndex={selectedTicketIdx >= 0 ? selectedTicketIdx : undefined}
+                  totalCount={sortedTickets.length}
+                  canPrev={selectedTicketIdx > 0}
+                  canNext={selectedTicketIdx >= 0 && selectedTicketIdx < sortedTickets.length - 1}
+                  onPrev={() => navigateTicket(selectedTicketIdx - 1)}
+                  onNext={() => navigateTicket(selectedTicketIdx + 1)}
+                >
+                  {selectedTicket && (
+                    <div>
+                      <SidePreviewHeader
+                        role="admin"
+                        media={
+                          <div className={`w-11 h-11 rounded-xl border flex items-center justify-center ${adminTheme.activeMiniBtnClass}`}>
+                            <Wrench className="w-5 h-5" />
+                          </div>
+                        }
+                        title={`${selectedTicket.slotCode} · ${selectedTicket.kioskName}`}
+                        status={
+                          <span
+                            className={`px-2.5 py-0.5 rounded-lg text-[11px] font-bold ${
+                              selectedTicket.status === 'resolved'
+                                ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                                : selectedTicket.status === 'in_progress'
+                                ? 'bg-[#9A5628]/15 text-[#9A5628] dark:text-[#D98A4E]'
+                                : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                            }`}
+                          >
+                            {localizeTicketStatus(selectedTicket.status, language)}
+                          </span>
+                        }
+                        subtitle={selectedTicket.issueCategory}
+                        meta={
+                          <>
+                            <span>{isEn ? 'Reporter' : 'Pelapor'}: {selectedTicket.reporterName}</span>
+                            {selectedTicket.reporterPhone && (
+                              <>
+                                <span>·</span>
+                                <span className="font-mono">{selectedTicket.reporterPhone}</span>
+                              </>
+                            )}
+                          </>
+                        }
+                        actions={
+                          <ActionButtonGroup
+                            roleOverride="admin"
+                            primaryActions={[
+                              {
+                                label: isEn ? 'Mark Resolved' : 'Selesai',
+                                icon: <CheckCircle2 className="w-3.5 h-3.5" />,
+                                tone: 'primary',
+                                disabled: actionLoading === selectedTicket.id || selectedTicket.status === 'resolved',
+                                onClick: () =>
+                                  onUpdateTicketStatus
+                                    ? onUpdateTicketStatus(
+                                        selectedTicket.id,
+                                        'resolved',
+                                        isEn ? 'Repair work completed and verified.' : 'Kerja baik pulih selesai dan disahkan.'
+                                      )
+                                    : handleDirectTicketStatus(selectedTicket, 'resolved')
+                              }
+                            ]}
+                            onEdit={() => setEditingTicket(selectedTicket)}
+                            editLabel={isEn ? 'Edit Ticket' : 'Sunting Tiket'}
+                            onDelete={() =>
+                              confirmDelete({
+                                itemName: `${selectedTicket.slotCode} · ${selectedTicket.issueCategory}`,
+                                itemType: isEn ? 'Facility Issue Ticket' : 'Tiket Aduan Fasiliti',
+                                onConfirm: () => handleDeleteTicketRecord(selectedTicket)
+                              })
+                            }
+                            deleteLabel={isEn ? 'Delete Ticket' : 'Padam Tiket'}
+                          />
+                        }
+                      />
+                      <div className="p-4 sm:p-5 space-y-4">
+                        <SidePreviewMetricsStrip
+                          role="admin"
+                          columns={3}
+                          items={[
+                            { label: isEn ? 'Kiosk Code' : 'Kod Kiosk', value: selectedTicket.slotCode, mono: true },
+                            { label: isEn ? 'Issue Category' : 'Kategori Aduan', value: selectedTicket.issueCategory },
+                            { label: isEn ? 'Reporter' : 'Pelapor', value: `${selectedTicket.reporterName}${selectedTicket.reporterPhone ? ` (${selectedTicket.reporterPhone})` : ''}` }
+                          ]}
+                        />
+                        <div className={`p-4 rounded-xl border ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
+                          <span className="text-[11px] font-semibold kbelia-small-caps text-stone-500 dark:text-stone-400 block mb-1.5">
+                            {isEn ? 'Damage & Complaint Details' : 'Butiran Kerosakan dan Aduan'}
+                          </span>
+                          <p className="text-sm text-stone-900 dark:text-[#F5F2EC] leading-relaxed whitespace-pre-line kbelia-prose">
+                            {selectedTicket.description}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </SideDetailDrawer>
               </div>
             ) : (
               <GoogleWorkspaceSplitPane
@@ -1479,7 +2538,7 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                         }}
                         className={`font-bold hover:underline cursor-pointer ${adminTheme.accentTextClass}`}
                       >
-                        {isEn ? 'Reset' : 'Set Semula'}
+                        {isEn ? 'Reset' : 'Reset'}
                       </button>
                     )}
                   </div>
@@ -1537,8 +2596,9 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
                   <PaginationBar
                     currentPage={ticketsPagination.currentPage}
                     totalItems={ticketsPagination.totalItems}
-                    itemsPerPage={7}
+                    itemsPerPage={ticketsPagination.pageSize}
                     onPageChange={ticketsPagination.setCurrentPage}
+                    onPageSizeChange={ticketsPagination.setPageSize}
                     itemLabel={isEn ? 'tickets' : 'tiket aduan'}
                     accent="amber"
                   />
@@ -1675,52 +2735,445 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
         </div>
       )}
 
-      {/* TAB 4: DEMAND HEATMAP & AUDIT TRAIL */}
+      {/* TAB 4: DEMAND ANALYTICS & ADMIN AUDIT */}
       {activeTab === 'audit' && (
-        <div key="audit" className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5 items-stretch animate-dashboard-tab">
-          <div
-            style={{ '--stagger': 0 } as React.CSSProperties}
-            className={`animate-dashboard-card p-5 rounded-2xl border flex flex-col justify-between ${adminTheme.surfaceClass}`}
-          >
-            <div>
-              <span className="text-sm font-bold text-stone-900 dark:text-[#F5F2EC] mb-3 flex items-center gap-1.5">
-                <MapPin className={`w-3.5 h-3.5 ${adminTheme.accentTextClass}`} />
-                {isEn ? 'Kiosk Location Demand Heatmap (Based on Youth Searches & Applications)' : 'Peta Haba Permintaan Lokasi Kiosk (Berdasarkan Carian & Permohonan Belia)'}
-              </span>
-              <div className={`divide-y border-t ${adminTheme.dividerClass}`}>
-                {Object.entries(districtDemandCount).map(([location, count]) => (
-                  <div key={location} className="flex items-center justify-between text-sm py-2.5">
-                    <span className="font-medium text-stone-900 dark:text-[#F5F2EC]">
-                      {location}
-                    </span>
-                    <span className={`font-bold tabular-nums ${adminTheme.accentTextClass}`}>
-                      {isEn ? `${count} Applications` : `${count} Permohonan`}
-                    </span>
-                  </div>
-                ))}
+        <div key="audit" className="space-y-5 animate-dashboard-tab">
+          {/* 4-Metric Hairline Summary Strip */}
+          <div className={`rounded-2xl border overflow-hidden ${adminTheme.surfaceClass}`}>
+            <div className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 lg:divide-x ${adminTheme.dividerClass}`}>
+              <div className="p-4 sm:p-5 flex flex-col gap-1">
+                <span className="text-xs font-semibold text-stone-500 dark:text-stone-400">
+                  {isEn ? 'Total Kiosk Applications' : 'Jumlah Permohonan Kiosk'}
+                </span>
+                <span className="text-2xl font-extrabold text-stone-900 dark:text-[#F5F2EC] tabular-nums leading-tight">
+                  {auditSummary.totalBookings}
+                </span>
+                <span className="text-xs text-stone-500 dark:text-stone-400 leading-snug">
+                  {isEn
+                    ? `${locationDemandRows.length} active hub locations`
+                    : `${locationDemandRows.length} lokasi hab direkodkan`}
+                </span>
+              </div>
+
+              <div className={`p-4 sm:p-5 flex flex-col gap-1 sm:border-l lg:border-l-0 ${adminTheme.dividerClass}`}>
+                <span className="text-xs font-semibold text-stone-500 dark:text-stone-400">
+                  {isEn ? 'Pending Review' : 'Menunggu Semakan'}
+                </span>
+                <span className="text-2xl font-extrabold text-amber-700 dark:text-amber-400 tabular-nums leading-tight">
+                  {auditSummary.totalPending}
+                </span>
+                <span className="text-xs text-stone-500 dark:text-stone-400 tabular-nums leading-snug">
+                  {isEn
+                    ? `Kiosk ${auditSummary.pendingBookings} · Grant ${auditSummary.pendingGrants} · Issues ${auditSummary.openTickets}`
+                    : `Kiosk ${auditSummary.pendingBookings} · Geran ${auditSummary.pendingGrants} · Aduan ${auditSummary.openTickets}`}
+                </span>
+              </div>
+
+              <div className={`p-4 sm:p-5 flex flex-col gap-1 sm:border-t lg:border-t-0 ${adminTheme.dividerClass}`}>
+                <span className="text-xs font-semibold text-stone-500 dark:text-stone-400">
+                  {isEn ? 'Highest Demand Location' : 'Lokasi Tertinggi'}
+                </span>
+                <span className="text-lg sm:text-xl font-extrabold text-stone-900 dark:text-[#F5F2EC] leading-snug break-words">
+                  {auditSummary.topLocation ? auditSummary.topLocation.location : '—'}
+                </span>
+                <span className="text-xs text-stone-500 dark:text-stone-400 tabular-nums leading-snug">
+                  {auditSummary.topLocation
+                    ? (isEn
+                        ? `${auditSummary.topLocation.total} applications (${auditSummary.topLocation.sharePercent}%)`
+                        : `${auditSummary.topLocation.total} permohonan (${auditSummary.topLocation.sharePercent}%)`)
+                    : (isEn ? 'No applications yet' : 'Tiada permohonan lagi')}
+                </span>
+              </div>
+
+              <div className={`p-4 sm:p-5 flex flex-col gap-1 sm:border-t sm:border-l lg:border-t-0 lg:border-l-0 ${adminTheme.dividerClass}`}>
+                <span className="text-xs font-semibold text-stone-500 dark:text-stone-400">
+                  {isEn ? 'Decisions Logged' : 'Keputusan Direkodkan'}
+                </span>
+                <span className="text-2xl font-extrabold text-stone-900 dark:text-[#F5F2EC] tabular-nums leading-tight">
+                  {auditSummary.recordedDecisions}
+                </span>
+                <span className="text-xs text-stone-500 dark:text-stone-400 tabular-nums leading-snug">
+                  {isEn
+                    ? `Out of ${auditSummary.totalActivities} total entries`
+                    : `Daripada ${auditSummary.totalActivities} keseluruhan rekod`}
+                </span>
               </div>
             </div>
           </div>
 
-          <div
-            style={{ '--stagger': 1 } as React.CSSProperties}
-            className={`animate-dashboard-card p-5 rounded-2xl border flex flex-col justify-between ${adminTheme.surfaceClass}`}
-          >
-            <div>
-              <span className="text-sm font-bold text-stone-900 dark:text-[#F5F2EC] mb-3 flex items-center gap-1.5">
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
-                {isEn ? 'State Integrity & Governance Guidelines' : 'Integriti & Garis Panduan Tatakelola Negeri'}
-              </span>
-              <p className="text-[0.9375rem] text-stone-700 dark:text-stone-300 leading-relaxed mb-4">
-                {isEn
-                  ? 'Every approval made by an officer is recorded with an international timestamp, administrator session log, and bound by the Personal Data Protection Act (PDPA 2010).'
-                  : 'Setiap kelulusan yang dibuat oleh pegawai direkodkan dengan cap masa antarabangsa, alamat sesi pentadbir, dan terikat dengan Akta Perlindungan Data Peribadi (PDPA 2010).'}
-              </p>
+          {/* Main 2-Column Workspace */}
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 items-stretch">
+            {/* LEFT PANEL: Location Demand Breakdown & Stacked Bars */}
+            <div
+              style={{ '--stagger': 0 } as React.CSSProperties}
+              className={`animate-dashboard-card p-5 sm:p-6 rounded-2xl border flex flex-col min-w-0 ${adminTheme.surfaceClass}`}
+            >
+              <div className="flex flex-col gap-3 mb-4">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="space-y-1">
+                    <h3 className="text-base font-extrabold text-stone-900 dark:text-[#F5F2EC] flex items-center gap-2 leading-snug">
+                      <MapPin className={`w-4 h-4 shrink-0 ${adminTheme.accentTextClass}`} />
+                      <span>{isEn ? 'Kiosk Location Demand' : 'Permintaan Lokasi Kiosk'}</span>
+                    </h3>
+                    <p className="text-xs text-stone-500 dark:text-stone-400 leading-relaxed">
+                      {isEn
+                        ? 'Visual comparison of application volume and status split per location.'
+                        : 'Perbandingan visual jumlah permohonan dan pecahan status mengikut setiap lokasi.'}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Status Filter Segmented Controls */}
+                <div
+                  className="flex flex-wrap items-center gap-1.5"
+                  role="group"
+                  aria-label={isEn ? 'Filter location demand by status' : 'Tapis permintaan lokasi mengikut status'}
+                >
+                  {(
+                    [
+                      { key: 'all', label: isEn ? 'All' : 'Semua' },
+                      { key: 'pending', label: isEn ? 'Pending' : 'Menunggu' },
+                      { key: 'approved', label: isEn ? 'Approved' : 'Lulus' },
+                      { key: 'rejected', label: isEn ? 'Rejected' : 'Ditolak' }
+                    ] as const
+                  ).map(opt => {
+                    const active = auditLocationFilter === opt.key;
+                    return (
+                      <button
+                        key={opt.key}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setAuditLocationFilter(opt.key)}
+                        className={`px-3 py-1.5 rounded-lg text-xs transition-colors cursor-pointer whitespace-nowrap ${
+                          active
+                            ? `${adminTheme.segmentedActiveClass} font-bold`
+                            : `${adminTheme.secondaryButtonClass} font-medium`
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Legend */}
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-stone-600 dark:text-stone-300 pt-1">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-600 shrink-0" />
+                    {isEn ? 'Approved' : 'Lulus'}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0" />
+                    {isEn ? 'Pending' : 'Menunggu'}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-2.5 h-2.5 rounded-full bg-rose-600 shrink-0" />
+                    {isEn ? 'Rejected' : 'Ditolak'}
+                  </span>
+                </div>
+              </div>
+
+              <div className={`divide-y border-t flex-1 ${adminTheme.dividerClass}`}>
+                {filteredLocationRows.length === 0 ? (
+                  <div className="py-10 text-center space-y-1">
+                    <MapPin className="w-7 h-7 text-stone-300 dark:text-stone-600 mx-auto mb-2" />
+                    <p className="text-sm font-bold text-stone-800 dark:text-stone-200">
+                      {isEn ? 'No Matching Locations' : 'Tiada Lokasi Sepadan'}
+                    </p>
+                    <p className="text-xs text-stone-500 dark:text-stone-400">
+                      {isEn
+                        ? 'Try choosing another status filter to view demand across locations.'
+                        : 'Sila pilih penapis status lain untuk melihat pecahan permintaan lokasi.'}
+                    </p>
+                  </div>
+                ) : (
+                  filteredLocationRows.map(row => {
+                    const denom = row.barTotal > 0 ? row.barTotal : 1;
+                    const approvedPct = (row.approved / denom) * 100;
+                    const pendingPct = (row.pending / denom) * 100;
+                    const rejectedPct = (row.rejected / denom) * 100;
+
+                    return (
+                      <div key={row.location} className="py-4 space-y-2.5">
+                        {/* Location Name & Total */}
+                        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                          <span className="text-sm font-bold text-stone-900 dark:text-[#F5F2EC] leading-snug break-words">
+                            {row.location}
+                          </span>
+                          <span className="text-xs font-semibold text-stone-700 dark:text-stone-300 tabular-nums whitespace-nowrap">
+                            {isEn
+                              ? `${row.total} applications · ${row.sharePercent}% share`
+                              : `${row.total} permohonan · ${row.sharePercent}% bahagian`}
+                          </span>
+                        </div>
+
+                        {/* Stacked Horizontal Proportional Bar */}
+                        <div
+                          className="h-3 w-full rounded-full bg-stone-100 dark:bg-stone-800 overflow-hidden flex gap-px"
+                          role="img"
+                          aria-label={
+                            isEn
+                              ? `${row.location}: ${row.approved} approved, ${row.pending} pending, ${row.rejected} rejected`
+                              : `${row.location}: ${row.approved} lulus, ${row.pending} menunggu, ${row.rejected} ditolak`
+                          }
+                        >
+                          {row.approved > 0 && (
+                            <div
+                              className="h-full bg-emerald-600 dark:bg-emerald-500 transition-all duration-300"
+                              style={{
+                                width: `${approvedPct}%`,
+                                opacity: auditLocationFilter === 'all' || auditLocationFilter === 'approved' ? 1 : 0.25
+                              }}
+                              title={isEn ? `Approved: ${row.approved}` : `Lulus: ${row.approved}`}
+                            />
+                          )}
+                          {row.pending > 0 && (
+                            <div
+                              className="h-full bg-amber-500 dark:bg-amber-400 transition-all duration-300"
+                              style={{
+                                width: `${pendingPct}%`,
+                                opacity: auditLocationFilter === 'all' || auditLocationFilter === 'pending' ? 1 : 0.25
+                              }}
+                              title={isEn ? `Pending: ${row.pending}` : `Menunggu: ${row.pending}`}
+                            />
+                          )}
+                          {row.rejected > 0 && (
+                            <div
+                              className="h-full bg-rose-600 dark:bg-rose-500 transition-all duration-300"
+                              style={{
+                                width: `${rejectedPct}%`,
+                                opacity: auditLocationFilter === 'all' || auditLocationFilter === 'rejected' ? 1 : 0.25
+                              }}
+                              title={isEn ? `Rejected: ${row.rejected}` : `Ditolak: ${row.rejected}`}
+                            />
+                          )}
+                        </div>
+
+                        {/* Exact Status Breakdown & Available Units (Unboxed Metadata) */}
+                        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 text-xs tabular-nums leading-relaxed">
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-stone-600 dark:text-stone-300">
+                            <span className="font-semibold text-emerald-700 dark:text-emerald-400">
+                              {isEn ? `${row.approved} Approved` : `${row.approved} Lulus`}
+                            </span>
+                            <span className="text-stone-300 dark:text-stone-600" aria-hidden="true">·</span>
+                            <span className="font-semibold text-amber-700 dark:text-amber-400">
+                              {isEn ? `${row.pending} Pending` : `${row.pending} Menunggu`}
+                            </span>
+                            <span className="text-stone-300 dark:text-stone-600" aria-hidden="true">·</span>
+                            <span className="font-semibold text-rose-700 dark:text-rose-400">
+                              {isEn ? `${row.rejected} Rejected` : `${row.rejected} Ditolak`}
+                            </span>
+                            {row.cancelled > 0 && (
+                              <>
+                                <span className="text-stone-300 dark:text-stone-600" aria-hidden="true">·</span>
+                                <span className="text-stone-500 dark:text-stone-400">
+                                  {isEn ? `${row.cancelled} Cancelled` : `${row.cancelled} Batal`}
+                                </span>
+                              </>
+                            )}
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-stone-500 dark:text-stone-400">
+                            {row.approvalRate !== null && (
+                              <span>
+                                {isEn ? `${row.approvalRate}% approval` : `Kadar lulus ${row.approvalRate}%`}
+                              </span>
+                            )}
+                            {row.approvalRate !== null && row.matchedSlotCount > 0 && (
+                              <span className="text-stone-300 dark:text-stone-600" aria-hidden="true">·</span>
+                            )}
+                            {row.matchedSlotCount > 0 && (
+                              <span className={row.availableSlots > 0 ? 'font-medium text-stone-700 dark:text-stone-200' : 'text-rose-600 dark:text-rose-400'}>
+                                {isEn
+                                  ? `${row.availableSlots} unit${row.availableSlots === 1 ? '' : 's'} available`
+                                  : `${row.availableSlots} unit tersedia`}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
             </div>
-            <div className={`p-3.5 rounded-xl border text-sm text-stone-800 dark:text-stone-200 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
-              {isEn
-                ? '✓ All approved applications automatically generate an official QR-coded Digital Offer Letter for verification by local authorities (PBT).'
-                : '✓ Semua permohonan yang diluluskan secara automatik menjana Surat Tawaran Digital rasmi berkod QR untuk semakan pihak berkuasa tempatan (PBT).'}
+
+            {/* RIGHT PANEL: Recent Approval Activity & Decisions Log */}
+            <div
+              style={{ '--stagger': 1 } as React.CSSProperties}
+              className={`animate-dashboard-card p-5 sm:p-6 rounded-2xl border flex flex-col min-w-0 ${adminTheme.surfaceClass}`}
+            >
+              <div className="flex flex-col gap-3 mb-4">
+                <div className="space-y-1">
+                  <h3 className="text-base font-extrabold text-stone-900 dark:text-[#F5F2EC] flex items-center gap-2 leading-snug">
+                    <History className={`w-4 h-4 shrink-0 ${adminTheme.accentTextClass}`} />
+                    <span>
+                      {isEn
+                        ? 'Recent Approval Activity & Decisions Log'
+                        : 'Log Aktiviti Kelulusan & Keputusan Terkini'}
+                    </span>
+                  </h3>
+                  <p className="text-xs text-stone-500 dark:text-stone-400 leading-relaxed">
+                    {isEn
+                      ? 'Live chronological feed of kiosk bookings, grants, mentor endorsements, and facility tickets.'
+                      : 'Garis masa sebenar bagi tempahan kiosk, permohonan geran, sokongan mentor dan tiket fasiliti.'}
+                  </p>
+                </div>
+
+                {/* Category Filter Segmented Controls */}
+                <div
+                  className="flex flex-wrap items-center gap-1.5"
+                  role="group"
+                  aria-label={isEn ? 'Filter activity log by category' : 'Tapis log aktiviti mengikut kategori'}
+                >
+                  {(
+                    [
+                      { key: 'all', label: isEn ? 'All' : 'Semua' },
+                      { key: 'kiosk', label: 'Kiosk' },
+                      { key: 'grant', label: isEn ? 'Grants' : 'Geran' },
+                      { key: 'facility', label: isEn ? 'Facility' : 'Fasiliti' }
+                    ] as const
+                  ).map(opt => {
+                    const active = auditActivityFilter === opt.key;
+                    return (
+                      <button
+                        key={opt.key}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => {
+                          setAuditActivityFilter(opt.key);
+                          setAuditVisibleCount(12);
+                        }}
+                        className={`px-3 py-1.5 rounded-lg text-xs transition-colors cursor-pointer whitespace-nowrap ${
+                          active
+                            ? `${adminTheme.segmentedActiveClass} font-bold`
+                            : `${adminTheme.secondaryButtonClass} font-medium`
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className={`divide-y border-t flex-1 ${adminTheme.dividerClass}`}>
+                {filteredAuditActivities.length === 0 ? (
+                  <div className="py-10 text-center space-y-1">
+                    <History className="w-7 h-7 text-stone-300 dark:text-stone-600 mx-auto mb-2" />
+                    <p className="text-sm font-bold text-stone-800 dark:text-stone-200">
+                      {isEn ? 'No Recorded Activity' : 'Tiada Rekod Aktiviti'}
+                    </p>
+                    <p className="text-xs text-stone-500 dark:text-stone-400">
+                      {isEn
+                        ? 'Decisions and updates in this category will appear here automatically.'
+                        : 'Keputusan dan kemas kini bagi kategori ini akan dipaparkan secara automatik.'}
+                    </p>
+                  </div>
+                ) : (
+                  filteredAuditActivities.slice(0, auditVisibleCount).map(item => {
+                    const dotColor =
+                      item.tone === 'emerald'
+                        ? 'bg-emerald-600 dark:bg-emerald-400'
+                        : item.tone === 'amber'
+                          ? 'bg-amber-500 dark:bg-amber-400'
+                          : item.tone === 'rose'
+                            ? 'bg-rose-600 dark:bg-rose-400'
+                            : item.tone === 'blue'
+                              ? 'bg-blue-600 dark:bg-blue-400'
+                              : 'bg-stone-400 dark:bg-stone-500';
+
+                    const textColor =
+                      item.tone === 'emerald'
+                        ? 'text-emerald-700 dark:text-emerald-400'
+                        : item.tone === 'amber'
+                          ? 'text-amber-700 dark:text-amber-400'
+                          : item.tone === 'rose'
+                            ? 'text-rose-700 dark:text-rose-400'
+                            : item.tone === 'blue'
+                              ? 'text-blue-700 dark:text-blue-400'
+                              : 'text-stone-600 dark:text-stone-300';
+
+                    return (
+                      <div
+                        key={item.id}
+                        className="py-3.5 flex items-start justify-between gap-3 sm:gap-4"
+                      >
+                        <div className="flex items-start gap-3 min-w-0 flex-1">
+                          <span
+                            className={`w-2.5 h-2.5 rounded-full mt-1.5 shrink-0 ${dotColor}`}
+                            aria-hidden="true"
+                          />
+                          <div className="min-w-0 space-y-1">
+                            {/* Line 1: Entity · Decision · Ref */}
+                            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-sm leading-snug">
+                              <span className="font-bold text-stone-900 dark:text-[#F5F2EC] break-words">
+                                {item.title}
+                              </span>
+                              <span className="text-stone-300 dark:text-stone-600" aria-hidden="true">·</span>
+                              <span className={`text-xs font-semibold ${textColor}`}>
+                                {item.decisionLabel}
+                              </span>
+                              {item.referenceCode && (
+                                <>
+                                  <span className="text-stone-300 dark:text-stone-600" aria-hidden="true">·</span>
+                                  <span className="text-xs font-mono text-stone-500 dark:text-stone-400 tabular-nums">
+                                    {item.referenceCode}
+                                  </span>
+                                </>
+                              )}
+                            </div>
+
+                            {/* Line 2: Applicant / Hub / Program */}
+                            <p className="text-xs text-stone-600 dark:text-stone-300 leading-relaxed break-words">
+                              {item.subtitle}
+                            </p>
+
+                            {/* Line 3: Admin Note (if present) */}
+                            {item.note && (
+                              <p className="text-xs text-stone-500 dark:text-stone-400 italic leading-relaxed line-clamp-2">
+                                “{item.note}”
+                              </p>
+                            )}
+
+                            {/* Line 4: Timestamp */}
+                            <p className="text-[11px] text-stone-500 dark:text-stone-400 tabular-nums leading-snug">
+                              {item.formattedTime}
+                            </p>
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => handleOpenAuditActivity(item.targetTab, item.targetId)}
+                          className={`shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${adminTheme.accentTextClass} hover:bg-stone-100 dark:hover:bg-stone-800/70`}
+                          aria-label={isEn ? `Open ${item.title}` : `Buka ${item.title}`}
+                        >
+                          <span>{isEn ? 'Open' : 'Buka'}</span>
+                          <ArrowUpRight className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+
+              {filteredAuditActivities.length > auditVisibleCount && (
+                <div className={`pt-4 mt-2 border-t flex items-center justify-between gap-3 ${adminTheme.dividerClass}`}>
+                  <span className="text-xs text-stone-500 dark:text-stone-400 tabular-nums">
+                    {isEn
+                      ? `Showing ${auditVisibleCount} of ${filteredAuditActivities.length} records`
+                      : `Memaparkan ${auditVisibleCount} daripada ${filteredAuditActivities.length} rekod`}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setAuditVisibleCount(prev => prev + 12)}
+                    className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${adminTheme.secondaryButtonClass}`}
+                  >
+                    {isEn ? 'Load More' : 'Muat Lebih'}
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         </div>

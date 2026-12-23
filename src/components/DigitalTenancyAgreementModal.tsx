@@ -135,7 +135,7 @@ export const DigitalTenancyAgreementModal: React.FC<DigitalTenancyAgreementModal
       setIsSaving(true);
       await signBookingTenancyAgreement(
         booking.id,
-        booking.applicantName || (isEn ? 'KBelia Tenant' : 'Penyewa KBelia'),
+        booking.applicantName || (isEn ? 'K-Belia Tenant' : 'Penyewa K-Belia'),
         booking
       );
       setIsSigned(true);
@@ -186,8 +186,8 @@ export const DigitalTenancyAgreementModal: React.FC<DigitalTenancyAgreementModal
               </h3>
               <span className="text-[0.8125rem] font-semibold text-black dark:text-white/75">
                 {isEn
-                  ? 'Kelantan Youth Entrepreneur Development Hub (KBelia)'
-                  : 'Hab Pembangunan Usahawan Belia Kelantan (KBelia)'}
+                  ? 'Kelantan Youth Entrepreneur Development Hub (K-Belia)'
+                  : 'Hab Pembangunan Usahawan Belia Kelantan (K-Belia)'}
               </span>
             </div>
           </div>
@@ -220,11 +220,11 @@ export const DigitalTenancyAgreementModal: React.FC<DigitalTenancyAgreementModal
           <p>
             {isEn ? (
               <>
-                This agreement is entered between <strong>KELANTAN YOUTH ENTREPRENEUR DEVELOPMENT HUB (<span className="kbelia-acro">KBELIA</span>)</strong> (Landlord) and <strong>{booking.applicantName}</strong> on behalf of <strong>{booking.businessName}</strong> (Kiosk Tenant).
+                This agreement is entered between <strong>KELANTAN YOUTH ENTREPRENEUR DEVELOPMENT HUB (<span className="kbelia-acro">K-BELIA</span>)</strong> (Landlord) and <strong>{booking.applicantName}</strong> on behalf of <strong>{booking.businessName}</strong> (Kiosk Tenant).
               </>
             ) : (
               <>
-                Perjanjian ini dimeterai antara <strong>HAB PEMBANGUNAN USAHAWAN BELIA KELANTAN (<span className="kbelia-acro">KBELIA</span>)</strong> (Pemberi Sewa) dan <strong>{booking.applicantName}</strong> bagi pihak <strong>{booking.businessName}</strong> (Penyewa Kiosk).
+                Perjanjian ini dimeterai antara <strong>HAB PEMBANGUNAN USAHAWAN BELIA KELANTAN (<span className="kbelia-acro">K-BELIA</span>)</strong> (Pemberi Sewa) dan <strong>{booking.applicantName}</strong> bagi pihak <strong>{booking.businessName}</strong> (Penyewa Kiosk).
               </>
             )}
           </p>

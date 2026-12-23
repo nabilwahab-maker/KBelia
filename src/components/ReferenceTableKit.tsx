@@ -145,11 +145,11 @@ export const ReferenceTableToolbar: React.FC<ReferenceTableToolbarProps> = ({
       ? `Filter (${filterCount} active)`
       : 'Filter'
     : filterCount > 0
-    ? `Penapis (${filterCount} aktif)`
-    : 'Penapis';
+    ? `Filter (${filterCount} aktif)`
+    : 'Filter';
 
   return (
-    <div className="p-3.5 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-slate-200/75 dark:border-white/10">
+    <div className="p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 border-b border-slate-200/75 dark:border-white/10">
       <form
         onSubmit={(e) => e.preventDefault()}
         style={{ ['--search-fit-w' as string]: fitWidth }}
@@ -270,7 +270,7 @@ export const ReferenceTableToolbar: React.FC<ReferenceTableToolbarProps> = ({
                       onClick={onResetFilters}
                       className="text-[0.8125rem] font-semibold text-slate-600 dark:text-stone-300 hover:text-slate-900 dark:hover:text-white hover:underline cursor-pointer"
                     >
-                      {isEn ? 'Reset' : 'Set Semula'}
+                      Reset
                     </button>
                   ) : (
                     <span />

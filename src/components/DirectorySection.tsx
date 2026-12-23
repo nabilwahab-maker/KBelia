@@ -201,8 +201,8 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
     const rawPhone = biz.whatsapp || biz.ownerPhone || '';
     const cleanPhone = typeof rawPhone === 'string' ? rawPhone.replace(/[^0-9]/g, '') : '';
     const waGreeting = isEn
-      ? `Hello ${biz.businessName}, I found your business on the KBelia Kelantan Portal and would like to inquire.`
-      : `Assalamualaikum ${biz.businessName}, saya melihat perniagaan anda di Portal KBelia Kelantan dan ingin bertanya lanjut.`;
+      ? `Hello ${biz.businessName}, I found your business on the K-Belia Kelantan Portal and would like to inquire.`
+      : `Assalamualaikum ${biz.businessName}, saya melihat perniagaan anda di Portal K-Belia Kelantan dan ingin bertanya lanjut.`;
     return {
       cleanPhone,
       waLink: cleanPhone ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent(waGreeting)}` : '#'
@@ -549,7 +549,7 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
                 }}
                 className={roleTheme.compactSecondaryButtonClass}
               >
-                {isEn ? 'Reset Filters' : 'Set Semula Penapis'}
+                {isEn ? 'Reset Filters' : 'Reset Filter'}
               </button>
             )}
           </div>

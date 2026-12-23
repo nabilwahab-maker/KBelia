@@ -195,8 +195,8 @@ export const MentorshipClinicModal: React.FC<MentorshipClinicModalProps> = ({
               </h3>
               <p className="text-[0.9375rem] text-black dark:text-white">
                 {isEn
-                  ? 'Free business advisory sessions with certified KBelia mentors.'
-                  : 'Khidmat bimbingan perniagaan percuma bersama mentor KBelia.'}
+                  ? 'Free business advisory sessions with certified K-Belia mentors.'
+                  : 'Khidmat bimbingan perniagaan percuma bersama mentor K-Belia.'}
               </p>
             </div>
           </div>
@@ -556,8 +556,8 @@ export const MentorshipClinicModal: React.FC<MentorshipClinicModalProps> = ({
             <div className="space-y-4">
               <p className="text-[0.9375rem] text-black dark:text-white leading-relaxed">
                 {isEn
-                  ? 'Select a mentor from KBelia Entrepreneur Hub (Internal Mentors) or Industry Experts for free feedback on business strategy, pricing, or certification.'
-                  : 'Pilih mentor daripada Hab Usahawan KBelia (Mentor Dalaman) dan Pakar Industri untuk mendapatkan maklum balas perniagaan, penetapan harga, atau pelan pensijilan secara percuma.'}
+                  ? 'Select a mentor from K-Belia Entrepreneur Hub (Internal Mentors) or Industry Experts for free feedback on business strategy, pricing, or certification.'
+                  : 'Pilih mentor daripada Hab Usahawan K-Belia (Mentor Dalaman) dan Pakar Industri untuk mendapatkan maklum balas perniagaan, penetapan harga, atau pelan pensijilan secara percuma.'}
               </p>
 
               <div className="flex flex-col gap-3.5">

@@ -105,7 +105,7 @@ export const KBeliaLogo: React.FC<KBeliaLogoProps> = ({
           <span
             className={`font-display font-bold tracking-tight whitespace-nowrap ${dims.text} ${wordmarkColor}`}
           >
-            KBelia
+            K-Belia
           </span>
           {subtitle && (
             <p className={`text-xs font-medium whitespace-nowrap ${subtitleColor}`}>{subtitle}</p>

@@ -429,8 +429,8 @@ export const WorkspaceHeaderCard: React.FC<WorkspaceHeaderCardProps> = ({
                     disabled={isFilterOpen}
                     content={
                       filterCount > 0
-                        ? (isEn ? `Filter (${filterCount} active)` : `Penapis (${filterCount} aktif)`)
-                        : (isEn ? 'Filter' : 'Penapis')
+                        ? (isEn ? `Filter (${filterCount} active)` : `Filter (${filterCount} aktif)`)
+                        : 'Filter'
                     }
                   >
                     <button
@@ -439,8 +439,8 @@ export const WorkspaceHeaderCard: React.FC<WorkspaceHeaderCardProps> = ({
                       aria-expanded={isFilterOpen}
                       aria-label={
                         filterCount > 0
-                          ? (isEn ? `Filter (${filterCount} active)` : `Penapis (${filterCount} aktif)`)
-                          : (isEn ? 'Filter' : 'Penapis')
+                          ? (isEn ? `Filter (${filterCount} active)` : `Filter (${filterCount} aktif)`)
+                          : 'Filter'
                       }
                       className={`min-h-[38px] px-2.5 rounded-xl border inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer transition-colors ${
                         filterCount > 0
@@ -488,7 +488,7 @@ export const WorkspaceHeaderCard: React.FC<WorkspaceHeaderCardProps> = ({
                             onClick={onResetFilters}
                             className="text-[0.8125rem] font-semibold text-slate-600 dark:text-stone-300 hover:underline cursor-pointer"
                           >
-                            {isEn ? 'Reset' : 'Set Semula'}
+                            Reset
                           </button>
                         ) : (
                           <span />

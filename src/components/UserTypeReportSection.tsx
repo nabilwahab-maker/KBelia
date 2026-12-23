@@ -88,7 +88,7 @@ const getUserTypeColors = (isEn: boolean): Record<Exclude<ReportUserTypeKey, 'al
   },
   admin: {
     fill: '#D98A4E',
-    label: isEn ? 'KBelia Admin' : 'Pentadbir KBelia',
+    label: isEn ? 'K-Belia Admin' : 'Pentadbir K-Belia',
     textTone: 'text-[#9A5628] dark:text-[#D98A4E]'
   }
 });
@@ -212,7 +212,7 @@ export const UserTypeReportSection: React.FC<UserTypeReportSectionProps> = ({
         secondaryEntity: b.businessName,
         userType: 'belia',
         userTypeLabel: USER_TYPE_COLORS.belia.label,
-        locationOrAgency: b.hubLocation || (isEn ? 'KBelia Hub' : 'Hab KBelia'),
+        locationOrAgency: b.hubLocation || (isEn ? 'K-Belia Hub' : 'Hab K-Belia'),
         activitySummary: isEn
           ? `Kiosk Application ${b.slotCode} (${b.durationMonths} months)`
           : `Permohonan Kiosk ${b.slotCode} (${b.durationMonths} bulan)`,
@@ -273,7 +273,7 @@ export const UserTypeReportSection: React.FC<UserTypeReportSectionProps> = ({
         secondaryEntity: `${m.title} · ${m.agency}`,
         userType: 'mentor',
         userTypeLabel: USER_TYPE_COLORS.mentor.label,
-        locationOrAgency: m.agency || (isEn ? 'KBelia Entrepreneur Hub' : 'Hab Usahawan KBelia'),
+        locationOrAgency: m.agency || (isEn ? 'K-Belia Entrepreneur Hub' : 'Hab Usahawan K-Belia'),
         activitySummary: m.expertise.slice(0, 2).join(', ') || (isEn ? 'Entrepreneurship Coaching' : 'Bimbingan Keusahawanan'),
         metricDisplay:
           assignedSessions.length === 0
@@ -319,11 +319,11 @@ export const UserTypeReportSection: React.FC<UserTypeReportSectionProps> = ({
     });
 
     // 4. Rekod Pentadbir Portal (Pentadbir Utama & Urusetia)
-    const chiefAdminName = portalSettings?.adminOfficerName || (isEn ? 'KBelia Chief Admin' : 'Pentadbir Utama KBelia');
+    const chiefAdminName = portalSettings?.adminOfficerName || (isEn ? 'K-Belia Chief Admin' : 'Pentadbir Utama K-Belia');
     records.push({
       id: 'usr-adm-chief',
       displayName: chiefAdminName,
-      secondaryEntity: isEn ? 'Chief Administrator, KBelia Kelantan Portal' : 'Pentadbir Utama Portal KBelia Kelantan',
+      secondaryEntity: isEn ? 'Chief Administrator, K-Belia Kelantan Portal' : 'Pentadbir Utama Portal K-Belia Kelantan',
       userType: 'admin',
       userTypeLabel: USER_TYPE_COLORS.admin.label,
       locationOrAgency: 'Kompleks Kota Darulnaim, Kota Bharu',
@@ -339,7 +339,7 @@ export const UserTypeReportSection: React.FC<UserTypeReportSectionProps> = ({
 
     records.push({
       id: 'usr-adm-urusetia',
-      displayName: isEn ? 'KBelia Management Secretariat' : 'Urusetia Pengurusan KBelia',
+      displayName: isEn ? 'K-Belia Management Secretariat' : 'Urusetia Pengurusan K-Belia',
       secondaryEntity: isEn ? 'Programs, Support Tickets & Portal News Unit' : 'Unit Pemantauan Program, Aduan & Berita Portal',
       userType: 'admin',
       userTypeLabel: USER_TYPE_COLORS.admin.label,
@@ -523,7 +523,7 @@ export const UserTypeReportSection: React.FC<UserTypeReportSectionProps> = ({
                 <Bar
                   dataKey="count"
                   fill={adminTheme.chartPrimary}
-                  radius={[6, 6, 0, 0]}
+                  radius={[8, 8, 0, 0]}
                   maxBarSize={72}
                   minPointSize={(val) => (Number(val) > 0 ? 6 : 0)}
                   isAnimationActive={!prefersReducedMotion}
@@ -531,7 +531,7 @@ export const UserTypeReportSection: React.FC<UserTypeReportSectionProps> = ({
                   shape={(barProps: unknown) => (
                     <AnimatedShimmerBar
                       {...(barProps as AnimatedShimmerBarProps)}
-                      radius={6}
+                      radius={8}
                       reducedMotion={prefersReducedMotion}
                     />
                   )}
@@ -575,9 +575,9 @@ export const UserTypeReportSection: React.FC<UserTypeReportSectionProps> = ({
                   innerRadius={60}
                   outerRadius={90}
                   paddingAngle={2.5}
-                  cornerRadius={4}
-                  strokeWidth={1.25}
-                  stroke="rgba(255,255,255,0.32)"
+                  cornerRadius={6}
+                  strokeWidth={1}
+                  stroke="rgba(255,255,255,0.24)"
                   filter="url(#kbelia-user-type-donut-3d)"
                   isAnimationActive={!prefersReducedMotion}
                   animationDuration={720}
@@ -611,14 +611,14 @@ export const UserTypeReportSection: React.FC<UserTypeReportSectionProps> = ({
           )}
 
           {chartMode === 'donut' && (
-            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-4">
-              <span className="text-[0.8125rem] font-semibold text-slate-600 dark:text-stone-300 truncate max-w-[125px]">
+            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-1 text-center px-5">
+              <span className="text-[0.8125rem] font-semibold text-slate-600 dark:text-stone-300 truncate max-w-[125px] leading-snug">
                 {activeDonutFocus.label}
               </span>
-              <span className="text-2xl font-extrabold font-mono leading-tight">
+              <span className="text-2xl font-extrabold font-mono leading-snug">
                 <LivingNumber value={activeDonutFocus.count} role="admin" highlight="primary" />
               </span>
-              <span className="text-[0.8125rem] font-medium text-slate-600 dark:text-stone-400">
+              <span className="text-[0.8125rem] font-medium text-slate-600 dark:text-stone-400 leading-snug">
                 {isEn ? 'Total Records' : 'Jumlah Rekod'}
               </span>
             </div>
@@ -631,27 +631,27 @@ export const UserTypeReportSection: React.FC<UserTypeReportSectionProps> = ({
         <button
           type="button"
           onClick={() => setSelectedType(selectedType === 'belia' ? 'all' : 'belia')}
-          className={`px-5 py-4 text-left transition-colors cursor-pointer flex flex-col justify-between gap-2 ${
+          className={`px-5 py-5 text-left transition-colors cursor-pointer flex flex-col justify-between gap-3 ${
             selectedType === 'belia'
               ? 'bg-[#10B981]/10 dark:bg-[#10B981]/14'
               : 'hover:bg-black/[0.02] dark:hover:bg-white/[0.02]'
           }`}
         >
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-sm font-semibold text-slate-800 dark:text-[#F5F2EC]">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-sm font-semibold text-slate-800 dark:text-[#F5F2EC] leading-snug">
               {isEn ? 'Youth Entrepreneurs' : 'Usahawan Belia'}
             </span>
-            <CardHeaderSvgEmblem kind="kioskStatus" role="belia" className="w-8 h-8" />
+            <CardHeaderSvgEmblem kind="kioskStatus" role="belia" className="w-8 h-8 shrink-0" />
           </div>
-          <div className="flex items-baseline justify-between gap-2">
-            <span className="text-2xl font-bold font-mono leading-none">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+            <span className="text-2xl font-bold font-mono leading-snug">
               <LivingNumber value={countsByType.belia} tone="belia" revealOnScroll />
             </span>
             <span className="text-xs font-semibold text-[#0B6E52] dark:text-[#34D399]">
               {isEn ? 'Active records' : 'Rekod aktif'}
             </span>
           </div>
-          <p className="text-xs text-slate-500 dark:text-stone-400 leading-snug">
+          <p className="text-xs text-slate-500 dark:text-stone-400 leading-relaxed">
             {isEn
               ? `${businesses.length} businesses · ${bookings.length} bookings · ${grantApplications.length} grants`
               : `${businesses.length} perniagaan · ${bookings.length} tempahan · ${grantApplications.length} sokongan`}
@@ -661,27 +661,27 @@ export const UserTypeReportSection: React.FC<UserTypeReportSectionProps> = ({
         <button
           type="button"
           onClick={() => setSelectedType(selectedType === 'mentor' ? 'all' : 'mentor')}
-          className={`px-5 py-4 text-left transition-colors cursor-pointer flex flex-col justify-between gap-2 ${
+          className={`px-5 py-5 text-left transition-colors cursor-pointer flex flex-col justify-between gap-3 ${
             selectedType === 'mentor'
               ? 'bg-[#2563EB]/10 dark:bg-[#22D3EE]/12'
               : 'hover:bg-black/[0.02] dark:hover:bg-white/[0.02]'
           }`}
         >
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-sm font-semibold text-slate-800 dark:text-[#F5F2EC]">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-sm font-semibold text-slate-800 dark:text-[#F5F2EC] leading-snug">
               {isEn ? 'Mentor Panel' : 'Panel Mentor'}
             </span>
-            <CardHeaderSvgEmblem kind="mentorDirectory" role="mentor" className="w-8 h-8" />
+            <CardHeaderSvgEmblem kind="mentorDirectory" role="mentor" className="w-8 h-8 shrink-0" />
           </div>
-          <div className="flex items-baseline justify-between gap-2">
-            <span className="text-2xl font-bold font-mono leading-none">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+            <span className="text-2xl font-bold font-mono leading-snug">
               <LivingNumber value={countsByType.mentor} tone="mentor" revealOnScroll />
             </span>
             <span className="text-xs font-semibold text-[#1D4ED8] dark:text-[#38BDF8]">
               {isEn ? 'Certified mentors' : 'Mentor bertauliah'}
             </span>
           </div>
-          <p className="text-xs text-slate-500 dark:text-stone-400 leading-snug">
+          <p className="text-xs text-slate-500 dark:text-stone-400 leading-relaxed">
             {isEn
               ? `${mentors.length} mentors · ${mentorshipRegistrations.length} coaching sessions`
               : `${mentors.length} mentor · ${mentorshipRegistrations.length} sesi bimbingan`}
@@ -691,27 +691,27 @@ export const UserTypeReportSection: React.FC<UserTypeReportSectionProps> = ({
         <button
           type="button"
           onClick={() => setSelectedType(selectedType === 'admin' ? 'all' : 'admin')}
-          className={`px-5 py-4 text-left transition-colors cursor-pointer flex flex-col justify-between gap-2 ${
+          className={`px-5 py-5 text-left transition-colors cursor-pointer flex flex-col justify-between gap-3 ${
             selectedType === 'admin'
               ? 'bg-[#D98A4E]/12 dark:bg-[#D98A4E]/15'
               : 'hover:bg-black/[0.02] dark:hover:bg-white/[0.02]'
           }`}
         >
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-sm font-semibold text-slate-800 dark:text-[#F5F2EC]">
-              {isEn ? 'KBelia Admin' : 'Pentadbir KBelia'}
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-sm font-semibold text-slate-800 dark:text-[#F5F2EC] leading-snug">
+              {isEn ? 'K-Belia Admin' : 'Pentadbir K-Belia'}
             </span>
-            <CardHeaderSvgEmblem kind="grantSupport" role="admin" className="w-8 h-8" />
+            <CardHeaderSvgEmblem kind="grantSupport" role="admin" className="w-8 h-8 shrink-0" />
           </div>
-          <div className="flex items-baseline justify-between gap-2">
-            <span className="text-2xl font-bold font-mono leading-none">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+            <span className="text-2xl font-bold font-mono leading-snug">
               <LivingNumber value={countsByType.admin} tone="admin" revealOnScroll />
             </span>
             <span className="text-xs font-semibold text-[#9A5628] dark:text-[#D98A4E]">
               {isEn ? 'Management team' : 'Pasukan pengurusan'}
             </span>
           </div>
-          <p className="text-xs text-slate-500 dark:text-stone-400 leading-snug">
+          <p className="text-xs text-slate-500 dark:text-stone-400 leading-relaxed">
             {isEn
               ? `Secretariat & admin · ${programs.length} programs · ${newsItems.length} news`
               : `Urusetia & admin · ${programs.length} program · ${newsItems.length} berita`}
@@ -781,14 +781,14 @@ export const UserTypeReportSection: React.FC<UserTypeReportSectionProps> = ({
               <table className="w-full text-sm text-left border-collapse">
                 <thead>
                   <tr className={`${adminTheme.surfaceMutedClass} border-b ${adminTheme.dividerClass} text-[0.8125rem] font-semibold text-slate-600 dark:text-stone-400`}>
-                    <th className="py-3 pl-4 pr-2 w-12 text-center">{isEn ? 'No.' : 'Bil'}</th>
-                    <th className="py-3 px-3">{isEn ? 'Name & Entity' : 'Nama & Entiti'}</th>
-                    <th className="py-3 px-3">{isEn ? 'Role' : 'Peranan'}</th>
-                    <th className="py-3 px-3">{isEn ? 'Location or Agency' : 'Lokasi atau Agensi'}</th>
-                    <th className="py-3 px-3">{isEn ? 'Activity Summary' : 'Ringkasan Aktiviti'}</th>
-                    <th className="py-3 px-3 text-right">{isEn ? 'Metric' : 'Catatan'}</th>
-                    <th className="py-3 px-3 text-center">Status</th>
-                    <th className="py-3 pl-2 pr-4 w-12 text-right">
+                    <th className="py-3.5 pl-5 pr-3 w-12 text-center">{isEn ? 'No.' : 'Bil'}</th>
+                    <th className="py-3.5 px-4">{isEn ? 'Name & Entity' : 'Nama & Entiti'}</th>
+                    <th className="py-3.5 px-4">{isEn ? 'Role' : 'Peranan'}</th>
+                    <th className="py-3.5 px-4">{isEn ? 'Location or Agency' : 'Lokasi atau Agensi'}</th>
+                    <th className="py-3.5 px-4">{isEn ? 'Activity Summary' : 'Ringkasan Aktiviti'}</th>
+                    <th className="py-3.5 px-4 text-right">{isEn ? 'Metric' : 'Catatan'}</th>
+                    <th className="py-3.5 px-4 text-center">Status</th>
+                    <th className="py-3.5 pl-3 pr-5 w-12 text-right">
                       <span className="sr-only">{isEn ? 'Actions' : 'Tindakan'}</span>
                     </th>
                   </tr>
@@ -810,37 +810,37 @@ export const UserTypeReportSection: React.FC<UserTypeReportSectionProps> = ({
                     return (
                       <React.Fragment key={rec.id}>
                         <tr className="kbelia-table-row">
-                          <td className="py-3.5 pl-4 pr-2 text-center font-mono text-slate-500 dark:text-stone-400 tabular-nums">
+                          <td className="py-4 pl-5 pr-3 text-center font-mono text-slate-500 dark:text-stone-400 tabular-nums">
                             {rowNumber}
                           </td>
-                          <td className="py-3.5 px-3">
+                          <td className="py-4 px-4 space-y-1">
                             <div className="font-semibold text-slate-900 dark:text-[#F5F2EC] leading-snug">
                               {rec.displayName}
                             </div>
-                            <div className="text-[0.8125rem] text-slate-500 dark:text-stone-400 truncate max-w-[220px]">
+                            <div className="text-[0.8125rem] text-slate-500 dark:text-stone-400 truncate max-w-[230px] leading-snug">
                               {rec.secondaryEntity}
                             </div>
                           </td>
-                          <td className="py-3.5 px-3 whitespace-nowrap">
+                          <td className="py-4 px-4 whitespace-nowrap">
                             <span className={`text-[0.8125rem] font-semibold ${typeTextTone}`}>
                               {rec.userTypeLabel}
                             </span>
                           </td>
-                          <td className="py-3.5 px-3 text-slate-600 dark:text-stone-300 whitespace-nowrap">
+                          <td className="py-4 px-4 text-slate-600 dark:text-stone-300 whitespace-nowrap">
                             {rec.locationOrAgency}
                           </td>
-                          <td className="py-3.5 px-3 text-slate-700 dark:text-stone-300 max-w-[240px]">
-                            <span className="line-clamp-2">{rec.activitySummary}</span>
+                          <td className="py-4 px-4 text-slate-700 dark:text-stone-300 max-w-[260px]">
+                            <span className="line-clamp-2 leading-relaxed">{rec.activitySummary}</span>
                           </td>
-                          <td className="py-3.5 px-3 text-right font-mono font-bold text-slate-900 dark:text-[#F5F2EC] tabular-nums whitespace-nowrap">
+                          <td className="py-4 px-4 text-right font-mono font-bold text-slate-900 dark:text-[#F5F2EC] tabular-nums whitespace-nowrap">
                             {rec.metricDisplay}
                           </td>
-                          <td className="py-3.5 px-3 text-center whitespace-nowrap">
+                          <td className="py-4 px-4 text-center whitespace-nowrap">
                             <span className={`text-[0.8125rem] font-semibold ${statusTextTone}`}>
                               {rec.statusLabel}
                             </span>
                           </td>
-                          <td className="py-3.5 pl-2 pr-4 text-right whitespace-nowrap">
+                          <td className="py-4 pl-3 pr-5 text-right whitespace-nowrap">
                             <ActionButtonGroup
                               roleOverride="admin"
                               compact

@@ -15,8 +15,8 @@ export interface AnimatedShimmerBarProps {
 }
 
 /**
- * Deterministic hex color luminance shifter for 3D prism facets.
- * Positive `amount` (0..1) lightens toward white; negative (-1..0) deepens toward slate-black.
+ * Deterministic hex color luminance shifter for soft satin bar gradients.
+ * Positive `amount` (0..1) lightens toward white; negative (-1..0) deepens gently.
  */
 function shiftHexColor(color: string, amount: number): string {
   const cleaned = color.trim();
@@ -122,12 +122,12 @@ function buildRoundedRightBarPath(
 }
 
 /**
- * Subtle 3D Sculpted Prism Bar for all Recharts BarCharts (vertical & horizontal).
+ * Soft Rounded Subtle-3D Bar for all Recharts BarCharts (vertical & horizontal).
  * Renders:
- *  - Soft grounded floor shadow
- *  - Sculpted 3D top lit bevel facet + darkened side depth facet
- *  - Satin front face gradient + crisp specular rim highlight
- *  - Continuous GPU-accelerated gloss sweep shimmer (respects reducedMotion)
+ *  - Softly rounded corners (6px–8px on the open end)
+ *  - Whisper-soft ambient drop shadow (subtle elevation without blocky facets)
+ *  - Smooth satin gradient + ultra-thin inner specular lip
+ *  - Calm GPU-accelerated sheen sweep (respects reducedMotion)
  */
 export const AnimatedShimmerBar: React.FC<AnimatedShimmerBarProps> = ({
   x = 0,
@@ -137,18 +137,17 @@ export const AnimatedShimmerBar: React.FC<AnimatedShimmerBarProps> = ({
   fill = '#2563EB',
   opacity = 1,
   index = 0,
-  radius = 6,
+  radius = 8,
   orientation = 'vertical',
   className,
   reducedMotion = false
 }) => {
   const uid = useId().replace(/:/g, '');
   const safeId = `${uid}-${index}`;
-  const frontGradId = `kbelia-prism-front-${safeId}`;
-  const topGradId = `kbelia-prism-top-${safeId}`;
-  const sideGradId = `kbelia-prism-side-${safeId}`;
-  const sheenGradId = `kbelia-prism-sheen-${safeId}`;
-  const clipId = `kbelia-prism-clip-${safeId}`;
+  const fillGradId = `kbelia-soft-bar-fill-${safeId}`;
+  const sheenGradId = `kbelia-soft-bar-sheen-${safeId}`;
+  const shadowFilterId = `kbelia-soft-bar-shadow-${safeId}`;
+  const clipId = `kbelia-soft-bar-clip-${safeId}`;
 
   const normX = width < 0 ? x + width : x;
   const normY = height < 0 ? y + height : y;
@@ -161,118 +160,84 @@ export const AnimatedShimmerBar: React.FC<AnimatedShimmerBarProps> = ({
   }
 
   const baseColor = fill || '#2563EB';
-  const topLight = shiftHexColor(baseColor, 0.34);
-  const topMid = shiftHexColor(baseColor, 0.18);
-  const frontLight = shiftHexColor(baseColor, 0.11);
-  const frontDeep = shiftHexColor(baseColor, -0.11);
-  const sideTop = shiftHexColor(baseColor, -0.2);
-  const sideBottom = shiftHexColor(baseColor, -0.36);
+  const satinLight = shiftHexColor(baseColor, 0.16);
+  const satinMid = baseColor;
+  const satinDeep = shiftHexColor(baseColor, -0.07);
 
   const rawRadius = Array.isArray(radius) ? Math.max(...radius) : radius;
-  const cornerRadius = Math.min(rawRadius, 4);
+  const cornerRadius = Math.max(4, Math.min(rawRadius || 8, 8));
   const primarySpan = orientation === 'horizontal' ? normW : normH;
-  const showShimmer = !reducedMotion && primarySpan > 8;
-  const delaySec = `${(((index || 0) % 8) * 0.28).toFixed(2)}s`;
+  const showShimmer = !reducedMotion && primarySpan > 12;
+  const showShadow = (orientation === 'horizontal' ? normH >= 8 : normW >= 8) && primarySpan >= 4;
+  const delaySec = `${(((index || 0) % 8) * 0.36).toFixed(2)}s`;
 
-  // Horizontal 3D sculpted prism bar
+  // Horizontal soft rounded bar
   if (orientation === 'horizontal') {
-    const canExtrude = normH >= 9 && normW >= 6;
-    const depthY = canExtrude ? Math.max(3, Math.min(5.5, normH * 0.22)) : 0;
-    const depthX = canExtrude ? Math.max(3.5, Math.min(6.5, depthY * 1.12)) : 0;
-    const frontPath = buildRoundedRightBarPath(
-      normX,
-      normY,
-      normW,
-      normH,
-      canExtrude ? Math.min(cornerRadius, 3) : cornerRadius
-    );
-    const sheenSpan = Math.max(24, normW * 0.42);
+    const barPath = buildRoundedRightBarPath(normX, normY, normW, normH, cornerRadius);
+    const sheenSpan = Math.max(26, normW * 0.4);
+    const innerEdgeInset = Math.min(cornerRadius * 0.65, normW * 0.25);
 
     return (
       <g className={className}>
         <defs>
-          <linearGradient id={frontGradId} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor={frontDeep} />
-            <stop offset="48%" stopColor={baseColor} />
-            <stop offset="100%" stopColor={frontLight} />
+          <linearGradient id={fillGradId} x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stopColor={satinDeep} />
+            <stop offset="52%" stopColor={satinMid} />
+            <stop offset="100%" stopColor={satinLight} />
           </linearGradient>
-          <linearGradient id={topGradId} x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor={topMid} />
-            <stop offset="100%" stopColor={topLight} />
-          </linearGradient>
-          <linearGradient id={sideGradId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={sideTop} />
-            <stop offset="100%" stopColor={sideBottom} />
-          </linearGradient>
+          {showShadow && (
+            <filter id={shadowFilterId} x="-18%" y="-40%" width="136%" height="190%">
+              <feGaussianBlur in="SourceAlpha" stdDeviation="2.4" result="blur" />
+              <feOffset in="blur" dx="0" dy="2.2" result="offset" />
+              <feComponentTransfer in="offset" result="softShadow">
+                <feFuncA type="linear" slope="0.14" />
+              </feComponentTransfer>
+              <feMerge>
+                <feMergeNode in="softShadow" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+          )}
+          <clipPath id={clipId}>
+            <path d={barPath} />
+          </clipPath>
           {showShimmer && (
-            <>
-              <clipPath id={clipId}>
-                <path d={frontPath} />
-              </clipPath>
-              <linearGradient id={sheenGradId} x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0%" stopColor="#FFFFFF" stopOpacity={0} />
-                <stop offset="35%" stopColor="#FFFFFF" stopOpacity={0.14} />
-                <stop offset="50%" stopColor="#FFFFFF" stopOpacity={0.34} />
-                <stop offset="65%" stopColor="#FFFFFF" stopOpacity={0.14} />
-                <stop offset="100%" stopColor="#FFFFFF" stopOpacity={0} />
-              </linearGradient>
-            </>
+            <linearGradient id={sheenGradId} x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stopColor="#FFFFFF" stopOpacity={0} />
+              <stop offset="35%" stopColor="#FFFFFF" stopOpacity={0.08} />
+              <stop offset="50%" stopColor="#FFFFFF" stopOpacity={0.2} />
+              <stop offset="65%" stopColor="#FFFFFF" stopOpacity={0.08} />
+              <stop offset="100%" stopColor="#FFFFFF" stopOpacity={0} />
+            </linearGradient>
           )}
         </defs>
 
-        {/* Soft floor drop shadow */}
-        {canExtrude && (
-          <path
-            d={`M ${normX + 2} ${normY + normH + 1} H ${normX + normW + depthX * 0.65} L ${normX + normW + depthX * 0.25} ${normY + normH + 4.5} H ${normX + 2} Z`}
-            fill="#0F172A"
-            fillOpacity={0.11 * opacity}
-            pointerEvents="none"
-          />
-        )}
-
-        {/* Top lit 3D bevel facet */}
-        {canExtrude && (
-          <polygon
-            points={`${normX},${normY} ${normX + depthX},${normY - depthY} ${normX + normW + depthX - 1.5},${normY - depthY} ${normX + normW - 1.5},${normY}`}
-            fill={`url(#${topGradId})`}
-            fillOpacity={opacity}
-          />
-        )}
-
-        {/* Right darkened 3D end-cap facet */}
-        {canExtrude && (
-          <polygon
-            points={`${normX + normW - 1.5},${normY} ${normX + normW + depthX - 1.5},${normY - depthY} ${normX + normW + depthX - 1.5},${normY + normH - depthY} ${normX + normW - 1.5},${normY + normH}`}
-            fill={`url(#${sideGradId})`}
-            fillOpacity={opacity}
-          />
-        )}
-
-        {/* Satin front face */}
+        {/* Soft rounded satin bar with whisper-soft elevation shadow */}
         <path
-          d={frontPath}
-          fill={`url(#${frontGradId})`}
+          d={barPath}
+          fill={`url(#${fillGradId})`}
           fillOpacity={opacity}
+          filter={showShadow ? `url(#${shadowFilterId})` : undefined}
           className="transition-opacity duration-200 hover:opacity-90"
         />
 
-        {/* Crisp top specular ridge */}
-        {canExtrude && (
-          <line
-            x1={normX + 1}
-            y1={normY + 0.75}
-            x2={normX + normW - 2}
-            y2={normY + 0.75}
-            stroke="#FFFFFF"
-            strokeOpacity={0.44 * opacity}
-            strokeWidth={1}
-            pointerEvents="none"
-          />
-        )}
+        {/* Delicate inner specular top highlight */}
+        <g clipPath={`url(#${clipId})`} pointerEvents="none">
+          {normH >= 8 && (
+            <line
+              x1={normX}
+              y1={normY + 1}
+              x2={normX + Math.max(0, normW - innerEdgeInset)}
+              y2={normY + 1}
+              stroke="#FFFFFF"
+              strokeOpacity={0.3 * opacity}
+              strokeWidth={1.15}
+              strokeLinecap="round"
+            />
+          )}
 
-        {/* Continuous horizontal gloss shimmer */}
-        {showShimmer && (
-          <g clipPath={`url(#${clipId})`} pointerEvents="none">
+          {/* Subtle horizontal gloss shimmer */}
+          {showShimmer && (
             <rect
               x={normX}
               y={normY}
@@ -285,122 +250,91 @@ export const AnimatedShimmerBar: React.FC<AnimatedShimmerBarProps> = ({
                 ['--kbelia-prism-span' as string]: `${Math.round(normW + sheenSpan)}px`
               }}
             />
-          </g>
-        )}
+          )}
+        </g>
       </g>
     );
   }
 
-  // Vertical 3D sculpted prism bar
-  const canExtrude = normW >= 9 && normH >= 4;
-  const depthX = canExtrude ? Math.max(3.5, Math.min(7, normW * 0.22)) : 0;
-  const depthY = canExtrude ? Math.max(2.5, Math.min(5, depthX * 0.72)) : 0;
-  const frontPath = isNegative
-    ? buildRoundedBottomBarPath(normX, normY, normW, normH, canExtrude ? Math.min(cornerRadius, 3) : cornerRadius)
-    : buildRoundedTopBarPath(normX, normY, normW, normH, canExtrude ? Math.min(cornerRadius, 3) : cornerRadius);
-  const sheenSpan = Math.max(22, normH * 0.44);
+  // Vertical soft rounded bar
+  const barPath = isNegative
+    ? buildRoundedBottomBarPath(normX, normY, normW, normH, cornerRadius)
+    : buildRoundedTopBarPath(normX, normY, normW, normH, cornerRadius);
+  const sheenSpan = Math.max(24, normH * 0.42);
+  const topHighlightInset = Math.min(cornerRadius * 0.72, normW * 0.28);
 
   return (
     <g className={className}>
       <defs>
-        <linearGradient id={frontGradId} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={frontLight} />
-          <stop offset="52%" stopColor={baseColor} />
-          <stop offset="100%" stopColor={frontDeep} />
+        <linearGradient id={fillGradId} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={satinLight} />
+          <stop offset="48%" stopColor={satinMid} />
+          <stop offset="100%" stopColor={satinDeep} />
         </linearGradient>
-        <linearGradient id={topGradId} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor={topLight} />
-          <stop offset="100%" stopColor={topMid} />
-        </linearGradient>
-        <linearGradient id={sideGradId} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={sideTop} />
-          <stop offset="100%" stopColor={sideBottom} />
-        </linearGradient>
+        {showShadow && (
+          <filter id={shadowFilterId} x="-35%" y="-18%" width="170%" height="142%">
+            <feGaussianBlur in="SourceAlpha" stdDeviation="2.6" result="blur" />
+            <feOffset in="blur" dx="0" dy="2.5" result="offset" />
+            <feComponentTransfer in="offset" result="softShadow">
+              <feFuncA type="linear" slope="0.14" />
+            </feComponentTransfer>
+            <feMerge>
+              <feMergeNode in="softShadow" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+        )}
+        <clipPath id={clipId}>
+          <path d={barPath} />
+        </clipPath>
         {showShimmer && (
-          <>
-            <clipPath id={clipId}>
-              <path d={frontPath} />
-            </clipPath>
-            <linearGradient id={sheenGradId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#FFFFFF" stopOpacity={0} />
-              <stop offset="32%" stopColor="#FFFFFF" stopOpacity={0.14} />
-              <stop offset="50%" stopColor="#FFFFFF" stopOpacity={0.34} />
-              <stop offset="68%" stopColor="#FFFFFF" stopOpacity={0.14} />
-              <stop offset="100%" stopColor="#FFFFFF" stopOpacity={0} />
-            </linearGradient>
-          </>
+          <linearGradient id={sheenGradId} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#FFFFFF" stopOpacity={0} />
+            <stop offset="32%" stopColor="#FFFFFF" stopOpacity={0.07} />
+            <stop offset="50%" stopColor="#FFFFFF" stopOpacity={0.19} />
+            <stop offset="68%" stopColor="#FFFFFF" stopOpacity={0.07} />
+            <stop offset="100%" stopColor="#FFFFFF" stopOpacity={0} />
+          </linearGradient>
         )}
       </defs>
 
-      {/* Soft grounded floor shadow beneath bar */}
-      {canExtrude && !isNegative && (
-        <polygon
-          points={`${normX + 2},${normY + normH} ${normX + normW + depthX + 2},${normY + normH - depthY + 2} ${normX + normW + depthX - 1},${normY + normH + 4} ${normX + 2},${normY + normH + 4}`}
-          fill="#0F172A"
-          fillOpacity={0.13 * opacity}
-          pointerEvents="none"
-        />
-      )}
-
-      {/* Top lit 3D bevel cap */}
-      {canExtrude && !isNegative && (
-        <polygon
-          points={`${normX + 1},${normY + 0.5} ${normX + depthX + 1},${normY - depthY + 0.5} ${normX + normW + depthX},${normY - depthY + 0.5} ${normX + normW},${normY + 0.5}`}
-          fill={`url(#${topGradId})`}
-          fillOpacity={opacity}
-        />
-      )}
-
-      {/* Right darkened 3D depth facet */}
-      {canExtrude && (
-        <polygon
-          points={
-            isNegative
-              ? `${normX + normW},${normY} ${normX + normW + depthX},${normY - depthY} ${normX + normW + depthX},${normY + normH - depthY - 1} ${normX + normW},${normY + normH - 1}`
-              : `${normX + normW},${normY + 0.5} ${normX + normW + depthX},${normY - depthY + 0.5} ${normX + normW + depthX},${normY + normH - depthY} ${normX + normW},${normY + normH}`
-          }
-          fill={`url(#${sideGradId})`}
-          fillOpacity={opacity}
-        />
-      )}
-
-      {/* Front satin gradient face */}
+      {/* Soft rounded satin bar with whisper-soft ambient shadow */}
       <path
-        d={frontPath}
-        fill={`url(#${frontGradId})`}
+        d={barPath}
+        fill={`url(#${fillGradId})`}
         fillOpacity={opacity}
+        filter={showShadow ? `url(#${shadowFilterId})` : undefined}
         className="transition-opacity duration-200 hover:opacity-92"
       />
 
-      {/* Crisp top & left specular bevel highlights */}
-      {canExtrude && !isNegative && (
-        <>
-          <line
-            x1={normX + 1.5}
-            y1={normY + 0.75}
-            x2={normX + normW - 0.5}
-            y2={normY + 0.75}
-            stroke="#FFFFFF"
-            strokeOpacity={0.5 * opacity}
-            strokeWidth={1}
-            pointerEvents="none"
-          />
-          <line
-            x1={normX + 0.8}
-            y1={normY + 1.5}
-            x2={normX + 0.8}
-            y2={normY + normH - 1}
-            stroke="#FFFFFF"
-            strokeOpacity={0.2 * opacity}
-            strokeWidth={1}
-            pointerEvents="none"
-          />
-        </>
-      )}
+      {/* Clipped inner specular lip & gentle sheen */}
+      <g clipPath={`url(#${clipId})`} pointerEvents="none">
+        {!isNegative && normW >= 8 && normH >= 6 && (
+          <>
+            <line
+              x1={normX + topHighlightInset}
+              y1={normY + 1}
+              x2={normX + normW - topHighlightInset}
+              y2={normY + 1}
+              stroke="#FFFFFF"
+              strokeOpacity={0.34 * opacity}
+              strokeWidth={1.2}
+              strokeLinecap="round"
+            />
+            <line
+              x1={normX + 1}
+              y1={normY + cornerRadius}
+              x2={normX + 1}
+              y2={normY + normH - 2}
+              stroke="#FFFFFF"
+              strokeOpacity={0.11 * opacity}
+              strokeWidth={1}
+            />
+          </>
+        )}
 
-      {/* Continuous vertical gloss shimmer sweep */}
-      {showShimmer && (
-        <g clipPath={`url(#${clipId})`} pointerEvents="none">
+        {/* Calm vertical sheen sweep */}
+        {showShimmer && (
           <rect
             x={normX}
             y={normY + normH}
@@ -413,38 +347,26 @@ export const AnimatedShimmerBar: React.FC<AnimatedShimmerBarProps> = ({
               ['--kbelia-prism-span' as string]: `${Math.round(normH + sheenSpan)}px`
             }}
           />
-        </g>
-      )}
+        )}
+      </g>
     </g>
   );
 };
 
 /**
- * Reusable SVG `<filter>` definition that gives any Recharts `<Pie>` donut
- * a true 3D sculpted extruded thickness wall (darkened per-segment color offset)
- * plus a soft grounded ambient floor shadow.
+ * Soft Ambient Elevation `<filter>` for Recharts `<Pie>` donut charts.
+ * Uses only a light diffused drop shadow (no thick dark extruded wall)
+ * so the donut feels gently lifted and comfortable to read.
  */
 export const Donut3DFilterDef: React.FC<{ id: string }> = ({ id }) => (
-  <filter id={id} x="-22%" y="-22%" width="144%" height="156%">
-    {/* Ambient floor drop shadow */}
-    <feGaussianBlur in="SourceAlpha" stdDeviation="4.5" result="blurShadow" />
-    <feOffset in="blurShadow" dx="0" dy="8.5" result="offsetShadow" />
+  <filter id={id} x="-18%" y="-18%" width="136%" height="142%">
+    <feGaussianBlur in="SourceAlpha" stdDeviation="3.4" result="blurShadow" />
+    <feOffset in="blurShadow" dx="0" dy="3" result="offsetShadow" />
     <feComponentTransfer in="offsetShadow" result="softShadow">
-      <feFuncA type="linear" slope="0.22" />
+      <feFuncA type="linear" slope="0.13" />
     </feComponentTransfer>
-
-    {/* 3D extruded sculpted base rim preserving each slice's darkened hue */}
-    <feOffset in="SourceGraphic" dx="0" dy="4.2" result="extrudeOffset" />
-    <feColorMatrix
-      in="extrudeOffset"
-      type="matrix"
-      values="0.58 0 0 0 0  0 0.58 0 0 0  0 0 0.58 0 0  0 0 0 0.92 0"
-      result="extrudeDark"
-    />
-
     <feMerge>
       <feMergeNode in="softShadow" />
-      <feMergeNode in="extrudeDark" />
       <feMergeNode in="SourceGraphic" />
     </feMerge>
   </filter>
@@ -457,9 +379,9 @@ export interface DonutShimmerRingProps {
 }
 
 /**
- * 3D Bevel Lighting & Continuous Luminous Orbit Glint overlay for Donut Charts.
- * Adds upper satin dome highlight, subtle inner/outer specular bevels, and a smooth
- * CSS-animated orbiting specular arc (respects prefers-reduced-motion).
+ * Subtle Satin Lighting & Gentle Orbit Glint overlay for Donut Charts.
+ * Adds a delicate upper highlight, faint rim definition, and a calm
+ * CSS-animated luminous arc (respects prefers-reduced-motion).
  */
 export const DonutShimmerRing: React.FC<DonutShimmerRingProps> = ({
   innerRadius,
@@ -476,7 +398,7 @@ export const DonutShimmerRing: React.FC<DonutShimmerRingProps> = ({
   const midRadius = (innerRadius + outerRadius) / 2;
   const ringThickness = Math.max(1, outerRadius - innerRadius);
   const circumference = 2 * Math.PI * midRadius;
-  const glintArc = Math.max(24, circumference * 0.2);
+  const glintArc = Math.max(24, circumference * 0.18);
 
   return (
     <svg
@@ -484,23 +406,23 @@ export const DonutShimmerRing: React.FC<DonutShimmerRingProps> = ({
       aria-hidden="true"
     >
       <defs>
-        {/* Top-to-bottom 3D curved dome lighting */}
+        {/* Whisper-soft curved top-to-bottom lighting */}
         <linearGradient id={bevelGradId} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#FFFFFF" stopOpacity={0.32} />
-          <stop offset="34%" stopColor="#FFFFFF" stopOpacity={0.07} />
-          <stop offset="68%" stopColor="#0F172A" stopOpacity={0.03} />
-          <stop offset="100%" stopColor="#0F172A" stopOpacity={0.22} />
+          <stop offset="0%" stopColor="#FFFFFF" stopOpacity={0.16} />
+          <stop offset="38%" stopColor="#FFFFFF" stopOpacity={0.03} />
+          <stop offset="72%" stopColor="#0F172A" stopOpacity={0.015} />
+          <stop offset="100%" stopColor="#0F172A" stopOpacity={0.08} />
         </linearGradient>
 
-        {/* Luminous rotating specular glint */}
+        {/* Calm rotating highlight arc */}
         <linearGradient id={orbitGradId} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#FFFFFF" stopOpacity={0.02} />
-          <stop offset="45%" stopColor="#FFFFFF" stopOpacity={0.44} />
-          <stop offset="100%" stopColor="#FFFFFF" stopOpacity={0.04} />
+          <stop offset="0%" stopColor="#FFFFFF" stopOpacity={0.01} />
+          <stop offset="48%" stopColor="#FFFFFF" stopOpacity={0.22} />
+          <stop offset="100%" stopColor="#FFFFFF" stopOpacity={0.02} />
         </linearGradient>
       </defs>
 
-      {/* Curved dome sheen across ring body */}
+      {/* Soft dome sheen across ring body */}
       <circle
         cx="50%"
         cy="50%"
@@ -510,15 +432,15 @@ export const DonutShimmerRing: React.FC<DonutShimmerRingProps> = ({
         strokeWidth={ringThickness}
       />
 
-      {/* Crisp outer and inner specular rim edges */}
+      {/* Light outer and inner edge polish */}
       <circle
         cx="50%"
         cy="50%"
         r={Math.max(1, outerRadius - 0.75)}
         fill="none"
         stroke="#FFFFFF"
-        strokeOpacity={0.28}
-        strokeWidth={1.1}
+        strokeOpacity={0.18}
+        strokeWidth={0.9}
       />
       <circle
         cx="50%"
@@ -526,11 +448,11 @@ export const DonutShimmerRing: React.FC<DonutShimmerRingProps> = ({
         r={innerRadius + 0.75}
         fill="none"
         stroke="#0F172A"
-        strokeOpacity={0.14}
-        strokeWidth={1.1}
+        strokeOpacity={0.07}
+        strokeWidth={0.9}
       />
 
-      {/* Continuous orbiting luminous glint arc */}
+      {/* Gentle orbiting sheen arc */}
       {!reducedMotion && (
         <circle
           cx="50%"
@@ -538,7 +460,7 @@ export const DonutShimmerRing: React.FC<DonutShimmerRingProps> = ({
           r={midRadius}
           fill="none"
           stroke={`url(#${orbitGradId})`}
-          strokeWidth={Math.max(2, ringThickness * 0.72)}
+          strokeWidth={Math.max(2, ringThickness * 0.56)}
           strokeLinecap="round"
           strokeDasharray={`${glintArc.toFixed(1)} ${(circumference - glintArc).toFixed(1)}`}
           className="kbelia-donut-3d-orbit"

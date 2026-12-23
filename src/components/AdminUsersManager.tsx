@@ -40,6 +40,17 @@ import {
 import { useModalDismiss } from '../hooks/useModalDismiss';
 import { getUniqueDemoAvatarUrl, isLegacyAvatarUrl } from '../utils/visualAssets';
 import { ActionButtonGroup } from './ReferenceTableKit';
+import {
+  BulkActionBar,
+  CompactColumn,
+  CompactDataTable,
+  ListViewModeToggle,
+  SideDetailDrawer,
+  exportRowsToCsv,
+  runBulkChunked,
+  useBulkSelection,
+  useListViewMode
+} from './ScalableListKit';
 
 const adminTheme = getRoleTheme('admin');
 
@@ -82,6 +93,9 @@ export const AdminUsersManager: React.FC<AdminUsersManagerProps> = ({ onRefresh 
   const [sortBy, setSortBy] = useState<string>(DEFAULT_SORT_VALUE);
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const [mobilePreviewOpen, setMobilePreviewOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [isBulkProcessing, setIsBulkProcessing] = useState(false);
+  const [viewMode, setViewMode] = useListViewMode('admin_users', 'split');
 
   const [showUserModal, setShowUserModal] = useState(false);
   const [editingUser, setEditingUser] = useState<UserProfile | null>(null);
@@ -151,13 +165,19 @@ export const AdminUsersManager: React.FC<AdminUsersManagerProps> = ({ onRefresh 
     });
   }, [nonAdminUsers, roleFilter, districtFilter, searchQuery, sortBy, roleLabels]);
 
-  const pagination = usePagination(filteredUsers, 7, [
-    roleFilter,
-    districtFilter,
-    searchQuery,
-    sortBy,
-    filteredUsers.length
-  ]);
+  const pagination = usePagination(
+    filteredUsers,
+    7,
+    [roleFilter, districtFilter, searchQuery, sortBy, filteredUsers.length],
+    'admin_users'
+  );
+
+  const bulk = useBulkSelection(
+    filteredUsers,
+    pagination.paginatedItems,
+    (u) => u.userId,
+    [roleFilter, districtFilter, searchQuery, sortBy]
+  );
 
   const selectedUser = useMemo(
     () =>
@@ -167,6 +187,20 @@ export const AdminUsersManager: React.FC<AdminUsersManagerProps> = ({ onRefresh 
       null,
     [filteredUsers, selectedUserId, pagination.paginatedItems]
   );
+
+  const selectedUserIndex = useMemo(
+    () => (selectedUser ? filteredUsers.findIndex((u) => u.userId === selectedUser.userId) : -1),
+    [filteredUsers, selectedUser]
+  );
+
+  const navigateDrawerUser = (delta: number) => {
+    const nextIdx = selectedUserIndex + delta;
+    if (nextIdx < 0 || nextIdx >= filteredUsers.length) return;
+    const nextUser = filteredUsers[nextIdx];
+    setSelectedUserId(nextUser.userId);
+    const targetPage = Math.floor(nextIdx / pagination.pageSize) + 1;
+    if (targetPage !== pagination.currentPage) pagination.setCurrentPage(targetPage);
+  };
 
   const activeFilterCount =
     (roleFilter !== 'all' ? 1 : 0) +
@@ -313,9 +347,15 @@ export const AdminUsersManager: React.FC<AdminUsersManagerProps> = ({ onRefresh 
         await saveMentorProfileRecord({
           id: resolvedMentorId,
           name: fullName.trim(),
-          title: designation.trim() || 'Mentor Keusahawanan Belia KBelia',
-          agency: institution.trim() || 'Hab Usahawan KBelia (Mentor Dalaman)',
-          expertise: ['Bimbingan Keusahawanan', 'Pengurusan Perniagaan'],
+          title:
+            designation.trim() ||
+            (isEn ? 'K-Belia Youth Entrepreneurship Mentor' : 'Mentor Keusahawanan Belia K-Belia'),
+          agency:
+            institution.trim() ||
+            (isEn ? 'K-Belia Entrepreneur Hub (Internal Mentor)' : 'Hab Usahawan K-Belia (Mentor Dalaman)'),
+          expertise: isEn
+            ? ['Entrepreneurship Coaching', 'Business Management']
+            : ['Bimbingan Keusahawanan', 'Pengurusan Perniagaan'],
           avatarUrl: getUniqueDemoAvatarUrl({
             id: resolvedMentorId,
             fullName: fullName.trim(),
@@ -323,8 +363,12 @@ export const AdminUsersManager: React.FC<AdminUsersManagerProps> = ({ onRefresh 
           }),
           email: cleanEmail,
           phone: phone.trim() || '60190000000',
-          bio: 'Mentor bertauliah yang didaftarkan oleh Pentadbir Portal KBelia.',
-          availableDays: 'Isnin - Khamis (9:00 PG - 4:30 PTG)',
+          bio: isEn
+            ? 'Certified mentor registered by the K-Belia Portal Administrator.'
+            : 'Mentor bertauliah yang didaftarkan oleh Pentadbir Portal K-Belia.',
+          availableDays: isEn
+            ? 'Mon - Thu (9:00 AM - 4:30 PM)'
+            : 'Isnin - Khamis (9:00 PG - 4:30 PTG)',
           activeMenteesCount: 0
         }).catch(() => {});
       }
@@ -378,7 +422,171 @@ export const AdminUsersManager: React.FC<AdminUsersManagerProps> = ({ onRefresh 
       ? u.businessName || (isEn ? 'Business not registered yet' : 'Belum daftar perniagaan')
       : u.role === 'mentor'
       ? u.institution || (isEn ? 'Entrepreneur Hub · Industry Partner' : 'Hab Usahawan · Rakan Industri')
-      : u.designation || (isEn ? 'KBelia Portal Admin' : 'Pentadbir Portal KBelia');
+      : u.designation || (isEn ? 'K-Belia Portal Admin' : 'Pentadbir Portal K-Belia');
+
+  const handleBulkExportUsers = () => {
+    const rowsToExport = bulk.selectedItems.length > 0 ? bulk.selectedItems : filteredUsers;
+    exportRowsToCsv(
+      'kbelia_pengguna',
+      ['ID', isEn ? 'Full Name' : 'Nama Penuh', isEn ? 'Email' : 'Emel', isEn ? 'Phone' : 'Telefon', isEn ? 'Role' : 'Peranan', isEn ? 'District' : 'Daerah', isEn ? 'Organization / Business' : 'Perniagaan / Agensi', 'SSM'],
+      rowsToExport.map((u) => [
+        u.userId,
+        u.fullName,
+        u.email,
+        u.phone || '',
+        roleLabels[u.role] || u.role,
+        u.district || 'Kota Bharu',
+        getUserOrgLabel(u),
+        u.ssmNumber || ''
+      ])
+    );
+    showToast(
+      isEn ? `Exported ${rowsToExport.length} user records to CSV.` : `${rowsToExport.length} rekod pengguna dieksport ke CSV.`,
+      'success'
+    );
+  };
+
+  const handleBulkChangeUserRole = async (nextRole: 'user' | 'mentor') => {
+    const targets = bulk.selectedItems.filter((u) => !isCurrentActiveUser(u) && u.role !== nextRole);
+    if (targets.length === 0) {
+      showToast(isEn ? 'Selected accounts already have this role.' : 'Akaun dipilih sudah berada pada peranan ini.', 'info');
+      return;
+    }
+    setIsBulkProcessing(true);
+    try {
+      const { succeeded, failed } = await runBulkChunked(targets, async (u) => {
+        await savePortalUserRecord({
+          ...u,
+          role: nextRole,
+          ...(nextRole === 'mentor' && !u.mentorId ? { mentorId: `mentor-${u.userId.slice(0, 8)}` } : {})
+        });
+      });
+      bulk.clearSelection();
+      onRefresh?.();
+      showToast(
+        isEn
+          ? `Updated ${succeeded} account(s)${failed > 0 ? ` (${failed} failed)` : ''}.`
+          : `${succeeded} akaun dikemas kini${failed > 0 ? ` (${failed} gagal)` : ''}.`,
+        failed > 0 ? 'warning' : 'success'
+      );
+    } finally {
+      setIsBulkProcessing(false);
+    }
+  };
+
+  const handleBulkDeleteUsers = () => {
+    const deletable = bulk.selectedItems.filter((u) => !isCurrentActiveUser(u));
+    if (deletable.length === 0) {
+      showToast(
+        isEn ? 'Cannot delete your own active account.' : 'Tidak boleh memadam akaun aktif anda sendiri.',
+        'warning'
+      );
+      return;
+    }
+    confirmDelete({
+      itemName: isEn ? `${deletable.length} selected user accounts` : `${deletable.length} akaun pengguna dipilih`,
+      itemType: isEn ? 'Bulk User Delete' : 'Padam Pengguna Pukal',
+      onConfirm: async () => {
+        setIsBulkProcessing(true);
+        try {
+          const { succeeded, failed } = await runBulkChunked(deletable, async (u) => {
+            await deletePortalUserRecord(u.userId);
+          });
+          bulk.clearSelection();
+          onRefresh?.();
+          showToast(
+            isEn
+              ? `Deleted ${succeeded} account(s)${failed > 0 ? ` (${failed} failed)` : ''}.`
+              : `${succeeded} akaun dipadam${failed > 0 ? ` (${failed} gagal)` : ''}.`,
+            failed > 0 ? 'warning' : 'success'
+          );
+        } finally {
+          setIsBulkProcessing(false);
+        }
+      }
+    });
+  };
+
+  const userColumns: CompactColumn<UserProfile>[] = [
+    {
+      id: 'name',
+      header: isEn ? 'User' : 'Pengguna',
+      render: (u) => {
+        const isSelf = isCurrentActiveUser(u);
+        return (
+          <div className="flex items-center gap-2.5 min-w-0">
+            <img
+              src={
+                u.avatarUrl && !isLegacyAvatarUrl(u.avatarUrl)
+                  ? u.avatarUrl
+                  : getUniqueDemoAvatarUrl({ id: u.userId, fullName: u.fullName, role: u.role })
+              }
+              alt={u.fullName}
+              width={28}
+              height={28}
+              decoding="async"
+              className={`w-7 h-7 rounded-lg object-cover object-top border shrink-0 ${adminTheme.dividerClass}`}
+            />
+            <div className="min-w-0">
+              <p className="font-semibold text-black dark:text-white truncate max-w-[200px]">
+                {u.fullName}
+                {isSelf ? (isEn ? ' (You)' : ' (Anda)') : ''}
+              </p>
+              <p className="text-[11px] text-black/55 dark:text-white/55 truncate max-w-[220px]">
+                {u.email}
+              </p>
+            </div>
+          </div>
+        );
+      }
+    },
+    {
+      id: 'org',
+      header: isEn ? 'Business / Agency' : 'Perniagaan / Agensi',
+      hideBelowMd: true,
+      render: (u) => (
+        <span className="text-black/75 dark:text-white/80 truncate block max-w-[210px]">
+          {getUserOrgLabel(u)}
+        </span>
+      )
+    },
+    {
+      id: 'district',
+      header: isEn ? 'District' : 'Daerah',
+      hideOnMobile: true,
+      render: (u) => (
+        <span className="text-black/70 dark:text-white/75 whitespace-nowrap">
+          {u.district || 'Kota Bharu'}
+        </span>
+      )
+    },
+    {
+      id: 'role',
+      header: isEn ? 'Role' : 'Peranan',
+      render: (u) => (
+        <span
+          className={`text-xs font-semibold whitespace-nowrap ${
+            u.role === 'mentor'
+              ? 'text-[#0E7490] dark:text-[#22D3EE]'
+              : 'text-[#0B6E52] dark:text-[#34D399]'
+          }`}
+        >
+          {roleLabels[u.role] || roleLabels.user}
+        </span>
+      )
+    },
+    {
+      id: 'ssm',
+      header: isEn ? 'SSM / ID' : 'SSM / ID',
+      align: 'right',
+      hideBelowMd: true,
+      render: (u) => (
+        <span className="font-mono text-xs text-black/65 dark:text-white/65 tabular-nums whitespace-nowrap">
+          {u.role === 'mentor' ? u.mentorId || '-' : u.ssmNumber || '-'}
+        </span>
+      )
+    }
+  ];
 
   return (
     <div className="space-y-4 animate-dashboard-tab">
@@ -413,6 +621,9 @@ export const AdminUsersManager: React.FC<AdminUsersManagerProps> = ({ onRefresh 
         sortOptions={userSortOptions}
         sortValue={sortBy}
         onSortChange={setSortBy}
+        extraControls={
+          <ListViewModeToggle role="admin" mode={viewMode} onChange={setViewMode} />
+        }
         filterContent={
           <>
             <div>
@@ -465,6 +676,36 @@ export const AdminUsersManager: React.FC<AdminUsersManagerProps> = ({ onRefresh 
         }
       />
 
+      <BulkActionBar
+        role="admin"
+        selectedCount={bulk.selectedCount}
+        totalFilteredCount={filteredUsers.length}
+        allPageSelected={bulk.allPageSelected}
+        allFilteredSelected={bulk.allFilteredSelected}
+        onSelectAllFiltered={bulk.selectAllFiltered}
+        onClearSelection={bulk.clearSelection}
+        isProcessing={isBulkProcessing}
+        onExportCsv={handleBulkExportUsers}
+        actions={[
+          {
+            label: isEn ? 'Set Youth' : 'Jadikan Belia',
+            tone: 'secondary',
+            onClick: () => handleBulkChangeUserRole('user')
+          },
+          {
+            label: isEn ? 'Set Mentor' : 'Jadikan Mentor',
+            tone: 'primary',
+            onClick: () => handleBulkChangeUserRole('mentor')
+          },
+          {
+            label: isEn ? 'Delete' : 'Padam',
+            tone: 'danger',
+            icon: <Trash2 className="w-3.5 h-3.5" />,
+            onClick: handleBulkDeleteUsers
+          }
+        ]}
+      />
+
       {pagination.paginatedItems.length === 0 ? (
         <div className={`rounded-2xl border backdrop-blur-xs p-10 text-center space-y-2 ${adminTheme.surfaceClass}`}>
           <Users className="w-9 h-9 text-black/30 dark:text-white/30 mx-auto" />
@@ -484,10 +725,39 @@ export const AdminUsersManager: React.FC<AdminUsersManagerProps> = ({ onRefresh 
               }}
               className={`text-sm font-bold hover:underline cursor-pointer ${adminTheme.accentTextClass}`}
             >
-              {isEn ? 'Reset Search & Filters' : 'Set Semula Carian & Penapis'}
+              {isEn ? 'Reset Search & Filters' : 'Reset Carian & Filter'}
             </button>
           )}
         </div>
+      ) : viewMode === 'compact' ? (
+        <CompactDataTable
+          role="admin"
+          items={pagination.paginatedItems}
+          getId={(u) => u.userId}
+          columns={userColumns}
+          selectedRowId={drawerOpen ? selectedUser?.userId : null}
+          onRowClick={(u) => {
+            setSelectedUserId(u.userId);
+            setDrawerOpen(true);
+          }}
+          selectable
+          isChecked={bulk.isSelected}
+          onToggleOne={bulk.toggleOne}
+          allPageSelected={bulk.allPageSelected}
+          somePageSelected={bulk.somePageSelected}
+          onTogglePage={bulk.togglePage}
+          footer={
+            <PaginationBar
+              currentPage={pagination.currentPage}
+              totalItems={pagination.totalItems}
+              itemsPerPage={pagination.pageSize}
+              onPageChange={pagination.setCurrentPage}
+              onPageSizeChange={pagination.setPageSize}
+              itemLabel={isEn ? 'user accounts' : 'akaun pengguna'}
+              accent="amber"
+            />
+          }
+        />
       ) : (
         <GoogleWorkspaceSplitPane
           role="admin"
@@ -512,7 +782,7 @@ export const AdminUsersManager: React.FC<AdminUsersManagerProps> = ({ onRefresh 
                   }}
                   className={`font-bold hover:underline cursor-pointer ${adminTheme.accentTextClass}`}
                 >
-                  {isEn ? 'Reset' : 'Set Semula'}
+                  {isEn ? 'Reset' : 'Reset'}
                 </button>
               )}
             </div>
@@ -579,8 +849,9 @@ export const AdminUsersManager: React.FC<AdminUsersManagerProps> = ({ onRefresh 
             <PaginationBar
               currentPage={pagination.currentPage}
               totalItems={pagination.totalItems}
-              itemsPerPage={7}
+              itemsPerPage={pagination.pageSize}
               onPageChange={pagination.setCurrentPage}
+              onPageSizeChange={pagination.setPageSize}
               itemLabel={isEn ? 'user accounts' : 'akaun pengguna'}
               accent="amber"
             />
@@ -712,6 +983,92 @@ export const AdminUsersManager: React.FC<AdminUsersManagerProps> = ({ onRefresh 
           }
         />
       )}
+
+      <SideDetailDrawer
+        role="admin"
+        open={viewMode === 'compact' && drawerOpen && Boolean(selectedUser)}
+        onClose={() => setDrawerOpen(false)}
+        title={selectedUser?.fullName}
+        positionIndex={selectedUserIndex >= 0 ? selectedUserIndex : undefined}
+        totalCount={filteredUsers.length}
+        canPrev={selectedUserIndex > 0}
+        canNext={selectedUserIndex >= 0 && selectedUserIndex < filteredUsers.length - 1}
+        onPrev={() => navigateDrawerUser(-1)}
+        onNext={() => navigateDrawerUser(1)}
+      >
+        {selectedUser && (
+          <div>
+            <SidePreviewHeader
+              role="admin"
+              media={
+                <img
+                  src={
+                    selectedUser.avatarUrl && !isLegacyAvatarUrl(selectedUser.avatarUrl)
+                      ? selectedUser.avatarUrl
+                      : getUniqueDemoAvatarUrl({
+                          id: selectedUser.userId,
+                          fullName: selectedUser.fullName,
+                          role: selectedUser.role
+                        })
+                  }
+                  alt={selectedUser.fullName}
+                  width={48}
+                  height={48}
+                  decoding="async"
+                  className={`w-12 h-12 rounded-xl object-cover object-top border ${adminTheme.dividerClass}`}
+                />
+              }
+              title={selectedUser.fullName}
+              subtitle={selectedUser.email}
+              meta={<span>{selectedUser.district || 'Kota Bharu'} · {roleLabels[selectedUser.role] || roleLabels.user}</span>}
+              actions={
+                <ActionButtonGroup
+                  roleOverride="admin"
+                  onEdit={() => openEditModal(selectedUser)}
+                  editLabel={isEn ? 'Edit' : 'Sunting'}
+                  onDelete={
+                    isCurrentActiveUser(selectedUser)
+                      ? undefined
+                      : () =>
+                          confirmDelete({
+                            itemName: selectedUser.fullName,
+                            itemType: isEn ? 'User Account' : 'Akaun Pengguna',
+                            onConfirm: () => handleDeleteUser(selectedUser)
+                          })
+                  }
+                  deleteLabel={isEn ? 'Delete' : 'Padam'}
+                />
+              }
+            />
+            <div className="p-4 sm:p-5 space-y-4">
+              <SidePreviewMetricsStrip
+                role="admin"
+                columns={3}
+                items={[
+                  { label: isEn ? 'Account Role' : 'Peranan Akaun', value: roleLabels[selectedUser.role] || roleLabels.user },
+                  { label: isEn ? 'District' : 'Daerah', value: selectedUser.district || 'Kota Bharu' },
+                  { label: isEn ? 'Phone' : 'No. Telefon', value: selectedUser.phone || '-', mono: true }
+                ]}
+              />
+              <div className={`p-4 rounded-xl border space-y-2 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
+                <span className="text-[11px] kbelia-small-caps text-slate-500 dark:text-stone-400 block">
+                  {selectedUser.role === 'mentor'
+                    ? (isEn ? 'Mentor & Agency Details' : 'Maklumat Mentor & Agensi')
+                    : (isEn ? 'Business & SSM Details' : 'Maklumat Perniagaan & SSM')}
+                </span>
+                <p className="text-sm font-semibold text-black dark:text-white">
+                  {getUserOrgLabel(selectedUser)}
+                </p>
+                <p className="text-xs font-mono text-black/70 dark:text-white/70">
+                  {selectedUser.role === 'mentor'
+                    ? `ID: ${selectedUser.mentorId || '-'}`
+                    : `SSM: ${selectedUser.ssmNumber || '-'}`}
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+      </SideDetailDrawer>
 
       {/* Add / Edit User Modal */}
       {showUserModal && (

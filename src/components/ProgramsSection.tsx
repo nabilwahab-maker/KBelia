@@ -382,7 +382,7 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
       const displayTitle = localizeProgramDisplay(prog, language).title;
       const noticeMsg = isEn
         ? `Registration for “${displayTitle}” recorded. Secretariat will send confirmation details before the event date.`
-        : `Pendaftaran penyertaan “${displayTitle}” berjaya direkodkan. Pihak Pentadbir KBelia akan menghubungi anda sebelum tarikh program.`;
+        : `Pendaftaran penyertaan “${displayTitle}” berjaya direkodkan. Pihak Pentadbir K-Belia akan menghubungi anda sebelum tarikh program.`;
       setActiveNotice(noticeMsg);
       showToast({
         type: 'success',
@@ -1077,7 +1077,7 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
                         <Clock className="w-5 h-5" />
                       )}
                     </div>
-                    <div className="min-w-0 flex-1 space-y-0.5">
+                    <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex items-center gap-2 min-w-0">
                         <span className="font-bold text-sm sm:text-base text-black dark:text-white kbelia-clamp-2 kbelia-trim">
                           {resolveGrantProgramTitle(grant)}
@@ -1334,7 +1334,7 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
                 }}
                 className={roleTheme.compactSecondaryButtonClass}
               >
-                {isEn ? 'Reset' : 'Set Semula'}
+                {isEn ? 'Reset' : 'Reset'}
               </button>
             )}
           </div>
@@ -1471,7 +1471,7 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
                         <p className="text-xs sm:text-[0.8125rem] text-black/65 dark:text-white/70 leading-relaxed line-clamp-2 mt-1">
                           {displayProg.description ||
                             (isEn
-                              ? 'Open for eligible youth entrepreneurs across Kelantan districts.'
+                              ? 'Open for eligible youth entrepreneurs in Kelantan.'
                               : 'Terbuka kepada usahawan belia Kelantan yang memenuhi syarat kelayakan.')}
                         </p>
 

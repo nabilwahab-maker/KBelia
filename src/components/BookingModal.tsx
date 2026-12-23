@@ -378,8 +378,8 @@ export const BookingModal: React.FC<BookingModalProps> = ({
               </h3>
               <p className="text-[0.9375rem] text-black dark:text-white">
                 {isEn
-                  ? 'Kelantan Youth Entrepreneur Development Hub (KBelia)'
-                  : 'Hab Pembangunan Usahawan Belia Kelantan (KBelia)'}
+                  ? 'Kelantan Youth Entrepreneur Development Hub (K-Belia)'
+                  : 'Hab Pembangunan Usahawan Belia Kelantan (K-Belia)'}
               </p>
             </div>
           </div>
@@ -444,8 +444,8 @@ export const BookingModal: React.FC<BookingModalProps> = ({
               </h4>
               <p className="text-[0.9375rem] text-black dark:text-white/75 max-w-sm mx-auto mb-6">
                 {isEn
-                  ? 'Please sign in to your KBelia account first so your application status and offer letter can be linked directly to your profile.'
-                  : 'Sila log masuk ke akaun KBelia anda terlebih dahulu supaya status permohonan dan surat tawaran dapat dipautkan terus ke profil anda.'}
+                  ? 'Please sign in to your K-Belia account first so your application status and offer letter can be linked directly to your profile.'
+                  : 'Sila log masuk ke akaun K-Belia anda terlebih dahulu supaya status permohonan dan surat tawaran dapat dipautkan terus ke profil anda.'}
               </p>
               <button
                 type="button"

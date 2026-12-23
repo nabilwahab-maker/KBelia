@@ -84,12 +84,12 @@ export const SaaSKpiCard: React.FC<SaaSKpiCardProps> = ({
     <div
       onClick={onClick}
       style={{ '--stagger': staggerIndex } as React.CSSProperties}
-      className={`animate-dashboard-card group relative overflow-hidden rounded-2xl bg-white dark:bg-zinc-900 border border-slate-300 dark:border-zinc-600 p-3.5 sm:p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md flex flex-col justify-between gap-2 ${theme.hoverBorder} ${
+      className={`animate-dashboard-card group relative overflow-hidden rounded-2xl bg-white dark:bg-zinc-900 border border-slate-300 dark:border-zinc-600 p-4 sm:p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md flex flex-col justify-between gap-3 ${theme.hoverBorder} ${
         onClick ? 'cursor-pointer' : ''
       }`}
     >
       {/* Top Header: Title, Metric Value & Icon Badge */}
-      <div className="flex items-start justify-between gap-2.5">
+      <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             {isLive && <span className="kbelia-live-dot" aria-hidden="true" />}
@@ -100,12 +100,12 @@ export const SaaSKpiCard: React.FC<SaaSKpiCardProps> = ({
               <AcronymText text={title} />
             </span>
           </div>
-          <div className="mt-2 flex items-center gap-2 flex-wrap">
-            <span className="text-xl sm:text-[1.625rem] font-extrabold font-mono tracking-tight leading-tight break-words kbelia-trim">
+          <div className="mt-2.5 flex items-center gap-x-3 gap-y-1.5 flex-wrap">
+            <span className="text-xl sm:text-[1.625rem] font-extrabold font-mono tracking-tight leading-snug break-words kbelia-trim">
               <LivingNumber value={value} tone={livingTone} />
             </span>
             {trendLabel && (
-              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[0.8125rem] font-bold font-mono tabular-nums shrink-0 ${trendBadgeClass}`}>
+              <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-[0.8125rem] font-bold font-mono tabular-nums shrink-0 ${trendBadgeClass}`}>
                 <TrendIcon className="w-3.5 h-3.5" />
                 <span>{trendLabel}</span>
               </span>
@@ -147,7 +147,7 @@ export const SaaSKpiCard: React.FC<SaaSKpiCardProps> = ({
 
       {/* Full-Width Wrapping Summary Subtitle */}
       <div>
-        <p className="text-[0.8125rem] text-black/80 dark:text-white/85 leading-snug kbelia-prose kbelia-clamp-2">
+        <p className="text-[0.8125rem] text-black/80 dark:text-white/85 leading-relaxed kbelia-prose kbelia-clamp-2">
           <AcronymText text={subtitle} />
         </p>
       </div>

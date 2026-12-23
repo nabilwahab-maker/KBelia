@@ -47,7 +47,7 @@ interface KioskCashflowModalProps {
 export const KioskCashflowModal: React.FC<KioskCashflowModalProps> = ({
   isOpen,
   onClose,
-  kioskName = 'Kiosk Modular KBelia',
+  kioskName = 'Kiosk Modular K-Belia',
   businessName
 }) => {
   const { language } = useLanguage();
@@ -619,8 +619,8 @@ export const KioskCashflowModal: React.FC<KioskCashflowModalProps> = ({
                   <div className="text-[0.8125rem] font-mono text-black font-semibold">{kioskName}</div>
                   <div className="text-[0.8125rem] text-black/70 mt-1">
                     {isEn
-                      ? 'Scan this QR code for official kiosk business review and verification on the KBelia Portal.'
-                      : 'Imbas kod QR untuk semakan dan pengesahan rasmi perniagaan kiosk di Portal KBelia.'}
+                      ? 'Scan this QR code for official kiosk business review and verification on the K-Belia Portal.'
+                      : 'Imbas kod QR untuk semakan dan pengesahan rasmi perniagaan kiosk di Portal K-Belia.'}
                   </div>
                 </div>
               </div>

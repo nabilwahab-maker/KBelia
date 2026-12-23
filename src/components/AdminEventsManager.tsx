@@ -44,6 +44,17 @@ import {
 } from './GoogleWorkspaceSplitPane';
 import { useModalDismiss } from '../hooks/useModalDismiss';
 import { ActionButtonGroup } from './ReferenceTableKit';
+import {
+  BulkActionBar,
+  CompactColumn,
+  CompactDataTable,
+  ListViewModeToggle,
+  SideDetailDrawer,
+  exportRowsToCsv,
+  runBulkChunked,
+  useBulkSelection,
+  useListViewMode
+} from './ScalableListKit';
 
 const adminTheme = getRoleTheme('admin');
 
@@ -105,6 +116,10 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
   const [bookingSortPreset, setBookingSortPreset] = useState<string>(DEFAULT_SORT_VALUE);
   const [selectedBookingId, setSelectedBookingId] = useState<string | null>(null);
   const [mobileBookingOpen, setMobileBookingOpen] = useState(false);
+  const [eventDrawerOpen, setEventDrawerOpen] = useState(false);
+  const [bookingDrawerOpen, setBookingDrawerOpen] = useState(false);
+  const [isBulkProcessing, setIsBulkProcessing] = useState(false);
+  const [viewMode, setViewMode] = useListViewMode('admin_events', 'split');
 
   const catalogSortOptions = useMemo(
     () =>
@@ -200,20 +215,33 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
     });
   }, [eventBookings, bookingSearch, bookingStatusFilter, bookingSortPreset]);
 
-  const catalogPagination = usePagination(filteredSortedEvents, 7, [
-    catalogSearch,
-    catalogCategoryFilter,
-    catalogDistrictFilter,
-    catalogSortPreset,
-    filteredSortedEvents.length
-  ]);
+  const catalogPagination = usePagination(
+    filteredSortedEvents,
+    7,
+    [catalogSearch, catalogCategoryFilter, catalogDistrictFilter, catalogSortPreset, filteredSortedEvents.length],
+    'admin_events_catalog'
+  );
 
-  const bookingsPagination = usePagination(filteredSortedBookings, 7, [
-    bookingSearch,
-    bookingStatusFilter,
-    bookingSortPreset,
-    filteredSortedBookings.length
-  ]);
+  const bookingsPagination = usePagination(
+    filteredSortedBookings,
+    7,
+    [bookingSearch, bookingStatusFilter, bookingSortPreset, filteredSortedBookings.length],
+    'admin_events_bookings'
+  );
+
+  const eventBulk = useBulkSelection(
+    filteredSortedEvents,
+    catalogPagination.paginatedItems,
+    (evt) => evt.id,
+    [catalogSearch, catalogCategoryFilter, catalogDistrictFilter, catalogSortPreset, subView]
+  );
+
+  const bookingBulk = useBulkSelection(
+    filteredSortedBookings,
+    bookingsPagination.paginatedItems,
+    (b) => b.id,
+    [bookingSearch, bookingStatusFilter, bookingSortPreset, subView]
+  );
 
   const selectedEvent = useMemo(
     () =>
@@ -223,6 +251,20 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
       null,
     [filteredSortedEvents, selectedEventId, catalogPagination.paginatedItems]
   );
+
+  const selectedEventIndex = useMemo(
+    () => (selectedEvent ? filteredSortedEvents.findIndex((e) => e.id === selectedEvent.id) : -1),
+    [filteredSortedEvents, selectedEvent]
+  );
+
+  const navigateDrawerEvent = (delta: number) => {
+    const nextIdx = selectedEventIndex + delta;
+    if (nextIdx < 0 || nextIdx >= filteredSortedEvents.length) return;
+    const nextEvt = filteredSortedEvents[nextIdx];
+    setSelectedEventId(nextEvt.id);
+    const targetPage = Math.floor(nextIdx / catalogPagination.pageSize) + 1;
+    if (targetPage !== catalogPagination.currentPage) catalogPagination.setCurrentPage(targetPage);
+  };
 
   const displaySelectedEvent = useMemo(
     () => (selectedEvent ? localizeEventDisplay(selectedEvent, language) : null),
@@ -237,6 +279,20 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
       null,
     [filteredSortedBookings, selectedBookingId, bookingsPagination.paginatedItems]
   );
+
+  const selectedBookingIndex = useMemo(
+    () => (selectedBooking ? filteredSortedBookings.findIndex((b) => b.id === selectedBooking.id) : -1),
+    [filteredSortedBookings, selectedBooking]
+  );
+
+  const navigateDrawerBooking = (delta: number) => {
+    const nextIdx = selectedBookingIndex + delta;
+    if (nextIdx < 0 || nextIdx >= filteredSortedBookings.length) return;
+    const nextBooking = filteredSortedBookings[nextIdx];
+    setSelectedBookingId(nextBooking.id);
+    const targetPage = Math.floor(nextIdx / bookingsPagination.pageSize) + 1;
+    if (targetPage !== bookingsPagination.currentPage) bookingsPagination.setCurrentPage(targetPage);
+  };
 
   const openCreateEvent = () => {
     setEditingEvent(null);
@@ -383,6 +439,176 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
     (bookingStatusFilter !== 'all' ? 1 : 0) +
     (bookingSortPreset !== DEFAULT_SORT_VALUE ? 1 : 0);
 
+  const handleBulkExportEvents = () => {
+    const rows = eventBulk.selectedItems.length > 0 ? eventBulk.selectedItems : filteredSortedEvents;
+    exportRowsToCsv(
+      'kbelia_acara',
+      ['ID', isEn ? 'Title' : 'Tajuk', isEn ? 'Category' : 'Kategori', isEn ? 'District' : 'Daerah', isEn ? 'Date' : 'Tarikh', isEn ? 'Booths Left' : 'Baki Tapak', isEn ? 'Total Booths' : 'Jumlah Tapak', isEn ? 'Fee' : 'Yuran'],
+      rows.map((evt) => {
+        const disp = localizeEventDisplay(evt, language);
+        return [evt.id, disp.title, localizeEventCategory(evt.category, language), disp.district, disp.date, evt.boothsAvailable, evt.totalBooths, disp.fee || 'Percuma'];
+      })
+    );
+    showToast(isEn ? `Exported ${rows.length} event(s) to CSV.` : `${rows.length} acara dieksport ke CSV.`, 'success');
+  };
+
+  const handleBulkDeleteEvents = () => {
+    if (eventBulk.selectedItems.length === 0) return;
+    const targets = [...eventBulk.selectedItems];
+    confirmDelete({
+      itemName: isEn ? `${targets.length} selected events` : `${targets.length} acara dipilih`,
+      itemType: isEn ? 'Bulk Event Delete' : 'Padam Acara Pukal',
+      onConfirm: async () => {
+        setIsBulkProcessing(true);
+        try {
+          const { succeeded, failed } = await runBulkChunked(targets, async (evt) => {
+            await deleteYouthEventRecord(evt.id);
+          });
+          eventBulk.clearSelection();
+          onRefresh?.();
+          showToast(
+            isEn ? `Deleted ${succeeded} event(s)${failed > 0 ? ` (${failed} failed)` : ''}.` : `${succeeded} acara dipadam${failed > 0 ? ` (${failed} gagal)` : ''}.`,
+            failed > 0 ? 'warning' : 'success'
+          );
+        } finally {
+          setIsBulkProcessing(false);
+        }
+      }
+    });
+  };
+
+  const handleBulkBookingStatus = async (status: 'booked' | 'cancelled') => {
+    const targets = bookingBulk.selectedItems.filter((b) => b.status !== status);
+    if (targets.length === 0) return;
+    setIsBulkProcessing(true);
+    try {
+      const { succeeded, failed } = await runBulkChunked(targets, async (b) => {
+        await saveEventBookingRecord(
+          b.eventId,
+          b.eventTitle,
+          b.userId,
+          b.userName || (isEn ? 'Youth Entrepreneur' : 'Usahawan Belia'),
+          status
+        );
+      });
+      bookingBulk.clearSelection();
+      onRefresh?.();
+      showToast(
+        isEn ? `Updated ${succeeded} booking(s)${failed > 0 ? ` (${failed} failed)` : ''}.` : `${succeeded} tempahan dikemas kini${failed > 0 ? ` (${failed} gagal)` : ''}.`,
+        failed > 0 ? 'warning' : 'success'
+      );
+    } finally {
+      setIsBulkProcessing(false);
+    }
+  };
+
+  const handleBulkExportBookings = () => {
+    const rows = bookingBulk.selectedItems.length > 0 ? bookingBulk.selectedItems : filteredSortedBookings;
+    exportRowsToCsv(
+      'kbelia_tempahan_acara',
+      ['ID', isEn ? 'Participant' : 'Peserta', isEn ? 'Account ID' : 'ID Akaun', isEn ? 'Event' : 'Acara', isEn ? 'Status' : 'Status'],
+      rows.map((b) => [b.id, b.userName || '', b.userId, b.eventTitle, b.status === 'booked' ? (isEn ? 'Booked' : 'Ditempah') : (isEn ? 'Cancelled' : 'Dibatalkan')])
+    );
+    showToast(isEn ? `Exported ${rows.length} booking(s) to CSV.` : `${rows.length} tempahan dieksport ke CSV.`, 'success');
+  };
+
+  const handleBulkDeleteBookings = () => {
+    if (bookingBulk.selectedItems.length === 0) return;
+    const targets = [...bookingBulk.selectedItems];
+    confirmDelete({
+      itemName: isEn ? `${targets.length} selected event bookings` : `${targets.length} tempahan acara dipilih`,
+      itemType: isEn ? 'Bulk Booking Delete' : 'Padam Tempahan Pukal',
+      onConfirm: async () => {
+        setIsBulkProcessing(true);
+        try {
+          const { succeeded, failed } = await runBulkChunked(targets, async (b) => {
+            await deleteEventBookingRecord(b.id);
+          });
+          bookingBulk.clearSelection();
+          onRefresh?.();
+          showToast(
+            isEn ? `Deleted ${succeeded} booking(s)${failed > 0 ? ` (${failed} failed)` : ''}.` : `${succeeded} tempahan dipadam${failed > 0 ? ` (${failed} gagal)` : ''}.`,
+            failed > 0 ? 'warning' : 'success'
+          );
+        } finally {
+          setIsBulkProcessing(false);
+        }
+      }
+    });
+  };
+
+  const eventColumns: CompactColumn<YouthEvent>[] = [
+    {
+      id: 'title',
+      header: isEn ? 'Event' : 'Acara',
+      render: (evt) => {
+        const disp = localizeEventDisplay(evt, language);
+        return (
+          <div className="min-w-0">
+            <p className="font-semibold text-black dark:text-white truncate max-w-[260px]">{disp.title}</p>
+            <p className="text-[11px] text-black/55 dark:text-white/55 truncate max-w-[240px]">{disp.location}</p>
+          </div>
+        );
+      }
+    },
+    {
+      id: 'category',
+      header: isEn ? 'Category' : 'Kategori',
+      hideOnMobile: true,
+      render: (evt) => <span className={`text-xs font-semibold ${adminTheme.accentTextClass}`}>{localizeEventCategory(evt.category, language)}</span>
+    },
+    {
+      id: 'district',
+      header: isEn ? 'District' : 'Daerah',
+      hideBelowMd: true,
+      render: (evt) => <span className="text-black/70 dark:text-white/75 whitespace-nowrap">{evt.district}</span>
+    },
+    {
+      id: 'date',
+      header: isEn ? 'Date' : 'Tarikh',
+      hideOnMobile: true,
+      render: (evt) => <span className="tabular-nums text-xs text-black/65 dark:text-white/65 whitespace-nowrap">{localizeEventDisplay(evt, language).date}</span>
+    },
+    {
+      id: 'booths',
+      header: isEn ? 'Booths Left' : 'Baki Tapak',
+      align: 'right',
+      render: (evt) => (
+        <span className="font-mono text-xs font-semibold tabular-nums whitespace-nowrap">
+          {evt.boothsAvailable} / {evt.totalBooths}
+        </span>
+      )
+    }
+  ];
+
+  const bookingColumns: CompactColumn<EventBooking>[] = [
+    {
+      id: 'participant',
+      header: isEn ? 'Participant' : 'Peserta',
+      render: (b) => (
+        <div className="min-w-0">
+          <p className="font-semibold text-black dark:text-white truncate max-w-[200px]">{b.userName || (isEn ? 'Youth Entrepreneur' : 'Usahawan Belia')}</p>
+          <p className="text-[11px] font-mono text-black/55 dark:text-white/55 truncate max-w-[180px]">{b.userId}</p>
+        </div>
+      )
+    },
+    {
+      id: 'event',
+      header: isEn ? 'Event' : 'Acara',
+      render: (b) => <span className="text-black/80 dark:text-white/80 truncate block max-w-[260px]">{b.eventTitle}</span>
+    },
+    {
+      id: 'status',
+      header: isEn ? 'Status' : 'Status',
+      align: 'right',
+      render: (b) => (
+        <span className={`text-xs font-semibold whitespace-nowrap ${b.status === 'booked' ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'}`}>
+          {b.status === 'booked' ? (isEn ? 'Booked' : 'Ditempah') : (isEn ? 'Cancelled' : 'Dibatalkan')}
+        </span>
+      )
+    }
+  ];
+
   return (
     <div className="space-y-4 animate-dashboard-tab">
       {subView === 'catalog' ? (
@@ -441,6 +667,9 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
           sortOptions={catalogSortOptions}
           sortValue={catalogSortPreset}
           onSortChange={setCatalogSortPreset}
+          extraControls={
+            <ListViewModeToggle role="admin" mode={viewMode} onChange={setViewMode} />
+          }
           filterContent={
             <>
               <div>
@@ -536,6 +765,9 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
           sortOptions={bookingSortOptions}
           sortValue={bookingSortPreset}
           onSortChange={setBookingSortPreset}
+          extraControls={
+            <ListViewModeToggle role="admin" mode={viewMode} onChange={setViewMode} />
+          }
           filterContent={
             <div>
               <span className="block text-xs font-semibold text-stone-700 dark:text-stone-300 mb-1.5">
@@ -572,34 +804,83 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
       )}
 
       {subView === 'catalog' ? (
-        filteredSortedEvents.length === 0 ? (
-          <div className={`rounded-2xl border backdrop-blur-xs p-10 text-center space-y-2 ${adminTheme.surfaceClass}`}>
-            <Calendar className="w-8 h-8 text-black/35 dark:text-white/35 mx-auto" />
-            <p className="text-sm font-bold text-black dark:text-white kbelia-trim">
-              {isEn
-                ? 'No youth entrepreneur events match this search or filter.'
-                : 'Tiada acara usahawan belia direkodkan bagi carian atau tapisan ini.'}
-            </p>
-            {hasCatalogFilters && (
-              <button
-                type="button"
-                onClick={() => {
-                  setCatalogSearch('');
-                  setCatalogCategoryFilter('all');
-                  setCatalogDistrictFilter('all');
-                  setCatalogSortPreset(DEFAULT_SORT_VALUE);
-                }}
-                className={`px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold cursor-pointer ${adminTheme.secondaryButtonClass}`}
-              >
-                {isEn ? 'Reset Filters' : 'Set Semula Penapis'}
-              </button>
-            )}
-          </div>
-        ) : (
-          <GoogleWorkspaceSplitPane
+        <div className="space-y-4">
+          <BulkActionBar
             role="admin"
-            mobileOpen={mobileCatalogOpen && Boolean(displaySelectedEvent)}
-            onMobileClose={() => setMobileCatalogOpen(false)}
+            selectedCount={eventBulk.selectedCount}
+            totalFilteredCount={filteredSortedEvents.length}
+            allPageSelected={eventBulk.allPageSelected}
+            allFilteredSelected={eventBulk.allFilteredSelected}
+            onSelectAllFiltered={eventBulk.selectAllFiltered}
+            onClearSelection={eventBulk.clearSelection}
+            isProcessing={isBulkProcessing}
+            onExportCsv={handleBulkExportEvents}
+            actions={[
+              {
+                label: isEn ? 'Delete' : 'Padam',
+                tone: 'danger',
+                icon: <Trash2 className="w-3.5 h-3.5" />,
+                onClick: handleBulkDeleteEvents
+              }
+            ]}
+          />
+          {filteredSortedEvents.length === 0 ? (
+            <div className={`rounded-2xl border backdrop-blur-xs p-10 text-center space-y-2 ${adminTheme.surfaceClass}`}>
+              <Calendar className="w-8 h-8 text-black/35 dark:text-white/35 mx-auto" />
+              <p className="text-sm font-bold text-black dark:text-white kbelia-trim">
+                {isEn
+                  ? 'No youth entrepreneur events match this search or filter.'
+                  : 'Tiada acara usahawan belia direkodkan bagi carian atau tapisan ini.'}
+              </p>
+              {hasCatalogFilters && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCatalogSearch('');
+                    setCatalogCategoryFilter('all');
+                    setCatalogDistrictFilter('all');
+                    setCatalogSortPreset(DEFAULT_SORT_VALUE);
+                  }}
+                  className={`px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold cursor-pointer ${adminTheme.secondaryButtonClass}`}
+                >
+                  {isEn ? 'Reset Filters' : 'Reset Filter'}
+                </button>
+              )}
+            </div>
+          ) : viewMode === 'compact' ? (
+            <CompactDataTable
+              role="admin"
+              items={catalogPagination.paginatedItems}
+              getId={(evt) => evt.id}
+              columns={eventColumns}
+              selectedRowId={eventDrawerOpen ? selectedEvent?.id : null}
+              onRowClick={(evt) => {
+                setSelectedEventId(evt.id);
+                setEventDrawerOpen(true);
+              }}
+              selectable
+              isChecked={eventBulk.isSelected}
+              onToggleOne={eventBulk.toggleOne}
+              allPageSelected={eventBulk.allPageSelected}
+              somePageSelected={eventBulk.somePageSelected}
+              onTogglePage={eventBulk.togglePage}
+              footer={
+                <PaginationBar
+                  currentPage={catalogPagination.currentPage}
+                  totalItems={catalogPagination.totalItems}
+                  itemsPerPage={catalogPagination.pageSize}
+                  onPageChange={catalogPagination.setCurrentPage}
+                  onPageSizeChange={catalogPagination.setPageSize}
+                  itemLabel={isEn ? 'events' : 'acara belia'}
+                  accent="amber"
+                />
+              }
+            />
+          ) : (
+            <GoogleWorkspaceSplitPane
+              role="admin"
+              mobileOpen={mobileCatalogOpen && Boolean(displaySelectedEvent)}
+              onMobileClose={() => setMobileCatalogOpen(false)}
             mobileTitle={displaySelectedEvent?.title}
             leftHeader={
               <div className={`px-4 py-2.5 border-b flex items-center justify-between text-xs font-semibold text-black/65 dark:text-white/70 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
@@ -619,7 +900,7 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
                     }}
                     className={`font-bold hover:underline cursor-pointer ${adminTheme.accentTextClass}`}
                   >
-                    {isEn ? 'Reset' : 'Set Semula'}
+                    {isEn ? 'Reset' : 'Reset'}
                   </button>
                 )}
               </div>
@@ -676,8 +957,9 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
               <PaginationBar
                 currentPage={catalogPagination.currentPage}
                 totalItems={catalogPagination.totalItems}
-                itemsPerPage={7}
+                itemsPerPage={catalogPagination.pageSize}
                 onPageChange={catalogPagination.setCurrentPage}
+                onPageSizeChange={catalogPagination.setPageSize}
                 itemLabel={isEn ? 'events' : 'acara belia'}
                 accent="amber"
               />
@@ -778,34 +1060,97 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
               )
             }
           />
-        )
-      ) : filteredSortedBookings.length === 0 ? (
-        <div className={`rounded-2xl border backdrop-blur-xs p-10 text-center space-y-2 ${adminTheme.surfaceClass}`}>
-          <Users className="w-8 h-8 text-black/35 dark:text-white/35 mx-auto" />
-          <p className="text-sm font-bold text-black dark:text-white kbelia-trim">
-            {isEn
-              ? 'No event booth booking records match this search or filter.'
-              : 'Belum ada rekod tempahan tapak acara bagi carian atau tapisan ini.'}
-          </p>
-          {hasBookingFilters && (
-            <button
-              type="button"
-              onClick={() => {
-                setBookingSearch('');
-                setBookingStatusFilter('all');
-                setBookingSortPreset(DEFAULT_SORT_VALUE);
-              }}
-              className={`px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold cursor-pointer ${adminTheme.secondaryButtonClass}`}
-            >
-              {isEn ? 'Reset Filters' : 'Set Semula Penapis'}
-            </button>
           )}
         </div>
       ) : (
-        <GoogleWorkspaceSplitPane
-          role="admin"
-          mobileOpen={mobileBookingOpen && Boolean(selectedBooking)}
-          onMobileClose={() => setMobileBookingOpen(false)}
+        <div className="space-y-4">
+          <BulkActionBar
+            role="admin"
+            selectedCount={bookingBulk.selectedCount}
+            totalFilteredCount={filteredSortedBookings.length}
+            allPageSelected={bookingBulk.allPageSelected}
+            allFilteredSelected={bookingBulk.allFilteredSelected}
+            onSelectAllFiltered={bookingBulk.selectAllFiltered}
+            onClearSelection={bookingBulk.clearSelection}
+            isProcessing={isBulkProcessing}
+            onExportCsv={handleBulkExportBookings}
+            actions={[
+              {
+                label: isEn ? 'Activate' : 'Aktifkan',
+                tone: 'primary',
+                icon: <CheckCircle2 className="w-3.5 h-3.5" />,
+                onClick: () => handleBulkBookingStatus('booked')
+              },
+              {
+                label: isEn ? 'Cancel' : 'Batal',
+                tone: 'secondary',
+                icon: <XCircle className="w-3.5 h-3.5" />,
+                onClick: () => handleBulkBookingStatus('cancelled')
+              },
+              {
+                label: isEn ? 'Delete' : 'Padam',
+                tone: 'danger',
+                icon: <Trash2 className="w-3.5 h-3.5" />,
+                onClick: handleBulkDeleteBookings
+              }
+            ]}
+          />
+          {filteredSortedBookings.length === 0 ? (
+            <div className={`rounded-2xl border backdrop-blur-xs p-10 text-center space-y-2 ${adminTheme.surfaceClass}`}>
+              <Users className="w-8 h-8 text-black/35 dark:text-white/35 mx-auto" />
+              <p className="text-sm font-bold text-black dark:text-white kbelia-trim">
+                {isEn
+                  ? 'No event booth booking records match this search or filter.'
+                  : 'Belum ada rekod tempahan tapak acara bagi carian atau tapisan ini.'}
+              </p>
+              {hasBookingFilters && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setBookingSearch('');
+                    setBookingStatusFilter('all');
+                    setBookingSortPreset(DEFAULT_SORT_VALUE);
+                  }}
+                  className={`px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold cursor-pointer ${adminTheme.secondaryButtonClass}`}
+                >
+                  {isEn ? 'Reset Filters' : 'Reset Filter'}
+                </button>
+              )}
+            </div>
+          ) : viewMode === 'compact' ? (
+            <CompactDataTable
+              role="admin"
+              items={bookingsPagination.paginatedItems}
+              getId={(b) => b.id}
+              columns={bookingColumns}
+              selectedRowId={bookingDrawerOpen ? selectedBooking?.id : null}
+              onRowClick={(b) => {
+                setSelectedBookingId(b.id);
+                setBookingDrawerOpen(true);
+              }}
+              selectable
+              isChecked={bookingBulk.isSelected}
+              onToggleOne={bookingBulk.toggleOne}
+              allPageSelected={bookingBulk.allPageSelected}
+              somePageSelected={bookingBulk.somePageSelected}
+              onTogglePage={bookingBulk.togglePage}
+              footer={
+                <PaginationBar
+                  currentPage={bookingsPagination.currentPage}
+                  totalItems={bookingsPagination.totalItems}
+                  itemsPerPage={bookingsPagination.pageSize}
+                  onPageChange={bookingsPagination.setCurrentPage}
+                  onPageSizeChange={bookingsPagination.setPageSize}
+                  itemLabel={isEn ? 'participant bookings' : 'tempahan peserta'}
+                  accent="amber"
+                />
+              }
+            />
+          ) : (
+            <GoogleWorkspaceSplitPane
+              role="admin"
+              mobileOpen={mobileBookingOpen && Boolean(selectedBooking)}
+              onMobileClose={() => setMobileBookingOpen(false)}
           mobileTitle={selectedBooking?.userName || selectedBooking?.eventTitle}
           leftHeader={
             <div className={`px-4 py-2.5 border-b flex items-center justify-between text-xs font-semibold text-black/65 dark:text-white/70 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
@@ -824,7 +1169,7 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
                   }}
                   className={`font-bold hover:underline cursor-pointer ${adminTheme.accentTextClass}`}
                 >
-                  {isEn ? 'Reset' : 'Set Semula'}
+                  {isEn ? 'Reset' : 'Reset'}
                 </button>
               )}
             </div>
@@ -882,8 +1227,9 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
             <PaginationBar
               currentPage={bookingsPagination.currentPage}
               totalItems={bookingsPagination.totalItems}
-              itemsPerPage={7}
+              itemsPerPage={bookingsPagination.pageSize}
               onPageChange={bookingsPagination.setCurrentPage}
+              onPageSizeChange={bookingsPagination.setPageSize}
               itemLabel={isEn ? 'participant bookings' : 'tempahan peserta'}
               accent="amber"
             />
@@ -984,7 +1330,136 @@ export const AdminEventsManager: React.FC<AdminEventsManagerProps> = ({ onRefres
             )
           }
         />
+          )}
+        </div>
       )}
+
+      <SideDetailDrawer
+        role="admin"
+        open={subView === 'catalog' && viewMode === 'compact' && eventDrawerOpen && Boolean(selectedEvent && displaySelectedEvent)}
+        onClose={() => setEventDrawerOpen(false)}
+        title={displaySelectedEvent?.title}
+        positionIndex={selectedEventIndex >= 0 ? selectedEventIndex : undefined}
+        totalCount={filteredSortedEvents.length}
+        canPrev={selectedEventIndex > 0}
+        canNext={selectedEventIndex >= 0 && selectedEventIndex < filteredSortedEvents.length - 1}
+        onPrev={() => navigateDrawerEvent(-1)}
+        onNext={() => navigateDrawerEvent(1)}
+      >
+        {selectedEvent && displaySelectedEvent && (
+          <div>
+            <SidePreviewHeader
+              role="admin"
+              title={displaySelectedEvent.title}
+              subtitle={displaySelectedEvent.organizer}
+              meta={<span>{displaySelectedEvent.location} ({displaySelectedEvent.district}) · {displaySelectedEvent.date}</span>}
+              actions={
+                <ActionButtonGroup
+                  roleOverride="admin"
+                  onEdit={() => {
+                    setEventDrawerOpen(false);
+                    openEditEvent(selectedEvent);
+                  }}
+                  editLabel={isEn ? 'Edit Event' : 'Sunting Acara'}
+                  onDelete={() =>
+                    confirmDelete({
+                      itemName: displaySelectedEvent.title,
+                      itemType: isEn ? 'Youth Event' : 'Acara Belia',
+                      onConfirm: () => handleDeleteEvent(selectedEvent)
+                    })
+                  }
+                  deleteLabel={isEn ? 'Delete Event' : 'Padam Acara'}
+                />
+              }
+            />
+            <div className="p-4 sm:p-5 space-y-4">
+              <div className={`w-full h-44 rounded-xl overflow-hidden border ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
+                <PortalImage
+                  src={resolveEventImage(selectedEvent.category, selectedEvent.imageUrl)}
+                  alt={displaySelectedEvent.title}
+                  fallbackType="event"
+                  fallbackLabel={localizeEventCategory(selectedEvent.category, language)}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              <SidePreviewMetricsStrip
+                role="admin"
+                columns={3}
+                items={[
+                  { label: isEn ? 'Hours' : 'Waktu', value: displaySelectedEvent.time || '-' },
+                  { label: isEn ? 'Booths Left' : 'Baki Tapak', value: `${selectedEvent.boothsAvailable} / ${selectedEvent.totalBooths}`, accent: true },
+                  { label: isEn ? 'Fee' : 'Yuran', value: displaySelectedEvent.fee || (isEn ? 'Free' : 'Percuma') }
+                ]}
+              />
+              <div className={`p-4 rounded-xl border ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}>
+                <p className="text-sm text-black/85 dark:text-white/90 leading-relaxed whitespace-pre-line">
+                  {displaySelectedEvent.description || (isEn ? 'No event description recorded.' : 'Tiada keterangan acara direkodkan.')}
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+      </SideDetailDrawer>
+
+      <SideDetailDrawer
+        role="admin"
+        open={subView === 'bookings' && viewMode === 'compact' && bookingDrawerOpen && Boolean(selectedBooking)}
+        onClose={() => setBookingDrawerOpen(false)}
+        title={selectedBooking?.userName || selectedBooking?.eventTitle}
+        positionIndex={selectedBookingIndex >= 0 ? selectedBookingIndex : undefined}
+        totalCount={filteredSortedBookings.length}
+        canPrev={selectedBookingIndex > 0}
+        canNext={selectedBookingIndex >= 0 && selectedBookingIndex < filteredSortedBookings.length - 1}
+        onPrev={() => navigateDrawerBooking(-1)}
+        onNext={() => navigateDrawerBooking(1)}
+      >
+        {selectedBooking && (
+          <div>
+            <SidePreviewHeader
+              role="admin"
+              title={selectedBooking.userName || (isEn ? 'Youth Entrepreneur' : 'Usahawan Belia')}
+              subtitle={selectedBooking.eventTitle}
+              meta={<span className="font-mono">{selectedBooking.userId}</span>}
+              actions={
+                <ActionButtonGroup
+                  roleOverride="admin"
+                  primaryActions={[
+                    {
+                      label: selectedBooking.status === 'booked' ? (isEn ? 'Cancel' : 'Batal') : (isEn ? 'Activate' : 'Aktifkan'),
+                      tone: selectedBooking.status === 'booked' ? 'danger' : 'primary',
+                      onClick: () =>
+                        handleBookingStatusChange(selectedBooking, selectedBooking.status === 'booked' ? 'cancelled' : 'booked')
+                    }
+                  ]}
+                  onDelete={() =>
+                    confirmDelete({
+                      itemName: `${selectedBooking.userName || 'Peserta'} - ${selectedBooking.eventTitle}`,
+                      itemType: isEn ? 'Event Booth Booking' : 'Tempahan Tapak Acara',
+                      onConfirm: () => handleDeleteBooking(selectedBooking)
+                    })
+                  }
+                  deleteLabel={isEn ? 'Delete Booking' : 'Padam Tempahan'}
+                />
+              }
+            />
+            <div className="p-4 sm:p-5 space-y-4">
+              <SidePreviewMetricsStrip
+                role="admin"
+                columns={3}
+                items={[
+                  { label: isEn ? 'Participant' : 'Peserta', value: selectedBooking.userName || '-' },
+                  { label: isEn ? 'Account ID' : 'ID Akaun', value: selectedBooking.userId, mono: true },
+                  {
+                    label: isEn ? 'Status' : 'Status',
+                    value: selectedBooking.status === 'booked' ? (isEn ? 'Booked' : 'Ditempah') : (isEn ? 'Cancelled' : 'Dibatalkan'),
+                    accent: selectedBooking.status === 'booked'
+                  }
+                ]}
+              />
+            </div>
+          </div>
+        )}
+      </SideDetailDrawer>
 
       {/* Add / Edit Youth Event Modal */}
       {showEventModal && (

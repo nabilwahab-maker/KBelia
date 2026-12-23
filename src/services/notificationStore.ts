@@ -26,7 +26,7 @@ export const INITIAL_NOTIFICATIONS: YouthNotification[] = [
     title: 'Pengambilan Kiosk Modular',
     message: 'Permohonan terbuka di Hab Kota Bharu, Bachok, Tumpat, dan Pasir Mas dengan subsidi sewa sehingga 50%.',
     category: 'announcement',
-    sender: 'Admin KBelia',
+    sender: 'Admin K-Belia',
     senderRole: 'admin',
     targetRole: 'youth',
     targetUserId: '',
@@ -68,7 +68,7 @@ export const INITIAL_NOTIFICATIONS: YouthNotification[] = [
     title: 'Pelantikan Mentor Industri',
     message: 'Selamat bertugas kepada barisan mentor industri bagi sesi bimbingan inkubasi.',
     category: 'status',
-    sender: 'Pentadbir Portal KBelia',
+    sender: 'Pentadbir Portal K-Belia',
     senderRole: 'admin',
     targetRole: 'mentor',
     targetUserId: '',
@@ -96,7 +96,7 @@ export const INITIAL_NOTIFICATIONS: YouthNotification[] = [
     title: 'Laporan Kuota Kiosk Bulanan',
     message: 'Kadar sewaan dan pematuhan sewa kiosk seluruh Kelantan boleh dijana dalam format PDF.',
     category: 'announcement',
-    sender: 'Bahagian Kewangan KBelia',
+    sender: 'Bahagian Kewangan K-Belia',
     senderRole: 'system',
     targetRole: 'admin',
     targetUserId: '',
@@ -167,7 +167,7 @@ export function emitAdminOrMentorNotification(
   titleOrPayload: string | NotificationPayload,
   message?: string,
   senderRole: 'admin' | 'mentor' | 'user' | 'system' = 'admin',
-  senderName: string = 'Pentadbir KBelia',
+  senderName: string = 'Pentadbir K-Belia',
   actionTab: string = 'home'
 ) {
   let title = '';
@@ -195,7 +195,7 @@ export function emitAdminOrMentorNotification(
         ? 'Mentor Bimbingan'
         : role === 'user'
         ? 'Usahawan Belia'
-        : 'Admin KBelia');
+        : 'Admin K-Belia');
     targetTab = titleOrPayload.actionTab || 'home';
     if (titleOrPayload.type === 'kiosk' || titleOrPayload.type === 'grant' || role === 'user') {
       category = 'status';

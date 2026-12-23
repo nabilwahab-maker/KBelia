@@ -329,7 +329,7 @@ const PROGRAM_EN_MAP: Record<
     location: 'Online & Bachok Entrepreneur Hub',
     description:
       'Up to 50% youth kiosk rental subsidy for the first 6 months plus RM3,000 startup micro-funding for Kelantan youth aged 18–35.',
-    organizer: 'Youth Entrepreneur Development Unit & KBelia Entrepreneur Hub',
+    organizer: 'Youth Entrepreneur Development Unit & K-Belia Entrepreneur Hub',
     grantAmount: 'RM3,000 + Kiosk Rent Subsidy'
   },
   'prog-02': {
@@ -356,7 +356,7 @@ const PROGRAM_EN_MAP: Record<
     location: 'Jeli Entrepreneur Hub & Food Technology Lab',
     description:
       'Intensive workshop on MeSTI compliance dossiers, nutrition labeling standards, and shelf-life testing for packaged foods.',
-    organizer: 'Quality Certification Unit, KBelia Entrepreneur Hub',
+    organizer: 'Quality Certification Unit, K-Belia Entrepreneur Hub',
     grantAmount: 'Free (Includes Sample Kit)'
   },
   'prog-05': {
@@ -383,7 +383,7 @@ const PROGRAM_EN_MAP: Record<
     location: 'Kuala Krai & Gua Musang Agrotech Hub',
     description:
       'Six-month incubation program for young agropreneurs starting modern fertigation farms and commercial stingless bee honey harvesting.',
-    organizer: 'KBelia Kelantan Agrotech Cluster',
+    organizer: 'K-Belia Kelantan Agrotech Cluster',
     grantAmount: 'RM4,000 Fertigation Starter Kit'
   },
   'prog-08': {
@@ -392,7 +392,7 @@ const PROGRAM_EN_MAP: Record<
     location: 'Kota Bharu Sentral Training Hall',
     description:
       'Practical session on daily sales ledger management, separating business bank accounts, and preparing straightforward profit-and-loss statements.',
-    organizer: 'KBelia Certified Accountants Panel',
+    organizer: 'K-Belia Certified Accountants Panel',
     grantAmount: 'Free + Certificate of Participation'
   }
 };
@@ -413,7 +413,7 @@ const MENTOR_EN_MAP: Record<
 > = {
   'mentor-1': {
     title: 'Head of Digital Marketing & Entrepreneur Hub Coaching Panel',
-    agency: 'KBelia Entrepreneur Hub (Internal Mentor)',
+    agency: 'K-Belia Entrepreneur Hub (Internal Mentor)',
     expertise: [
       'Digital Marketing & E-Commerce',
       'Branding & Online Sales Strategy',
@@ -446,7 +446,7 @@ const MENTOR_EN_MAP: Record<
   },
   'mentor-4': {
     title: 'Agrotechnology & Food Processing Specialist (Jeli Hub)',
-    agency: 'KBelia Entrepreneur Hub (Internal Mentor)',
+    agency: 'K-Belia Entrepreneur Hub (Internal Mentor)',
     expertise: [
       'Food Packaging & Shelf-Life Standards',
       'Halal Certification & Food Safety Compliance',
@@ -1265,7 +1265,7 @@ const B2B_EN_MAP: Record<string, Partial<Pick<B2BListing, 'title' | 'description
   },
   'b2b-5': {
     title: 'Oil-Resistant Sticker, Pouch & Youth Product Box Printing',
-    description: 'Special 20% discount for registered KBelia members on food labels, printed coffee cups, and kiosk buntings.',
+    description: 'Special 20% discount for registered K-Belia members on food labels, printed coffee cups, and kiosk buntings.',
     date: '4 days ago'
   },
   'b2b-6': {
@@ -1331,10 +1331,10 @@ const NEWS_EN_MAP: Record<string, Partial<Pick<PortalNews, 'title' | 'summary' |
   'news-demo-01': {
     title: '2026 Kelantan Youth Kiosk Applications Open With 50% Rent Subsidy',
     summary:
-      'KBelia Entrepreneur Hub launches a new intake of modular kiosks across all 10 Kelantan districts for young founders aged 18 to 35.',
+      'K-Belia Entrepreneur Hub launches a new intake of modular kiosks across all 10 Kelantan districts for young founders aged 18 to 35.',
     content:
-      'The Kelantan Youth Entrepreneur Administration (KBelia) announces the opening of 2026 Youth Kiosk applications.\n\nThis initiative offers up to 50% rental subsidy for the first six months to help young entrepreneurs launch physical retail outlets without heavy startup capital.',
-    authorName: 'Admin Nabil (KBelia Admin)'
+      'The Kelantan Youth Entrepreneur Administration (K-Belia) announces the opening of 2026 Youth Kiosk applications.\n\nThis initiative offers up to 50% rental subsidy for the first six months to help young entrepreneurs launch physical retail outlets without heavy startup capital.',
+    authorName: 'Admin Nabil (K-Belia Admin)'
   },
   'news-demo-02': {
     title: 'Youth Startup & Catalyst Grants Up to RM10,000 Now Open',
@@ -1342,7 +1342,7 @@ const NEWS_EN_MAP: Record<string, Partial<Pick<PortalNews, 'title' | 'summary' |
       'Youth entrepreneurs who have attended at least one mentor coaching clinic session are eligible to apply for Round 1 equipment grants.',
     content:
       'The Youth Startup Grant (RM3,000) and Catalyst Fund (RM5,000 – RM10,000) are now open to active youth entrepreneurs across Kelantan with consistent cashbook records and mentor endorsement.',
-    authorName: 'Admin Nabil (KBelia Admin)'
+    authorName: 'Admin Nabil (K-Belia Admin)'
   },
   'news-demo-03': {
     title: 'Kelantan Young Entrepreneurs Carnival & Local Product Pitch at Kota Bharu Sentral',
@@ -1350,7 +1350,7 @@ const NEWS_EN_MAP: Record<string, Partial<Pick<PortalNews, 'title' | 'summary' |
       'Over 40 youth entrepreneur booths, B2B supplier matching sessions, and business grant pitching competitions bring young founders together.',
     content:
       'This annual carnival gathers youth brands across F&B, hand-drawn batik, agrotech, and digital services to showcase products directly to visitors and industry partners.',
-    authorName: 'KBelia Event Organizer'
+    authorName: 'K-Belia Event Organizer'
   },
   'news-demo-04': {
     title: 'Smart Pod Upgrade: 500Mbps WiFi & Cashflow POS Live Across 10 Districts',
@@ -1358,7 +1358,7 @@ const NEWS_EN_MAP: Record<string, Partial<Pick<PortalNews, 'title' | 'summary' |
       'Digital infrastructure upgrades across district hubs make daily sales logging and cashless QR payments effortless for tenants.',
     content:
       'Our technical unit has completed network upgrades across primary hubs so merchants can run the Smart Cashbook and DuitNow QR payments smoothly without interruption.',
-    authorName: 'KBelia Technical & Facilities Unit'
+    authorName: 'K-Belia Technical & Facilities Unit'
   },
   'news-demo-05': {
     title: 'Monthly Mentor Coaching Clinic Schedule & Grant Endorsement Reviews',
@@ -1377,12 +1377,12 @@ const NEWS_EN_MAP: Record<string, Partial<Pick<PortalNews, 'title' | 'summary' |
     authorName: 'Jeli Entrepreneur Hub'
   },
   'news-demo-07': {
-    title: 'Milestone: 50 Registered Young Founders Generating Consistent Sales Under KBelia',
+    title: 'Milestone: 50 Registered Young Founders Generating Consistent Sales Under K-Belia',
     summary:
       'Kelantan’s 10-district youth entrepreneur directory records steady growth in B2B orders and cashless transactions.',
     content:
       'Strategic partnerships among coffee, batik, agrotech, and local packaging suppliers have reduced raw material costs by up to 18%.',
-    authorName: 'Admin Nabil (KBelia Admin)'
+    authorName: 'Admin Nabil (K-Belia Admin)'
   },
   'news-demo-draft-06': {
     title: '[Draft] Regional Export Collaboration for Youth Craft & Agrotech Products 2026',
@@ -1390,7 +1390,7 @@ const NEWS_EN_MAP: Record<string, Partial<Pick<PortalNews, 'title' | 'summary' |
       'Draft news article under admin review regarding participation of shelf-stable food and youth craft brands in international trade expos.',
     content:
       'This article is saved as a Draft by Admin and is only visible to Admin accounts prior to publishing.',
-    authorName: 'Admin Nabil (KBelia Admin)'
+    authorName: 'Admin Nabil (K-Belia Admin)'
   },
   'news-demo-draft-08': {
     title: '[Draft] Regional Export Partnership for Youth Craft & Agrotech Products',
@@ -1398,7 +1398,7 @@ const NEWS_EN_MAP: Record<string, Partial<Pick<PortalNews, 'title' | 'summary' |
       'Draft announcement under admin review regarding youth shelf-stable food and craft participation in international trade expos.',
     content:
       'This news item is saved as a Draft by Admin prior to official publication to all portal users.',
-    authorName: 'Admin Nabil (KBelia Admin)'
+    authorName: 'Admin Nabil (K-Belia Admin)'
   }
 };
 
@@ -1438,7 +1438,7 @@ const EVENT_EN_MAP: Record<
     date: '14 February 2027',
     time: '9:30 AM - 1:00 PM',
     location: 'Kota Bharu Digital Hub Auditorium',
-    organizer: 'KBelia Entrepreneur Hub Center',
+    organizer: 'K-Belia Entrepreneur Hub Center',
     fee: 'Free (By Invitation)',
     description:
       '5-minute live pitching session before micro-financing panels, digital grant evaluators, and investors for funding up to RM50,000.'
@@ -1475,7 +1475,7 @@ const EVENT_EN_MAP: Record<
     date: '30 January 2027',
     time: '9:00 AM - 1:00 PM',
     location: 'Wakaf Bharu Community Center, Tumpat',
-    organizer: 'Youth Multimedia Studio & KBelia Tumpat',
+    organizer: 'Youth Multimedia Studio & K-Belia Tumpat',
     fee: 'Free',
     description: 'Hands-on session covering TikTok Shop onboarding, shipping cost calculation, and quick mobile video editing.'
   },
@@ -1521,7 +1521,7 @@ const COMMUNITY_POST_EN_MAP: Record<string, Partial<Pick<CommunityPost, 'title' 
   'comm-demo-05': {
     title: 'Strategies to Boost QR Payments & Repeat Orders for Evening Food Kiosks',
     content:
-      'After placing our KBelia Digital Card QR sticker along with a 5th-visit loyalty card inside packaging, our repeat customer rate jumped nearly 35%. Share your techniques!'
+      'After placing our K-Belia Digital Card QR sticker along with a 5th-visit loyalty card inside packaging, our repeat customer rate jumped nearly 35%. Share your techniques!'
   },
   'comm-demo-06': {
     title: 'Lessons from Selling Songket Sampin & Batik via Nighttime Livestreams',
@@ -1567,7 +1567,7 @@ const COMMUNITY_REPLY_EN_MAP: Record<string, string> = {
   'comm-rep-04':
     'Admin is right. Place the chiller in the back corner and keep your payment QR standee on the left counter side so queues move smoothly in one direction.',
   'comm-rep-05':
-    'Our print shop in Wakaf Bharu offers custom oil-resistant stickers with KBelia member discounts. Feel free to check our listing in B2B Trade Space!',
+    'Our print shop in Wakaf Bharu offers custom oil-resistant stickers with K-Belia member discounts. Feel free to check our listing in B2B Trade Space!',
   'comm-rep-06':
     'For the RM3,000 Seed Grant application, an active SSM registration is sufficient. Local premise licensing can be finalized after kiosk unit approval.',
   'comm-rep-07':
@@ -1585,7 +1585,7 @@ const COMMUNITY_REPLY_EN_MAP: Record<string, string> = {
   'comm-rep-13':
     'What a great initiative! I’m from Kampung Laut and would love to co-load 4 frozen boxes on Friday.',
   'comm-rep-14':
-    'This is the exact spirit of district entrepreneur collaboration we want to foster in the KBelia community!',
+    'This is the exact spirit of district entrepreneur collaboration we want to foster in the K-Belia community!',
   'comm-rep-15':
     'Could you recommend heat-resistant thermal receipt paper that stays readable near espresso machines?',
   'comm-rep-16':
@@ -1678,7 +1678,7 @@ const NOTIFICATION_EN_MAP: Record<string, Partial<Pick<YouthNotification, 'title
   },
   'notif-04': {
     title: 'Active Entrepreneur & Mentor Records',
-    message: 'KBelia Kelantan live ecosystem directory records are now synchronized.'
+    message: 'K-Belia Kelantan live ecosystem directory records are now synchronized.'
   },
   'notif-05': {
     title: 'Kelantan Youth Business Carnival',
@@ -1686,52 +1686,165 @@ const NOTIFICATION_EN_MAP: Record<string, Partial<Pick<YouthNotification, 'title
   }
 };
 
+const NOTIFICATION_MS_MAP: Record<string, Partial<Pick<YouthNotification, 'title' | 'message'>>> = {
+  'notif-youth-1': {
+    title: 'Pengambilan Kiosk Modular',
+    message: 'Permohonan terbuka di Hab Kota Bharu, Bachok, Tumpat, dan Pasir Mas dengan subsidi sewa sehingga 50%.'
+  },
+  'notif-youth-2': {
+    title: 'Geran Permulaan Belia Dibuka',
+    message: 'Skim bantuan modal permulaan tanpa faedah kini dibuka untuk usahawan berdaftar.'
+  },
+  'notif-mentor-1': {
+    title: 'Klinik Bimbingan Usahawan',
+    message: 'Slot perundingan strategi pemasaran dan pembungkusan produk telah dibuka untuk tempahan.'
+  },
+  'notif-mentor-2': {
+    title: 'Pelantikan Mentor Industri',
+    message: 'Selamat bertugas kepada barisan mentor industri bagi sesi bimbingan inkubasi.'
+  },
+  'notif-admin-1': {
+    title: 'Permohonan Baharu Menunggu',
+    message: 'Terdapat permohonan baharu dalam barisan menunggu yang memerlukan semakan rasmi.'
+  },
+  'notif-admin-2': {
+    title: 'Laporan Kuota Kiosk Bulanan',
+    message: 'Kadar sewaan dan pematuhan sewa kiosk seluruh Kelantan boleh dijana dalam format PDF.'
+  },
+  'notif-01': {
+    title: 'Permohonan Kiosk Aktif',
+    message: 'Perjanjian sewaan digital bagi D’Kelate Artisan Coffee & Pastry telah disahkan.'
+  },
+  'notif-02': {
+    title: 'Sokongan Geran Diluluskan',
+    message: 'Prof. Madya Dr. Wan Azhar telah melengkapkan surat sokongan geran rasmi anda.'
+  },
+  'notif-03': {
+    title: 'Tempahan Klinik Mentor Baharu',
+    message: 'Ahmad Faizul telah memohon sesi bimbingan pemasaran digital.'
+  },
+  'notif-04': {
+    title: 'Rekod Usahawan & Mentor Aktif',
+    message: 'Rekod direktori ekosistem K-Belia Kelantan kini telah disegerakkan.'
+  },
+  'notif-05': {
+    title: 'Karnival Perniagaan Belia Kelantan',
+    message: 'Tempahan tapak kini dibuka di Dataran Muhammadi, Kota Bharu.'
+  }
+};
+
 export function localizeNotificationDisplay(
   notif: YouthNotification,
   lang: SupportedLanguage = 'ms'
 ): YouthNotification {
-  if (lang !== 'en') return notif;
-  const seeded = NOTIFICATION_EN_MAP[notif.id];
+  const seeded = lang === 'en' ? NOTIFICATION_EN_MAP[notif.id] : NOTIFICATION_MS_MAP[notif.id];
   if (seeded) {
     return { ...notif, ...seeded };
   }
 
-  // Translate known system-generated notification templates without altering user-written free text
+  // Translate known system-generated notification templates bidirectionally without altering user-written free text
   let title = notif.title || '';
   let message = notif.message || '';
 
-  if (/^Balasan Baharu di Komuniti$/i.test(title)) {
-    title = 'New Community Reply';
-  } else if (/^Tempahan Sesi Mentor Baharu:\s*/i.test(title)) {
-    title = title.replace(/^Tempahan Sesi Mentor Baharu:\s*/i, 'New Mentor Session Booking: ');
-  } else if (/^Kelulusan Kiosk:\s*/i.test(title)) {
-    title = title.replace(/^Kelulusan Kiosk:\s*/i, 'Kiosk Approved: ');
-  } else if (/^Status Permohonan Kiosk:\s*/i.test(title)) {
-    title = title.replace(/^Status Permohonan Kiosk:\s*/i, 'Kiosk Application Status: ');
-  } else if (/^Slot Kiosk Baharu:\s*/i.test(title)) {
-    title = title.replace(/^Slot Kiosk Baharu:\s*/i, 'New Kiosk Slot: ');
-  } else if (/^Program Baharu:\s*/i.test(title)) {
-    title = title.replace(/^Program Baharu:\s*/i, 'New Program: ');
-  } else if (/^Geran Belia Diluluskan:\s*/i.test(title)) {
-    title = title.replace(/^Geran Belia Diluluskan:\s*/i, 'Youth Grant Approved: ');
-  } else if (/^Status Permohonan Geran:\s*/i.test(title)) {
-    title = title.replace(/^Status Permohonan Geran:\s*/i, 'Grant Application Status: ');
-  } else if (/^Permohonan Kiosk Baharu:\s*/i.test(title)) {
-    title = title.replace(/^Permohonan Kiosk Baharu:\s*/i, 'New Kiosk Application: ');
-  } else if (/^Kemas Kini Aduan\s+/i.test(title)) {
-    title = title.replace(/^Kemas Kini Aduan\s+/i, 'Ticket Update ');
-  }
+  if (lang === 'en') {
+    const titleRulesEn: Array<[RegExp, string]> = [
+      [/^Balasan Baharu di Komuniti$/i, 'New Community Reply'],
+      [/^Tempahan Sesi Mentor Baharu:\s*/i, 'New Mentor Session Booking: '],
+      [/^Kelulusan Kiosk:\s*/i, 'Kiosk Approved: '],
+      [/^Status Permohonan Kiosk:\s*/i, 'Kiosk Application Status: '],
+      [/^Permohonan & Bayaran Kiosk:\s*/i, 'Kiosk Application & Payment: '],
+      [/^Slot Kiosk Baharu:\s*/i, 'New Kiosk Slot: '],
+      [/^Program Baharu:\s*/i, 'New Program: '],
+      [/^Berita Baharu:\s*/i, 'News Update: '],
+      [/^Geran Belia Diluluskan:\s*/i, 'Youth Grant Approved: '],
+      [/^Dana Geran Disalur:\s*/i, 'Grant Disbursed: '],
+      [/^Status Permohonan Geran:\s*/i, 'Grant Application Status: '],
+      [/^Permohonan Geran Baharu:\s*/i, 'New Grant Application: '],
+      [/^Kemaskini Geran Diperlukan:\s*/i, 'Grant Revision Needed: '],
+      [/^Kemas Kini Geran Diperlukan:\s*/i, 'Grant Revision Needed: '],
+      [/^Geran Disokong Mentor:\s*/i, 'Grant Endorsed by Mentor: '],
+      [/^Sokongan Mentor Diluluskan\s*\((.+?)\)$/i, 'Mentor Support Approved ($1)'],
+      [/^Nota Bimbingan Mentor:\s*/i, 'Mentor Coaching Notes: '],
+      [/^Sesi Mentor Disahkan:\s*/i, 'Mentor Session Confirmed: '],
+      [/^Sesi Mentor Selesai:\s*/i, 'Mentor Session Completed: '],
+      [/^Permohonan Kiosk Baharu:\s*/i, 'New Kiosk Application: '],
+      [/^Tiket Aduan Fasiliti:\s*/i, 'Facility Report Ticket: '],
+      [/^Kemas Kini Aduan\s+/i, 'Ticket Update ']
+    ];
+    for (const [pattern, replacement] of titleRulesEn) {
+      if (pattern.test(title)) {
+        title = title.replace(pattern, replacement);
+        break;
+      }
+    }
 
-  const replyMsgMatch = message.match(/^(.+?)\s+membalas topik\s+[“"](.+?)[”"]\.?$/i);
-  if (replyMsgMatch) {
-    message = `${replyMsgMatch[1]} replied to topic “${replyMsgMatch[2]}”.`;
-  }
+    const replyMsgMatch = message.match(/^(.+?)\s+membalas topik\s+[“"](.+?)[”"]\.?$/i);
+    if (replyMsgMatch) {
+      message = `${replyMsgMatch[1]} replied to topic “${replyMsgMatch[2]}”.`;
+    }
+    const mentorBookingMsgMatch = message.match(
+      /^(.+?)\s+memohon sesi bimbingan\s+\((.+?)\)\s+pada\s+(.+?)\s+\((.+?)\)\.?$/i
+    );
+    if (mentorBookingMsgMatch) {
+      message = `${mentorBookingMsgMatch[1]} requested a coaching session (${mentorBookingMsgMatch[2]}) on ${mentorBookingMsgMatch[3]} (${mentorBookingMsgMatch[4]}).`;
+    }
+    const grantApplyMsgMatch = message.match(/^(.+?)\s+memohon\s+(.+?)\s+bagi jajahan\s+(.+?)\.?$/i);
+    if (grantApplyMsgMatch) {
+      message = `${grantApplyMsgMatch[1]} applied for ${grantApplyMsgMatch[2]} in ${grantApplyMsgMatch[3]}.`;
+    }
+    const disburseMsgMatch = message.match(/^Rujukan agihan:\s*(.+)$/i);
+    if (disburseMsgMatch) {
+      message = `Disbursement reference: ${disburseMsgMatch[1]}`;
+    }
+  } else {
+    const titleRulesMs: Array<[RegExp, string]> = [
+      [/^New Community Reply$/i, 'Balasan Baharu di Komuniti'],
+      [/^New Mentor Session Booking:\s*/i, 'Tempahan Sesi Mentor Baharu: '],
+      [/^Kiosk Approved:\s*/i, 'Kelulusan Kiosk: '],
+      [/^Kiosk Application Status:\s*/i, 'Status Permohonan Kiosk: '],
+      [/^Kiosk Application & Payment:\s*/i, 'Permohonan & Bayaran Kiosk: '],
+      [/^New Kiosk Slot:\s*/i, 'Slot Kiosk Baharu: '],
+      [/^New Program:\s*/i, 'Program Baharu: '],
+      [/^News Update:\s*/i, 'Berita Baharu: '],
+      [/^Youth Grant Approved:\s*/i, 'Geran Belia Diluluskan: '],
+      [/^Grant Disbursed:\s*/i, 'Dana Geran Disalur: '],
+      [/^Grant Application Status:\s*/i, 'Status Permohonan Geran: '],
+      [/^New Grant Application:\s*/i, 'Permohonan Geran Baharu: '],
+      [/^Grant Revision Needed:\s*/i, 'Kemas Kini Geran Diperlukan: '],
+      [/^Grant Endorsed by Mentor:\s*/i, 'Geran Disokong Mentor: '],
+      [/^Mentor Support Approved\s*\((.+?)\)$/i, 'Sokongan Mentor Diluluskan ($1)'],
+      [/^Mentor Coaching Notes:\s*/i, 'Nota Bimbingan Mentor: '],
+      [/^Mentor Session Confirmed:\s*/i, 'Sesi Mentor Disahkan: '],
+      [/^Mentor Session Completed:\s*/i, 'Sesi Mentor Selesai: '],
+      [/^New Kiosk Application:\s*/i, 'Permohonan Kiosk Baharu: '],
+      [/^Facility Report Ticket:\s*/i, 'Tiket Aduan Fasiliti: '],
+      [/^Ticket Update\s+/i, 'Kemas Kini Aduan ']
+    ];
+    for (const [pattern, replacement] of titleRulesMs) {
+      if (pattern.test(title)) {
+        title = title.replace(pattern, replacement);
+        break;
+      }
+    }
 
-  const mentorBookingMsgMatch = message.match(
-    /^(.+?)\s+memohon sesi bimbingan\s+\((.+?)\)\s+pada\s+(.+?)\s+\((.+?)\)\.?$/i
-  );
-  if (mentorBookingMsgMatch) {
-    message = `${mentorBookingMsgMatch[1]} requested a coaching session (${mentorBookingMsgMatch[2]}) on ${mentorBookingMsgMatch[3]} (${mentorBookingMsgMatch[4]}).`;
+    const replyEnMatch = message.match(/^(.+?)\s+replied to topic\s+[“"](.+?)[”"]\.?$/i);
+    if (replyEnMatch) {
+      message = `${replyEnMatch[1]} membalas topik “${replyEnMatch[2]}”.`;
+    }
+    const mentorBookingEnMatch = message.match(
+      /^(.+?)\s+requested a coaching session\s+\((.+?)\)\s+on\s+(.+?)\s+\((.+?)\)\.?$/i
+    );
+    if (mentorBookingEnMatch) {
+      message = `${mentorBookingEnMatch[1]} memohon sesi bimbingan (${mentorBookingEnMatch[2]}) pada ${mentorBookingEnMatch[3]} (${mentorBookingEnMatch[4]}).`;
+    }
+    const grantApplyEnMatch = message.match(/^(.+?)\s+applied for\s+(.+?)\s+in\s+(.+?)\.?$/i);
+    if (grantApplyEnMatch) {
+      message = `${grantApplyEnMatch[1]} memohon ${grantApplyEnMatch[2]} bagi jajahan ${grantApplyEnMatch[3]}.`;
+    }
+    const disburseEnMatch = message.match(/^Disbursement reference:\s*(.+)$/i);
+    if (disburseEnMatch) {
+      message = `Rujukan agihan: ${disburseEnMatch[1]}`;
+    }
   }
 
   return {
@@ -1740,3 +1853,4 @@ export function localizeNotificationDisplay(
     message
   };
 }
+

@@ -213,13 +213,13 @@ export const OfferLetterModal: React.FC<OfferLetterModalProps> = ({
               <div>
                 <div className="font-black text-base sm:text-lg tracking-tight text-black dark:text-white">
                   {isEn
-                    ? 'KELANTAN YOUTH ENTREPRENEUR DEVELOPMENT PORTAL (KBelia)'
-                    : 'PORTAL PEMBANGUNAN USAHAWAN BELIA KELANTAN (KBelia)'}
+                    ? 'KELANTAN YOUTH ENTREPRENEUR DEVELOPMENT PORTAL (K-Belia)'
+                    : 'PORTAL PEMBANGUNAN USAHAWAN BELIA KELANTAN (K-Belia)'}
                 </div>
                 <div className="text-sm text-black/70 dark:text-white/75 mt-0.5">
                   {isEn
-                    ? 'Kelantan State Youth Entrepreneurship Initiative (KBelia)'
-                    : 'Inisiatif Pembangunan Usahawan Belia Negeri Kelantan (KBelia)'}
+                    ? 'Kelantan State Youth Entrepreneurship Initiative (K-Belia)'
+                    : 'Inisiatif Pembangunan Usahawan Belia Negeri Kelantan (K-Belia)'}
                 </div>
               </div>
               <div className="text-left sm:text-right text-[0.8125rem] text-black/70 dark:text-white/75 space-y-1 font-mono">

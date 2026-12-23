@@ -80,7 +80,14 @@ import {
   deleteMentorshipRegistrationRecord,
   saveMentorshipRegistrationRecord
 } from '../services/dataService';
-import { seedAllFirebaseDemoData, SeedProgressInfo } from '../services/firebaseMediaAndSeedService';
+import {
+  CleanResetResult,
+  DatabaseAuditStats,
+  SeedProgressInfo,
+  cleanResetAndReseedDatabase,
+  fetchDatabaseAuditStats,
+  syncMissingAndDedupeImagesToFirebase
+} from '../services/firebaseMediaAndSeedService';
 import { CapsuleGrid } from './CapsuleGrid';
 import { AdminApprovalQueue } from './AdminApprovalQueue';
 import { AdminNewsManager } from './AdminNewsManager';
@@ -262,7 +269,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
   // Admin Settings State
   const [adminOfficerName, setAdminOfficerName] = useState(
-    resolvedInitialSettings.adminOfficerName || DEFAULT_PORTAL_SETTINGS.adminOfficerName || 'Urusetia KBelia'
+    resolvedInitialSettings.adminOfficerName || DEFAULT_PORTAL_SETTINGS.adminOfficerName || 'Urusetia K-Belia'
   );
   const [adminHelpdeskPhone, setAdminHelpdeskPhone] = useState(
     resolvedInitialSettings.adminHelpdeskPhone || DEFAULT_PORTAL_SETTINGS.adminHelpdeskPhone || '+6011-2050 8890'
@@ -513,13 +520,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       emitAdminOrMentorNotification({
         title: isMs ? `Kelulusan Kiosk: ${booking.slotCode}` : `Kiosk Approved: ${booking.slotCode}`,
         message: isMs
-          ? `Permohonan sewaan kiosk bagi ${booking.businessName} telah diluluskan secara rasmi oleh Admin KBelia.`
-          : `Kiosk rental application for ${booking.businessName} has been officially approved by KBelia Admin.`,
+          ? `Permohonan sewaan kiosk bagi ${booking.businessName} telah diluluskan secara rasmi oleh Admin K-Belia.`
+          : `Kiosk rental application for ${booking.businessName} has been officially approved by K-Belia Admin.`,
         type: 'kiosk',
         senderRole: 'admin',
         targetRole: 'youth',
         targetUserId: booking.applicantId,
-        sender: isMs ? 'Admin KBelia' : 'KBelia Admin',
+        sender: isMs ? 'Admin K-Belia' : 'K-Belia Admin',
         actionTab: 'merchant'
       });
       onRefresh();
@@ -566,7 +573,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         senderRole: 'admin',
         targetRole: 'youth',
         targetUserId: booking.applicantId,
-        sender: isMs ? 'Admin KBelia' : 'KBelia Admin',
+        sender: isMs ? 'Admin K-Belia' : 'K-Belia Admin',
         actionTab: 'merchant'
       });
       onRefresh();
@@ -614,7 +621,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         type: 'kiosk',
         senderRole: 'admin',
         targetRole: 'youth',
-        sender: isMs ? 'Admin KBelia' : 'KBelia Admin',
+        sender: isMs ? 'Admin K-Belia' : 'K-Belia Admin',
         actionTab: 'academic'
       });
 
@@ -672,7 +679,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         type: 'grant',
         senderRole: 'admin',
         targetRole: 'youth',
-        sender: isMs ? 'Admin KBelia' : 'KBelia Admin',
+        sender: isMs ? 'Admin K-Belia' : 'K-Belia Admin',
         actionTab: 'ceed'
       });
 
@@ -848,13 +855,57 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     }
   };
 
-  // Seed Data
+  // Smart Append & Deduplicate Image Sync + Clean Reset + Live Database Audit Counts
   const [seedProgress, setSeedProgress] = useState<SeedProgressInfo | null>(null);
-  const handleSeedDatabase = async () => {
+  const [dbStats, setDbStats] = useState<DatabaseAuditStats | null>(null);
+  const [loadingDbStats, setLoadingDbStats] = useState(false);
+  const [showCleanResetConfirm, setShowCleanResetConfirm] = useState(false);
+  const [runningCleanReset, setRunningCleanReset] = useState(false);
+
+  const refreshDbAuditStats = React.useCallback(async () => {
+    setLoadingDbStats(true);
     try {
+      const stats = await fetchDatabaseAuditStats();
+      setDbStats(stats);
+    } finally {
+      setLoadingDbStats(false);
+    }
+  }, []);
+
+  React.useEffect(() => {
+    if (adminTab === 'settings') {
+      void refreshDbAuditStats();
+    }
+  }, [adminTab, refreshDbAuditStats]);
+
+  React.useEffect(() => {
+    const onAutoCleanReset = (ev: Event) => {
+      const detail = (ev as CustomEvent<CleanResetResult>).detail;
+      if (!detail) return;
+      if (detail.ok && !detail.skippedAlreadyDone) {
+        setMessage({
+          type: 'success',
+          text: isMs
+            ? `Pembersihan automatik selesai: ${detail.deletedDocs} rekod manual dipadam (${detail.deletedUsers} pengguna, ${detail.deletedBusinesses} perniagaan, ${detail.deletedProducts} produk, ${detail.deletedOtherModules} modul lain) · ${detail.rewrittenDocs} rekod bersih ditulis semula · ${detail.keptAdmins} akaun admin anda dikekalkan.`
+            : `Automatic cleanup complete: ${detail.deletedDocs} manual records deleted (${detail.deletedUsers} users, ${detail.deletedBusinesses} businesses, ${detail.deletedProducts} products, ${detail.deletedOtherModules} other modules) · ${detail.rewrittenDocs} clean records written · ${detail.keptAdmins} admin account preserved.`
+        });
+        void refreshDbAuditStats();
+        onRefresh();
+      } else if (!detail.ok && detail.error) {
+        setMessage({ type: 'error', text: detail.error });
+      }
+    };
+    window.addEventListener('kbelia_clean_reset_completed', onAutoCleanReset);
+    return () => window.removeEventListener('kbelia_clean_reset_completed', onAutoCleanReset);
+  }, [isMs, onRefresh, refreshDbAuditStats]);
+
+  const handleConfirmCleanReset = async () => {
+    setShowCleanResetConfirm(false);
+    try {
+      setRunningCleanReset(true);
       setLoading(true);
-      const result = await seedAllFirebaseDemoData({
-        forceRefresh: true,
+      const result = await cleanResetAndReseedDatabase({
+        forceRun: true,
         onProgress: (p) => setSeedProgress(p)
       });
       if (result.ok) {
@@ -862,14 +913,53 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         setMessage({
           type: 'success',
           text: isMs
-            ? `Berjaya segerak ke Firebase (${result.mediaCount} gambar terkompres & ${result.recordCount} rekod modul: 50 Belia, 10 Mentor, 1 Admin).`
-            : `Synced to Firebase successfully (${result.mediaCount} compressed images & ${result.recordCount} module records: 50 Youth, 10 Mentors, 1 Admin).`
+            ? `Berjaya dibersihkan & dibina semula: ${result.deletedDocs} rekod manual dipadam (${result.deletedUsers} pengguna, ${result.deletedBusinesses} perniagaan, ${result.deletedProducts} produk, ${result.deletedOtherModules} modul lain) · ${result.rewrittenDocs} rekod bersih disegerak · ${result.keptAdmins} akaun admin anda dikekalkan.`
+            : `Clean reset complete: ${result.deletedDocs} manual records removed (${result.deletedUsers} users, ${result.deletedBusinesses} businesses, ${result.deletedProducts} products, ${result.deletedOtherModules} other modules) · ${result.rewrittenDocs} clean records synced · ${result.keptAdmins} admin account preserved.`
         });
+        await refreshDbAuditStats();
         onRefresh();
       } else {
         setMessage({
           type: 'error',
-          text: result.error || (isMs ? 'Ralat memuat data awal ke Firebase.' : 'Error seeding initial data to Firebase.')
+          text: result.error || (isMs ? 'Ralat membersihkan rekod manual.' : 'Error cleaning manual records.')
+        });
+      }
+    } finally {
+      setRunningCleanReset(false);
+      setLoading(false);
+      setSeedProgress(null);
+    }
+  };
+
+  const handleSeedDatabase = async () => {
+    try {
+      setLoading(true);
+      const result = await syncMissingAndDedupeImagesToFirebase({
+        onProgress: (p) => setSeedProgress(p)
+      });
+      if (result.ok) {
+        try {
+          sessionStorage.setItem('kbelia_smart_sync_done_v1', 'true');
+        } catch {
+          // ignore
+        }
+        const totalAdded =
+          result.addedUsers + result.addedMentors + result.addedBusinesses + result.addedProducts;
+        if (totalAdded > 0 || result.updatedDuplicateImages > 0) {
+          confetti({ particleCount: 55 });
+        }
+        setMessage({
+          type: 'success',
+          text: isMs
+            ? `Selesai segerak ke Firebase: ${totalAdded} rekod baharu ditambah (${result.addedUsers} pengguna, ${result.addedMentors} profil mentor, ${result.addedBusinesses} perniagaan, ${result.addedProducts} produk) · ${result.updatedDuplicateImages} gambar pendua/kosong ditukar unik · ${result.keptAdmins} akaun admin dikekalkan.`
+            : `Firebase sync complete: ${totalAdded} new records added (${result.addedUsers} users, ${result.addedMentors} mentor profiles, ${result.addedBusinesses} businesses, ${result.addedProducts} products) · ${result.updatedDuplicateImages} duplicate/empty images updated to unique · ${result.keptAdmins} admin account(s) preserved.`
+        });
+        await refreshDbAuditStats();
+        onRefresh();
+      } else {
+        setMessage({
+          type: 'error',
+          text: result.error || (isMs ? 'Ralat menyegerak data ke Firebase.' : 'Error syncing data to Firebase.')
         });
       }
     } finally {
@@ -1122,7 +1212,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       
       {/* Admin Hero: Arang & Gangsa (Editorial Operations Header) */}
       {(() => {
-        const adminDisplayName = userProfile?.fullName || user?.displayName || (isMs ? 'Pentadbir KBelia' : 'KBelia Admin');
+        const adminDisplayName = userProfile?.fullName || user?.displayName || (isMs ? 'Pentadbir K-Belia' : 'K-Belia Admin');
         const currentAdminHeader = getAdminHeaderParts(adminTab, isMs);
 
         return (
@@ -2053,16 +2143,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
                     {/* Baris 1: 3 Kolum Kewangan & Kontrak */}
                     <div className={`grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x ${adminTheme.dividerClass} border-b`}>
-                      <div className="px-4 py-3.5">
-                        <div className="text-xs font-medium text-slate-500 dark:text-stone-400">
+                      <div className="px-5 py-4 flex flex-col gap-1.5 min-w-0">
+                        <div className="text-xs font-medium text-slate-500 dark:text-stone-400 leading-snug">
                           {isMs ? 'Sewa Lunas' : 'Paid Rent'}
                         </div>
-                        <div className="mt-1.5 flex items-baseline justify-between gap-2">
-                          <span className="text-base sm:text-lg font-bold font-mono tabular-nums">
+                        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                          <span className="text-base sm:text-lg font-bold font-mono tabular-nums whitespace-nowrap leading-snug">
                             <LivingNumber value={`RM ${paidRentRm.toLocaleString(isMs ? 'ms-MY' : 'en-MY')}`} tone="emerald" durationMs={520} />
                           </span>
                           {scopedApprovedBookings.length > 0 && paidScopedBookings.length > 0 && paidScopedBookings.length < scopedApprovedBookings.length && (
-                            <span className="text-xs font-mono text-slate-500 dark:text-stone-400 tabular-nums">
+                            <span className="text-xs font-mono text-slate-500 dark:text-stone-400 tabular-nums leading-snug">
                               <LivingNumber value={paidScopedBookings.length} role="admin" durationMs={460} />{' '}
                               {isMs ? 'akaun lunas' : 'accounts settled'}
                             </span>
@@ -2070,12 +2160,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         </div>
                       </div>
 
-                      <div className="px-4 py-3.5">
-                        <div className="text-xs font-medium text-slate-500 dark:text-stone-400">
+                      <div className="px-5 py-4 flex flex-col gap-1.5 min-w-0">
+                        <div className="text-xs font-medium text-slate-500 dark:text-stone-400 leading-snug">
                           {isMs ? 'Tunggakan Sewa' : 'Unpaid Arrears'}
                         </div>
-                        <div className="mt-1.5 flex items-baseline justify-between gap-2">
-                          <span className="text-base sm:text-lg font-bold font-mono tabular-nums">
+                        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                          <span className="text-base sm:text-lg font-bold font-mono tabular-nums whitespace-nowrap leading-snug">
                             <LivingNumber
                               value={`RM ${unpaidRentRm.toLocaleString(isMs ? 'ms-MY' : 'en-MY')}`}
                               tone={unpaidRentRm > 0 ? 'amber' : 'admin'}
@@ -2083,24 +2173,24 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             />
                           </span>
                           {unpaidScopedBookings.length > 0 && (
-                            <span className="text-xs font-mono text-slate-500 dark:text-stone-400 tabular-nums">
+                            <span className="text-xs font-mono text-slate-500 dark:text-stone-400 tabular-nums leading-snug">
                               <LivingNumber value={unpaidScopedBookings.length} role="admin" durationMs={460} /> {isMs ? 'akaun' : 'accts'}
                             </span>
                           )}
                         </div>
                       </div>
 
-                      <div className="px-4 py-3.5">
-                        <div className="text-xs font-medium text-slate-500 dark:text-stone-400">
+                      <div className="px-5 py-4 flex flex-col gap-1.5 min-w-0">
+                        <div className="text-xs font-medium text-slate-500 dark:text-stone-400 leading-snug">
                           {isMs ? 'Sewa Tapak Kosong' : 'Vacant Kiosk Value'}
                         </div>
-                        <div className="mt-1.5 flex items-baseline justify-between gap-2">
-                          <span className="text-base sm:text-lg font-bold font-mono tabular-nums">
+                        <div className="flex flex-col gap-1">
+                          <span className="text-base sm:text-lg font-bold font-mono tabular-nums leading-snug">
                             <LivingNumber value={`RM ${vacantPotentialRm.toLocaleString(isMs ? 'ms-MY' : 'en-MY')}`} role="admin" highlight="primary" durationMs={520} />{' '}
                             <span className="text-xs font-medium text-slate-600 dark:text-stone-300">{isMs ? 'sebulan' : 'monthly'}</span>
                           </span>
                           {expiringWithin14DaysCount > 0 && (
-                            <span className="text-xs font-mono text-slate-500 dark:text-stone-400 tabular-nums">
+                            <span className="text-xs font-mono text-slate-500 dark:text-stone-400 tabular-nums leading-snug">
                               <LivingNumber value={expiringWithin14DaysCount} role="admin" durationMs={460} /> {isMs ? 'tamat dalam 14 hari' : 'ending in 14d'}
                             </span>
                           )}
@@ -2110,15 +2200,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
                     {/* Baris 2: 2 Lajur Terbuka Berpembahagi Tengah */}
                     <div className={`grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x ${adminTheme.dividerClass} flex-1`}>
-                      <div className="p-4 flex flex-col justify-start gap-2.5">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="text-sm font-semibold text-slate-900 dark:text-[#F5F2EC]">
+                      <div className="p-5 flex flex-col justify-start gap-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2.5">
+                          <span className="text-sm font-semibold text-slate-900 dark:text-[#F5F2EC] leading-snug">
                             {isMs ? 'Daerah Ada Kiosk Kosong' : 'Districts With Vacancies'}
                           </span>
                           <button
                             type="button"
                             onClick={() => setAdminTab('slots')}
-                            className={`text-[0.8125rem] font-semibold hover:underline inline-flex items-center gap-0.5 cursor-pointer shrink-0 ${adminTheme.accentTextClass}`}
+                            className={`text-[0.8125rem] font-semibold hover:underline inline-flex items-center gap-1 cursor-pointer shrink-0 ${adminTheme.accentTextClass}`}
                           >
                             <span>{isMs ? 'Urus Kiosk' : 'Manage Kiosks'}</span>
                             <ChevronRight className="w-3.5 h-3.5" />
@@ -2126,7 +2216,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         </div>
 
                         {availableDistricts.length > 0 ? (
-                          <div className="flex flex-wrap gap-1.5">
+                          <div className="flex flex-wrap gap-2">
                             {availableDistricts.map((d) => {
                               const isSelectedChip = selectedDistrictFilter === d.fullName;
                               return (
@@ -2138,7 +2228,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                       prev === d.fullName ? null : (d.fullName as KelantanDistrict)
                                     )
                                   }
-                                  className={`px-2.5 py-1 rounded-xl border text-[0.8125rem] font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                                  className={`px-3 py-1.5 rounded-xl border text-[0.8125rem] font-medium inline-flex items-center gap-2 transition-colors cursor-pointer ${
                                     isSelectedChip
                                       ? adminTheme.segmentedActiveClass
                                       : `${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass} text-slate-800 dark:text-[#F5F2EC] hover:border-[#9A5628] dark:hover:border-[#D98A4E]`
@@ -2153,7 +2243,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             })}
                           </div>
                         ) : (
-                          <p className="text-[0.8125rem] text-slate-600 dark:text-stone-400">
+                          <p className="text-[0.8125rem] text-slate-600 dark:text-stone-400 leading-relaxed">
                             {isMs
                               ? 'Semua unit kiosk di seluruh Kelantan telah penuh disewa buat masa ini.'
                               : 'All kiosk units across Kelantan are fully occupied right now.'}
@@ -2161,15 +2251,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         )}
                       </div>
 
-                      <div className="p-4 flex flex-col justify-start gap-2.5">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="text-sm font-semibold text-slate-900 dark:text-[#F5F2EC]">
+                      <div className="p-5 flex flex-col justify-start gap-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2.5">
+                          <span className="text-sm font-semibold text-slate-900 dark:text-[#F5F2EC] leading-snug">
                             {isMs ? 'Aduan Kerosakan & Semakan' : 'Top Fault & Review Load'}
                           </span>
                           <button
                             type="button"
                             onClick={() => setAdminTab('bookings')}
-                            className={`text-[0.8125rem] font-semibold hover:underline inline-flex items-center gap-0.5 cursor-pointer shrink-0 ${adminTheme.accentTextClass}`}
+                            className={`text-[0.8125rem] font-semibold hover:underline inline-flex items-center gap-1 cursor-pointer shrink-0 ${adminTheme.accentTextClass}`}
                           >
                             <span>{isMs ? 'Semak' : 'Review'}</span>
                             <ChevronRight className="w-3.5 h-3.5" />
@@ -2233,7 +2323,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             key={item.uid}
                             className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
                           >
-                            <div className="min-w-0 flex-1 space-y-0.5">
+                            <div className="min-w-0 flex-1 space-y-1">
                               <div className="flex items-center gap-2 flex-wrap">
                                 <span className={`text-[11px] font-semibold uppercase tracking-wide ${adminTheme.accentStrongTextClass}`}>
                                   {item.categoryLabel}
@@ -2404,7 +2494,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 senderRole: 'admin',
                 targetRole: 'youth',
                 targetUserId: targetGrant.applicantId,
-                sender: isMs ? 'Admin KBelia' : 'KBelia Admin',
+                sender: isMs ? 'Admin K-Belia' : 'K-Belia Admin',
                 actionTab: 'merchant'
               });
               confetti({ particleCount: 50 });
@@ -2440,7 +2530,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 senderRole: 'admin',
                 targetRole: 'youth',
                 targetUserId: targetGrant.applicantId,
-                sender: isMs ? 'Admin KBelia' : 'KBelia Admin',
+                sender: isMs ? 'Admin K-Belia' : 'K-Belia Admin',
                 actionTab: 'merchant'
               });
             }
@@ -2472,7 +2562,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 senderRole: 'admin',
                 targetRole: 'youth',
                 targetUserId: targetTicket.ownerId,
-                sender: isMs ? 'Unit Teknikal & Fasiliti KBelia' : 'KBelia Technical & Facilities Unit',
+                sender: isMs ? 'Unit Teknikal & Fasiliti K-Belia' : 'K-Belia Technical & Facilities Unit',
                 actionTab: 'merchant'
               });
             }
@@ -2571,7 +2661,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   }}
                   className={`mt-1 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border cursor-pointer ${adminTheme.secondaryButtonClass}`}
                 >
-                  {isMs ? 'Set Semula' : 'Reset'}
+                  {isMs ? 'Reset' : 'Reset'}
                 </button>
               )}
             </div>
@@ -2596,7 +2686,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       }}
                       className={`font-bold hover:underline cursor-pointer ${adminTheme.accentTextClass}`}
                     >
-                      {isMs ? 'Set Semula' : 'Reset'}
+                      {isMs ? 'Reset' : 'Reset'}
                     </button>
                   )}
                 </div>
@@ -2996,7 +3086,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 }}
                 className={`mt-1 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border cursor-pointer ${adminTheme.secondaryButtonClass}`}
               >
-                {isMs ? 'Set Semula' : 'Reset'}
+                {isMs ? 'Reset' : 'Reset'}
               </button>
             </div>
           ) : (
@@ -3021,7 +3111,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       }}
                       className={`font-bold hover:underline cursor-pointer ${adminTheme.accentTextClass}`}
                     >
-                      {isMs ? 'Set Semula' : 'Reset'}
+                      {isMs ? 'Reset' : 'Reset'}
                     </button>
                   )}
                 </div>
@@ -3567,7 +3657,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 }}
                 className={`mt-1 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border cursor-pointer ${adminTheme.secondaryButtonClass}`}
               >
-                {isMs ? 'Set Semula' : 'Reset'}
+                {isMs ? 'Reset' : 'Reset'}
               </button>
             </div>
           ) : (
@@ -3592,7 +3682,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       }}
                       className={`font-bold hover:underline cursor-pointer ${adminTheme.accentTextClass}`}
                     >
-                      {isMs ? 'Set Semula' : 'Reset'}
+                      {isMs ? 'Reset' : 'Reset'}
                     </button>
                   )}
                 </div>
@@ -4011,7 +4101,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 }}
                 className={`mt-1 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border cursor-pointer ${adminTheme.secondaryButtonClass}`}
               >
-                {isMs ? 'Set Semula' : 'Reset'}
+                {isMs ? 'Reset' : 'Reset'}
               </button>
             </div>
           ) : (
@@ -4035,7 +4125,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       }}
                       className={`font-bold hover:underline cursor-pointer ${adminTheme.accentTextClass}`}
                     >
-                      {isMs ? 'Set Semula' : 'Reset'}
+                      {isMs ? 'Reset' : 'Reset'}
                     </button>
                   )}
                 </div>
@@ -4293,7 +4383,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         }}
                         className={`font-bold hover:underline cursor-pointer ${adminTheme.accentTextClass}`}
                       >
-                        {isMs ? 'Set Semula' : 'Reset'}
+                        {isMs ? 'Reset' : 'Reset'}
                       </button>
                     )}
                   </div>
@@ -4543,7 +4633,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     }}
                     className={`mt-1 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border cursor-pointer ${adminTheme.secondaryButtonClass}`}
                   >
-                    {isMs ? 'Set Semula' : 'Reset'}
+                    {isMs ? 'Reset' : 'Reset'}
                   </button>
                 )}
               </div>
@@ -4568,7 +4658,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         }}
                         className={`font-bold hover:underline cursor-pointer ${adminTheme.accentTextClass}`}
                       >
-                        {isMs ? 'Set Semula' : 'Reset'}
+                        {isMs ? 'Reset' : 'Reset'}
                       </button>
                     )}
                   </div>
@@ -4917,7 +5007,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <Sliders className="w-4 h-4" />
                 </div>
                 <h4 className="text-base sm:text-lg font-extrabold text-stone-900 dark:text-[#F5F2EC] tracking-tight">
-                  {isMs ? 'Tetapan Portal & Urusetia KBelia' : 'KBelia Portal & Secretariat Settings'}
+                  {isMs ? 'Tetapan Portal & Urusetia K-Belia' : 'K-Belia Portal & Secretariat Settings'}
                 </h4>
               </div>
 
@@ -4993,16 +5083,118 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
             {/* Section 3: Ringkasan Pengguna & Kawalan Pangkalan Data */}
             <div className={`p-4 sm:p-5 rounded-2xl border shadow-xs space-y-4 transition-colors ${adminTheme.surfaceClass}`}>
-              <div className={`flex items-center gap-2.5 pb-3 border-b ${adminTheme.dividerClass}`}>
-                <div className={`w-8 h-8 rounded-lg border flex items-center justify-center font-bold ${adminTheme.activeMiniBtnClass}`}>
-                  <Database className="w-4 h-4" />
+              <div className={`flex flex-wrap items-center justify-between gap-2 pb-3 border-b ${adminTheme.dividerClass}`}>
+                <div className="flex items-center gap-2.5">
+                  <div className={`w-8 h-8 rounded-lg border flex items-center justify-center font-bold ${adminTheme.activeMiniBtnClass}`}>
+                    <Database className="w-4 h-4" />
+                  </div>
+                  <h4 className="text-base sm:text-lg font-extrabold text-stone-900 dark:text-[#F5F2EC] tracking-tight">
+                    {isMs ? 'Kawalan Pangkalan Data & Penyelenggaraan Sesi' : 'Database Controls & Session Maintenance'}
+                  </h4>
                 </div>
-                <h4 className="text-base sm:text-lg font-extrabold text-stone-900 dark:text-[#F5F2EC] tracking-tight">
-                  {isMs ? 'Kawalan Pangkalan Data & Penyelenggaraan Sesi' : 'Database Controls & Session Maintenance'}
-                </h4>
+                <button
+                  type="button"
+                  onClick={() => void refreshDbAuditStats()}
+                  disabled={loadingDbStats}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 border transition-colors cursor-pointer disabled:opacity-50 ${adminTheme.secondaryButtonClass}`}
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${loadingDbStats ? 'animate-spin' : ''}`} />
+                  <span>{isMs ? 'Semak Semula' : 'Refresh Counts'}</span>
+                </button>
               </div>
 
-              <div className="flex flex-wrap items-center gap-3 pt-2">
+              {/* Compact Hairline-Divided Live Database Summary Strip */}
+              <div className={`rounded-xl border overflow-hidden ${adminTheme.dividerClass}`}>
+                <div className={`grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 divide-y sm:divide-y-0 sm:divide-x ${adminTheme.dividerClass}`}>
+                  <div className="px-3.5 py-3">
+                    <div className="text-xs font-semibold text-stone-500 dark:text-stone-400">
+                      {isMs ? 'Belia' : 'Youth'}
+                    </div>
+                    <div className="mt-0.5 text-lg font-extrabold tabular-nums text-stone-900 dark:text-[#F5F2EC]">
+                      {dbStats ? `${dbStats.beliaCount}/100` : loadingDbStats ? '…' : '—'}
+                    </div>
+                  </div>
+                  <div className="px-3.5 py-3">
+                    <div className="text-xs font-semibold text-stone-500 dark:text-stone-400">
+                      {isMs ? 'Mentor' : 'Mentors'}
+                    </div>
+                    <div className="mt-0.5 text-lg font-extrabold tabular-nums text-stone-900 dark:text-[#F5F2EC]">
+                      {dbStats ? `${dbStats.mentorProfileCount}/10` : loadingDbStats ? '…' : '—'}
+                    </div>
+                  </div>
+                  <div className="px-3.5 py-3">
+                    <div className="text-xs font-semibold text-stone-500 dark:text-stone-400">
+                      {isMs ? 'Admin' : 'Admins'}
+                    </div>
+                    <div className="mt-0.5 text-lg font-extrabold tabular-nums text-stone-900 dark:text-[#F5F2EC]">
+                      {dbStats ? dbStats.adminCount : loadingDbStats ? '…' : '—'}
+                    </div>
+                  </div>
+                  <div className="px-3.5 py-3">
+                    <div className="text-xs font-semibold text-stone-500 dark:text-stone-400">
+                      {isMs ? 'Perniagaan' : 'Businesses'}
+                    </div>
+                    <div className="mt-0.5 text-lg font-extrabold tabular-nums text-stone-900 dark:text-[#F5F2EC]">
+                      {dbStats ? `${dbStats.businessCount}/100` : loadingDbStats ? '…' : '—'}
+                    </div>
+                  </div>
+                  <div className="px-3.5 py-3">
+                    <div className="text-xs font-semibold text-stone-500 dark:text-stone-400">
+                      {isMs ? 'Produk' : 'Products'}
+                    </div>
+                    <div className="mt-0.5 text-lg font-extrabold tabular-nums text-stone-900 dark:text-[#F5F2EC]">
+                      {dbStats ? `${dbStats.productCount}/126` : loadingDbStats ? '…' : '—'}
+                    </div>
+                  </div>
+                  <div className="px-3.5 py-3">
+                    <div className="text-xs font-semibold text-stone-500 dark:text-stone-400">
+                      {isMs ? 'Rekod Manual' : 'Manual Records'}
+                    </div>
+                    <div
+                      className={`mt-0.5 text-lg font-extrabold tabular-nums ${
+                        !dbStats
+                          ? 'text-stone-900 dark:text-[#F5F2EC]'
+                          : dbStats.manualRecordCount === 0
+                            ? 'text-emerald-700 dark:text-emerald-400'
+                            : 'text-amber-700 dark:text-amber-400'
+                      }`}
+                    >
+                      {dbStats ? dbStats.manualRecordCount : loadingDbStats ? '…' : '—'}
+                    </div>
+                  </div>
+                  <div className="px-3.5 py-3">
+                    <div className="text-xs font-semibold text-stone-500 dark:text-stone-400">
+                      {isMs ? 'Gambar Pendua' : 'Duplicate Images'}
+                    </div>
+                    <div
+                      className={`mt-0.5 text-lg font-extrabold tabular-nums ${
+                        !dbStats
+                          ? 'text-stone-900 dark:text-[#F5F2EC]'
+                          : dbStats.totalDuplicateImages === 0
+                            ? 'text-emerald-700 dark:text-emerald-400'
+                            : 'text-amber-700 dark:text-amber-400'
+                      }`}
+                    >
+                      {dbStats ? dbStats.totalDuplicateImages : loadingDbStats ? '…' : '—'}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="text-xs text-stone-600 dark:text-stone-300 leading-relaxed">
+                {isMs
+                  ? 'Gunakan "Segerak & Unikkan Data" untuk tambah rekod yang kurang dan unikkan gambar tanpa memadam data. Gunakan "Bersihkan Data Manual & Bina Semula" untuk memadam semua rekod manual merentas semua modul dan menggantikannya dengan set data bersih sistem (akaun admin anda dikekalkan).'
+                  : 'Use "Sync & Deduplicate" to append missing records and replace duplicate images non-destructively. Use "Clean Manual Data & Rebuild" to remove all manual records across every module and restore the clean system dataset (your admin account is preserved).'}
+                {dbStats && (
+                  <span className="ml-1.5 font-semibold text-stone-700 dark:text-stone-200">
+                    ({dbStats.source === 'firebase'
+                      ? isMs ? 'Sumber: Firebase Langsung' : 'Source: Live Firebase'
+                      : isMs ? 'Sumber: Cache Tempatan' : 'Source: Local Cache'})
+                  </span>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3 pt-1">
                 <button
                   type="button"
                   onClick={handleSeedDatabase}
@@ -5011,23 +5203,84 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 >
                   <Database className="w-4 h-4" />
                   <span>
-                    {loading
+                    {loading && !runningCleanReset
                       ? seedProgress
                         ? `${seedProgress.stage} (${seedProgress.completed}/${seedProgress.total})`
-                        : isMs ? 'Menyimpan ke Firebase...' : 'Syncing to Firebase...'
-                      : isMs ? 'Muat & Segerak Data Penuh ke Firebase' : 'Seed & Sync Full Demo Data to Firebase'}
+                        : isMs ? 'Menyegerak ke Firebase...' : 'Syncing to Firebase...'
+                      : isMs ? 'Segerak & Unikkan Data di Firebase' : 'Sync & Deduplicate Data in Firebase'}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setShowCleanResetConfirm(true)}
+                  disabled={loading}
+                  className="px-4 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 border border-red-300 dark:border-red-800/80 text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors disabled:opacity-50 cursor-pointer"
+                >
+                  <Trash2 className="w-4 h-4" />
+                  <span>
+                    {runningCleanReset
+                      ? seedProgress
+                        ? `${seedProgress.stage} (${seedProgress.completed}/${seedProgress.total})`
+                        : isMs ? 'Membersihkan rekod manual...' : 'Cleaning manual records...'
+                      : isMs ? 'Bersihkan Data Manual & Bina Semula' : 'Clean Manual Data & Rebuild'}
                   </span>
                 </button>
 
                 <button
                   type="button"
                   onClick={handleClearLocalSessionCache}
-                  className={`px-4 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 border transition-colors cursor-pointer ${adminTheme.secondaryButtonClass}`}
+                  disabled={loading}
+                  className={`px-4 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 border transition-colors cursor-pointer disabled:opacity-50 ${adminTheme.secondaryButtonClass}`}
                 >
                   <RefreshCw className="w-4 h-4" />
                   <span>{isMs ? 'Kosongkan Cache' : 'Clear Cache'}</span>
                 </button>
               </div>
+
+              {/* In-App Confirmation Panel for Clean Reset (no browser confirm/alert) */}
+              {showCleanResetConfirm && (
+                <div
+                  role="dialog"
+                  aria-modal="false"
+                  aria-label={isMs ? 'Sahkan Pembersihan Data Manual' : 'Confirm Manual Data Cleanup'}
+                  className="mt-3 p-4 rounded-xl border border-red-200 dark:border-red-900/70 bg-red-50/70 dark:bg-red-950/30 space-y-3"
+                >
+                  <div className="flex items-start gap-2.5">
+                    <AlertCircle className="w-5 h-5 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
+                    <div className="space-y-1 text-sm">
+                      <div className="font-bold text-red-900 dark:text-red-200">
+                        {isMs
+                          ? 'Sahkan Pembersihan Semua Rekod Manual & Bina Semula?'
+                          : 'Confirm Removal of All Manual Records & Rebuild?'}
+                      </div>
+                      <p className="text-xs text-red-800/90 dark:text-red-200/85 leading-relaxed">
+                        {isMs
+                          ? `Tindakan ini akan memadam semua rekod manual merentas semua 22 modul (${dbStats?.manualRecordCount ?? 0} dikesan sekarang: ${dbStats?.manualUsers ?? 0} pengguna, ${dbStats?.manualBusinesses ?? 0} perniagaan, ${dbStats?.manualProducts ?? 0} produk, ${dbStats?.manualOtherModules ?? 0} modul lain) dan menulis semula set data bersih K-Belia dengan gambar 100% unik. Akaun admin anda (nabilwahab03020302@gmail.com) akan dikekalkan sepenuhnya.`
+                          : `This will permanently delete manual records across all 22 modules (${dbStats?.manualRecordCount ?? 0} currently detected: ${dbStats?.manualUsers ?? 0} users, ${dbStats?.manualBusinesses ?? 0} businesses, ${dbStats?.manualProducts ?? 0} products, ${dbStats?.manualOtherModules ?? 0} other modules) and rewrite the clean K-Belia dataset with 100% unique images. Your admin account (nabilwahab03020302@gmail.com) will be preserved.`}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => void handleConfirmCleanReset()}
+                      disabled={loading}
+                      className="px-4 py-2 rounded-lg text-xs font-bold bg-red-700 hover:bg-red-800 text-white transition-colors cursor-pointer disabled:opacity-50"
+                    >
+                      {isMs ? 'Ya, Padam Manual & Bina Semula' : 'Yes, Remove Manual & Rebuild'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowCleanResetConfirm(false)}
+                      disabled={loading}
+                      className={`px-4 py-2 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${adminTheme.secondaryButtonClass}`}
+                    >
+                      {isMs ? 'Batal' : 'Cancel'}
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Bottom Submit Action */}

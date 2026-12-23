@@ -1310,7 +1310,7 @@ export const KelantanDistrictsMap: React.FC<KelantanDistrictsMapProps> = ({
                     <span className="text-black/70 dark:text-white/75 font-medium tabular-nums">
                       RM {stats.minMonthlyRate} {isEn ? 'per month' : 'sebulan'}
                     </span>
-                    <span className="font-semibold text-blue-600 dark:text-blue-400 inline-flex items-center gap-0.5">
+                    <span className="font-semibold text-blue-600 dark:text-blue-400 inline-flex items-center gap-1">
                       {isEn ? 'View' : 'Lihat'} <ArrowRight className="w-3.5 h-3.5" />
                     </span>
                   </div>
@@ -1338,7 +1338,7 @@ export const KelantanDistrictsMap: React.FC<KelantanDistrictsMapProps> = ({
               onClick={handleResetMapFilters}
               className={`px-4 py-2 text-sm ${roleTheme.primaryButtonClass}`}
             >
-              {isEn ? 'Reset' : 'Set Semula'}
+              {isEn ? 'Reset' : 'Reset'}
             </button>
           </div>
         )

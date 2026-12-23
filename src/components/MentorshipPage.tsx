@@ -567,8 +567,8 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
             </h1>
             <p className="text-xs sm:text-sm text-black/65 dark:text-white/70 mt-0.5 truncate">
               {isEn
-                ? 'Schedule complimentary business advisory sessions with certified KBelia Kelantan mentors.'
-                : 'Jadualkan sesi bimbingan perniagaan percuma bersama panel mentor bertauliah KBelia Kelantan.'}
+                ? 'Schedule complimentary business advisory sessions with certified K-Belia Kelantan mentors.'
+                : 'Jadualkan sesi bimbingan perniagaan percuma bersama panel mentor bertauliah K-Belia Kelantan.'}
             </p>
           </div>
         </div>
@@ -1041,7 +1041,7 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
                 onClick={handleResetFilters}
                 className={`${roleTheme.secondaryButtonClass} mt-1 px-4 py-2 text-sm`}
               >
-                {isEn ? 'Reset' : 'Set Semula'}
+                {isEn ? 'Reset' : 'Reset'}
               </button>
             </div>
           )}
@@ -1397,7 +1397,7 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
               onClick={handleResetFilters}
               className={`${roleTheme.secondaryButtonClass} mt-2 px-4 py-2 text-sm`}
             >
-              {isEn ? 'Reset' : 'Set Semula'}
+              {isEn ? 'Reset' : 'Reset'}
             </button>
           </div>
         ) : (

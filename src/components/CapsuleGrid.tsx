@@ -379,7 +379,7 @@ export const CapsuleGrid: React.FC<CapsuleGridProps> = ({
                 onClick={handleResetAll}
                 className={`mt-3 ${roleTheme.compactSecondaryButtonClass}`}
               >
-                {isEn ? 'Reset' : 'Set Semula'}
+                {isEn ? 'Reset' : 'Reset'}
               </button>
             )}
           </div>

@@ -1188,7 +1188,7 @@ export const EditMentorshipModal: React.FC<EditMentorshipModalProps> = ({
         ...(registration || {}),
         id,
         mentorId,
-        mentorName: selectedMentor?.name || registration?.mentorName || 'Mentor KBelia',
+        mentorName: selectedMentor?.name || registration?.mentorName || 'Mentor K-Belia',
         entrepreneurName: entrepreneurName.trim(),
         entrepreneurPhone: entrepreneurPhone.trim(),
         entrepreneurEmail: entrepreneurEmail.trim(),

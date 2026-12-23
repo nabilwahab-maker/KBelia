@@ -148,7 +148,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
 
   // Mentor Specific States (Non-business)
   const [mentorExpertise, setMentorExpertise] = useState(userProfile?.expertise || 'Pemasaran Digital & E-Dagang');
-  const [mentorDepartment, setMentorDepartment] = useState(userProfile?.department || 'Unit Bimbingan & Keusahawanan Hab Usahawan KBelia');
+  const [mentorDepartment, setMentorDepartment] = useState(userProfile?.department || 'Unit Bimbingan & Keusahawanan Hab Usahawan K-Belia');
   const [mentorClinicHours, setMentorClinicHours] = useState(userProfile?.businessHours || '09:00 PG - 05:30 PTG');
 
   // 2. Business & Brand States
@@ -298,7 +298,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
   // Admin Settings State (if admin)
   const initialPortalSettings = useMemo(() => loadLocalPortalSettings(), []);
   const [adminOfficerName, setAdminOfficerName] = useState(
-    initialPortalSettings.adminOfficerName || DEFAULT_PORTAL_SETTINGS.adminOfficerName || 'Urusetia KBelia'
+    initialPortalSettings.adminOfficerName || DEFAULT_PORTAL_SETTINGS.adminOfficerName || 'Urusetia K-Belia'
   );
   const [adminHelpdeskPhone, setAdminHelpdeskPhone] = useState(
     initialPortalSettings.adminHelpdeskPhone || DEFAULT_PORTAL_SETTINGS.adminHelpdeskPhone || '+6011-2050 8890'
@@ -561,8 +561,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
   const handleRemoveSettingsBanner = (e: React.MouseEvent) => {
     e.stopPropagation();
     confirmDelete({
-      title: isEn ? 'Delete Dashboard Banner?' : 'Padam Banner Papan Pemuka?',
-      itemName: isEn ? 'Dashboard Banner Photo' : 'Banner Foto Papan Pemuka',
+      title: isEn ? 'Delete Dashboard Banner?' : 'Padam Banner Dashboard?',
+      itemName: isEn ? 'Dashboard Banner Photo' : 'Banner Foto Dashboard',
       description: isEn
         ? 'The banner will be cleared once you click Save All Settings.'
         : 'Banner akan dikosongkan sebaik anda menekan butang Simpan Semua Tetapan.',
@@ -844,7 +844,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
         const currentPortal = loadLocalPortalSettings();
         await savePortalSettingsRecord({
           ...currentPortal,
-          adminOfficerName: adminOfficerName.trim() || 'Urusetia KBelia',
+          adminOfficerName: adminOfficerName.trim() || 'Urusetia K-Belia',
           adminHelpdeskPhone: adminHelpdeskPhone.trim() || '+6011-2050 8890',
           portalOperatingHours: cleanPortalHours,
           portalSubsidyRate: Number(portalSubsidyRate) || 50,
@@ -908,8 +908,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
 
   const displayRoleSubtitle = isAdmin
     ? isEn
-      ? 'KBelia Secretariat'
-      : 'Urusetia Portal KBelia'
+      ? 'K-Belia Secretariat'
+      : 'Urusetia Portal K-Belia'
     : isMentor
     ? mentorDepartment
     : isEn
@@ -1037,12 +1037,12 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
                   {settingsFullName ||
                     (isAdmin
                       ? isEn
-                        ? 'KBelia Secretariat'
-                        : 'Urusetia KBelia'
+                        ? 'K-Belia Secretariat'
+                        : 'Urusetia K-Belia'
                       : isMentor
                       ? isEn
-                        ? 'KBelia Mentor'
-                        : 'Mentor Bimbingan KBelia'
+                        ? 'K-Belia Mentor'
+                        : 'Mentor Bimbingan K-Belia'
                       : isEn
                       ? 'Kelantan Youth Entrepreneur'
                       : 'Usahawan Belia Kelantan')}
@@ -1065,8 +1065,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
                       ? t('settings_superadmin_badge')
                       : isMentor
                       ? isEn
-                        ? 'KBelia Mentor'
-                        : 'Mentor KBelia'
+                        ? 'K-Belia Mentor'
+                        : 'Mentor K-Belia'
                       : t('settings_verified_account')}
                   </span>
                 </span>
@@ -1222,9 +1222,9 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
                             <div className="h-6 w-full rounded bg-white border border-slate-200" />
                           </div>
                         </div>
-                        <div className="flex items-center justify-between gap-1">
-                          <span className="text-xs font-bold text-black dark:text-white inline-flex items-center gap-1">
-                            <Sun className="w-3.5 h-3.5 text-amber-500" />
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-bold text-black dark:text-white inline-flex items-center gap-2">
+                            <Sun className="w-3.5 h-3.5 text-amber-500 shrink-0" />
                             <span>{t('mode_light_btn')}</span>
                           </span>
                           {!isDark && (
@@ -1253,9 +1253,9 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
                             <div className="h-6 w-full rounded bg-[#141D1A] border border-[#24342D]" />
                           </div>
                         </div>
-                        <div className="flex items-center justify-between gap-1">
-                          <span className="text-xs font-bold text-black dark:text-white inline-flex items-center gap-1">
-                            <Moon className="w-3.5 h-3.5 text-sky-400" />
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-bold text-black dark:text-white inline-flex items-center gap-2">
+                            <Moon className="w-3.5 h-3.5 text-sky-400 shrink-0" />
                             <span>{t('mode_dark_btn')}</span>
                           </span>
                           {isDark && (
@@ -1358,7 +1358,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
                             <p className="text-sm font-bold text-black dark:text-white flex items-center gap-1.5">
                               <ImageIcon className={`w-4 h-4 shrink-0 ${roleTheme.accentTextClass}`} />
                               <span>
-                                {isEn ? 'Dashboard Photo Banner' : 'Banner Foto Papan Pemuka'}
+                                {isEn ? 'Dashboard Photo Banner' : 'Banner Foto Dashboard'}
                               </span>
                             </p>
                             <p className="text-xs text-black/65 dark:text-white/70 mt-0.5 leading-relaxed">
@@ -1456,10 +1456,10 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
                               {/* Left Sample Typography Preview */}
                               <div className="relative z-10 h-full p-4 sm:p-5 flex flex-col justify-center max-w-[65%]">
                                 <span className="text-[0.7rem] font-semibold text-white/80">
-                                  {isEn ? 'Header Preview' : 'Pratonton Kepala Papan Pemuka'}
+                                  {isEn ? 'Header Preview' : 'Pratonton Kepala Dashboard'}
                                 </span>
                                 <span className="font-display text-base sm:text-lg font-bold text-white leading-tight mt-0.5 truncate drop-shadow-xs">
-                                  {settingsFullName.trim() || userProfile?.fullName || (isEn ? 'Your Dashboard' : 'Papan Pemuka Anda')}
+                                  {settingsFullName.trim() || userProfile?.fullName || (isEn ? 'Your Dashboard' : 'Dashboard Anda')}
                                 </span>
                                 {!dashboardBannerEnabled && (
                                   <span className="text-[0.75rem] text-white/85 mt-1">
@@ -2434,8 +2434,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
                   <div>
                     <h4 className="text-base sm:text-lg font-extrabold text-black dark:text-white tracking-tight">
                       {language === 'ms'
-                        ? 'Tetapan Portal & Urusetia KBelia'
-                        : 'KBelia Portal & Secretariat Settings'}
+                        ? 'Tetapan Portal & Urusetia K-Belia'
+                        : 'K-Belia Portal & Secretariat Settings'}
                     </h4>
                   </div>
                 </div>

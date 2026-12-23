@@ -277,7 +277,7 @@ export const PortalLinearProgress: React.FC<PortalLinearProgressProps> = ({
         {showMilestones && (
           <div
             aria-hidden="true"
-            className="relative h-4 mt-1 text-[10px] font-mono font-semibold text-slate-400 dark:text-stone-500 tabular-nums select-none"
+            className="relative h-5 mt-1.5 text-[11px] font-mono font-semibold text-slate-400 dark:text-stone-500 tabular-nums select-none"
           >
             {[25, 50, 75].map((tick) => (
               <span
@@ -426,9 +426,9 @@ export const PortalMilestoneStepper: React.FC<PortalMilestoneStepperProps> = ({
               </div>
 
               {/* Step Title & Sublabel */}
-              <div className="mt-2 px-1 w-full space-y-0.5">
+              <div className="mt-3 px-1.5 w-full space-y-1">
                 <span
-                  className={`block leading-tight transition-colors ${
+                  className={`block leading-snug transition-colors ${
                     isSmall ? 'text-[11px] sm:text-xs' : 'text-xs sm:text-[0.8125rem]'
                   } ${
                     isCurrent || isSelected
@@ -441,7 +441,7 @@ export const PortalMilestoneStepper: React.FC<PortalMilestoneStepperProps> = ({
                   {step.label}
                 </span>
                 {step.sublabel && (
-                  <span className="block text-[10px] font-medium text-slate-500 dark:text-stone-400 leading-tight truncate">
+                  <span className="block text-[11px] font-medium text-slate-500 dark:text-stone-400 leading-snug truncate">
                     {step.sublabel}
                   </span>
                 )}

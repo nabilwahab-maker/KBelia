@@ -22,16 +22,16 @@ if (typeof window !== 'undefined') {
     }
   } catch (_) {}
 
-  // Tier 1 Google Maps Platform Demo Key auth/quota listener
+  // Log Google Maps Platform auth/quota notices quietly for developers without displaying public banners
   (window as unknown as { gm_authFailure?: () => void }).gm_authFailure = () => {
-    window.dispatchEvent(new CustomEvent('gmp-quota-exceeded'));
+    console.warn('Google Maps authentication notice detected; map features will fall back gracefully.');
   };
   const origConsoleError = console.error;
   console.error = (...args: unknown[]) => {
     origConsoleError.apply(console, args);
     const msg = args.map((a) => String(a)).join(' ');
     if (msg.includes('OverQuotaMapError') || msg.includes('QuotaExceededError')) {
-      window.dispatchEvent(new CustomEvent('gmp-quota-exceeded'));
+      console.warn('Google Maps quota notice detected; suppressed from public UI.');
     }
   };
 }

@@ -251,8 +251,8 @@ export const B2BMarketSection: React.FC<B2BMarketSectionProps> = ({ defaultBusin
   const buildWhatsAppHref = (item: B2BListing) => {
     const localized = localizeB2BDisplay(item, language);
     const msg = isEn
-      ? `Hello ${item.authorName}, I saw your Ruang Niaga listing on KBelia Portal: ${localized.title}`
-      : `Salam ${item.authorName}, saya melihat iklan Ruang Niaga anda di Portal KBelia: ${localized.title}`;
+      ? `Hello ${item.authorName}, I saw your Ruang Niaga listing on K-Belia Portal: ${localized.title}`
+      : `Salam ${item.authorName}, saya melihat iklan Ruang Niaga anda di Portal K-Belia: ${localized.title}`;
     return `https://wa.me/${item.whatsapp}?text=${encodeURIComponent(msg)}`;
   };
 
@@ -576,7 +576,7 @@ export const B2BMarketSection: React.FC<B2BMarketSectionProps> = ({ defaultBusin
                 }}
                 className={`mt-3 ${roleTheme.compactSecondaryButtonClass}`}
               >
-                {isEn ? 'Reset' : 'Set Semula'}
+                {isEn ? 'Reset' : 'Reset'}
               </button>
             )}
           </div>

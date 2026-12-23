@@ -1162,15 +1162,15 @@ export const MentorScheduleCalendar: React.FC<MentorScheduleCalendarProps> = ({
                                 event.kind
                               )}`}
                             >
-                              <div className="min-w-0">
-                                <div className="text-xs font-extrabold leading-tight truncate">
+                              <div className="min-w-0 space-y-1">
+                                <div className="text-xs font-extrabold leading-snug truncate">
                                   {event.title}
                                 </div>
-                                <div className="text-[11px] opacity-80 truncate mt-0.5">
+                                <div className="text-[11px] opacity-80 truncate leading-snug">
                                   {event.mode === 'Google Meet' ? 'Google Meet' : getKindLabel(event.kind)}
                                 </div>
                               </div>
-                              <div className="text-[10px] font-semibold tabular-nums opacity-85 truncate flex items-center gap-1">
+                              <div className="text-[11px] font-semibold tabular-nums opacity-85 truncate flex items-center gap-1.5 leading-snug">
                                 <Clock className="w-3 h-3 shrink-0" />
                                 <span className="truncate">{event.timeLabel}</span>
                               </div>
@@ -1360,7 +1360,7 @@ export const MentorScheduleCalendar: React.FC<MentorScheduleCalendarProps> = ({
                         )}
                       </div>
 
-                      <div className="space-y-1">
+                      <div className="space-y-1.5">
                         {cellEvents.slice(0, 3).map((ev) => (
                           <button
                             key={ev.id}
@@ -1370,7 +1370,7 @@ export const MentorScheduleCalendar: React.FC<MentorScheduleCalendarProps> = ({
                               setSelectedDate(cell.date);
                               setSelectedEvent(ev);
                             }}
-                            className={`w-full text-left px-1.5 py-1 rounded-md border text-[11px] font-bold truncate cursor-pointer ${getEventCardClasses(
+                            className={`w-full text-left px-2 py-1 rounded-md border text-[11px] font-bold leading-snug truncate cursor-pointer ${getEventCardClasses(
                               ev.kind
                             )}`}
                           >
@@ -1378,7 +1378,7 @@ export const MentorScheduleCalendar: React.FC<MentorScheduleCalendarProps> = ({
                           </button>
                         ))}
                         {cellEvents.length > 3 && (
-                          <div className={`text-[10px] font-bold px-1 ${mentorTheme.accentTextClass}`}>
+                          <div className={`text-[11px] font-bold px-1.5 leading-snug ${mentorTheme.accentTextClass}`}>
                             +{cellEvents.length - 3} {isEn ? 'more' : 'lagi'}
                           </div>
                         )}
@@ -1479,7 +1479,7 @@ export const MentorScheduleCalendar: React.FC<MentorScheduleCalendarProps> = ({
                               ? 'Google Meet'
                               : isEn
                               ? 'Entrepreneur Hub Mentoring Room'
-                              : 'Bilik Bimbingan Hab Usahawan KBelia'}
+                              : 'Bilik Bimbingan Hab Usahawan K-Belia'}
                           </span>
                         </div>
                       </div>
@@ -1536,8 +1536,8 @@ export const MentorScheduleCalendar: React.FC<MentorScheduleCalendarProps> = ({
                             <a
                               href={`https://wa.me/${cleanPhone}?text=${encodeURIComponent(
                                 isEn
-                                  ? `Hi ${reg.entrepreneurName}, I am ${currentMentor.name} from KBelia Entrepreneur Hub.`
-                                  : `Salam ${reg.entrepreneurName}, saya ${currentMentor.name} dari Hab Usahawan KBelia.`
+                                  ? `Hi ${reg.entrepreneurName}, I am ${currentMentor.name} from K-Belia Entrepreneur Hub.`
+                                  : `Salam ${reg.entrepreneurName}, saya ${currentMentor.name} dari Hab Usahawan K-Belia.`
                               )}`}
                               target="_blank"
                               rel="noopener noreferrer"
@@ -1657,7 +1657,7 @@ export const MentorScheduleCalendar: React.FC<MentorScheduleCalendarProps> = ({
                           ? 'Google Meet'
                           : isEn
                           ? 'Entrepreneur Hub Mentoring Room'
-                          : 'Bersemuka di Hab Usahawan KBelia'}
+                          : 'Bersemuka di Hab Usahawan K-Belia'}
                       </span>
                     </div>
                   </div>

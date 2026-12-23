@@ -9,7 +9,7 @@ import {
   query,
   where
 } from 'firebase/firestore';
-import { auth, db } from './lib/firebase';
+import { auth, db, isFirestoreNetworkError, reportFirestoreOffline, reportFirestoreOnline } from './lib/firebase';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ConfirmDeleteProvider } from './context/ConfirmDeleteContext';
 import { useTheme } from './context/ThemeContext';
@@ -80,8 +80,11 @@ import {
   LIFELIKE_MAINTENANCE_TICKETS
 } from './data/lifelikeSeedDataset';
 import {
+  cleanResetAndReseedDatabase,
   ensureDemoFirebaseSeeded,
-  subscribePortalMedia
+  hasCleanResetSentinel,
+  subscribePortalMedia,
+  syncMissingAndDedupeImagesToFirebase
 } from './services/firebaseMediaAndSeedService';
 import {
   getUniqueDemoAvatarUrl,
@@ -130,7 +133,16 @@ import { YouthEventsCalendarModal } from './components/YouthEventsCalendarModal'
 import { SessionTimeoutModal } from './components/SessionTimeoutModal';
 import { ToastContainer, showToast } from './components/ToastNotification';
 import { TopProgressBar, triggerTopNavigationProgress } from './components/TopProgressBar';
-import { AppErrorBoundary, ErrorRetryPanel } from './components/ErrorRetryPanel';
+import { AppErrorBoundary } from './components/ErrorRetryPanel';
+import { AccessDeniedView } from './components/AccessDeniedView';
+import { KBeliaLogo } from './components/KBeliaLogo';
+import {
+  getRequestedAdminRouteLabel,
+  isAdminRouteRequest,
+  logRbacGuardBlock,
+  resetUrlToRoot,
+  syncAdminUrl
+} from './utils/rbacRouteGuard';
 import { 
   Building2, 
   Store, 
@@ -140,12 +152,21 @@ import {
 } from 'lucide-react';
 
 function MainApp() {
-  const { user, userProfile, firebaseAuthUid, isAdmin, isMentor, isYouth: isAuthenticatedYouth, loading: authLoading } = useAuth();
+  const { user, userProfile, firebaseAuthUid, isAdmin, isMentor, isYouth: isAuthenticatedYouth, loading: authLoading, logout } = useAuth();
   const { t, language } = useLanguage();
   const isYouth = !isAdmin && !isMentor;
   const { theme } = useTheme();
 
-  // Default to 'landing' page so opening the link presents a welcoming landing page
+  // Direct URL RBAC guard state (/admin, /admin/*, ?tab=admin, #admin)
+  const [adminRouteRequested, setAdminRouteRequested] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? isAdminRouteRequest(window.location) : false
+  );
+  const [requestedAdminPath, setRequestedAdminPath] = useState<string>(() =>
+    typeof window !== 'undefined' ? getRequestedAdminRouteLabel(window.location) : '/admin'
+  );
+  const lastLoggedRbacKeyRef = useRef<string | null>(null);
+
+  // Default to 'landing' page unless an authorized Admin explicitly opened /admin
   const [activeTab, setActiveTab] = useState<UMKTab>('landing');
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
@@ -200,8 +221,22 @@ function MainApp() {
       setMerchantSubTab('overview');
     }
     setActiveTab(safeTab);
+    if (isAdmin) {
+      if (safeTab === 'admin') {
+        setAdminRouteRequested(true);
+        setRequestedAdminPath('/admin');
+        syncAdminUrl(true);
+      } else {
+        setAdminRouteRequested(false);
+        syncAdminUrl(false);
+      }
+    } else if (safeTab !== 'admin') {
+      setAdminRouteRequested(false);
+      lastLoggedRbacKeyRef.current = null;
+      resetUrlToRoot();
+    }
     triggerSkeletonTransition(safeTab, overrideSubTab);
-  }, [triggerSkeletonTransition]);
+  }, [isAdmin, triggerSkeletonTransition]);
 
   useEffect(() => {
     return () => {
@@ -251,20 +286,96 @@ function MainApp() {
       setIsB2BModalOpen(false);
       setIsEventsModalOpen(false);
       setIsMobileSidebarOpen(false);
+      setAdminRouteRequested(false);
+      lastLoggedRbacKeyRef.current = null;
+      resetUrlToRoot();
       setActiveTab((prev) => (prev === 'landing' || prev === 'register' ? prev : 'login'));
     };
 
+    const handleUserLogout = () => {
+      setAdminRouteRequested(false);
+      lastLoggedRbacKeyRef.current = null;
+      resetUrlToRoot();
+    };
+
     window.addEventListener('kbelia_session_terminated', handleSessionTerminated);
-    return () => window.removeEventListener('kbelia_session_terminated', handleSessionTerminated);
+    window.addEventListener('kbelia_user_logout', handleUserLogout);
+    return () => {
+      window.removeEventListener('kbelia_session_terminated', handleSessionTerminated);
+      window.removeEventListener('kbelia_user_logout', handleUserLogout);
+    };
   }, []);
 
-  // Strict Portal Auth Guard: Only 'landing', 'login', and 'register' are accessible without an authenticated account
+  // Re-evaluate /admin direct URL requests on browser Back/Forward or hash changes
   useEffect(() => {
-    if (authLoading) return;
+    const handleLocationChange = () => {
+      const requested = isAdminRouteRequest(window.location);
+      setAdminRouteRequested(requested);
+      if (requested) {
+        setRequestedAdminPath(getRequestedAdminRouteLabel(window.location));
+      } else {
+        lastLoggedRbacKeyRef.current = null;
+      }
+    };
+    window.addEventListener('popstate', handleLocationChange);
+    window.addEventListener('hashchange', handleLocationChange);
+    return () => {
+      window.removeEventListener('popstate', handleLocationChange);
+      window.removeEventListener('hashchange', handleLocationChange);
+    };
+  }, []);
+
+  // Enforce /admin RBAC guard and emit structured DevTools Console warning on blocked attempts
+  useEffect(() => {
+    if (!adminRouteRequested || authLoading) return;
+
+    if (!user) {
+      const logKey = `401|guest|${requestedAdminPath}`;
+      if (lastLoggedRbacKeyRef.current !== logKey) {
+        lastLoggedRbacKeyRef.current = logKey;
+        logRbacGuardBlock({
+          statusCode: 401,
+          requestedPath: requestedAdminPath,
+          role: 'guest',
+          roleLabel: 'Guest / Unauthenticated'
+        });
+      }
+      return;
+    }
+
+    if (!isAdmin) {
+      const activeRole = isMentor ? 'mentor' : 'youth';
+      const roleLabel = isMentor ? 'Mentor Industri' : 'Usahawan Belia';
+      const userEmail = user.email || userProfile?.email || null;
+      const logKey = `403|${activeRole}|${userEmail || ''}|${requestedAdminPath}`;
+      if (lastLoggedRbacKeyRef.current !== logKey) {
+        lastLoggedRbacKeyRef.current = logKey;
+        logRbacGuardBlock({
+          statusCode: 403,
+          requestedPath: requestedAdminPath,
+          role: activeRole,
+          roleLabel,
+          userEmail
+        });
+      }
+      return;
+    }
+
+    // Authorized Admin opening /admin route directly
+    lastLoggedRbacKeyRef.current = null;
+    if (activeTab !== 'admin') {
+      setActiveTab('admin');
+    }
+  }, [adminRouteRequested, authLoading, user, userProfile?.email, isAdmin, isMentor, requestedAdminPath, activeTab]);
+
+  // Strict Portal Auth Guard: Only 'landing', 'login', and 'register' are accessible without an authenticated account
+  // (When /admin is requested directly, preserve /admin in address bar and render 401/403 AccessDeniedView instead)
+  useEffect(() => {
+    if (authLoading || adminRouteRequested) return;
     if (!user && activeTab !== 'landing' && activeTab !== 'login' && activeTab !== 'register') {
       setActiveTab('login');
     }
-  }, [authLoading, user, activeTab]);
+  }, [authLoading, adminRouteRequested, user, activeTab]);
 
   // Core States
   const [slots, setSlots] = useState<CapsuleSlot[]>(INITIAL_CAPSULE_SLOTS);
@@ -283,23 +394,10 @@ function MainApp() {
   const [grantEndorsements, setGrantEndorsements] = useState<GrantEndorsement[]>([]);
   const [programRegistrations, setProgramRegistrations] = useState<ProgramRegistration[]>([]);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
-  const [syncError, setSyncError] = useState<string | null>(null);
-  const [authStalled, setAuthStalled] = useState(false);
 
   useEffect(() => {
     return subscribeProgramRegistrations(user?.uid, isAdmin, setProgramRegistrations);
   }, [user?.uid, user?.isDemo, isAdmin, refreshTrigger]);
-
-  useEffect(() => {
-    if (!authLoading) {
-      setAuthStalled(false);
-      return;
-    }
-    const timer = window.setTimeout(() => {
-      setAuthStalled(true);
-    }, 8000);
-    return () => window.clearTimeout(timer);
-  }, [authLoading]);
 
   // Filters for Kapsul Niaga
   const [selectedHubFilter, setSelectedHubFilter] = useState('Semua');
@@ -377,7 +475,7 @@ function MainApp() {
 
   // Strict role-based auto-routing & boundary enforcement
   useEffect(() => {
-    if (!user) return;
+    if (!user || adminRouteRequested) return;
     if (activeTab === 'landing' || activeTab === 'login' || activeTab === 'register') return;
 
     const adminAllowedTabs: UMKTab[] = ['home', 'admin', 'academic', 'ceed', 'hepa', 'news', 'community', 'settings'];
@@ -391,14 +489,15 @@ function MainApp() {
     } else if (isAuthenticatedYouth && !youthAllowedTabs.includes(activeTab)) {
       setActiveTab('merchant');
     }
-  }, [user, isAdmin, isMentor, isAuthenticatedYouth, activeTab]);
+  }, [user, adminRouteRequested, isAdmin, isMentor, isAuthenticatedYouth, activeTab]);
 
   // Snap directly to Mentor Hub upon mentor login
   useEffect(() => {
+    if (adminRouteRequested) return;
     if (isMentor && (activeTab === 'login' || activeTab === 'register' || activeTab === 'home')) {
       setActiveTab('mentor');
     }
-  }, [isMentor]);
+  }, [isMentor, adminRouteRequested]);
 
   const handleUpdateMentorProfile = (updated: MentorProfile) => {
     if (!isAdmin && (!isMentor || updated.id !== userProfile?.mentorId)) {
@@ -1321,171 +1420,144 @@ function MainApp() {
     let unsubEndorsements = () => {};
 
     if (prodAuth && auth.currentUser) {
+      const handleSilentListenerError = (label: string, err: unknown) => {
+        if (isFirestoreNetworkError(err)) {
+          reportFirestoreOffline();
+          console.warn(`${label}: temporary network interruption; reconnecting silently.`);
+          return;
+        }
+        console.error(`${label}:`, err);
+      };
+
       if (isAdmin) {
         unsubBookings = onSnapshot(
-          collection(db, 'capsule_bookings'),
+          query(collection(db, 'capsule_bookings'), limit(250)),
           (snap) => {
             prodBookings = snap.docs.map(d => ({ id: d.id, ...d.data() } as CapsuleBooking));
-            setSyncError(null);
+            reportFirestoreOnline();
             recomputeProtectedState();
           },
-          (err) => {
-            console.error('Bookings admin listener error:', err);
-            if (isProductionAuthenticated()) {
-              setSyncError(
-                language === 'en'
-                  ? 'Unable to sync real-time booking records from the server. Please check your connection and retry.'
-                  : 'Gagal menyegerakkan rekod tempahan masa nyata daripada pelayan. Sila semak sambungan anda dan cuba semula.'
-              );
-            }
-          }
+          (err) => handleSilentListenerError('Bookings admin listener error', err)
         );
 
         unsubGrants = onSnapshot(
-          collection(db, 'grant_applications'),
+          query(collection(db, 'grant_applications'), limit(250)),
           (snap) => {
             prodGrants = snap.docs.map(d => ({ id: d.id, ...d.data() } as GrantApplication));
-            setSyncError(null);
+            reportFirestoreOnline();
             recomputeProtectedState();
           },
-          (err) => {
-            console.error('Grants admin listener error:', err);
-            if (isProductionAuthenticated()) {
-              setSyncError(
-                language === 'en'
-                  ? 'Unable to sync grant records from the server. Please retry.'
-                  : 'Gagal menyegerakkan rekod geran daripada pelayan. Sila cuba semula.'
-              );
-            }
-          }
+          (err) => handleSilentListenerError('Grants admin listener error', err)
         );
 
         unsubTickets = onSnapshot(
-          collection(db, 'maintenance_tickets'),
+          query(collection(db, 'maintenance_tickets'), limit(250)),
           (snap) => {
             prodTickets = snap.docs.map(d => ({ id: d.id, ...d.data() } as MaintenanceTicket));
             recomputeProtectedState();
           },
-          (err) => console.error('Tickets admin listener error:', err)
+          (err) => handleSilentListenerError('Tickets admin listener error', err)
         );
 
         unsubMentorSessions = onSnapshot(
-          collection(db, 'mentor_sessions'),
+          query(collection(db, 'mentor_sessions'), limit(250)),
           (snap) => {
             prodSessions = snap.docs.map(d => ({ id: d.id, ...d.data() } as MentorshipRegistration));
             recomputeProtectedState();
           },
-          (err) => console.error('Mentor sessions admin listener error:', err)
+          (err) => handleSilentListenerError('Mentor sessions admin listener error', err)
         );
 
         unsubEndorsements = onSnapshot(
-          collection(db, 'mentor_endorsements'),
+          query(collection(db, 'mentor_endorsements'), limit(250)),
           (snap) => {
             prodEndorsements = snap.docs.map(d => ({ id: d.id, ...d.data() } as GrantEndorsement));
             recomputeProtectedState();
           },
-          (err) => console.error('Mentor endorsements listener error:', err)
+          (err) => handleSilentListenerError('Mentor endorsements listener error', err)
         );
       } else if (isMentor && userProfile?.mentorId) {
         unsubGrants = onSnapshot(
-          collection(db, 'grant_applications'),
+          query(collection(db, 'grant_applications'), limit(250)),
           (snap) => {
             prodGrants = snap.docs.map(d => ({ id: d.id, ...d.data() } as GrantApplication));
-            setSyncError(null);
+            reportFirestoreOnline();
             recomputeProtectedState();
           },
-          (err) => {
-            console.error('Grants mentor listener error:', err);
-            if (isProductionAuthenticated()) {
-              setSyncError(
-                language === 'en'
-                  ? 'Unable to sync grant endorsement records. Please retry.'
-                  : 'Gagal menyegerakkan rekod perakuan geran. Sila cuba semula.'
-              );
-            }
-          }
+          (err) => handleSilentListenerError('Grants mentor listener error', err)
         );
 
         unsubMentorSessions = onSnapshot(
-          query(collection(db, 'mentor_sessions'), where('mentorId', '==', userProfile.mentorId)),
+          query(collection(db, 'mentor_sessions'), where('mentorId', '==', userProfile.mentorId), limit(250)),
           (snap) => {
             prodSessions = snap.docs.map(d => ({ id: d.id, ...d.data() } as MentorshipRegistration));
             recomputeProtectedState();
           },
-          (err) => console.error('Mentor sessions listener error:', err)
+          (err) => handleSilentListenerError('Mentor sessions listener error', err)
         );
 
         unsubEndorsements = onSnapshot(
-          query(collection(db, 'mentor_endorsements'), where('mentorId', '==', userProfile.mentorId)),
+          query(collection(db, 'mentor_endorsements'), where('mentorId', '==', userProfile.mentorId), limit(250)),
           (snap) => {
             prodEndorsements = snap.docs.map(d => ({ id: d.id, ...d.data() } as GrantEndorsement));
             recomputeProtectedState();
           },
-          (err) => console.error('Mentor endorsements listener error:', err)
+          (err) => handleSilentListenerError('Mentor endorsements listener error', err)
         );
       } else if (isAuthenticatedYouth) {
         unsubBookings = onSnapshot(
-          query(collection(db, 'capsule_bookings'), where('applicantId', '==', user.uid)),
+          query(collection(db, 'capsule_bookings'), where('applicantId', '==', user.uid), limit(100)),
           (snap) => {
             prodBookings = snap.docs.map(d => ({ id: d.id, ...d.data() } as CapsuleBooking));
-            setSyncError(null);
+            reportFirestoreOnline();
             recomputeProtectedState();
           },
-          (err) => {
-            console.error('Youth bookings listener error:', err);
-            if (isProductionAuthenticated()) {
-              setSyncError(
-                language === 'en'
-                  ? 'Unable to sync your kiosk booking records. Please retry.'
-                  : 'Gagal menyegerakkan rekod tempahan kiosk anda. Sila cuba semula.'
-              );
-            }
-          }
+          (err) => handleSilentListenerError('Youth bookings listener error', err)
         );
 
         unsubGrants = onSnapshot(
-          query(collection(db, 'grant_applications'), where('applicantId', '==', user.uid)),
+          query(collection(db, 'grant_applications'), where('applicantId', '==', user.uid), limit(100)),
           (snap) => {
             prodGrants = snap.docs.map(d => ({ id: d.id, ...d.data() } as GrantApplication));
             recomputeProtectedState();
           },
-          (err) => console.error('Youth grants listener error:', err)
+          (err) => handleSilentListenerError('Youth grants listener error', err)
         );
 
         unsubCashflow = onSnapshot(
-          query(collection(db, 'cashflow_records'), where('ownerId', '==', user.uid)),
+          query(collection(db, 'cashflow_records'), where('ownerId', '==', user.uid), limit(250)),
           (snap) => {
             prodCashflow = snap.docs.map(d => ({ id: d.id, ...d.data() } as KioskDailySale));
             recomputeProtectedState();
           },
-          (err) => console.error('Youth cashflow listener error:', err)
+          (err) => handleSilentListenerError('Youth cashflow listener error', err)
         );
 
         unsubTickets = onSnapshot(
-          query(collection(db, 'maintenance_tickets'), where('ownerId', '==', user.uid)),
+          query(collection(db, 'maintenance_tickets'), where('ownerId', '==', user.uid), limit(100)),
           (snap) => {
             prodTickets = snap.docs.map(d => ({ id: d.id, ...d.data() } as MaintenanceTicket));
             recomputeProtectedState();
           },
-          (err) => console.error('Youth tickets listener error:', err)
+          (err) => handleSilentListenerError('Youth tickets listener error', err)
         );
 
         unsubMentorSessions = onSnapshot(
-          query(collection(db, 'mentor_sessions'), where('applicantId', '==', user.uid)),
+          query(collection(db, 'mentor_sessions'), where('applicantId', '==', user.uid), limit(100)),
           (snap) => {
             prodSessions = snap.docs.map(d => ({ id: d.id, ...d.data() } as MentorshipRegistration));
             recomputeProtectedState();
           },
-          (err) => console.error('Youth sessions listener error:', err)
+          (err) => handleSilentListenerError('Youth sessions listener error', err)
         );
 
         unsubEndorsements = onSnapshot(
-          query(collection(db, 'mentor_endorsements'), where('menteeId', '==', user.uid)),
+          query(collection(db, 'mentor_endorsements'), where('menteeId', '==', user.uid), limit(100)),
           (snap) => {
             prodEndorsements = snap.docs.map(d => ({ id: d.id, ...d.data() } as GrantEndorsement));
             recomputeProtectedState();
           },
-          (err) => console.error('Youth endorsements listener error:', err)
+          (err) => handleSilentListenerError('Youth endorsements listener error', err)
         );
       }
     }
@@ -1554,28 +1626,77 @@ function MainApp() {
     };
   }, [user?.uid, user?.isDemo, user?.email, firebaseAuthUid, isAdmin, isMentor, isAuthenticatedYouth, userProfile?.mentorId, refreshTrigger]);
 
-  // Auto-seed full Firebase ecosystem & compressed media (Production Admin OR Live Demo Auth)
+  // Auto-run ONE-TIME clean reset (remove manual records, keep user's admin account, replace with clean unique dataset)
+  // guarded by both Firestore sentinel and localStorage flag, then fall back to non-destructive smart sync.
   useEffect(() => {
     if (!user) return;
     if (isProductionAuthenticated() && isAdmin) {
-      try {
-        const seeded = localStorage.getItem('kbelia_seeded_v33');
-        if (!seeded) {
-          seedInitialData(true).then((ok) => {
-            if (ok) {
-              localStorage.setItem('kbelia_seeded_v33', 'true');
+      let cancelled = false;
+      (async () => {
+        try {
+          const alreadyReset = await hasCleanResetSentinel();
+          if (cancelled) return;
+          if (!alreadyReset) {
+            showToast({
+              type: 'info',
+              title: language === 'en' ? 'Cleaning Database' : 'Membersihkan Pangkalan Data',
+              message:
+                language === 'en'
+                  ? 'Removing manual records and restoring the clean system dataset (your admin account is preserved)...'
+                  : 'Memadam rekod manual dan menggantikan dengan set data bersih sistem (akaun admin anda dikekalkan)...'
+            });
+            const resetRes = await cleanResetAndReseedDatabase({ forceRun: false });
+            if (cancelled) return;
+            if (resetRes.ok && !resetRes.skippedAlreadyDone) {
+              setRefreshTrigger((prev) => prev + 1);
+              window.dispatchEvent(new CustomEvent('kbelia_clean_reset_completed', { detail: resetRes }));
+              showToast({
+                type: 'success',
+                title: language === 'en' ? 'Database Cleaned' : 'Pangkalan Data Bersih',
+                message:
+                  language === 'en'
+                    ? `Removed ${resetRes.deletedDocs} manual record(s), synced ${resetRes.rewrittenDocs} clean records, and kept your admin account.`
+                    : `${resetRes.deletedDocs} rekod manual dipadam, ${resetRes.rewrittenDocs} rekod bersih disegerak, dan akaun admin anda dikekalkan.`
+              });
+            } else if (!resetRes.ok) {
+              window.dispatchEvent(new CustomEvent('kbelia_clean_reset_completed', { detail: resetRes }));
+              showToast({
+                type: 'error',
+                title: language === 'en' ? 'Cleanup Failed' : 'Pembersihan Gagal',
+                message:
+                  resetRes.error ||
+                  (language === 'en'
+                    ? 'Could not complete the automatic cleanup. Please retry from Admin Settings.'
+                    : 'Pembersihan automatik gagal diselesaikan. Sila cuba semula di Tetapan Admin.')
+              });
             }
-          });
+            return;
+          }
+
+          const sessionKey = 'kbelia_smart_sync_done_v1';
+          if (!sessionStorage.getItem(sessionKey)) {
+            syncMissingAndDedupeImagesToFirebase().then((res) => {
+              if (res.ok) {
+                try {
+                  sessionStorage.setItem(sessionKey, 'true');
+                } catch {
+                  // ignore
+                }
+              }
+            });
+          }
+        } catch {
+          // ignore
         }
-      } catch {
-        // ignore
-      }
-      return;
+      })();
+      return () => {
+        cancelled = true;
+      };
     }
     if (user.isDemo && firebaseAuthUid) {
       void ensureDemoFirebaseSeeded();
     }
-  }, [user?.uid, user?.isDemo, firebaseAuthUid, isAdmin]);
+  }, [user?.uid, user?.isDemo, firebaseAuthUid, isAdmin, language]);
 
   // Synchronize slot status with active maintenance tickets, reserved/occupied bookings, and released cancellations
   const enrichedSlots = React.useMemo(() => {
@@ -1814,7 +1935,6 @@ function MainApp() {
   };
 
   const triggerRefresh = () => {
-    setSyncError(null);
     setRefreshTrigger(prev => prev + 1);
   };
 
@@ -1848,6 +1968,85 @@ function MainApp() {
     : isYouth
     ? mentorshipRegistrations.filter(r => r.applicantId === user?.uid || (user?.email && r.entrepreneurEmail?.toLowerCase() === user.email.toLowerCase()))
     : mentorshipRegistrations;
+
+  // -1. DIRECT /admin URL RBAC GUARD (Never flash AdminDashboard before role is verified)
+  if (adminRouteRequested) {
+    if (authLoading) {
+      return (
+        <div
+          lang={language === 'en' ? 'en' : 'ms'}
+          className="min-h-screen flex flex-col items-center justify-center bg-[#F7F6F2] dark:bg-[#0D1110] text-[#18211E] dark:text-[#F2F0EA] px-6"
+        >
+          <KBeliaLogo size="md" />
+          <p className="mt-4 text-sm text-[#4E5A54] dark:text-[#9FA9A4]">
+            {language === 'en' ? 'Verifying route access permissions...' : 'Menyemak kebenaran akses laluan...'}
+          </p>
+        </div>
+      );
+    }
+
+    // Unauthenticated guest attempting direct /admin access → 401 screen (/admin stays in URL bar)
+    if (!user) {
+      return (
+        <>
+          <AccessDeniedView
+            statusCode={401}
+            role="guest"
+            requestedPath={requestedAdminPath}
+            onPrimaryAction={() => {
+              setAdminRouteRequested(false);
+              lastLoggedRbacKeyRef.current = null;
+              resetUrlToRoot();
+              setActiveTab('login');
+            }}
+            onSecondaryAction={() => {
+              setAdminRouteRequested(false);
+              lastLoggedRbacKeyRef.current = null;
+              resetUrlToRoot();
+              setActiveTab('landing');
+            }}
+          />
+          <LoginModal />
+        </>
+      );
+    }
+
+    // Authenticated non-Admin (Youth Entrepreneur or Industry Mentor) → 403 screen (/admin stays in URL bar)
+    if (!isAdmin) {
+      const blockedRole = isMentor ? 'mentor' : 'youth';
+      return (
+        <>
+          <AccessDeniedView
+            statusCode={403}
+            role={blockedRole}
+            requestedPath={requestedAdminPath}
+            userEmail={user.email || userProfile?.email || null}
+            onPrimaryAction={() => {
+              setAdminRouteRequested(false);
+              lastLoggedRbacKeyRef.current = null;
+              resetUrlToRoot();
+              setActiveTab(isMentor ? 'mentor' : 'merchant');
+            }}
+            onSecondaryAction={async () => {
+              if (isMentor) {
+                await logout();
+                setAdminRouteRequested(false);
+                lastLoggedRbacKeyRef.current = null;
+                resetUrlToRoot();
+                setActiveTab('login');
+              } else {
+                setAdminRouteRequested(false);
+                lastLoggedRbacKeyRef.current = null;
+                resetUrlToRoot();
+                setActiveTab('landing');
+              }
+            }}
+          />
+          <LoginModal />
+        </>
+      );
+    }
+  }
 
   // 0. STANDALONE LANDING PAGE (Welcoming homepage on initial link load)
   if (activeTab === 'landing') {
@@ -1971,23 +2170,6 @@ function MainApp() {
 
   // Hard Auth Guard: Prevent any unauthenticated access to internal portal/dashboard modules
   if (!user) {
-    if (authLoading && authStalled) {
-      return (
-        <div lang={language === 'en' ? 'en' : 'ms'} className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-black dark:text-white flex items-center justify-center p-6">
-          <div className="max-w-lg w-full">
-            <ErrorRetryPanel
-              title={language === 'en' ? 'Session verification timed out' : 'Pengesahan sesi mengambil masa terlalu lama'}
-              message={
-                language === 'en'
-                  ? 'We could not verify your session automatically. Please retry to reload the portal.'
-                  : 'Pengesahan sesi tidak dapat dilengkapkan secara automatik. Sila cuba semula untuk memuatkan portal.'
-              }
-              onRetry={() => window.location.reload()}
-            />
-          </div>
-        </div>
-      );
-    }
     return (
       <div lang={language === 'en' ? 'en' : 'ms'} className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-black dark:text-white font-sans antialiased transition-colors duration-200">
         <LoginPage
@@ -2107,21 +2289,11 @@ function MainApp() {
           }`}
         >
           <div className="w-full">
-          {syncError && (
-            <ErrorRetryPanel
-              compact
-              className="mb-3"
-              title={language === 'en' ? 'Data synchronization issue' : 'Gangguan penyegerakan data'}
-              message={syncError}
-              onRetry={triggerRefresh}
-            />
-          )}
-
           {/* Universal Dashboard Banner Header */}
           <DashboardBannerHeader
             activeTab={activeTab}
             role={isAdmin ? 'admin' : isMentor ? 'mentor' : 'belia'}
-            userName={userProfile?.fullName || user?.displayName || (language === 'en' ? 'KBelia User' : 'Pengguna KBelia')}
+            userName={userProfile?.fullName || user?.displayName || (language === 'en' ? 'K-Belia User' : 'Pengguna K-Belia')}
             merchantSubTab={merchantSubTab}
             adminSubTab={adminSubTab}
             mentorSubTab={mentorSubTab}
@@ -2478,8 +2650,8 @@ function MainApp() {
                         ? 'Your account is registered as a Mentor. This administration section is reserved for Portal Administrators.'
                         : 'Akaun anda didaftarkan sebagai Mentor. Bahagian pentadbiran ini dikhaskan untuk Pentadbir Portal.'
                       : language === 'en'
-                        ? 'This page is reserved exclusively for KBelia Portal Administrators.'
-                        : 'Halaman ini dikhaskan untuk Pentadbir Portal KBelia sahaja.'}
+                        ? 'This page is reserved exclusively for K-Belia Portal Administrators.'
+                        : 'Halaman ini dikhaskan untuk Pentadbir Portal K-Belia sahaja.'}
                   </p>
                 </div>
                 <button
@@ -2539,8 +2711,8 @@ function MainApp() {
                         ? 'Administrators manage the mentor panel via the Admin workspace, while this Dashboard is reserved for Mentors.'
                         : 'Pentadbir menguruskan senarai panel mentor melalui ruang kerja Pentadbir, manakala Dashboard ini dikhaskan untuk Mentor.'
                       : language === 'en'
-                        ? 'This Dashboard is reserved for KBelia entrepreneurship mentors and advisors.'
-                        : 'Dashboard ini dikhaskan untuk panel mentor dan pembimbing keusahawanan KBelia.'}
+                        ? 'This Dashboard is reserved for K-Belia entrepreneurship mentors and advisors.'
+                        : 'Dashboard ini dikhaskan untuk panel mentor dan pembimbing keusahawanan K-Belia.'}
                   </p>
                 </div>
                 <button
@@ -2588,7 +2760,7 @@ function MainApp() {
                   <p className="text-sm text-slate-600 dark:text-stone-400 max-w-md mx-auto mt-1.5 leading-relaxed">
                     {language === 'en'
                       ? 'You are logged in as Administrator. Business and product workspaces are reserved for youth entrepreneurs.'
-                      : 'Akaun anda ialah Pentadbir KBelia. Halaman pengurusan perniagaan ini dikhaskan untuk usahawan belia Kelantan.'}
+                      : 'Akaun anda ialah Pentadbir K-Belia. Halaman pengurusan perniagaan ini dikhaskan untuk usahawan belia Kelantan.'}
                   </p>
                 </div>
                 <button
@@ -2612,7 +2784,7 @@ function MainApp() {
                   <p className="text-sm text-slate-600 dark:text-stone-400 max-w-md mx-auto mt-1.5 leading-relaxed">
                     {language === 'en'
                       ? 'You are logged in with a Mentor account. Please use your Dashboard to review sessions and support requests.'
-                      : 'Akaun anda ialah Mentor KBelia. Sila gunakan Dashboard untuk menyemak sesi dan memberikan bimbingan kepada usahawan.'}
+                      : 'Akaun anda ialah Mentor K-Belia. Sila gunakan Dashboard untuk menyemak sesi dan memberikan bimbingan kepada usahawan.'}
                   </p>
                 </div>
                 <button
@@ -2883,7 +3055,7 @@ function MainApp() {
       <KioskCashflowModal
         isOpen={isCashflowModalOpen}
         onClose={() => setIsCashflowModalOpen(false)}
-        kioskName={myBookings[0]?.slotName || (language === 'en' ? 'KBelia Modular Kiosk' : 'Kiosk Modular KBelia')}
+        kioskName={myBookings[0]?.slotName || (language === 'en' ? 'K-Belia Modular Kiosk' : 'Kiosk Modular K-Belia')}
         businessName={myBusiness?.businessName || userProfile?.businessName || (language === 'en' ? 'Your Business' : 'Perniagaan Anda')}
       />
 
@@ -2897,7 +3069,7 @@ function MainApp() {
       <KioskMaintenanceModal
         isOpen={isMaintenanceModalOpen}
         defaultSlotCode={myBookings[0]?.slotCode || 'CAP-BCH-01'}
-        defaultKioskName={myBookings[0]?.slotName || (language === 'en' ? 'KBelia Modular Kiosk' : 'Kiosk Modular KBelia')}
+        defaultKioskName={myBookings[0]?.slotName || (language === 'en' ? 'K-Belia Modular Kiosk' : 'Kiosk Modular K-Belia')}
         onClose={() => setIsMaintenanceModalOpen(false)}
       />
 
@@ -2920,45 +3092,12 @@ function MainApp() {
 }
 
 export function App() {
-  const [quotaExceeded, setQuotaExceeded] = useState(false);
-
-  useEffect(() => {
-    const handleQuotaExceeded = () => setQuotaExceeded(true);
-    window.addEventListener('gmp-quota-exceeded', handleQuotaExceeded);
-    return () => {
-      window.removeEventListener('gmp-quota-exceeded', handleQuotaExceeded);
-    };
-  }, []);
-
   return (
     <MotionConfig reducedMotion="user">
       <TooltipGroupProvider>
         <AuthProvider>
           <LanguageProvider>
             <ConfirmDeleteProvider>
-              {quotaExceeded && (
-                <div className="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2.5 text-[0.8125rem] md:text-sm text-center sticky top-0 z-50 shadow-sm flex items-center justify-center gap-3">
-                  <span>
-                    Google Maps Platform quota reached. If you are the app owner, visit{' '}
-                    <a
-                      href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="font-semibold text-amber-950 hover:text-amber-700 transition-colors"
-                    >
-                      maps developer site
-                    </a>{' '}
-                    for instructions to update your account.
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setQuotaExceeded(false)}
-                    className="text-[0.8125rem] font-bold px-2 py-0.5 rounded border border-amber-300 hover:bg-amber-100 cursor-pointer shrink-0"
-                  >
-                    Close
-                  </button>
-                </div>
-              )}
               <AppErrorBoundary>
                 <MainApp />
               </AppErrorBoundary>

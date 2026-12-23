@@ -30,9 +30,9 @@ import {
   cleanKopiNissemImg,
   cleanKrafArtisanImg,
   cleanMaduKelulutImg,
-  DEFAULT_KIOSK_IMAGE,
-  kioskKosongServisInfoImg
+  DEFAULT_KIOSK_IMAGE
 } from '../utils/visualAssets';
+import cleanRuncitGayaHidupImg from '../assets/images/clean_runcit_gaya_hidup_1797764984196.jpg';
 const heroArtisanImg = cleanKrafArtisanImg;
 const communityHubImg = cleanBazarKomunitiImg;
 
@@ -326,12 +326,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           img: cleanMaduKelulutImg,
         },
         {
-          id: 'sec-servis',
-          category: 'Media, Cetakan & Khidmat Rundingan',
-          title: 'Servis Digital & Ruang Kreatif',
+          id: 'sec-runcit',
+          category: 'Runcit Harian, Hadiah & Gaya Hidup',
+          title: 'Runcit & Gaya Hidup Belia',
           description:
-            'Studio penghasilan kandungan digital, fotografi produk usahawan, percetakan pembungkusan kreatif, dan khidmat pengurusan perniagaan.',
-          img: kioskKosongServisInfoImg,
+            'Kedai serbaneka belia, set hadiah dan bunga, aksesori harian minimalis, alat tulis serta barangan keperluan komuniti tempatan.',
+          img: cleanRuncitGayaHidupImg,
         },
       ]
     : [
@@ -360,12 +360,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           img: cleanMaduKelulutImg,
         },
         {
-          id: 'sec-servis',
-          category: 'Media, Print & Advisory',
-          title: 'Digital Services & Creative Studio',
+          id: 'sec-runcit',
+          category: 'Daily Retail, Gifts & Lifestyle',
+          title: 'Youth Retail & Lifestyle',
           description:
-            'Digital content production studios, commercial product photography, creative packaging print, and youth business support services.',
-          img: kioskKosongServisInfoImg,
+            'Local youth convenience shops, curated gift bouquets, minimalist daily accessories, stationery, and neighborhood essentials.',
+          img: cleanRuncitGayaHidupImg,
         },
       ];
 
@@ -454,7 +454,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           <a
             href="#hero"
             className="justify-self-start whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 rounded-lg"
-            aria-label="KBelia Kelantan"
+            aria-label="K-Belia Kelantan"
           >
             <KBeliaLogo size="md" tone={isEditorialDark ? 'onDark' : 'onLight'} />
           </a>
@@ -827,7 +827,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     />
                   )}
                 </div>
-                <div className="pt-2.5 px-0.5 space-y-0.5">
+                <div className="pt-2.5 px-0.5 space-y-1">
                   <div className={`text-xs ${surfaceTextMuted}`}>{item.meta}</div>
                   <div
                     title={item.title}
@@ -867,8 +867,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <AcronymText
                   text={
                     isBM
-                      ? 'Mulakan perniagaan secara tersusun. Portal KBelia menghimpunkan permohonan kiosk, pembiayaan geran, dan bimbingan mentor di satu tempat.'
-                      : 'Build your business systematically. KBelia brings together kiosk applications, grant funding, and official mentor advisory in one portal.'
+                      ? 'Mulakan perniagaan secara tersusun. Portal K-Belia menghimpunkan permohonan kiosk, pembiayaan geran, dan bimbingan mentor di satu tempat.'
+                      : 'Build your business systematically. K-Belia brings together kiosk applications, grant funding, and official mentor advisory in one portal.'
                   }
                 />
               </p>
@@ -1246,8 +1246,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           <div className="max-w-[1380px] w-full mx-auto px-4 sm:px-8 lg:px-12 flex flex-col sm:flex-row items-center justify-between gap-3">
             <p>
               {isBM
-                ? `Hak Cipta Terpelihara © ${new Date().getFullYear()} Portal KBelia Kelantan · Inisiatif Pembangunan Ekonomi Belia`
-                : `Copyright © ${new Date().getFullYear()} KBelia Kelantan Portal · Youth Economic Initiative`}
+                ? `Hak Cipta Terpelihara © ${new Date().getFullYear()} Portal K-Belia Kelantan · Inisiatif Pembangunan Ekonomi Belia`
+                : `Copyright © ${new Date().getFullYear()} K-Belia Kelantan Portal · Youth Economic Initiative`}
             </p>
             <button
               type="button"
@@ -1304,7 +1304,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   <>
                     <p className={`font-semibold ${surfaceTextPrimary}`}>1. Komitmen Privasi</p>
                     <p>
-                      Portal KBelia Negeri Kelantan komited untuk melindungi maklumat peribadi pengguna selaras dengan Akta Perlindungan Data Peribadi 2010 (<span className="kbelia-acro">PDPA</span>).
+                      Portal K-Belia Negeri Kelantan komited untuk melindungi maklumat peribadi pengguna selaras dengan Akta Perlindungan Data Peribadi 2010 (<span className="kbelia-acro">PDPA</span>).
                     </p>
                     <p className={`font-semibold ${surfaceTextPrimary}`}>2. Tujuan Penggunaan Maklumat</p>
                     <p>
@@ -1315,7 +1315,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   <>
                     <p className={`font-semibold ${surfaceTextPrimary}`}>1. Privacy Commitment</p>
                     <p>
-                      The Kelantan KBelia Portal is committed to protecting users&apos; personal information in compliance with the Personal Data Protection Act 2010 (<span className="kbelia-acro">PDPA</span>).
+                      The Kelantan K-Belia Portal is committed to protecting users&apos; personal information in compliance with the Personal Data Protection Act 2010 (<span className="kbelia-acro">PDPA</span>).
                     </p>
                     <p className={`font-semibold ${surfaceTextPrimary}`}>2. Purpose of Data Use</p>
                     <p>

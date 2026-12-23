@@ -61,7 +61,7 @@ export const exportSalesToExcel = (
     return {
       Bil: index + 1,
       Tarikh: r.date || '-',
-      'Kiosk & Perniagaan': r.businessName || kioskName || 'Kiosk KBelia',
+      'Kiosk & Perniagaan': r.businessName || kioskName || 'Kiosk K-Belia',
       'Jualan Tunai (RM)': Number(cash.toFixed(2)),
       'Jualan DuitNow QR (RM)': Number(qr.toFixed(2)),
       'Jumlah Jualan Kasar (RM)': Number(gross.toFixed(2)),

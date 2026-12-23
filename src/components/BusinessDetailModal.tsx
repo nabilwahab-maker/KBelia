@@ -58,11 +58,11 @@ export const BusinessDetailModal: React.FC<BusinessDetailModalProps> = ({
     if (!cleanWhatsapp) return '#';
     const text = productName 
       ? (isEn
-          ? `Hello ${displayBusiness.businessName}, I am a fellow youth entrepreneur from the KBelia Kelantan Portal and would like to inquire about *${productName}*.`
-          : `Assalamualaikum ${displayBusiness.businessName}, saya rakan usahawan Belia dari Portal KBelia Kelantan dan ingin bertanya atau berhubung mengenai produk *${productName}*.`)
+          ? `Hello ${displayBusiness.businessName}, I am a fellow youth entrepreneur from the K-Belia Kelantan Portal and would like to inquire about *${productName}*.`
+          : `Assalamualaikum ${displayBusiness.businessName}, saya rakan usahawan Belia dari Portal K-Belia Kelantan dan ingin bertanya atau berhubung mengenai produk *${productName}*.`)
       : (isEn
-          ? `Hello ${displayBusiness.businessName}, I am a fellow youth entrepreneur from the KBelia Kelantan Portal and would like to connect regarding your business.`
-          : `Assalamualaikum ${displayBusiness.businessName}, saya rakan usahawan Belia dari Portal KBelia Kelantan dan ingin berhubung mengenai perniagaan anda.`);
+          ? `Hello ${displayBusiness.businessName}, I am a fellow youth entrepreneur from the K-Belia Kelantan Portal and would like to connect regarding your business.`
+          : `Assalamualaikum ${displayBusiness.businessName}, saya rakan usahawan Belia dari Portal K-Belia Kelantan dan ingin berhubung mengenai perniagaan anda.`);
     return `https://wa.me/${cleanWhatsapp}?text=${encodeURIComponent(text)}`;
   };
 
@@ -83,8 +83,8 @@ export const BusinessDetailModal: React.FC<BusinessDetailModalProps> = ({
       navigator.share({
         title: displayBusiness.businessName,
         text: isEn
-          ? `${displayBusiness.businessName} - ${displayBusiness.tagline} on KBelia Kelantan`
-          : `${displayBusiness.businessName} - ${displayBusiness.tagline} di KBelia Kelantan`,
+          ? `${displayBusiness.businessName} - ${displayBusiness.tagline} on K-Belia Kelantan`
+          : `${displayBusiness.businessName} - ${displayBusiness.tagline} di K-Belia Kelantan`,
         url: window.location.href,
       }).catch(console.error);
     } else {

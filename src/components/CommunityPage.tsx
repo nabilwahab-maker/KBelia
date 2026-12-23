@@ -85,8 +85,8 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
     user?.displayName ||
     (isAdmin
       ? isEn
-        ? 'KBelia Admin'
-        : 'Pentadbir KBelia'
+        ? 'K-Belia Admin'
+        : 'Pentadbir K-Belia'
       : isMentor
       ? isEn
         ? 'Guidance Mentor'
@@ -901,7 +901,7 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
                   className={`${roleTheme.secondaryButtonClass} px-4 py-2 text-sm inline-flex items-center gap-1.5`}
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
-                  <span>{isEn ? 'Reset' : 'Set Semula'}</span>
+                  <span>{isEn ? 'Reset' : 'Reset'}</span>
                 </button>
               )}
               <button

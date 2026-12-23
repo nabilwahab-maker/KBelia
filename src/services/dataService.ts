@@ -79,7 +79,7 @@ const CACHE_KEYS = {
 
 export const DEFAULT_PORTAL_SETTINGS: PortalSettings = {
   id: 'global',
-  adminOfficerName: 'Pentadbir KBelia',
+  adminOfficerName: 'Pentadbir K-Belia',
   adminHelpdeskPhone: '+6011-2050 8890',
   portalOperatingHours: '08:00 PG - 05:00 PTG',
   portalSubsidyRate: 50,
@@ -1098,7 +1098,7 @@ export async function updateGrantApplicationStatus(
   const notes =
     adminNotes ||
     (status === 'approved'
-      ? 'Permohonan geran diluluskan oleh Admin KBelia.'
+      ? 'Permohonan geran diluluskan oleh Admin K-Belia.'
       : status === 'cancelled'
       ? 'Permohonan geran dibatalkan.'
       : status === 'pending'
@@ -1988,7 +1988,7 @@ export async function savePortalNewsRecord(
     status: news.status,
     isPinned: Boolean(news.isPinned),
     authorId: (news.authorId || 'admin').slice(0, 128),
-    authorName: (news.authorName || 'Pentadbir KBelia').trim().slice(0, 120),
+    authorName: (news.authorName || 'Pentadbir K-Belia').trim().slice(0, 120),
     publishedAt: isPublished ? (news.publishedAt || now) : '',
     updatedAt: now,
     createdAt: news.createdAt || now
@@ -2466,7 +2466,7 @@ export async function saveEventBookingRecord(
   const record: EventBooking = {
     id: safeId,
     eventId: eventId.slice(0, 128),
-    eventTitle: (eventTitle || 'Acara KBelia').trim().slice(0, 200),
+    eventTitle: (eventTitle || 'Acara K-Belia').trim().slice(0, 200),
     userId: userId.slice(0, 128),
     ...(userName ? { userName: userName.trim().slice(0, 120) } : {}),
     status,
@@ -2949,7 +2949,7 @@ export async function saveYouthEventRecord(
     time: (eventData.time || '9.00 PG - 5.00 PTG').trim().slice(0, 100),
     district: eventData.district || 'Kota Bharu',
     location: (eventData.location || 'Kota Bharu, Kelantan').trim().slice(0, 200),
-    organizer: (eventData.organizer || 'Pihak Penganjur KBelia Kelantan').trim().slice(0, 150),
+    organizer: (eventData.organizer || 'Pihak Penganjur K-Belia Kelantan').trim().slice(0, 150),
     boothsAvailable: Math.max(0, Number(eventData.boothsAvailable) || 0),
     totalBooths: Math.max(1, Number(eventData.totalBooths) || 20),
     fee: (eventData.fee || 'Percuma').trim().slice(0, 100),

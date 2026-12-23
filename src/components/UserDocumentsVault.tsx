@@ -495,8 +495,8 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
         endorsementCode: g.endorsementCode || `PERAKUAN-${g.id.slice(0, 8).toUpperCase()}`,
         grantApplicationId: g.id,
         mentorId: g.endorsedByMentorId || 'mentor-1',
-        mentorName: g.endorsedByMentorName || 'Panel Mentor KBelia',
-        mentorAgency: 'Hab Usahawan KBelia',
+        mentorName: g.endorsedByMentorName || 'Panel Mentor K-Belia',
+        mentorAgency: 'Hab Usahawan K-Belia',
         mentorDesignation: 'Panel Penilai & Pembimbing Mentor',
         menteeId: g.applicantId,
         menteeName: g.applicantName,
@@ -506,8 +506,8 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
         district: (g.district as KelantanDistrict) || 'Kota Bharu',
         recommendedAmount: g.grantAmount || g.amount || 'RM3,000',
         grantProgramTitle: g.programTitle,
-        justification: g.mentorSupportNotes || g.fundPurpose || 'Permohonan geran disokong oleh panel mentor KBelia.',
-        businessReadinessRemark: 'Disahkan layak untuk pertimbangan kelulusan Pentadbir KBelia.',
+        justification: g.mentorSupportNotes || g.fundPurpose || 'Permohonan geran disokong oleh panel mentor K-Belia.',
+        businessReadinessRemark: 'Disahkan layak untuk pertimbangan kelulusan Pentadbir K-Belia.',
         issuedAt: (g.mentorEndorsedAt || g.updatedAt || new Date().toISOString()).split('T')[0],
         status: 'active' as const
       }))
@@ -765,7 +765,7 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
                 }}
                 className={`text-xs font-semibold hover:underline cursor-pointer ${beliaTheme.accentTextClass}`}
               >
-                {isEn ? 'Reset Filters' : 'Set Semula Penapis'}
+                {isEn ? 'Reset Filters' : 'Reset Filter'}
               </button>
             </div>
           ) : (
@@ -1043,7 +1043,7 @@ export const UserDocumentsVault: React.FC<UserDocumentsVaultProps> = ({
             <QrCodeGraphic
               value={buildVerificationQrPayload(qrPreviewCode)}
               size={168}
-              caption={isEn ? 'KBELIA AUTHENTICITY QR' : 'KOD QR KETULENAN KBELIA'}
+              caption={isEn ? 'K-BELIA AUTHENTICITY QR' : 'KOD QR KETULENAN K-BELIA'}
               subcaption={qrPreviewCode}
               showDownloadButton
               downloadFileName={`QR_${qrPreviewCode}.png`}

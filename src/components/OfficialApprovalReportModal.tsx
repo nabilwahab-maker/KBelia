@@ -317,7 +317,7 @@ export const OfficialApprovalReportModal: React.FC<OfficialApprovalReportModalPr
                 <div>
                   <div className="flex items-center gap-2 text-[0.8125rem] kbelia-small-caps text-black">
                     <ShieldCheck className="w-4 h-4 text-black shrink-0" />
-                    <span>Hab Usahawan Belia Kelantan · Portal KBelia</span>
+                    <span>Hab Usahawan Belia Kelantan · Portal K-Belia</span>
                   </div>
                   <h1 className="text-xl sm:text-2xl font-black text-black mt-1 tracking-tight">
                     RINGKASAN RASMI KELULUSAN PERMOHONAN
@@ -467,7 +467,7 @@ export const OfficialApprovalReportModal: React.FC<OfficialApprovalReportModalPr
               <div className="pt-4 border-t-2 border-slate-300 flex flex-col sm:flex-row sm:items-end justify-between gap-5 text-sm text-black">
                 <div className="flex-1">
                   <div className="font-bold text-black text-[0.9375rem]">Urusetia Pentadbiran Keusahawanan Belia</div>
-                  <div className="text-sm text-black/75">Hab Pembangunan Usahawan Belia Kelantan (KBelia)</div>
+                  <div className="text-sm text-black/75">Hab Pembangunan Usahawan Belia Kelantan (K-Belia)</div>
                   <div className="text-[0.8125rem] text-black/70 mt-1">Dokumen ini dijana secara rasmi melalui Portal Sistem Niaga Belia Kelantan.</div>
                 </div>
 

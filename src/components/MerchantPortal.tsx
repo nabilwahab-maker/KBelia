@@ -39,7 +39,8 @@ import {
   Printer,
   Copy,
   Award,
-  PenTool
+  PenTool,
+  Trash2
 } from 'lucide-react';
 import { 
   BusinessListing, 
@@ -126,6 +127,17 @@ import {
   getWorkspaceActiveRowClass
 } from './GoogleWorkspaceSplitPane';
 import { getUniqueDemoAvatarUrl, isLegacyAvatarUrl, resolveMediaUrl } from '../utils/visualAssets';
+import {
+  BulkActionBar,
+  CompactColumn,
+  CompactDataTable,
+  ListViewModeToggle,
+  SideDetailDrawer,
+  exportRowsToCsv,
+  runBulkChunked,
+  useBulkSelection,
+  useListViewMode
+} from './ScalableListKit';
 
 const DEFAULT_PRODUCT_IMAGE = '/assets/generated/product_kelantan_delights_1793924253401.jpg';
 
@@ -354,6 +366,9 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
   });
   const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
   const [mobileProductPreviewOpen, setMobileProductPreviewOpen] = useState(false);
+  const [productDrawerOpen, setProductDrawerOpen] = useState(false);
+  const [isProductBulkProcessing, setIsProductBulkProcessing] = useState(false);
+  const [productViewMode, setProductViewMode] = useListViewMode('belia_products', 'split');
 
   React.useEffect(() => {
     if (activeTab !== 'products' && isProductSelectionMode) {
@@ -459,16 +474,28 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
     });
   }, [safeProducts, prodSearch, prodCategoryFilter, prodStockFilter, prodPriceFilter, prodSortBy, prodSort, language]);
 
-  const productsPagination = usePagination(filteredSortedProducts, 7, [
-    prodSearch,
-    prodCategoryFilter,
-    prodStockFilter,
-    prodPriceFilter,
-    prodSortBy,
-    prodSort.key,
-    prodSort.dir,
-    filteredSortedProducts.length
-  ]);
+  const productsPagination = usePagination(
+    filteredSortedProducts,
+    7,
+    [
+      prodSearch,
+      prodCategoryFilter,
+      prodStockFilter,
+      prodPriceFilter,
+      prodSortBy,
+      prodSort.key,
+      prodSort.dir,
+      filteredSortedProducts.length
+    ],
+    'belia_products'
+  );
+
+  const productsBulk = useBulkSelection(
+    filteredSortedProducts,
+    productsPagination.paginatedItems,
+    (p) => p.id,
+    [prodSearch, prodCategoryFilter, prodStockFilter, prodPriceFilter, prodSortBy]
+  );
 
   if (!user) {
     return (
@@ -661,6 +688,98 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
     } finally {
       setTogglingStockId(null);
     }
+  };
+
+  const handleBulkSetProductStock = async (inStock: boolean) => {
+    const targets = productsBulk.selectedItems.filter((p) => (p.inStock !== false) !== inStock);
+    if (targets.length === 0) return;
+    setIsProductBulkProcessing(true);
+    try {
+      const { succeeded, failed } = await runBulkChunked(targets, async (prod) => {
+        await saveProduct({
+          id: prod.id,
+          businessId: prod.businessId,
+          ownerId: prod.ownerId,
+          createdAt: prod.createdAt,
+          name: prod.name,
+          price: prod.price,
+          category: prod.category,
+          description: prod.description,
+          imageUrl: prod.imageUrl,
+          inStock
+        });
+      });
+      productsBulk.clearSelection();
+      onRefresh();
+      showToast(
+        isMs
+          ? `${succeeded} produk dikemas kini kepada ${inStock ? 'Tersedia' : 'Habis Stok'}${failed > 0 ? `, ${failed} gagal` : ''}.`
+          : `${succeeded} product(s) marked ${inStock ? 'In Stock' : 'Out of Stock'}${failed > 0 ? `, ${failed} failed` : ''}.`,
+        failed > 0 ? 'warning' : 'success'
+      );
+    } finally {
+      setIsProductBulkProcessing(false);
+    }
+  };
+
+  const handleBulkExportProductsCsv = () => {
+    const rows = productsBulk.selectedItems.map((p) => {
+      const disp = localizeProductDisplay(p, language);
+      return [
+        disp.name,
+        disp.category || '',
+        Number(p.price || 0).toFixed(2),
+        p.inStock !== false ? 'Tersedia' : 'Habis Stok',
+        (p.updatedAt || p.createdAt || '').slice(0, 10)
+      ];
+    });
+    exportRowsToCsv(
+      `produk_belia_${new Date().toISOString().slice(0, 10)}.csv`,
+      ['Nama Produk', 'Kategori', 'Harga (RM)', 'Status Stok', 'Tarikh Kemas Kini'],
+      rows
+    );
+    showToast(
+      isMs ? `${rows.length} produk dieksport ke CSV.` : `Exported ${rows.length} product(s) to CSV.`,
+      'success'
+    );
+  };
+
+  const handleBulkExportProductsExcel = () => {
+    const targets = productsBulk.selectedItems;
+    if (targets.length === 0) return;
+    exportProductsToExcel(targets, myBusiness?.businessName || 'K-Belia');
+    showToast(
+      isMs ? `${targets.length} produk dimuat turun sebagai Excel.` : `${targets.length} product(s) exported as Excel.`,
+      'success'
+    );
+  };
+
+  const handleBulkDeleteProducts = () => {
+    const targets = productsBulk.selectedItems;
+    if (targets.length === 0) return;
+    confirmDelete({
+      itemName: isMs ? `${targets.length} produk dipilih` : `${targets.length} selected products`,
+      itemType: isMs ? 'Produk Katalog' : 'Catalog Products',
+      onConfirm: async () => {
+        setIsProductBulkProcessing(true);
+        try {
+          const { succeeded, failed } = await runBulkChunked(targets, async (p) => {
+            await deleteProduct(p.id);
+            removeProductId(p.id);
+          });
+          productsBulk.clearSelection();
+          onRefresh();
+          showToast(
+            isMs
+              ? `${succeeded} produk dipadam${failed > 0 ? `, ${failed} gagal` : ''}.`
+              : `${succeeded} product(s) deleted${failed > 0 ? `, ${failed} failed` : ''}.`,
+            failed > 0 ? 'warning' : 'info'
+          );
+        } finally {
+          setIsProductBulkProcessing(false);
+        }
+      }
+    });
   };
 
   const handleDuplicateProduct = async (prod: ProductItem) => {
@@ -1887,16 +2006,16 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                   </div>
                 ) : (
                   <div className="flex flex-col">
-                    <div className={`grid grid-cols-3 divide-x border-b text-center ${beliaTheme.dividerClass}`}>
-                      <div className="px-3 py-3">
-                        <span className="text-xs text-slate-500 dark:text-stone-400 block">
+                    <div className={`grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x border-b text-center ${beliaTheme.dividerClass}`}>
+                      <div className="px-4 py-4 flex flex-col items-center gap-1.5 min-w-0">
+                        <span className="text-xs text-slate-500 dark:text-stone-400 leading-snug">
                           {isMs ? 'Sewa Bulanan' : 'Monthly Rent'}
                         </span>
-                        <span className="font-mono tabular-nums text-sm sm:text-base font-bold">
+                        <span className="font-mono tabular-nums text-sm sm:text-base font-bold leading-snug">
                           <LivingNumber value={`RM ${activeMonthlyRate.toLocaleString()}`} role="belia" durationMs={520} />
                         </span>
                         <span
-                          className={`block text-[0.75rem] font-semibold mt-0.5 ${
+                          className={`text-xs font-semibold leading-snug ${
                             activeKioskBooking.paymentStatus === 'paid'
                               ? 'text-emerald-700 dark:text-emerald-400'
                               : 'text-amber-700 dark:text-amber-400'
@@ -1912,11 +2031,11 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                         </span>
                       </div>
 
-                      <div className="px-3 py-3">
-                        <span className="text-xs text-slate-500 dark:text-stone-400 block">
+                      <div className="px-4 py-4 flex flex-col items-center gap-1.5 min-w-0">
+                        <span className="text-xs text-slate-500 dark:text-stone-400 leading-snug">
                           {isMs ? 'Baki Tempoh' : 'Lease Balance'}
                         </span>
-                        <span className="font-mono tabular-nums text-sm sm:text-base font-bold text-slate-900 dark:text-[#F4F1EA]">
+                        <span className="font-mono tabular-nums text-sm sm:text-base font-bold text-slate-900 dark:text-[#F4F1EA] leading-snug">
                           {leaseRemainingDays !== null
                             ? leaseRemainingDays > 0
                               ? <LivingNumber value={`${leaseRemainingDays} ${isMs ? 'hari' : 'days'}`} role="belia" highlight="secondary" durationMs={520} />
@@ -1925,7 +2044,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                                 : 'Ended'
                             : <LivingNumber value={`${activeKioskBooking.durationMonths} ${isMs ? 'bln' : 'mo'}`} role="belia" highlight="secondary" durationMs={520} />}
                         </span>
-                        <span className="block text-[0.75rem] text-slate-500 dark:text-stone-400 truncate">
+                        <span className="text-xs text-slate-500 dark:text-stone-400 max-w-full truncate leading-snug">
                           {calculateOperationEndDate(
                             activeKioskBooking.startDate,
                             activeKioskBooking.durationMonths,
@@ -1934,14 +2053,14 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                         </span>
                       </div>
 
-                      <div className="px-3 py-3">
-                        <span className="text-xs text-slate-500 dark:text-stone-400 block">
+                      <div className="px-4 py-4 flex flex-col items-center gap-1.5 min-w-0">
+                        <span className="text-xs text-slate-500 dark:text-stone-400 leading-snug">
                           {isMs ? 'Jualan Bulan Ini' : 'This Month Sales'}
                         </span>
-                        <span className="font-mono tabular-nums text-sm sm:text-base font-bold">
+                        <span className="font-mono tabular-nums text-sm sm:text-base font-bold leading-snug">
                           <LivingNumber value={`RM ${currentMonthSalesTotal.toLocaleString()}`} role="belia" highlight="primary" durationMs={540} />
                         </span>
-                        <span className="block text-[0.75rem] text-slate-500 dark:text-stone-400 tabular-nums">
+                        <span className="text-xs text-slate-500 dark:text-stone-400 tabular-nums leading-snug">
                           <LivingNumber value={readyDocsCount} role="belia" durationMs={480} /> {isMs ? 'dokumen siap' : 'docs ready'}
                         </span>
                       </div>
@@ -2096,7 +2215,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                   <button
                     type="button"
                     onClick={() => setActiveTab('products')}
-                    className={`text-xs font-semibold hover:underline inline-flex items-center gap-0.5 cursor-pointer shrink-0 ${beliaTheme.accentTextClass}`}
+                    className={`text-xs font-semibold hover:underline inline-flex items-center gap-1 cursor-pointer shrink-0 ${beliaTheme.accentTextClass}`}
                   >
                     <span>{isMs ? 'Urus Produk' : 'Manage'}</span>
                     <ChevronRight className="w-3.5 h-3.5" />
@@ -2129,22 +2248,22 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                   </div>
                 ) : (
                   <div className="flex flex-col">
-                    <div className={`grid grid-cols-3 divide-x border-b text-center text-xs ${beliaTheme.dividerClass}`}>
-                      <div className="py-2.5 px-2">
-                        <span className="text-slate-500 dark:text-stone-400 block">
+                    <div className={`grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x border-b text-center text-xs ${beliaTheme.dividerClass}`}>
+                      <div className="py-3.5 px-4 flex flex-col items-center gap-1.5 min-w-0">
+                        <span className="text-slate-500 dark:text-stone-400 leading-snug">
                           {isMs ? 'Stok Tersedia' : 'In Stock'}
                         </span>
-                        <span className="font-mono font-bold text-sm text-slate-900 dark:text-[#F4F1EA] tabular-nums">
+                        <span className="font-mono font-bold text-sm text-slate-900 dark:text-[#F4F1EA] tabular-nums leading-snug">
                           <LivingNumber value={inStockProducts.length} role="belia" highlight="primary" durationMs={480} />{' '}
                           {isMs ? 'item tersedia' : 'items available'}
                         </span>
                       </div>
-                      <div className="py-2.5 px-2">
-                        <span className="text-slate-500 dark:text-stone-400 block">
+                      <div className="py-3.5 px-4 flex flex-col items-center gap-1.5 min-w-0">
+                        <span className="text-slate-500 dark:text-stone-400 leading-snug">
                           {isMs ? 'Habis Stok' : 'Out of Stock'}
                         </span>
                         <span
-                          className={`font-mono font-bold text-sm tabular-nums ${
+                          className={`font-mono font-bold text-sm tabular-nums leading-snug ${
                             outOfStockProducts.length > 0
                               ? 'text-amber-700 dark:text-amber-400'
                               : 'text-emerald-700 dark:text-emerald-400'
@@ -2153,11 +2272,11 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                           <LivingNumber value={outOfStockProducts.length} tone={outOfStockProducts.length > 0 ? 'amber' : 'belia'} durationMs={480} />
                         </span>
                       </div>
-                      <div className="py-2.5 px-2">
-                        <span className="text-slate-500 dark:text-stone-400 block">
+                      <div className="py-3.5 px-4 flex flex-col items-center gap-1.5 min-w-0">
+                        <span className="text-slate-500 dark:text-stone-400 leading-snug">
                           {isMs ? 'Julat Harga' : 'Price Range'}
                         </span>
-                        <span className="font-mono font-bold text-sm text-slate-900 dark:text-[#F4F1EA] tabular-nums">
+                        <span className="font-mono font-bold text-sm text-slate-900 dark:text-[#F4F1EA] tabular-nums leading-snug">
                           RM {minProductPrice.toFixed(0)}–{maxProductPrice.toFixed(0)}
                         </span>
                       </div>
@@ -2170,13 +2289,13 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                         return (
                           <div
                             key={prod.id}
-                            className="px-5 py-3 flex items-center justify-between gap-3"
+                            className="px-5 py-3.5 flex items-center justify-between gap-4"
                           >
-                            <div className="min-w-0 flex-1">
-                              <h5 className="text-sm font-semibold text-slate-900 dark:text-[#F4F1EA] truncate">
+                            <div className="min-w-0 flex-1 space-y-1">
+                              <h5 className="text-sm font-semibold text-slate-900 dark:text-[#F4F1EA] truncate leading-snug">
                                 {dispProd.name}
                               </h5>
-                              <p className="text-xs text-slate-500 dark:text-stone-400 flex items-center gap-2 font-mono tabular-nums">
+                              <p className="text-xs text-slate-500 dark:text-stone-400 flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono tabular-nums leading-snug">
                                 <span>RM {Number(prod.price || 0).toFixed(2)}</span>
                                 <span aria-hidden="true">·</span>
                                 <span className={inStock ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'}>
@@ -2228,9 +2347,9 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                   </span>
                 </div>
 
-                <div className="p-4 sm:p-5 flex flex-col justify-start gap-3.5">
+                <div className="p-5 flex flex-col justify-start gap-4">
                   {/* 4-Criteria Grant Readiness Checklist */}
-                  <div className={`grid grid-cols-2 sm:grid-cols-4 gap-2 pb-3 border-b ${beliaTheme.dividerClass}`}>
+                  <div className={`grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 pb-4 border-b ${beliaTheme.dividerClass}`}>
                     {[
                       {
                         label: 'SSM',
@@ -2257,17 +2376,17 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                         key={item.label}
                         type="button"
                         onClick={item.action}
-                        className={`px-2.5 py-2 rounded-xl border text-left transition-colors cursor-pointer ${beliaTheme.surfaceMutedClass} ${beliaTheme.dividerClass}`}
+                        className={`px-3 py-2.5 rounded-xl border text-left transition-colors cursor-pointer flex flex-col gap-1.5 ${beliaTheme.surfaceMutedClass} ${beliaTheme.dividerClass}`}
                       >
-                        <div className="flex items-center justify-between gap-1">
-                          <span className="text-xs font-semibold text-slate-800 dark:text-[#F4F1EA] truncate">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-semibold text-slate-800 dark:text-[#F4F1EA] truncate leading-snug">
                             {item.label}
                           </span>
-                          <span className={`text-xs font-bold ${item.done ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'}`}>
+                          <span className={`text-xs font-bold shrink-0 ${item.done ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'}`}>
                             {item.done ? '✓' : '!'}
                           </span>
                         </div>
-                        <span className="text-[0.7rem] text-slate-500 dark:text-stone-400 block mt-0.5">
+                        <span className="text-xs text-slate-500 dark:text-stone-400 leading-snug">
                           {item.done ? (isMs ? 'Lengkap' : 'Ready') : isMs ? 'Perlu isi' : 'Missing'}
                         </span>
                       </button>
@@ -2298,9 +2417,9 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                         <div
                           key={stepItem.step}
                           onClick={() => setSelectedStepperIndex(idx)}
-                          className="py-3 first:pt-1 last:pb-1 transition-colors cursor-pointer hover:bg-black/[0.02] dark:hover:bg-white/[0.02] rounded-lg px-2 -mx-2"
+                          className="py-3.5 first:pt-1.5 last:pb-1.5 transition-colors cursor-pointer hover:bg-black/[0.02] dark:hover:bg-white/[0.02] rounded-lg px-2.5 -mx-2.5"
                         >
-                          <div className="flex items-start gap-3">
+                          <div className="flex items-start gap-3.5">
                             <div className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 text-[0.78rem] font-bold ${
                               isCompleted
                                 ? 'bg-[#0B6E52] dark:bg-[#10B981] text-white dark:text-[#07130F]'
@@ -2311,8 +2430,8 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                               {isCompleted ? <Check className="w-3.5 h-3.5" /> : stepItem.step}
                             </div>
 
-                            <div className="flex-1 min-w-0">
-                              <div className="flex items-start justify-between gap-2">
+                            <div className="flex-1 min-w-0 space-y-1">
+                              <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
                                 <h5 className="text-sm font-semibold text-slate-900 dark:text-[#F4F1EA] leading-snug break-words">
                                   {stepItem.title}
                                 </h5>
@@ -2771,9 +2890,9 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                           {
                             label:
                               selectedProductIds.length > 0
-                                ? `${isMs ? 'Eksport Excel' : 'Export Excel'} (${selectedProductIds.length})`
+                                ? `${isMs ? 'Export Excel' : 'Export Excel'} (${selectedProductIds.length})`
                                 : isMs
-                                ? 'Eksport Excel'
+                                ? 'Export Excel'
                                 : 'Export Excel',
                             icon: <Download className="w-3.5 h-3.5" />,
                             tone: 'secondary',
@@ -2799,6 +2918,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                   onSortChange={(val) => {
                     if (val) setProdSortBy(val);
                   }}
+                  extraControls={<ListViewModeToggle role="belia" mode={productViewMode} onChange={setProductViewMode} />}
                   filterContent={
                     <>
                       <div>
@@ -2878,6 +2998,299 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                   }
                 />
 
+                {productViewMode === 'compact' ? (
+                  (() => {
+                    const activeProductIdx = activeProduct
+                      ? filteredSortedProducts.findIndex((p) => p.id === activeProduct.id)
+                      : -1;
+                    const navigateProduct = (nextIdx: number) => {
+                      const target = filteredSortedProducts[nextIdx];
+                      if (!target) return;
+                      setSelectedProductId(target.id);
+                      const targetPage = Math.floor(nextIdx / productsPagination.pageSize) + 1;
+                      if (targetPage !== productsPagination.currentPage) {
+                        productsPagination.setCurrentPage(targetPage);
+                      }
+                    };
+                    const productColumns: CompactColumn<ProductItem>[] = [
+                      {
+                        id: 'name',
+                        header: isMs ? 'Produk' : 'Product',
+                        render: (p) => {
+                          const disp = localizeProductDisplay(p, language);
+                          return (
+                            <div className="flex items-center gap-2.5 min-w-0 max-w-[260px]">
+                              <ProductRowThumbnail src={p.imageUrl} alt={disp.name} compact />
+                              <div className="min-w-0">
+                                <p className="font-semibold text-slate-900 dark:text-[#F4F1EA] truncate">{disp.name}</p>
+                                <p className="text-[11px] text-slate-500 dark:text-stone-400 truncate sm:hidden">
+                                  {disp.category || (isMs ? 'Umum' : 'General')}
+                                </p>
+                              </div>
+                            </div>
+                          );
+                        }
+                      },
+                      {
+                        id: 'category',
+                        header: isMs ? 'Kategori' : 'Category',
+                        hideOnMobile: true,
+                        render: (p) => (
+                          <span className="text-slate-600 dark:text-stone-400 truncate block max-w-[160px]">
+                            {localizeProductDisplay(p, language).category || (isMs ? 'Umum' : 'General')}
+                          </span>
+                        )
+                      },
+                      {
+                        id: 'price',
+                        header: isMs ? 'Harga' : 'Price',
+                        align: 'right',
+                        render: (p) => (
+                          <span className="font-mono font-semibold text-slate-900 dark:text-[#F4F1EA] whitespace-nowrap">
+                            RM {Number(p.price || 0).toFixed(2)}
+                          </span>
+                        )
+                      },
+                      {
+                        id: 'stock',
+                        header: isMs ? 'Stok' : 'Stock',
+                        align: 'right',
+                        render: (p) => (
+                          <span
+                            className={`text-xs font-semibold whitespace-nowrap ${
+                              p.inStock !== false
+                                ? 'text-[#0B6E52] dark:text-[#34D399]'
+                                : 'text-rose-600 dark:text-rose-400'
+                            }`}
+                          >
+                            {p.inStock !== false ? (isMs ? 'Tersedia' : 'In Stock') : isMs ? 'Habis Stok' : 'Out of Stock'}
+                          </span>
+                        )
+                      },
+                      {
+                        id: 'updated',
+                        header: isMs ? 'Kemas Kini' : 'Updated',
+                        align: 'right',
+                        hideBelowMd: true,
+                        render: (p) => (
+                          <span className="text-xs text-slate-500 dark:text-stone-400 tabular-nums whitespace-nowrap">
+                            {formatDisplayDate((p.updatedAt || p.createdAt || '').slice(0, 10), language) || '-'}
+                          </span>
+                        )
+                      }
+                    ];
+
+                    if (filteredSortedProducts.length === 0) {
+                      return (
+                        <div className={`rounded-2xl border py-12 px-6 text-center space-y-2 ${beliaTheme.surfaceClass}`}>
+                          <ShoppingBag className="w-9 h-9 text-slate-400 dark:text-stone-500 mx-auto" />
+                          <h4 className="text-sm font-semibold text-slate-900 dark:text-[#F4F1EA]">
+                            {safeProducts.length === 0
+                              ? (isMs ? 'Belum Ada Produk Disenaraikan' : 'No Products Listed Yet')
+                              : (isMs ? 'Tiada Produk Padan Dengan Carian' : 'No Matching Products Found')}
+                          </h4>
+                          {safeProducts.length > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setProdSearch('');
+                                setProdCategoryFilter('Semua');
+                                setProdStockFilter('all');
+                                setProdPriceFilter('all');
+                              }}
+                              className={`text-xs font-semibold hover:underline cursor-pointer ${beliaTheme.accentTextClass}`}
+                            >
+                              {isMs ? 'Reset' : 'Reset Filters'}
+                            </button>
+                          )}
+                        </div>
+                      );
+                    }
+
+                    return (
+                      <div className="space-y-3">
+                        <BulkActionBar
+                          role="belia"
+                          selectedCount={productsBulk.selectedCount}
+                          totalFilteredCount={filteredSortedProducts.length}
+                          allPageSelected={productsBulk.allPageSelected}
+                          allFilteredSelected={productsBulk.allFilteredSelected}
+                          onSelectAllFiltered={productsBulk.selectAllFiltered}
+                          onClearSelection={productsBulk.clearSelection}
+                          onExportCsv={handleBulkExportProductsCsv}
+                          isProcessing={isProductBulkProcessing}
+                          actions={[
+                            {
+                              label: isMs ? 'Stok Ada' : 'In Stock',
+                              icon: <CheckCircle2 className="w-3.5 h-3.5" />,
+                              tone: 'primary',
+                              onClick: () => handleBulkSetProductStock(true)
+                            },
+                            {
+                              label: isMs ? 'Habis Stok' : 'Out of Stock',
+                              icon: <XCircle className="w-3.5 h-3.5" />,
+                              tone: 'secondary',
+                              onClick: () => handleBulkSetProductStock(false)
+                            },
+                            {
+                              label: 'Excel',
+                              icon: <Download className="w-3.5 h-3.5" />,
+                              tone: 'secondary',
+                              onClick: handleBulkExportProductsExcel
+                            },
+                            {
+                              label: isMs ? 'Padam' : 'Delete',
+                              icon: <Trash2 className="w-3.5 h-3.5" />,
+                              tone: 'danger',
+                              onClick: handleBulkDeleteProducts
+                            }
+                          ]}
+                        />
+                        <CompactDataTable
+                          role="belia"
+                          items={productsPagination.paginatedItems}
+                          getId={(p) => p.id}
+                          columns={productColumns}
+                          selectedRowId={productDrawerOpen ? activeProduct?.id : null}
+                          onRowClick={(p) => {
+                            setSelectedProductId(p.id);
+                            setProductDrawerOpen(true);
+                          }}
+                          selectable
+                          isChecked={productsBulk.isSelected}
+                          onToggleOne={productsBulk.toggleOne}
+                          allPageSelected={productsBulk.allPageSelected}
+                          somePageSelected={productsBulk.somePageSelected}
+                          onTogglePage={productsBulk.togglePage}
+                          footer={
+                            <PaginationBar
+                              currentPage={productsPagination.currentPage}
+                              totalItems={productsPagination.totalItems}
+                              itemsPerPage={productsPagination.pageSize}
+                              onPageChange={productsPagination.setCurrentPage}
+                              onPageSizeChange={productsPagination.setPageSize}
+                              itemLabel={isMs ? 'produk' : 'products'}
+                            />
+                          }
+                        />
+                        <SideDetailDrawer
+                          role="belia"
+                          open={productDrawerOpen && Boolean(activeProduct && dispActiveProduct)}
+                          onClose={() => setProductDrawerOpen(false)}
+                          title={dispActiveProduct?.name}
+                          positionIndex={activeProductIdx >= 0 ? activeProductIdx : undefined}
+                          totalCount={filteredSortedProducts.length}
+                          canPrev={activeProductIdx > 0}
+                          canNext={activeProductIdx >= 0 && activeProductIdx < filteredSortedProducts.length - 1}
+                          onPrev={() => navigateProduct(activeProductIdx - 1)}
+                          onNext={() => navigateProduct(activeProductIdx + 1)}
+                        >
+                          {activeProduct && dispActiveProduct && (() => {
+                            const isAvailable = activeProduct.inStock !== false;
+                            const formattedPrice = `RM ${Number(activeProduct.price || 0).toFixed(2)}`;
+                            const dateStr = formatDisplayDate(
+                              (activeProduct.updatedAt || activeProduct.createdAt || '').slice(0, 10),
+                              language
+                            );
+                            return (
+                              <div>
+                                <SidePreviewHeader
+                                  role="belia"
+                                  media={<ProductRowThumbnail src={activeProduct.imageUrl} alt={dispActiveProduct.name} />}
+                                  title={dispActiveProduct.name}
+                                  status={
+                                    <span
+                                      className={`px-2.5 py-0.5 rounded-lg text-xs font-semibold ${
+                                        isAvailable
+                                          ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
+                                          : 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300'
+                                      }`}
+                                    >
+                                      {isAvailable ? (isMs ? 'Tersedia' : 'In Stock') : isMs ? 'Habis Stok' : 'Out of Stock'}
+                                    </span>
+                                  }
+                                  subtitle={formattedPrice}
+                                  meta={
+                                    <>
+                                      <span>{dispActiveProduct.category || (isMs ? 'Umum' : 'General')}</span>
+                                      <span>&middot;</span>
+                                      <span className="tabular-nums">
+                                        {isMs ? 'Dikemas kini' : 'Updated'}: {dateStr || '-'}
+                                      </span>
+                                    </>
+                                  }
+                                  actions={
+                                    <ActionButtonGroup
+                                      roleOverride="belia"
+                                      primaryActions={[
+                                        {
+                                          label: isAvailable ? (isMs ? 'Habis Stok' : 'Out of Stock') : (isMs ? 'Stok Ada' : 'In Stock'),
+                                          icon: isAvailable ? <XCircle className="w-3.5 h-3.5" /> : <CheckCircle2 className="w-3.5 h-3.5" />,
+                                          tone: isAvailable ? 'secondary' : 'primary',
+                                          disabled: togglingStockId === activeProduct.id,
+                                          onClick: () => handleToggleProductStock(activeProduct)
+                                        },
+                                        {
+                                          label: isMs ? 'Duplikasi' : 'Duplicate',
+                                          icon: <Copy className="w-3.5 h-3.5" />,
+                                          tone: 'secondary',
+                                          disabled: duplicatingProdId === activeProduct.id,
+                                          onClick: () => handleDuplicateProduct(activeProduct)
+                                        }
+                                      ]}
+                                      onEdit={() => setEditingProduct(activeProduct)}
+                                      editLabel={isMs ? 'Sunting Produk' : 'Edit Product'}
+                                      onDelete={() =>
+                                        confirmDelete({
+                                          itemName: dispActiveProduct.name,
+                                          itemType: isMs ? 'Produk Katalog' : 'Catalog Product',
+                                          onConfirm: () => handleDeleteProd(activeProduct.id)
+                                        })
+                                      }
+                                      deleteLabel={isMs ? 'Padam Produk' : 'Delete Product'}
+                                    />
+                                  }
+                                />
+                                <div className="p-4 sm:p-5 space-y-4">
+                                  <div className={`rounded-xl overflow-hidden border bg-slate-50 dark:bg-zinc-900 max-h-60 flex items-center justify-center ${beliaTheme.dividerClass}`}>
+                                    <img
+                                      src={resolveMediaUrl(activeProduct.imageUrl || DEFAULT_PRODUCT_IMAGE)}
+                                      alt={dispActiveProduct.name}
+                                      width={640}
+                                      height={208}
+                                      decoding="async"
+                                      referrerPolicy="no-referrer"
+                                      className="w-full h-52 object-cover"
+                                    />
+                                  </div>
+                                  <SidePreviewMetricsStrip
+                                    role="belia"
+                                    items={[
+                                      { label: isMs ? 'Harga Jualan' : 'Selling Price', value: formattedPrice, mono: true, accent: true },
+                                      { label: isMs ? 'Kategori' : 'Category', value: dispActiveProduct.category || (isMs ? 'Umum' : 'General') },
+                                      { label: isMs ? 'Tarikh Kemas Kini' : 'Updated Date', value: dateStr || '-', mono: true }
+                                    ]}
+                                  />
+                                  <div className="space-y-1.5">
+                                    <h5 className="text-xs kbelia-small-caps text-slate-500 dark:text-stone-400">
+                                      {isMs ? 'Penerangan Produk' : 'Product Description'}
+                                    </h5>
+                                    <div className={`p-3.5 rounded-xl border text-sm text-slate-800 dark:text-stone-200 leading-relaxed whitespace-pre-line ${beliaTheme.surfaceMutedClass} ${beliaTheme.dividerClass}`}>
+                                      {dispActiveProduct.description ||
+                                        (isMs
+                                          ? 'Tiada penerangan terperinci dimasukkan untuk produk ini.'
+                                          : 'No detailed description provided for this product.')}
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+                            );
+                          })()}
+                        </SideDetailDrawer>
+                      </div>
+                    );
+                  })()
+                ) : (
                 <GoogleWorkspaceSplitPane
                   role="belia"
                   leftSelectionScope="merchant-products"
@@ -2954,7 +3367,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                           }}
                           className={`text-xs font-semibold hover:underline cursor-pointer ${beliaTheme.accentTextClass}`}
                         >
-                          {isMs ? 'Set Semula' : 'Reset Filters'}
+                          {isMs ? 'Reset' : 'Reset Filters'}
                         </button>
                       </div>
                     ) : (
@@ -3037,8 +3450,9 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                         variant="compact"
                         currentPage={productsPagination.currentPage}
                         totalItems={productsPagination.totalItems}
-                        itemsPerPage={7}
+                        itemsPerPage={productsPagination.pageSize}
                         onPageChange={productsPagination.setCurrentPage}
+                        onPageSizeChange={productsPagination.setPageSize}
                         itemLabel={isMs ? 'produk' : 'products'}
                       />
                     ) : undefined
@@ -3186,6 +3600,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                     })()
                   }
                 />
+                )}
               </>
             );
           })()}
@@ -3367,7 +3782,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                   <div key={m.id} className="p-4 sm:px-5 flex flex-wrap items-center justify-between gap-3">
                     <div className="min-w-0">
                       <div className="font-bold text-sm text-slate-900 dark:text-[#F4F1EA]">
-                        {m.mentorName || (isMs ? 'Panel Mentor KBelia' : 'KBelia Mentor')}
+                        {m.mentorName || (isMs ? 'Panel Mentor K-Belia' : 'K-Belia Mentor')}
                       </div>
                       <div className="text-xs text-slate-600 dark:text-stone-400 tabular-nums">
                         {localizeMentorshipMode(m.mode, language)} · {formatDisplayDate(m.preferredDate, language)}
@@ -3401,7 +3816,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
             monogramText: 'KB'
           });
           const checksum = computeIntegrityChecksum(cardRef);
-          const html = `<!DOCTYPE html><html lang="ms"><head><meta charset="utf-8" /><title>Kad Profil Perniagaan - ${escapeHtml(bizTitle)}</title><style>@page{size:A4 portrait;margin:14mm;}*{box-sizing:border-box;}body{font-family:system-ui,-apple-system,sans-serif;color:#0F172A;background:#FFF;margin:0;padding:18px;}.document-page{max-width:740px;margin:0 auto;border:3.5px solid #1E3A8A;padding:5px;}.inner{border:1.5px solid #B45309;padding:28px;position:relative;}.hdr{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #1E3A8A;padding-bottom:14px;margin-bottom:20px;}.tbl{width:100%;border-collapse:collapse;margin:16px 0;font-size:13px;}.tbl th{background:#F8FAFC;border:1px solid #CBD5E1;padding:9px 12px;text-align:left;width:36%;}.tbl td{border:1px solid #CBD5E1;padding:9px 12px;}.digital-seal-stamp{width:82px;height:82px;border:2px solid #1E3A8A;border-radius:50%;padding:3px;display:flex;align-items:center;justify-content:center;transform:rotate(-6deg);}.digital-seal-inner{width:100%;height:100%;border:1px dashed #B45309;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;}.seal-top{font-size:6.5px;font-weight:800;color:#1E3A8A;}.seal-mid{font-size:9px;font-weight:900;color:#B45309;margin:2px 0;}.seal-bot{font-size:6px;font-weight:700;color:#475569;}</style></head><body><div class="document-page"><div class="inner"><div class="hdr"><div style="display:flex;gap:12px;align-items:center;">${buildKbeliaCrestSvg(44)}<div><div style="font-size:10px;font-weight:800;color:#B45309;letter-spacing:1.2px;">KAD PROFIL DIGITAL USAHAWAN KBELIA</div><div style="font-size:19px;font-weight:900;color:#0F172A;margin-top:2px;">${escapeHtml(bizTitle)}</div><div style="font-size:12px;color:#475569;">${escapeHtml(myBusiness?.tagline || 'Komuniti Usahawan Belia Kelantan')}</div></div></div><div style="text-align:right;font-family:monospace;font-size:11px;"><strong>RUJUKAN</strong><br/>${escapeHtml(cardRef)}</div></div><table class="tbl"><tr><th>Pemilik Perniagaan</th><td><strong>${escapeHtml(userProfile?.fullName || user.displayName || 'Usahawan Belia')}</strong></td></tr><tr><th>Lokasi Operasi</th><td>${escapeHtml(myBusiness?.district || 'Kota Bharu')}, Negeri Kelantan</td></tr><tr><th>Kategori Sektor</th><td>${escapeHtml(localizeBusinessCategory(myBusiness?.category, 'ms'))}</td></tr><tr><th>Nombor WhatsApp</th><td>${escapeHtml(myBusiness?.whatsapp || userProfile?.phone || '-')}</td></tr><tr><th>Nombor Pendaftaran SSM</th><td>${escapeHtml(myBusiness?.ssmNumber || userProfile?.ssmNumber || 'Dalam Kemas Kini')}</td></tr></table><div style="display:flex;justify-content:space-between;align-items:center;border-top:2px solid #CBD5E1;padding-top:16px;margin-top:16px;"><div style="display:flex;align-items:center;gap:14px;"><div style="padding:4px;border:1px solid #CBD5E1;background:#FFF;">${qrSvg}</div><div style="font-size:11px;color:#475569;line-height:1.45;"><strong style="color:#1E3A8A;">IMBAS KOD QR PENGESAHAN</strong><br/>Sahkan profil perniagaan berdaftar di Portal KBelia.<br/><span style="font-family:monospace;color:#0F172A;">DIGEST: ${checksum}</span></div></div>${buildDigitalSealHtml('BERDAFTAR')}</div></div></div></body></html>`;
+          const html = `<!DOCTYPE html><html lang="ms"><head><meta charset="utf-8" /><title>Kad Profil Perniagaan - ${escapeHtml(bizTitle)}</title><style>@page{size:A4 portrait;margin:14mm;}*{box-sizing:border-box;}body{font-family:system-ui,-apple-system,sans-serif;color:#0F172A;background:#FFF;margin:0;padding:18px;}.document-page{max-width:740px;margin:0 auto;border:3.5px solid #1E3A8A;padding:5px;}.inner{border:1.5px solid #B45309;padding:28px;position:relative;}.hdr{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #1E3A8A;padding-bottom:14px;margin-bottom:20px;}.tbl{width:100%;border-collapse:collapse;margin:16px 0;font-size:13px;}.tbl th{background:#F8FAFC;border:1px solid #CBD5E1;padding:9px 12px;text-align:left;width:36%;}.tbl td{border:1px solid #CBD5E1;padding:9px 12px;}.digital-seal-stamp{width:82px;height:82px;border:2px solid #1E3A8A;border-radius:50%;padding:3px;display:flex;align-items:center;justify-content:center;transform:rotate(-6deg);}.digital-seal-inner{width:100%;height:100%;border:1px dashed #B45309;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;}.seal-top{font-size:6.5px;font-weight:800;color:#1E3A8A;}.seal-mid{font-size:9px;font-weight:900;color:#B45309;margin:2px 0;}.seal-bot{font-size:6px;font-weight:700;color:#475569;}</style></head><body><div class="document-page"><div class="inner"><div class="hdr"><div style="display:flex;gap:12px;align-items:center;">${buildKbeliaCrestSvg(44)}<div><div style="font-size:10px;font-weight:800;color:#B45309;letter-spacing:1.2px;">KAD PROFIL DIGITAL USAHAWAN K-BELIA</div><div style="font-size:19px;font-weight:900;color:#0F172A;margin-top:2px;">${escapeHtml(bizTitle)}</div><div style="font-size:12px;color:#475569;">${escapeHtml(myBusiness?.tagline || 'Komuniti Usahawan Belia Kelantan')}</div></div></div><div style="text-align:right;font-family:monospace;font-size:11px;"><strong>RUJUKAN</strong><br/>${escapeHtml(cardRef)}</div></div><table class="tbl"><tr><th>Pemilik Perniagaan</th><td><strong>${escapeHtml(userProfile?.fullName || user.displayName || 'Usahawan Belia')}</strong></td></tr><tr><th>Lokasi Operasi</th><td>${escapeHtml(myBusiness?.district || 'Kota Bharu')}, Negeri Kelantan</td></tr><tr><th>Kategori Sektor</th><td>${escapeHtml(localizeBusinessCategory(myBusiness?.category, 'ms'))}</td></tr><tr><th>Nombor WhatsApp</th><td>${escapeHtml(myBusiness?.whatsapp || userProfile?.phone || '-')}</td></tr><tr><th>Nombor Pendaftaran SSM</th><td>${escapeHtml(myBusiness?.ssmNumber || userProfile?.ssmNumber || 'Dalam Kemas Kini')}</td></tr></table><div style="display:flex;justify-content:space-between;align-items:center;border-top:2px solid #CBD5E1;padding-top:16px;margin-top:16px;"><div style="display:flex;align-items:center;gap:14px;"><div style="padding:4px;border:1px solid #CBD5E1;background:#FFF;">${qrSvg}</div><div style="font-size:11px;color:#475569;line-height:1.45;"><strong style="color:#1E3A8A;">IMBAS KOD QR PENGESAHAN</strong><br/>Sahkan profil perniagaan berdaftar di Portal K-Belia.<br/><span style="font-family:monospace;color:#0F172A;">DIGEST: ${checksum}</span></div></div>${buildDigitalSealHtml('BERDAFTAR')}</div></div></div></body></html>`;
           void openAndPrintDocument(html, `Kad_Profil_${bizTitle.replace(/\s+/g, '_')}`);
         };
 
@@ -3465,8 +3880,8 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                   <a
                     href={`https://wa.me/?text=${encodeURIComponent(
                       isMs
-                        ? `Sokong perniagaan ${bizTitle} di Portal KBelia Kelantan: ${qrPayload}`
-                        : `Support ${bizTitle} on the KBelia Kelantan Portal: ${qrPayload}`
+                        ? `Sokong perniagaan ${bizTitle} di Portal K-Belia Kelantan: ${qrPayload}`
+                        : `Support ${bizTitle} on the K-Belia Kelantan Portal: ${qrPayload}`
                     )}`}
                     target="_blank"
                     rel="noopener noreferrer"
