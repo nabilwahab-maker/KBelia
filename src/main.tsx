@@ -36,7 +36,6 @@ if (typeof window !== 'undefined') {
   };
 }
 
-import {StrictMode} from 'react';
 import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
@@ -44,11 +43,9 @@ import { ThemeProvider } from './context/ThemeContext.tsx';
 import { TextSizeProvider } from './context/TextSizeContext.tsx';
 
 createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <ThemeProvider>
-      <TextSizeProvider>
-        <App />
-      </TextSizeProvider>
-    </ThemeProvider>
-  </StrictMode>,
+  <ThemeProvider>
+    <TextSizeProvider>
+      <App />
+    </TextSizeProvider>
+  </ThemeProvider>,
 );

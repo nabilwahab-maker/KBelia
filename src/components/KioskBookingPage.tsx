@@ -32,7 +32,8 @@ import {
   ArrowUpDown,
   CreditCard,
   Pencil,
-  Trash2
+  Trash2,
+  Lock
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import {
@@ -334,20 +335,43 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
   const [confirmDeleteTicketId, setConfirmDeleteTicketId] = useState<string | null>(null);
   const [deletingTicketId, setDeletingTicketId] = useState<string | null>(null);
 
+  const isBookingActivatedForReporting = (b?: CapsuleBooking | null): boolean =>
+    Boolean(b && b.status === 'approved' && Boolean(b.tenancySigned) && isBookingPaid(b));
+
+  const eligibleReportBooking = useMemo(
+    () =>
+      myBookings.find((b) => isBookingActivatedForReporting(b)) ||
+      (isBookingActivatedForReporting(activeBooking) ? activeBooking : null) ||
+      null,
+    [myBookings, activeBooking]
+  );
+
+  const canSubmitFacilityReport = isAdmin
+    ? Boolean(activeBooking || safeAllSlots.length > 0)
+    : Boolean(eligibleReportBooking);
+
+  const reportLockedReason = isEn
+    ? 'Facility reports open after your kiosk is approved, tenancy agreement is signed, and rent is paid.'
+    : 'Aduan fasiliti hanya dibuka selepas permohonan diluluskan, perjanjian sewa ditandatangani, dan sewa disahkan dibayar.';
+
+  // Strict UID-only ownership matching (never match by slotCode or reporterName)
   const userTickets = useMemo(() => {
     if (!user) return [];
-    const userSlotCodes = new Set(myBookings.map((b) => b.slotCode).filter(Boolean));
     return [...(maintenanceTickets || [])]
-      .filter((t) => {
-        if (t.ownerId && t.ownerId === user.uid) return true;
-        if (activeBooking?.slotCode && t.slotCode === activeBooking.slotCode) return true;
-        if (userSlotCodes.has(t.slotCode) && t.reporterName && userProfile?.fullName && t.reporterName === userProfile.fullName) {
-          return true;
-        }
-        return false;
-      })
+      .filter((t) => Boolean(t.ownerId && t.ownerId === user.uid))
       .sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
-  }, [maintenanceTickets, user, myBookings, activeBooking?.slotCode, userProfile?.fullName]);
+  }, [maintenanceTickets, user]);
+
+  const currentUserTicket = useMemo(() => {
+    if (!userTickets.length) return null;
+    const latestOpen = userTickets.find((t) => t.status === 'received' || t.status === 'in_progress');
+    if (latestOpen) return latestOpen;
+    return [...userTickets].sort(
+      (a, b) =>
+        new Date(b.updatedAt || b.createdAt || 0).getTime() -
+        new Date(a.updatedAt || a.createdAt || 0).getTime()
+    )[0];
+  }, [userTickets]);
 
   const reportCenterTickets = useMemo(() => {
     if (isAdmin) {
@@ -355,8 +379,9 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
         (a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
       );
     }
-    return userTickets;
-  }, [isAdmin, maintenanceTickets, userTickets]);
+    // Youth only ever sees their single current/latest own report status
+    return currentUserTicket ? [currentUserTicket] : [];
+  }, [isAdmin, maintenanceTickets, currentUserTicket]);
 
   const activeBookingSlot = useMemo(() => {
     if (!activeBooking) return null;
@@ -636,6 +661,22 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
   };
 
   const openComplaintDialog = (booking?: CapsuleBooking | null) => {
+    if (!isAdmin) {
+      const candidate =
+        booking && isBookingActivatedForReporting(booking) ? booking : eligibleReportBooking;
+      if (!candidate) {
+        showToast({
+          type: 'info',
+          title: isEn ? 'Facility Reports Locked' : 'Aduan Fasiliti Belum Dibuka',
+          message: reportLockedReason
+        });
+        return;
+      }
+      setMaintenanceComplaintBooking(candidate);
+      setComplaintSuccess(null);
+      setComplaintNotes('');
+      return;
+    }
     const targetBooking = booking || activeBooking;
     if (targetBooking) {
       setMaintenanceComplaintBooking(targetBooking);
@@ -3029,89 +3070,336 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
               })()}
 
               {/* Kad 3: Aduan & Bantuan Fasiliti */}
-              <button
-                type="button"
-                onClick={() => {
-                  if (openTicketsCount > 0 || userTickets.length > 0 || !activeBooking) {
-                    onChangeView('maintenance');
-                  } else {
-                    openComplaintDialog(activeBooking);
-                  }
-                }}
-                className="group w-full text-left bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200 dark:border-zinc-700 hover:border-blue-400 dark:hover:border-blue-500 p-5 flex flex-col justify-between gap-3 shadow-2xs transition-all duration-150 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 cursor-pointer"
-              >
-                <div className="flex items-center justify-between gap-3 w-full">
-                  <span className="text-sm font-bold text-black/80 dark:text-white/85">
-                    {isEn ? 'Facility Reports' : 'Aduan Fasiliti'}
-                  </span>
-                  <div
-                    className={`w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 ${
-                      openTicketsCount > 0
-                        ? 'bg-amber-50 dark:bg-amber-950/50 border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300'
-                        : 'bg-blue-50 dark:bg-blue-950/60 border-blue-200/80 dark:border-blue-800 text-blue-600 dark:text-blue-400'
-                    }`}
-                  >
-                    <Wrench className="w-4 h-4" />
+              {!isAdmin && !canSubmitFacilityReport && !currentUserTicket ? (
+                <div
+                  className="w-full text-left bg-white/80 dark:bg-zinc-900/80 rounded-2xl border border-slate-200 dark:border-zinc-800 p-5 flex flex-col justify-between gap-3"
+                  aria-disabled="true"
+                >
+                  <div className="flex items-center justify-between gap-3 w-full">
+                    <span className="text-sm font-bold text-black/60 dark:text-white/60">
+                      {isEn ? 'Facility Reports' : 'Aduan Fasiliti'}
+                    </span>
+                    <div className="w-8 h-8 rounded-lg border bg-slate-50 dark:bg-zinc-800/70 border-slate-200 dark:border-zinc-700 text-black/45 dark:text-white/45 flex items-center justify-center shrink-0">
+                      <Lock className="w-4 h-4" />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <div className="text-xl sm:text-2xl font-extrabold text-black/65 dark:text-white/65 tracking-tight truncate">
+                      {isEn ? 'Not Yet Open' : 'Belum Dibuka'}
+                    </div>
+                    <p className="text-xs text-black/55 dark:text-white/55 line-clamp-2">
+                      {isEn
+                        ? 'Opens after approval, tenancy signing & rent payment'
+                        : 'Dibuka selepas lulus, tanda perjanjian & bayar sewa'}
+                    </p>
+                  </div>
+
+                  <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-black/45 dark:text-white/45">
+                    <Lock className="w-3.5 h-3.5 shrink-0" />
+                    <span>{isEn ? 'Reports Locked' : 'Aduan Terkunci'}</span>
                   </div>
                 </div>
-
-                <div className="space-y-1">
-                  <div className="text-xl sm:text-2xl font-extrabold text-black dark:text-white tabular-nums tracking-tight truncate">
-                    {latestOpenUserTicket
-                      ? translateIssueCategory(latestOpenUserTicket.issueCategory)
-                      : latestUserTicket
-                      ? isEn
-                        ? 'All Reports Resolved'
-                        : 'Semua Aduan Selesai'
-                      : isEn
-                      ? 'No Open Reports'
-                      : 'Tiada Aduan Terbuka'}
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (currentUserTicket) {
+                      onChangeView('maintenance');
+                    } else {
+                      openComplaintDialog(eligibleReportBooking);
+                    }
+                  }}
+                  className="group w-full text-left bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200 dark:border-zinc-700 hover:border-blue-400 dark:hover:border-blue-500 p-5 flex flex-col justify-between gap-3 shadow-2xs transition-all duration-150 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 cursor-pointer"
+                >
+                  <div className="flex items-center justify-between gap-3 w-full">
+                    <span className="text-sm font-bold text-black/80 dark:text-white/85">
+                      {isEn ? 'Facility Reports' : 'Aduan Fasiliti'}
+                    </span>
+                    <div
+                      className={`w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 ${
+                        currentUserTicket && (currentUserTicket.status === 'received' || currentUserTicket.status === 'in_progress')
+                          ? 'bg-amber-50 dark:bg-amber-950/50 border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300'
+                          : 'bg-blue-50 dark:bg-blue-950/60 border-blue-200/80 dark:border-blue-800 text-blue-600 dark:text-blue-400'
+                      }`}
+                    >
+                      <Wrench className="w-4 h-4" />
+                    </div>
                   </div>
-                  <p className="text-xs text-black/65 dark:text-white/70 truncate tabular-nums">
-                    {latestOpenUserTicket
-                      ? `${
-                          latestOpenUserTicket.status === 'in_progress'
-                            ? isEn
-                              ? 'Under repair'
-                              : 'Sedang dibaiki'
-                            : isEn
-                            ? 'Awaiting review'
-                            : 'Menunggu semakan'
-                        } · ${latestOpenUserTicket.slotCode} · ${formatShortTicketDate(latestOpenUserTicket.createdAt)}${
-                          openTicketsCount > 1
-                            ? isEn
-                              ? ` · +${openTicketsCount - 1} more`
-                              : ` · +${openTicketsCount - 1} lagi`
-                            : ''
-                        }`
-                      : latestUserTicket
-                      ? `${isEn ? 'Latest:' : 'Terkini:'} ${translateIssueCategory(latestUserTicket.issueCategory)} · ${formatShortTicketDate(latestUserTicket.updatedAt || latestUserTicket.createdAt)}`
-                      : activeBooking
-                      ? isEn
-                        ? `Report electrical, pipe or lock issues for ${activeBooking.slotCode}`
-                        : `Lapor kerosakan elektrik, paip atau kunci unit ${activeBooking.slotCode}`
-                      : isEn
-                      ? 'Track maintenance tickets or submit a report'
-                      : 'Semak rekod penyelenggaraan atau hantar aduan'}
+
+                  <div className="space-y-1">
+                    <div className="text-xl sm:text-2xl font-extrabold text-black dark:text-white tabular-nums tracking-tight truncate">
+                      {currentUserTicket
+                        ? currentUserTicket.status === 'resolved'
+                          ? isEn
+                            ? 'Latest Report Resolved'
+                            : 'Aduan Terkini Selesai'
+                          : translateIssueCategory(currentUserTicket.issueCategory)
+                        : isEn
+                        ? 'No Open Reports'
+                        : 'Tiada Aduan Terbuka'}
+                    </div>
+                    <p className="text-xs text-black/65 dark:text-white/70 truncate tabular-nums">
+                      {currentUserTicket
+                        ? `${
+                            currentUserTicket.status === 'resolved'
+                              ? isEn
+                                ? 'Resolved'
+                                : 'Selesai'
+                              : currentUserTicket.status === 'in_progress'
+                              ? isEn
+                                ? 'Under repair'
+                                : 'Sedang dibaiki'
+                              : isEn
+                              ? 'Awaiting review'
+                              : 'Menunggu semakan'
+                          } · ${currentUserTicket.slotCode} · ${formatShortTicketDate(
+                            currentUserTicket.updatedAt || currentUserTicket.createdAt
+                          )}`
+                        : eligibleReportBooking
+                        ? isEn
+                          ? `Report electrical, pipe or lock issues for ${eligibleReportBooking.slotCode}`
+                          : `Lapor kerosakan elektrik, paip atau kunci unit ${eligibleReportBooking.slotCode}`
+                        : isEn
+                        ? 'Submit a facility report for your active kiosk'
+                        : 'Hantar aduan fasiliti untuk kiosk aktif anda'}
+                    </p>
+                  </div>
+
+                  <div className="inline-flex items-center gap-1 text-xs font-bold text-blue-700 dark:text-blue-400">
+                    <span>
+                      {currentUserTicket
+                        ? isEn
+                          ? 'Check Status'
+                          : 'Semak Status'
+                        : isEn
+                        ? 'Report Facility Issue'
+                        : 'Lapor Kerosakan'}
+                    </span>
+                    <ArrowRight className="w-3.5 h-3.5 transition-transform duration-150 group-hover:translate-x-0.5" />
+                  </div>
+                </button>
+              )}
+            </div>
+
+            {/* BARIS 4: STATUS SEMASA ANDA (BELIA) / JADUAL PENUH ADUAN & PERMOHONAN (ADMIN SAHAJA) */}
+            {!isAdmin ? (
+              <div
+                ref={recordsTableRef}
+                className="bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200 dark:border-zinc-700 overflow-hidden shadow-2xs scroll-mt-4"
+              >
+                <div className="px-5 py-4 border-b border-slate-200 dark:border-zinc-700 space-y-0.5">
+                  <h2 className="text-base font-extrabold text-black dark:text-white tracking-tight">
+                    {isEn ? 'Your Current Status' : 'Status Semasa Anda'}
+                  </h2>
+                  <p className="text-xs text-black/60 dark:text-white/60">
+                    {isEn
+                      ? 'Private view limited strictly to your current kiosk and latest facility report status.'
+                      : 'Paparan peribadi terhad kepada kiosk dan aduan semasa anda sahaja.'}
                   </p>
                 </div>
 
-                <div className="inline-flex items-center gap-1 text-xs font-bold text-blue-700 dark:text-blue-400">
-                  <span>
-                    {openTicketsCount > 0 || userTickets.length > 0 || !activeBooking
-                      ? isEn
-                        ? 'Open Reports Center'
-                        : 'Buka Pusat Aduan'
-                      : isEn
-                      ? 'Report Facility Issue'
-                      : 'Lapor Kerosakan'}
-                  </span>
-                  <ArrowRight className="w-3.5 h-3.5 transition-transform duration-150 group-hover:translate-x-0.5" />
-                </div>
-              </button>
-            </div>
+                <div className="divide-y divide-slate-200 dark:divide-zinc-700/80">
+                  {/* Baris 1: Status Kiosk / Permohonan Semasa */}
+                  <div className="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="min-w-0 space-y-1">
+                      <div className="text-sm font-bold text-black dark:text-white">
+                        {activeBooking
+                          ? isBookingActivatedForReporting(activeBooking)
+                            ? isEn
+                              ? 'Active Kiosk Status'
+                              : 'Status Kiosk Aktif'
+                            : isEn
+                            ? 'Current Kiosk Application'
+                            : 'Permohonan Kiosk Semasa'
+                          : isEn
+                          ? 'No Active Kiosk Yet'
+                          : 'Belum Ada Permohonan Kiosk'}
+                      </div>
+                      <p className="text-xs sm:text-sm text-black/65 dark:text-white/65 leading-relaxed">
+                        {activeBooking
+                          ? (() => {
+                              const parts: string[] = [];
+                              if (activeBooking.slotCode) parts.push(`${isEn ? 'Lot' : 'Lot'} ${activeBooking.slotCode}`);
+                              if (activeBooking.hubLocation) parts.push(activeBooking.hubLocation);
+                              if (isBookingActivatedForReporting(activeBooking)) {
+                                parts.push(isEn ? 'Agreement signed & rent paid' : 'Perjanjian ditandatangani & sewa dibayar');
+                              } else if (activeBooking.status === 'approved') {
+                                if (!activeBooking.tenancySigned && !isBookingPaid(activeBooking)) {
+                                  parts.push(isEn ? 'Approved · sign agreement & pay rent to activate' : 'Diluluskan · tandatangan perjanjian & bayar sewa untuk aktifkan');
+                                } else if (!activeBooking.tenancySigned) {
+                                  parts.push(isEn ? 'Approved · tenancy agreement awaiting signature' : 'Diluluskan · perjanjian sewa belum ditandatangani');
+                                } else {
+                                  parts.push(isEn ? 'Approved · rent payment pending' : 'Diluluskan · bayaran sewa belum disahkan');
+                                }
+                              } else if (activeBooking.status === 'pending') {
+                                parts.push(isEn ? 'Awaiting admin review' : 'Menunggu kelulusan admin');
+                              } else if (activeBooking.status === 'rejected') {
+                                parts.push(isEn ? 'Application not approved' : 'Permohonan tidak diluluskan');
+                              } else if (activeBooking.status === 'cancelled') {
+                                parts.push(isEn ? 'Application cancelled' : 'Permohonan dibatalkan');
+                              }
+                              return parts.join(' · ');
+                            })()
+                          : isEn
+                          ? 'Apply for a modular youth kiosk to start operating.'
+                          : 'Mohon kiosk modular belia untuk memulakan operasi perniagaan anda.'}
+                      </p>
+                    </div>
 
-            {/* BARIS 4: JADUAL ADUAN & PERMOHONAN */}
+                    <div className="flex flex-col sm:items-end gap-2 shrink-0">
+                      <span
+                        className={`text-sm font-bold ${
+                          activeBooking && isBookingActivatedForReporting(activeBooking)
+                            ? 'text-emerald-700 dark:text-emerald-400'
+                            : activeBooking?.status === 'pending' || activeBooking?.status === 'approved'
+                            ? 'text-amber-700 dark:text-amber-400'
+                            : 'text-black/60 dark:text-white/60'
+                        }`}
+                      >
+                        {activeBooking
+                          ? isBookingActivatedForReporting(activeBooking)
+                            ? isEn
+                              ? 'Active'
+                              : 'Aktif'
+                            : activeBooking.status === 'approved'
+                            ? isEn
+                              ? 'Action Needed'
+                              : 'Perlu Tindakan'
+                            : activeBooking.status === 'pending'
+                            ? isEn
+                              ? 'In Review'
+                              : 'Dalam Semakan'
+                            : activeBooking.status === 'rejected'
+                            ? isEn
+                              ? 'Rejected'
+                              : 'Ditolak'
+                            : isEn
+                            ? 'Cancelled'
+                            : 'Dibatalkan'
+                          : isEn
+                          ? 'Not Applied'
+                          : 'Belum Mohon'}
+                      </span>
+
+                      {!activeBooking ? (
+                        <button
+                          type="button"
+                          onClick={() => onChangeView('book')}
+                          className={roleTheme.compactPrimaryButtonClass}
+                        >
+                          {isEn ? 'Apply Now' : 'Mohon Kiosk'}
+                        </button>
+                      ) : (activeBooking.status === 'approved' || activeBooking.status === 'pending') &&
+                        !isBookingPaid(activeBooking) ? (
+                        <button
+                          type="button"
+                          onClick={() => setPaymentModalBooking(activeBooking)}
+                          className={roleTheme.compactPrimaryButtonClass}
+                        >
+                          {isEn ? 'Pay Rent' : 'Bayar Sewa'}
+                        </button>
+                      ) : activeBooking.status === 'approved' && !activeBooking.tenancySigned && onOpenTenancyAgreement ? (
+                        <button
+                          type="button"
+                          onClick={() => onOpenTenancyAgreement(activeBooking)}
+                          className={roleTheme.compactSecondaryButtonClass}
+                        >
+                          {isEn ? 'Sign Agreement' : 'Tandatangan Perjanjian'}
+                        </button>
+                      ) : null}
+                    </div>
+                  </div>
+
+                  {/* Baris 2: Aduan Fasiliti Terkini (Milik Sendiri Sahaja) */}
+                  <div className="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    {!canSubmitFacilityReport && !currentUserTicket ? (
+                      <div className="flex items-start gap-2.5 text-xs sm:text-sm text-black/60 dark:text-white/60 leading-relaxed">
+                        <Lock className="w-4 h-4 shrink-0 mt-0.5 text-black/45 dark:text-white/45" />
+                        <span>{reportLockedReason}</span>
+                      </div>
+                    ) : currentUserTicket ? (
+                      <>
+                        <div className="min-w-0 space-y-1">
+                          <div className="text-sm font-bold text-black dark:text-white">
+                            {isEn ? 'Latest Facility Report' : 'Aduan Fasiliti Terkini'}
+                          </div>
+                          <p className="text-xs sm:text-sm text-black/65 dark:text-white/65 leading-relaxed tabular-nums">
+                            {translateIssueCategory(currentUserTicket.issueCategory)} ·{' '}
+                            {currentUserTicket.description} ·{' '}
+                            {isEn ? 'Submitted ' : 'Dihantar '}
+                            {formatShortTicketDate(currentUserTicket.createdAt)}
+                          </p>
+                        </div>
+
+                        <div className="flex flex-col sm:items-end gap-2 shrink-0">
+                          <span
+                            className={`text-sm font-bold ${
+                              currentUserTicket.status === 'resolved'
+                                ? 'text-emerald-700 dark:text-emerald-400'
+                                : currentUserTicket.status === 'in_progress'
+                                ? 'text-amber-700 dark:text-amber-400'
+                                : 'text-blue-700 dark:text-blue-400'
+                            }`}
+                          >
+                            {currentUserTicket.status === 'resolved'
+                              ? isEn
+                                ? 'Resolved'
+                                : 'Selesai'
+                              : currentUserTicket.status === 'in_progress'
+                              ? isEn
+                                ? 'Under Repair'
+                                : 'Sedang Dibaiki'
+                              : isEn
+                              ? 'Waiting Review'
+                              : 'Menunggu Semakan'}
+                          </span>
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => onChangeView('maintenance')}
+                              className={roleTheme.compactSecondaryButtonClass}
+                            >
+                              {isEn ? 'View Status' : 'Lihat Status'}
+                            </button>
+                            {canSubmitFacilityReport && (
+                              <button
+                                type="button"
+                                onClick={() => openComplaintDialog(eligibleReportBooking)}
+                                className={roleTheme.compactSecondaryButtonClass}
+                              >
+                                {isEn ? 'New Report' : 'Hantar Aduan Baharu'}
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <div className="min-w-0 space-y-1">
+                          <div className="text-sm font-bold text-black dark:text-white">
+                            {isEn ? 'Facility Reports' : 'Aduan Fasiliti'}
+                          </div>
+                          <p className="text-xs sm:text-sm text-black/65 dark:text-white/65 leading-relaxed">
+                            {isEn
+                              ? `No active reports for kiosk ${eligibleReportBooking?.slotCode || ''}.`
+                              : `Tiada aduan fasiliti semasa untuk unit ${eligibleReportBooking?.slotCode || ''}.`}
+                          </p>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => openComplaintDialog(eligibleReportBooking)}
+                          className={`${roleTheme.compactSecondaryButtonClass} shrink-0`}
+                        >
+                          {isEn ? 'Submit Report' : 'Hantar Aduan Baharu'}
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ) : (
             <div
               ref={recordsTableRef}
               className="bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200 dark:border-zinc-700 overflow-visible shadow-2xs scroll-mt-4"
@@ -3542,6 +3830,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                 variant="compact"
               />
             </div>
+            )}
           </div>
         );
       })()}
@@ -3577,7 +3866,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
               </div>
             </div>
 
-            {user && (
+            {user && canSubmitFacilityReport && (
               <button
                 type="button"
                 onClick={() => {
@@ -3592,125 +3881,133 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
             )}
           </div>
 
-          {/* Ringkasan 3 Status Saling Eksklusif (Boleh Diklik sebagai Penapis Pantas) */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            {(
-              [
-                {
-                  key: 'received' as const,
-                  label: isEn ? 'Waiting Review' : 'Menunggu',
-                  sub: isEn ? 'Pending technician assignment' : 'Belum mula dibaiki',
-                  count: receivedCenterTicketsCount
-                },
-                {
-                  key: 'in_progress' as const,
-                  label: isEn ? 'Under Repair' : 'Sedang Dibaiki',
-                  sub: isEn ? 'Technician handling issue' : 'Dalam kerja pembaikan',
-                  count: inProgressTicketsCount
-                },
-                {
-                  key: 'resolved' as const,
-                  label: isEn ? 'Resolved' : 'Selesai',
-                  sub: isEn ? 'Completed and closed' : 'Telah diselesaikan',
-                  count: resolvedTicketsCount
-                }
-              ]
-            ).map((card) => {
-              const isSelected = ticketStatusFilter === card.key;
-              return (
-                <button
-                  key={card.key}
-                  type="button"
-                  onClick={() => setTicketStatusFilter((prev) => (prev === card.key ? 'all' : card.key))}
-                  className={`text-left rounded-xl border p-4 transition-all cursor-pointer ${
-                    isSelected
-                      ? 'bg-white dark:bg-zinc-900 border-blue-600 dark:border-blue-400 ring-1 ring-blue-600/20 dark:ring-blue-400/25 shadow-2xs'
-                      : 'bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-700 hover:border-slate-300 dark:hover:border-zinc-600'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-black/75 dark:text-white/80">
-                      {card.label}
-                    </span>
-                    <span className="text-[11px] font-semibold text-black/50 dark:text-white/55">
-                      {isSelected ? (isEn ? 'Filtered' : 'Ditapis') : card.sub}
-                    </span>
-                  </div>
-                  <span className="mt-1 block text-2xl font-extrabold text-black dark:text-white tabular-nums">
-                    {card.count}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+          {/* Ringkasan 3 Status & Bar Carian/Penapis — KHUSUS ADMIN SAHAJA */}
+          {isAdmin && (
+            <>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {(
+                  [
+                    {
+                      key: 'received' as const,
+                      label: isEn ? 'Waiting Review' : 'Menunggu',
+                      sub: isEn ? 'Pending technician assignment' : 'Belum mula dibaiki',
+                      count: receivedCenterTicketsCount
+                    },
+                    {
+                      key: 'in_progress' as const,
+                      label: isEn ? 'Under Repair' : 'Sedang Dibaiki',
+                      sub: isEn ? 'Technician handling issue' : 'Dalam kerja pembaikan',
+                      count: inProgressTicketsCount
+                    },
+                    {
+                      key: 'resolved' as const,
+                      label: isEn ? 'Resolved' : 'Selesai',
+                      sub: isEn ? 'Completed and closed' : 'Telah diselesaikan',
+                      count: resolvedTicketsCount
+                    }
+                  ]
+                ).map((card) => {
+                  const isSelected = ticketStatusFilter === card.key;
+                  return (
+                    <button
+                      key={card.key}
+                      type="button"
+                      onClick={() => setTicketStatusFilter((prev) => (prev === card.key ? 'all' : card.key))}
+                      className={`text-left rounded-xl border p-4 transition-all cursor-pointer ${
+                        isSelected
+                          ? 'bg-white dark:bg-zinc-900 border-blue-600 dark:border-blue-400 ring-1 ring-blue-600/20 dark:ring-blue-400/25 shadow-2xs'
+                          : 'bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-700 hover:border-slate-300 dark:hover:border-zinc-600'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-black/75 dark:text-white/80">
+                          {card.label}
+                        </span>
+                        <span className="text-[11px] font-semibold text-black/50 dark:text-white/55">
+                          {isSelected ? (isEn ? 'Filtered' : 'Ditapis') : card.sub}
+                        </span>
+                      </div>
+                      <span className="mt-1 block text-2xl font-extrabold text-black dark:text-white tabular-nums">
+                        {card.count}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
 
-          {/* Bar Carian & Penapis Status */}
-          <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200 dark:border-zinc-700 p-3 sm:p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-2xs">
-            <div className="relative flex-1 min-w-[200px] md:max-w-sm">
-              <Search className="w-4 h-4 text-black/45 dark:text-white/50 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                value={ticketSearch}
-                onChange={(e) => setTicketSearch(e.target.value)}
-                placeholder={
-                  isAdmin
-                    ? isEn
-                      ? 'Search ID, unit, reporter, or notes...'
-                      : 'Cari rujukan, unit, pelapor atau nota...'
-                    : isEn
-                    ? 'Search ticket ID, unit, or issue...'
-                    : 'Cari rujukan, unit kiosk atau isu...'
-                }
-                className="w-full pl-9 pr-8 py-2 rounded-xl text-sm bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-700 text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:bg-white dark:focus:bg-zinc-900 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600 transition-all"
-              />
-              {ticketSearch && (
-                <button
-                  type="button"
-                  aria-label={isEn ? 'Clear search' : 'Kosongkan carian'}
-                  onClick={() => setTicketSearch('')}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-black/50 dark:text-white/50 hover:text-black dark:hover:text-white cursor-pointer"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
+              <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200 dark:border-zinc-700 p-3 sm:p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-2xs">
+                <div className="relative flex-1 min-w-[200px] md:max-w-sm">
+                  <Search className="w-4 h-4 text-black/45 dark:text-white/50 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="text"
+                    value={ticketSearch}
+                    onChange={(e) => setTicketSearch(e.target.value)}
+                    placeholder={
+                      isEn
+                        ? 'Search ID, unit, reporter, or notes...'
+                        : 'Cari rujukan, unit, pelapor atau nota...'
+                    }
+                    className="w-full pl-9 pr-8 py-2 rounded-xl text-sm bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-700 text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:bg-white dark:focus:bg-zinc-900 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600 transition-all"
+                  />
+                  {ticketSearch && (
+                    <button
+                      type="button"
+                      aria-label={isEn ? 'Clear search' : 'Kosongkan carian'}
+                      onClick={() => setTicketSearch('')}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-black/50 dark:text-white/50 hover:text-black dark:hover:text-white cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
 
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 md:pb-0">
-              {(
-                [
-                  { key: 'all' as const, label: isEn ? `All (${reportCenterTickets.length})` : `Semua (${reportCenterTickets.length})` },
-                  { key: 'received' as const, label: isEn ? `Waiting (${receivedCenterTicketsCount})` : `Menunggu (${receivedCenterTicketsCount})` },
-                  { key: 'in_progress' as const, label: isEn ? `In Repair (${inProgressTicketsCount})` : `Dibaiki (${inProgressTicketsCount})` },
-                  { key: 'resolved' as const, label: isEn ? `Resolved (${resolvedTicketsCount})` : `Selesai (${resolvedTicketsCount})` }
-                ]
-              ).map((tab) => {
-                const isActive = ticketStatusFilter === tab.key;
-                return (
-                  <button
-                    key={tab.key}
-                    type="button"
-                    onClick={() => setTicketStatusFilter(tab.key)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors whitespace-nowrap shrink-0 cursor-pointer tabular-nums ${
-                      isActive
-                        ? roleTheme.segmentedActiveClass + ' border-transparent'
-                        : 'bg-slate-50 dark:bg-zinc-950 border-slate-200 dark:border-zinc-700 text-black/75 dark:text-white/80 hover:bg-slate-100 dark:hover:bg-zinc-800'
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 md:pb-0">
+                  {(
+                    [
+                      { key: 'all' as const, label: isEn ? `All (${reportCenterTickets.length})` : `Semua (${reportCenterTickets.length})` },
+                      { key: 'received' as const, label: isEn ? `Waiting (${receivedCenterTicketsCount})` : `Menunggu (${receivedCenterTicketsCount})` },
+                      { key: 'in_progress' as const, label: isEn ? `In Repair (${inProgressTicketsCount})` : `Dibaiki (${inProgressTicketsCount})` },
+                      { key: 'resolved' as const, label: isEn ? `Resolved (${resolvedTicketsCount})` : `Selesai (${resolvedTicketsCount})` }
+                    ]
+                  ).map((tab) => {
+                    const isActive = ticketStatusFilter === tab.key;
+                    return (
+                      <button
+                        key={tab.key}
+                        type="button"
+                        onClick={() => setTicketStatusFilter(tab.key)}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors whitespace-nowrap shrink-0 cursor-pointer tabular-nums ${
+                          isActive
+                            ? roleTheme.segmentedActiveClass + ' border-transparent'
+                            : 'bg-slate-50 dark:bg-zinc-950 border-slate-200 dark:border-zinc-700 text-black/75 dark:text-white/80 hover:bg-slate-100 dark:hover:bg-zinc-800'
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </>
+          )}
 
-          {/* Borang Aduan Sebaris Ringkas */}
-          {showInlineTicketForm && user && (
+          {/* Borang Aduan Sebaris Ringkas — Hanya bila layak (diluluskan, ditandatangani & sewa dibayar) */}
+          {showInlineTicketForm && user && canSubmitFacilityReport && (
             <form
               onSubmit={async (e) => {
                 e.preventDefault();
                 if (!complaintNotes.trim()) return;
-                const targetSlotCode = activeBooking?.slotCode || safeAllSlots[0]?.code || 'KB-01';
-                const targetSlotName = activeBooking?.slotName || safeAllSlots[0]?.name || 'Kiosk Belia';
+                const targetBooking = isAdmin ? eligibleReportBooking || activeBooking : eligibleReportBooking;
+                if (!isAdmin && !targetBooking) {
+                  showToast({
+                    type: 'info',
+                    title: isEn ? 'Facility Reports Locked' : 'Aduan Fasiliti Belum Dibuka',
+                    message: reportLockedReason
+                  });
+                  return;
+                }
+                const targetSlotCode = targetBooking?.slotCode || safeAllSlots[0]?.code || 'KB-01';
+                const targetSlotName = targetBooking?.slotName || safeAllSlots[0]?.name || 'Kiosk Belia';
                 const categoryMap: Record<string, MaintenanceTicket['issueCategory']> = {
                   'Bekalan Elektrik 13A & Lampu': 'Elektrik & Suis',
                   'Kunci & Roller Shutter Kiosk': 'Pintu & Kunci',
@@ -3725,8 +4022,8 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                     ownerId: user.uid,
                     slotCode: targetSlotCode,
                     kioskName: targetSlotName,
-                    reporterName: userProfile?.fullName || user.displayName || activeBooking?.applicantName || 'Usahawan Belia',
-                    reporterPhone: userProfile?.phone || activeBooking?.applicantPhone || '-',
+                    reporterName: userProfile?.fullName || user.displayName || targetBooking?.applicantName || 'Usahawan Belia',
+                    reporterPhone: userProfile?.phone || targetBooking?.applicantPhone || '-',
                     issueCategory: categoryMap[complaintType] || 'Lain-lain',
                     description: complaintNotes.trim()
                   });
@@ -3778,7 +4075,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                     {isEn ? 'Kiosk Unit' : 'Unit Kiosk'}
                   </label>
                   <div className="px-3 py-2 rounded-xl text-sm font-mono font-bold bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-700 text-black dark:text-white">
-                    {activeBooking?.slotCode || safeAllSlots[0]?.code || 'KB-01'}
+                    {(isAdmin ? eligibleReportBooking || activeBooking : eligibleReportBooking)?.slotCode || safeAllSlots[0]?.code || 'KB-01'}
                   </div>
                 </div>
               </div>
@@ -3816,18 +4113,28 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
 
           {/* Senarai Tiket Aduan Mengikut Peranan */}
           <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200 dark:border-zinc-700 divide-y divide-slate-200 dark:divide-zinc-700 overflow-hidden shadow-2xs">
-            {filteredCenterTickets.length === 0 ? (
+            {(isAdmin ? filteredCenterTickets : reportCenterTickets).length === 0 ? (
               <div className="p-8 text-center space-y-2.5">
-                <p className="text-sm font-semibold text-black/70 dark:text-white/75">
-                  {reportCenterTickets.length === 0
-                    ? isEn
-                      ? 'No maintenance reports submitted yet.'
-                      : 'Tiada rekod aduan setakat ini.'
-                    : isEn
-                    ? 'No reports match the selected status or search.'
-                    : 'Tiada rekod aduan sepadan dengan penapis atau carian.'}
-                </p>
-                {(ticketSearch || ticketStatusFilter !== 'all') && (
+                {!isAdmin && !canSubmitFacilityReport ? (
+                  <div className="max-w-md mx-auto flex flex-col items-center gap-2 text-black/65 dark:text-white/70">
+                    <Lock className="w-5 h-5 text-black/45 dark:text-white/45" />
+                    <p className="text-sm font-bold text-black/80 dark:text-white/85">
+                      {isEn ? 'Facility Reports Not Yet Open' : 'Aduan Fasiliti Belum Dibuka'}
+                    </p>
+                    <p className="text-xs sm:text-sm leading-relaxed">{reportLockedReason}</p>
+                  </div>
+                ) : (
+                  <p className="text-sm font-semibold text-black/70 dark:text-white/75">
+                    {reportCenterTickets.length === 0
+                      ? isEn
+                        ? 'No maintenance reports submitted yet.'
+                        : 'Tiada rekod aduan setakat ini.'
+                      : isEn
+                      ? 'No reports match the selected status or search.'
+                      : 'Tiada rekod aduan sepadan dengan penapis atau carian.'}
+                  </p>
+                )}
+                {isAdmin && (ticketSearch || ticketStatusFilter !== 'all') && (
                   <button
                     type="button"
                     onClick={() => {
@@ -3841,7 +4148,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                 )}
               </div>
             ) : (
-              filteredCenterTickets.map((ticket) => {
+              (isAdmin ? filteredCenterTickets : reportCenterTickets).map((ticket) => {
                 const matchedSlot = safeAllSlots.find((s) => s.code === ticket.slotCode);
                 const localizedSlot = matchedSlot ? localizeSlotDisplay(matchedSlot, language) : null;
                 const unitLocationLabel = localizedSlot
@@ -4544,6 +4851,14 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                   onSubmit={async (e) => {
                     e.preventDefault();
                     if (!complaintNotes.trim()) return;
+                    if (!isAdmin && !isBookingActivatedForReporting(maintenanceComplaintBooking)) {
+                      showToast({
+                        type: 'info',
+                        title: isEn ? 'Facility Reports Locked' : 'Aduan Fasiliti Belum Dibuka',
+                        message: reportLockedReason
+                      });
+                      return;
+                    }
                     const categoryMap: Record<string, MaintenanceTicket['issueCategory']> = {
                       'Bekalan Elektrik 13A & Lampu': 'Elektrik & Suis',
                       'Kunci & Roller Shutter Kiosk': 'Pintu & Kunci',

@@ -254,7 +254,9 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
   const safeBookings = myBookings || [];
   const safeSlots = slots || [];
   const safeCashflow = cashflowRecords || [];
-  const safeTickets = maintenanceTickets || [];
+  const safeTickets = (maintenanceTickets || []).filter(
+    (t) => Boolean(user?.uid && t.ownerId === user.uid)
+  );
   const safeMentorships = mentorshipRegistrations || [];
 
   const [internalTab, setInternalTab] = useState<MerchantSubTab>('overview');

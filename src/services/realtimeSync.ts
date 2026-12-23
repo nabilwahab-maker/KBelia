@@ -208,6 +208,108 @@ export async function publishDemoSyncRecord<T extends Record<string, any>>(
   }
 }
 
+type DemoSyncListenerEntry = (items: any[], deletedIds: string[]) => void;
+
+const demoSyncSubscribers = new Map<SyncEntityType, Set<DemoSyncListenerEntry>>();
+let demoSyncCachedByType = new Map<SyncEntityType, { items: any[]; deletedIds: string[] }>();
+let sharedDemoSyncUnsub: (() => void) | null = null;
+let sharedDemoSyncUid: string | null = null;
+let sharedDemoSyncTeardownTimer: number | null = null;
+
+function cancelDemoSyncTeardown() {
+  if (typeof window !== 'undefined' && sharedDemoSyncTeardownTimer !== null) {
+    window.clearTimeout(sharedDemoSyncTeardownTimer);
+    sharedDemoSyncTeardownTimer = null;
+  }
+}
+
+function getTotalDemoSyncSubscriberCount(): number {
+  let count = 0;
+  demoSyncSubscribers.forEach((set) => {
+    count += set.size;
+  });
+  return count;
+}
+
+function teardownSharedDemoSyncStream() {
+  cancelDemoSyncTeardown();
+  if (sharedDemoSyncUnsub) {
+    try {
+      sharedDemoSyncUnsub();
+    } catch {
+      // ignore teardown errors
+    }
+    sharedDemoSyncUnsub = null;
+  }
+  sharedDemoSyncUid = null;
+  demoSyncCachedByType = new Map();
+}
+
+function ensureSharedDemoSyncStream() {
+  const uid = auth.currentUser?.uid || null;
+  if (!uid) {
+    teardownSharedDemoSyncStream();
+    return;
+  }
+
+  cancelDemoSyncTeardown();
+
+  if (sharedDemoSyncUnsub && sharedDemoSyncUid === uid) {
+    return;
+  }
+
+  if (sharedDemoSyncUnsub && sharedDemoSyncUid !== uid) {
+    teardownSharedDemoSyncStream();
+  }
+
+  sharedDemoSyncUid = uid;
+  const q = query(collection(db, 'demo_sync'), where('scope', '==', 'demo'), limit(500));
+
+  sharedDemoSyncUnsub = onSnapshot(
+    q,
+    (snap) => {
+      const grouped = new Map<SyncEntityType, { items: any[]; deletedIds: string[] }>();
+
+      snap.forEach((docSnap) => {
+        const data = docSnap.data() as DemoSyncDoc<any>;
+        if (!data?.payload || !data.entityType) return;
+        const type = data.entityType;
+        let bucket = grouped.get(type);
+        if (!bucket) {
+          bucket = { items: [], deletedIds: [] };
+          grouped.set(type, bucket);
+        }
+        const rawId = (data.payload as any).id || docSnap.id.replace(`${type}__`, '');
+        if (data.deleted) {
+          bucket.deletedIds.push(rawId);
+        } else {
+          bucket.items.push({
+            ...(data.payload as any),
+            id: rawId,
+            updatedAt: (data.payload as any).updatedAt || data.updatedAt
+          });
+        }
+      });
+
+      demoSyncCachedByType = grouped;
+
+      demoSyncSubscribers.forEach((listeners, entityType) => {
+        const bucket = grouped.get(entityType) || { items: [], deletedIds: [] };
+        listeners.forEach((cb) => {
+          try {
+            cb(bucket.items, bucket.deletedIds);
+          } catch {
+            // isolate subscriber callback error
+          }
+        });
+      });
+    },
+    (err) => {
+      console.debug('Demo sync multiplexed listener notice:', err?.message || err);
+    }
+  );
+}
+
 export function subscribeDemoSyncCollection<T extends { id: string }>(
   entityType: SyncEntityType,
   onUpdate: (items: T[], deletedIds: string[]) => void
@@ -216,32 +318,51 @@ export function subscribeDemoSyncCollection<T extends { id: string }>(
     return () => {};
   }
 
-  const q = query(collection(db, 'demo_sync'), where('entityType', '==', entityType), limit(200));
-  return onSnapshot(
-    q,
-    (snap) => {
-      const items: T[] = [];
-      const deletedIds: string[] = [];
-      snap.forEach((docSnap) => {
-        const data = docSnap.data() as DemoSyncDoc<T>;
-        if (!data?.payload) return;
-        const rawId = (data.payload as any).id || docSnap.id.replace(`${entityType}__`, '');
-        if (data.deleted) {
-          deletedIds.push(rawId);
-        } else {
-          items.push({
-            ...(data.payload as any),
-            id: rawId,
-            updatedAt: (data.payload as any).updatedAt || data.updatedAt
-          } as T);
-        }
-      });
-      onUpdate(items, deletedIds);
-    },
-    (err) => {
-      console.debug(`Demo sync listener notice (${entityType}):`, err?.message || err);
+  let listeners = demoSyncSubscribers.get(entityType);
+  if (!listeners) {
+    listeners = new Set();
+    demoSyncSubscribers.set(entityType, listeners);
+  }
+  const entry = onUpdate as DemoSyncListenerEntry;
+  listeners.add(entry);
+
+  ensureSharedDemoSyncStream();
+
+  // Immediately deliver cached data for the current signed-in user if already hydrated
+  if (sharedDemoSyncUid === auth.currentUser.uid) {
+    const cached = demoSyncCachedByType.get(entityType);
+    if (cached) {
+      try {
+        onUpdate(cached.items as T[], cached.deletedIds);
+      } catch {
+        // isolate subscriber callback error
+      }
     }
-  );
+  }
+
+  return () => {
+    const set = demoSyncSubscribers.get(entityType);
+    if (set) {
+      set.delete(entry);
+      if (set.size === 0) {
+        demoSyncSubscribers.delete(entityType);
+      }
+    }
+
+    if (getTotalDemoSyncSubscriberCount() === 0) {
+      cancelDemoSyncTeardown();
+      if (typeof window !== 'undefined') {
+        sharedDemoSyncTeardownTimer = window.setTimeout(() => {
+          sharedDemoSyncTeardownTimer = null;
+          if (getTotalDemoSyncSubscriberCount() === 0) {
+            teardownSharedDemoSyncStream();
+          }
+        }, 250);
+      } else {
+        teardownSharedDemoSyncStream();
+      }
+    }
+  };
 }
 
 function getRecordTimestampMs(item: any): number {

@@ -583,8 +583,32 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
         <div className="relative z-10 max-w-[1380px] w-full mx-auto px-5 sm:px-8 lg:px-12">
           <div className="flex flex-col gap-12 lg:gap-16">
-            {/* Top Centered Editorial Narrative (Duplicate Eyebrow Removed, Stalled Headline Lead) */}
-            <div className="relative max-w-3xl w-full mx-auto text-center space-y-6 sm:space-y-8 flex flex-col items-center">
+            {/* Top Centered Editorial Narrative (Preserved 100%) + Wide-Screen Flanking Editorial Wings */}
+            <div className="relative w-full flex items-center justify-center">
+              {/* Left Editorial Wing (Visible only on wide screens xl+) */}
+              <aside
+                aria-label={isBM ? 'Fokus hab keusahawanan belia' : 'Youth business hub focus'}
+                className="hidden xl:flex flex-col items-start text-left gap-3 w-[196px] 2xl:w-[232px] absolute left-0 top-1/2 -translate-y-1/2 pointer-events-none select-none"
+              >
+                <SectionMotifSvgArtwork variant="wauBulan" className="w-16 h-11 opacity-85" />
+                <div className="space-y-1.5">
+                  <p
+                    className={`text-xs font-semibold tracking-wide leading-snug ${
+                      isEditorialDark ? 'text-[#E5B85C]' : 'text-[#8B5E14]'
+                    }`}
+                  >
+                    {isBM ? 'Hab Keusahawanan Belia' : 'Youth Business Hub'}
+                  </p>
+                  <p className={`text-[0.8125rem] leading-[1.65] kbelia-prose ${surfaceTextMuted}`}>
+                    {isBM
+                      ? 'Peluang perniagaan setempat merentas sektor kulinari, kraf dan digital.'
+                      : 'Local business opportunities across culinary, craft and digital sectors.'}
+                  </p>
+                </div>
+              </aside>
+
+              {/* Top Centered Editorial Narrative (Duplicate Eyebrow Removed, Stalled Headline Lead) */}
+              <div className="relative max-w-3xl w-full mx-auto text-center space-y-6 sm:space-y-8 flex flex-col items-center">
               <h1
                 className={`landing-stagger-headline font-display text-[clamp(2.35rem,1.4rem+4.1vw,4.25rem)] font-bold tracking-tight text-balance leading-[1.15] ${surfaceTextPrimary}`}
               >
@@ -633,6 +657,29 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <span aria-hidden="true">·</span>
                 <span>{isBM ? 'Geran Belia & Bimbingan Mentor' : 'Youth Grants & Mentor Advisory'}</span>
               </div>
+              </div>
+
+              {/* Right Editorial Wing (Visible only on wide screens xl+) */}
+              <aside
+                aria-label={isBM ? 'Sokongan bersepadu portal' : 'Integrated portal support'}
+                className="hidden xl:flex flex-col items-end text-right gap-3 w-[196px] 2xl:w-[232px] absolute right-0 top-1/2 -translate-y-1/2 pointer-events-none select-none"
+              >
+                <SectionMotifSvgArtwork variant="batikCanting" className="w-16 h-11 opacity-85" />
+                <div className="space-y-1.5">
+                  <p
+                    className={`text-xs font-semibold tracking-wide leading-snug ${
+                      isEditorialDark ? 'text-emerald-400' : 'text-[#0B6E52]'
+                    }`}
+                  >
+                    {isBM ? 'Sokongan Bersepadu' : 'Integrated Support'}
+                  </p>
+                  <p className={`text-[0.8125rem] leading-[1.65] kbelia-prose ${surfaceTextMuted}`}>
+                    {isBM
+                      ? 'Panduan tersusun dari pendaftaran hingga bimbingan mentor negeri.'
+                      : 'Structured guidance from registration through state mentor advisory.'}
+                  </p>
+                </div>
+              </aside>
             </div>
 
             {/* Bottom Full-Bleed Visual Showcase Carousel with Smooth 3D Cursor Parallax */}
@@ -777,6 +824,106 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     </div>
                   </div>
                 </div>
+              </div>
+            </div>
+
+            {/* Full-Width General Pathway Strip (Hairline-Divided, Zero Numbers, Interactive Anchors) */}
+            <div
+              className={`w-full rounded-2xl border overflow-hidden transition-colors ${
+                isEditorialDark
+                  ? 'border-[#E5B85C]/16 bg-[#131C19]/72'
+                  : 'border-[#0B6E52]/14 bg-[#FAF8F3]/85'
+              }`}
+            >
+              <div
+                className={`grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x ${
+                  isEditorialDark ? 'divide-white/10' : 'divide-[#0B6E52]/12'
+                }`}
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    document.getElementById('inisiatif')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  }}
+                  className={`group text-left p-6 sm:p-7 flex items-start justify-between gap-4 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset ${
+                    isEditorialDark
+                      ? 'hover:bg-white/[0.04] focus-visible:ring-[#E5B85C]/50'
+                      : 'hover:bg-[#0B6E52]/[0.04] focus-visible:ring-[#0B6E52]/40'
+                  }`}
+                >
+                  <div className="space-y-1.5 min-w-0">
+                    <h3 className={`font-display text-base font-bold leading-snug ${surfaceTextPrimary}`}>
+                      {isBM ? 'Kiosk Perniagaan Belia' : 'Youth Business Kiosks'}
+                    </h3>
+                    <p className={`text-[0.84rem] leading-[1.65] kbelia-prose ${surfaceTextMuted}`}>
+                      {isBM
+                        ? 'Ruang niaga fizikal bersubsidi yang strategik bagi memulakan operasi setempat.'
+                        : 'Subsidized physical business spaces for launching local operations.'}
+                    </p>
+                  </div>
+                  <ArrowRight
+                    className={`w-4 h-4 shrink-0 mt-1 transition-transform duration-200 group-hover:translate-x-1 ${
+                      isEditorialDark ? 'text-[#E5B85C]' : 'text-[#0B6E52]'
+                    }`}
+                    aria-hidden="true"
+                  />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => navigateToPage('register')}
+                  className={`group text-left p-6 sm:p-7 flex items-start justify-between gap-4 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset ${
+                    isEditorialDark
+                      ? 'hover:bg-white/[0.04] focus-visible:ring-[#E5B85C]/50'
+                      : 'hover:bg-[#0B6E52]/[0.04] focus-visible:ring-[#0B6E52]/40'
+                  }`}
+                >
+                  <div className="space-y-1.5 min-w-0">
+                    <h3 className={`font-display text-base font-bold leading-snug ${surfaceTextPrimary}`}>
+                      {isBM ? 'Skim Geran & Pembiayaan' : 'Grant & Funding Schemes'}
+                    </h3>
+                    <p className={`text-[0.84rem] leading-[1.65] kbelia-prose ${surfaceTextMuted}`}>
+                      {isBM
+                        ? 'Laluan permohonan geran modal perniagaan yang tersusun serta telus.'
+                        : 'Structured and transparent pathways for youth business capital grants.'}
+                    </p>
+                  </div>
+                  <ArrowRight
+                    className={`w-4 h-4 shrink-0 mt-1 transition-transform duration-200 group-hover:translate-x-1 ${
+                      isEditorialDark ? 'text-[#E5B85C]' : 'text-[#0B6E52]'
+                    }`}
+                    aria-hidden="true"
+                  />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    document.getElementById('sektor')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  }}
+                  className={`group text-left p-6 sm:p-7 flex items-start justify-between gap-4 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset ${
+                    isEditorialDark
+                      ? 'hover:bg-white/[0.04] focus-visible:ring-[#E5B85C]/50'
+                      : 'hover:bg-[#0B6E52]/[0.04] focus-visible:ring-[#0B6E52]/40'
+                  }`}
+                >
+                  <div className="space-y-1.5 min-w-0">
+                    <h3 className={`font-display text-base font-bold leading-snug ${surfaceTextPrimary}`}>
+                      {isBM ? 'Bimbingan Mentor Industri' : 'Industry Mentor Advisory'}
+                    </h3>
+                    <p className={`text-[0.84rem] leading-[1.65] kbelia-prose ${surfaceTextMuted}`}>
+                      {isBM
+                        ? 'Sesi tunjuk ajar praktikal bersama barisan mentor berpengalaman negeri.'
+                        : 'Practical coaching sessions with experienced state industry mentors.'}
+                    </p>
+                  </div>
+                  <ArrowRight
+                    className={`w-4 h-4 shrink-0 mt-1 transition-transform duration-200 group-hover:translate-x-1 ${
+                      isEditorialDark ? 'text-[#E5B85C]' : 'text-[#0B6E52]'
+                    }`}
+                    aria-hidden="true"
+                  />
+                </button>
               </div>
             </div>
           </div>

@@ -1,17 +1,19 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
-import { initializeFirestore, doc, getDocFromServer, enableNetwork } from 'firebase/firestore';
+import { initializeFirestore, memoryLocalCache, doc, getDocFromServer } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 
 // Initialize Firebase
 const app = initializeApp(firebaseConfig);
 
-// CRITICAL: Bind to configured firestoreDatabaseId and force long-polling so
-// proxied/iframe environments never stall for 10s waiting on WebChannel streaming.
+// CRITICAL: Bind to configured firestoreDatabaseId, force long-polling so
+// proxied/iframe environments never stall on WebChannel streaming, and use a
+// clean in-memory cache to avoid stale target ID assertions across refreshes.
 // Never combine experimentalForceLongPolling with experimentalAutoDetectLongPolling.
 export const db = initializeFirestore(
   app,
   {
+    localCache: memoryLocalCache(),
     experimentalForceLongPolling: true,
     ignoreUndefinedProperties: true
   },
@@ -116,8 +118,8 @@ export function isFirestoreNetworkError(error: unknown): boolean {
 let connectionCheckInFlight = false;
 let reconnectTimer: number | null = null;
 let reconnectAttempt = 0;
-const MAX_SILENT_RECONNECT_ATTEMPTS = 5;
-const SILENT_RECONNECT_BASE_MS = 3000;
+const MAX_SILENT_RECONNECT_ATTEMPTS = 3;
+const SILENT_RECONNECT_BASE_MS = 5000;
 const SILENT_RECONNECT_MAX_MS = 30000;
 
 function clearSilentReconnectTimer() {
@@ -140,7 +142,7 @@ function scheduleSilentReconnect() {
 
   reconnectTimer = window.setTimeout(() => {
     reconnectTimer = null;
-    retryFirestoreConnection().catch(() => {});
+    void testConnection();
   }, delay);
 }
 
@@ -155,7 +157,8 @@ export function reportFirestoreOnline() {
   setConnectionStatus('online');
 }
 
-// Safe connection test using getDocFromServer; any backend reply (even missing doc or permission notice) confirms connectivity
+// Safe connection test using getDocFromServer; any backend reply (even missing doc or permission notice) confirms connectivity.
+// Never call enableNetwork(db) repeatedly while watch streams are active (causes WatchChangeAggregator assertion ca9/b815 in Firestore 12.x).
 export async function testConnection(): Promise<boolean> {
   if (connectionCheckInFlight) return connectionStatus === 'online';
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
@@ -173,7 +176,7 @@ export async function testConnection(): Promise<boolean> {
   } catch (error) {
     if (isFirestoreNetworkError(error)) {
       reportFirestoreOffline();
-      console.warn('Firestore backend temporarily unreachable; silently reconnecting in background.');
+      console.warn('Firestore backend temporarily unreachable; relying on SDK background reconnect.');
       return false;
     }
     // Server responded (e.g., permission-denied or not-found), so backend IS reachable
@@ -186,11 +189,6 @@ export async function testConnection(): Promise<boolean> {
 
 export async function retryFirestoreConnection(): Promise<boolean> {
   setConnectionStatus('retrying');
-  try {
-    await enableNetwork(db);
-  } catch {
-    // ignore enableNetwork errors; testConnection handles final status silently
-  }
   return testConnection();
 }
 
@@ -198,7 +196,7 @@ export async function retryFirestoreConnection(): Promise<boolean> {
 if (typeof window !== 'undefined') {
   window.setTimeout(() => {
     testConnection().catch(() => {});
-  }, 800);
+  }, 1200);
   window.addEventListener('offline', () => {
     clearSilentReconnectTimer();
     setConnectionStatus('offline');
@@ -206,7 +204,7 @@ if (typeof window !== 'undefined') {
   window.addEventListener('online', () => {
     reconnectAttempt = 0;
     clearSilentReconnectTimer();
-    retryFirestoreConnection().catch(() => {});
+    testConnection().catch(() => {});
   });
 } else {
   testConnection().catch(() => {});

@@ -8,7 +8,8 @@ import {
   Zap,
   Droplets,
   Key,
-  Home
+  Home,
+  Lock
 } from 'lucide-react';
 import { MaintenanceTicket } from '../types';
 import { useLanguage } from '../context/LanguageContext';
@@ -27,13 +28,15 @@ interface KioskMaintenanceModalProps {
   onClose: () => void;
   defaultSlotCode?: string;
   defaultKioskName?: string;
+  isEligible?: boolean;
 }
 
 export const KioskMaintenanceModal: React.FC<KioskMaintenanceModalProps> = ({
   isOpen,
   onClose,
   defaultSlotCode = 'CAP-KB-01',
-  defaultKioskName = 'Hab Belia Kota Bharu Sentral'
+  defaultKioskName = 'Hab Belia Kota Bharu Sentral',
+  isEligible = true
 }) => {
   const { language } = useLanguage();
   const { user, userProfile, isAdmin, isMentor } = useAuth();
@@ -92,6 +95,14 @@ export const KioskMaintenanceModal: React.FC<KioskMaintenanceModalProps> = ({
   const executeTicketSubmit = async () => {
     setErrorMsg(null);
     setSubmitFailed(false);
+    if (!isAdmin && !isEligible) {
+      setErrorMsg(
+        language === 'en'
+          ? 'Facility reports open after your kiosk is approved, tenancy agreement is signed, and rent is paid.'
+          : 'Aduan fasiliti hanya dibuka selepas permohonan diluluskan, perjanjian sewa ditandatangani, dan sewa disahkan dibayar.'
+      );
+      return;
+    }
     const nextErrors = validateAll({ description, reporterName, reporterPhone });
     if (Object.keys(nextErrors).length > 0) {
       setErrorMsg(
@@ -199,7 +210,28 @@ export const KioskMaintenanceModal: React.FC<KioskMaintenanceModalProps> = ({
             />
           )}
 
-          {!submitted ? (
+          {!isAdmin && !isEligible ? (
+            <div className="py-8 px-4 text-center space-y-3">
+              <div className="w-12 h-12 rounded-2xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-900 flex items-center justify-center mx-auto text-black/50 dark:text-white/50">
+                <Lock className="w-5 h-5" />
+              </div>
+              <h4 className="text-base font-bold text-black dark:text-white">
+                {language === 'en' ? 'Facility Reports Not Yet Open' : 'Aduan Fasiliti Belum Dibuka'}
+              </h4>
+              <p className="text-sm text-black/65 dark:text-white/70 max-w-sm mx-auto leading-relaxed">
+                {language === 'en'
+                  ? 'Facility reports open after your kiosk is approved, tenancy agreement is signed, and rent is paid.'
+                  : 'Aduan fasiliti hanya dibuka selepas permohonan diluluskan, perjanjian sewa ditandatangani, dan sewa disahkan dibayar.'}
+              </p>
+              <button
+                type="button"
+                onClick={onClose}
+                className={`mt-2 py-2.5 px-6 text-sm ${roleTheme.secondaryButtonClass}`}
+              >
+                {language === 'en' ? 'Close' : 'Tutup'}
+              </button>
+            </div>
+          ) : !submitted ? (
             <form noValidate onSubmit={handleSubmit} className="space-y-5">
               <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 flex items-center justify-between">
                 <div>

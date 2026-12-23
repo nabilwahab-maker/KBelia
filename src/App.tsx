@@ -128,6 +128,7 @@ import { KioskCashflowModal } from './components/KioskCashflowModal';
 import { MicroLearningAcademyModal } from './components/MicroLearningAcademyModal';
 import { MentorshipPage } from './components/MentorshipPage';
 import { KioskMaintenanceModal } from './components/KioskMaintenanceModal';
+import { isBookingPaid } from './components/KioskOnlinePaymentPanel';
 import { YouthB2BNetworkModal } from './components/YouthB2BNetworkModal';
 import { YouthEventsCalendarModal } from './components/YouthEventsCalendarModal';
 import { SessionTimeoutModal } from './components/SessionTimeoutModal';
@@ -1628,6 +1629,11 @@ function MainApp() {
 
   // Auto-run ONE-TIME clean reset (remove manual records, keep user's admin account, replace with clean unique dataset)
   // guarded by both Firestore sentinel and localStorage flag, then fall back to non-destructive smart sync.
+  const languageRef = useRef(language);
+  useEffect(() => {
+    languageRef.current = language;
+  }, [language]);
+
   useEffect(() => {
     if (!user) return;
     if (isProductionAuthenticated() && isAdmin) {
@@ -1636,14 +1642,14 @@ function MainApp() {
         try {
           const alreadyReset = await hasCleanResetSentinel();
           if (cancelled) return;
+          const isEn = languageRef.current === 'en';
           if (!alreadyReset) {
             showToast({
               type: 'info',
-              title: language === 'en' ? 'Cleaning Database' : 'Membersihkan Pangkalan Data',
-              message:
-                language === 'en'
-                  ? 'Removing manual records and restoring the clean system dataset (your admin account is preserved)...'
-                  : 'Memadam rekod manual dan menggantikan dengan set data bersih sistem (akaun admin anda dikekalkan)...'
+              title: isEn ? 'Cleaning Database' : 'Membersihkan Pangkalan Data',
+              message: isEn
+                ? 'Removing manual records and restoring the clean system dataset (your admin account is preserved)...'
+                : 'Memadam rekod manual dan menggantikan dengan set data bersih sistem (akaun admin anda dikekalkan)...'
             });
             const resetRes = await cleanResetAndReseedDatabase({ forceRun: false });
             if (cancelled) return;
@@ -1652,20 +1658,19 @@ function MainApp() {
               window.dispatchEvent(new CustomEvent('kbelia_clean_reset_completed', { detail: resetRes }));
               showToast({
                 type: 'success',
-                title: language === 'en' ? 'Database Cleaned' : 'Pangkalan Data Bersih',
-                message:
-                  language === 'en'
-                    ? `Removed ${resetRes.deletedDocs} manual record(s), synced ${resetRes.rewrittenDocs} clean records, and kept your admin account.`
-                    : `${resetRes.deletedDocs} rekod manual dipadam, ${resetRes.rewrittenDocs} rekod bersih disegerak, dan akaun admin anda dikekalkan.`
+                title: isEn ? 'Database Cleaned' : 'Pangkalan Data Bersih',
+                message: isEn
+                  ? `Removed ${resetRes.deletedDocs} manual record(s), synced ${resetRes.rewrittenDocs} clean records, and kept your admin account.`
+                  : `${resetRes.deletedDocs} rekod manual dipadam, ${resetRes.rewrittenDocs} rekod bersih disegerak, dan akaun admin anda dikekalkan.`
               });
             } else if (!resetRes.ok) {
               window.dispatchEvent(new CustomEvent('kbelia_clean_reset_completed', { detail: resetRes }));
               showToast({
                 type: 'error',
-                title: language === 'en' ? 'Cleanup Failed' : 'Pembersihan Gagal',
+                title: isEn ? 'Cleanup Failed' : 'Pembersihan Gagal',
                 message:
                   resetRes.error ||
-                  (language === 'en'
+                  (isEn
                     ? 'Could not complete the automatic cleanup. Please retry from Admin Settings.'
                     : 'Pembersihan automatik gagal diselesaikan. Sila cuba semula di Tetapan Admin.')
               });
@@ -1696,7 +1701,7 @@ function MainApp() {
     if (user.isDemo && firebaseAuthUid) {
       void ensureDemoFirebaseSeeded();
     }
-  }, [user?.uid, user?.isDemo, firebaseAuthUid, isAdmin, language]);
+  }, [user?.uid, user?.isDemo, firebaseAuthUid, isAdmin]);
 
   // Synchronize slot status with active maintenance tickets, reserved/occupied bookings, and released cancellations
   const enrichedSlots = React.useMemo(() => {
@@ -1960,6 +1965,30 @@ function MainApp() {
   const myBusiness = isYouth ? findOwnedBusiness(businesses, user) : null;
   const myProducts = isYouth ? products.filter(p => p.ownerId === user?.uid || (myBusiness && p.businessId === myBusiness.id)) : [];
   const myBookings = isYouth ? bookings.filter(b => b.applicantId === user?.uid) : [];
+  const eligibleReportBooking = isYouth
+    ? myBookings.find(b => b.status === 'approved' && Boolean(b.tenancySigned) && isBookingPaid(b)) || null
+    : null;
+  const myYouthTickets = isYouth
+    ? maintenanceTickets.filter(t => Boolean(t.ownerId && t.ownerId === user?.uid))
+    : maintenanceTickets;
+  const handleOpenMaintenanceModalGuarded = () => {
+    if (!isYouth) {
+      setIsMaintenanceModalOpen(true);
+      return;
+    }
+    if (!eligibleReportBooking) {
+      showToast({
+        type: 'info',
+        title: language === 'en' ? 'Facility Reports Locked' : 'Aduan Fasiliti Belum Dibuka',
+        message:
+          language === 'en'
+            ? 'Facility reports open after your kiosk is approved, tenancy agreement is signed, and rent is paid.'
+            : 'Aduan fasiliti hanya dibuka selepas permohonan diluluskan, perjanjian sewa ditandatangani, dan sewa disahkan dibayar.'
+      });
+      return;
+    }
+    setIsMaintenanceModalOpen(true);
+  };
   const myYouthGrants = isYouth
     ? grantApplications.filter(g => g.applicantId === user?.uid || (user?.email && g.applicantEmail.toLowerCase() === user.email.toLowerCase()))
     : [];
@@ -2370,7 +2399,7 @@ function MainApp() {
                     grantApplications={myYouthGrants}
                     grantEndorsements={grantEndorsements}
                     cashflowRecords={cashflowRecords}
-                    maintenanceTickets={maintenanceTickets}
+                    maintenanceTickets={myYouthTickets}
                     mentorshipRegistrations={scopedMentorRegistrations}
                     onViewOfferLetter={handleViewOfferLetter}
                     onOpenTenancyAgreement={(booking) => {
@@ -2389,7 +2418,7 @@ function MainApp() {
                     }}
                     onOpenSettingsTab={() => navigateWithSkeleton('settings')}
                     onOpenMentorshipClinic={handleOpenMentorshipClinicGuarded}
-                    onOpenMaintenanceModal={() => setIsMaintenanceModalOpen(true)}
+                    onOpenMaintenanceModal={handleOpenMaintenanceModalGuarded}
                     onRefresh={triggerRefresh}
                     activeSubTab={merchantSubTab}
                     onSelectSubTab={(sub) => {
@@ -2451,7 +2480,7 @@ function MainApp() {
                 <KioskBookingPage
                   slots={enrichedSlots}
                   bookings={bookings}
-                  maintenanceTickets={maintenanceTickets}
+                  maintenanceTickets={myYouthTickets}
                   portalSettings={portalSettings}
                   view={kioskPageView}
                   onChangeView={setKioskPageView}
@@ -2472,7 +2501,7 @@ function MainApp() {
                     setVerificationRefCode(refCode || myBookings[0]?.id || 'KBN-KB-2026-8819');
                     setIsVerificationModalOpen(true);
                   }}
-                  onOpenMaintenanceModal={() => { if (isYouth) setIsMaintenanceModalOpen(true); }}
+                  onOpenMaintenanceModal={handleOpenMaintenanceModalGuarded}
                 />
               </div>
             );
@@ -2806,7 +2835,7 @@ function MainApp() {
                   grantApplications={myYouthGrants}
                   grantEndorsements={grantEndorsements}
                   cashflowRecords={cashflowRecords}
-                  maintenanceTickets={maintenanceTickets}
+                  maintenanceTickets={myYouthTickets}
                   mentorshipRegistrations={scopedMentorRegistrations}
                   onViewOfferLetter={handleViewOfferLetter}
                   onOpenTenancyAgreement={(booking) => {
@@ -2825,7 +2854,7 @@ function MainApp() {
                   }}
                   onOpenSettingsTab={() => navigateWithSkeleton('settings')}
                   onOpenMentorshipClinic={handleOpenMentorshipClinicGuarded}
-                  onOpenMaintenanceModal={() => { if (isYouth) setIsMaintenanceModalOpen(true); }}
+                  onOpenMaintenanceModal={handleOpenMaintenanceModalGuarded}
                   onRefresh={triggerRefresh}
                   activeSubTab={merchantSubTab}
                   onSelectSubTab={(sub) => {
@@ -3068,8 +3097,9 @@ function MainApp() {
       {/* 10. Kiosk Maintenance Modal */}
       <KioskMaintenanceModal
         isOpen={isMaintenanceModalOpen}
-        defaultSlotCode={myBookings[0]?.slotCode || 'CAP-BCH-01'}
-        defaultKioskName={myBookings[0]?.slotName || (language === 'en' ? 'K-Belia Modular Kiosk' : 'Kiosk Modular K-Belia')}
+        isEligible={!isYouth || Boolean(eligibleReportBooking)}
+        defaultSlotCode={eligibleReportBooking?.slotCode || myBookings[0]?.slotCode || 'CAP-BCH-01'}
+        defaultKioskName={eligibleReportBooking?.slotName || myBookings[0]?.slotName || (language === 'en' ? 'K-Belia Modular Kiosk' : 'Kiosk Modular K-Belia')}
         onClose={() => setIsMaintenanceModalOpen(false)}
       />
 
