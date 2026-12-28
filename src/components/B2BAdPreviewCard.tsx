@@ -53,7 +53,10 @@ export const B2BAdPreviewCard: React.FC<B2BAdPreviewCardProps> = ({
       </div>
 
       {/* Live Preview Card */}
-      <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-300 dark:border-slate-600 shadow-xs overflow-hidden flex flex-col">
+      <div
+        style={{ '--kbelia-sheen-duration': '9.5s' } as React.CSSProperties}
+        className="kbelia-motion-sheen-card bg-white dark:bg-slate-800 rounded-xl border border-slate-300 dark:border-slate-600 shadow-xs overflow-hidden flex flex-col"
+      >
         <div className="relative aspect-4/3 w-full bg-slate-100 dark:bg-slate-900 overflow-hidden border-b border-slate-300 dark:border-slate-600">
           <PortalImage
             src={previewSrc}

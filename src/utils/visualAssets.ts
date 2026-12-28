@@ -492,7 +492,7 @@ export function getMediaIdForUrl(url?: string): string | null {
   if (url.includes('banner_kelantan_landmark') || url.includes('kbelia_community_hub') || url.includes('clean_bazar_komuniti')) {
     return 'media-banner-bazar-clean';
   }
-  if (url.includes('kiosk_kapsul_hidup') || url.includes('kiosk_kulinari_pasirmas') || url.includes('kiosk_modular_kbelia.jpg')) {
+  if (url.includes('kiosk_kapsul_hidup') || url.includes('kiosk_kulinari_pasirmas') || /kiosk_modular_kbelia\.(jpg|webp)/i.test(url)) {
     return 'media-kiosk-retail-fnb';
   }
   if (url.includes('kiosk_modular_kbelia_1793924253417')) {
@@ -513,17 +513,73 @@ export function getMediaIdForUrl(url?: string): string | null {
   return null;
 }
 
+export function getCategoryFallbackImage(
+  fallbackType: 'kiosk' | 'program' | 'event' | 'business' | 'b2b' | 'avatar' | 'product' = 'kiosk'
+): string {
+  switch (fallbackType) {
+    case 'avatar':
+      return avatarBeliaFaizulImg;
+    case 'program':
+      return programGeranInkubasiImg;
+    case 'event':
+      return acaraKarnivalBeliaImg;
+    case 'b2b':
+      return b2bSambalPesImg;
+    case 'business':
+      return cleanBazarKomunitiImg;
+    case 'product':
+      return cleanKopiNissemImg;
+    case 'kiosk':
+    default:
+      return kioskKosongRetailFnbImg;
+  }
+}
+
 export function resolveMediaUrl(url?: string): string {
   if (!url) return '';
   if (url.startsWith('data:image/')) return url;
-  const mediaId = getMediaIdForUrl(url);
+  const cleaned = url.replace('/public/assets/generated', '/assets/generated').trim();
+  const mediaId = getMediaIdForUrl(cleaned);
   if (mediaId) {
     const cached = hydratedDataUrlByMediaId.get(mediaId);
     if (cached) return cached;
     const localSrc = mediaIdToSourceMap.get(mediaId);
     if (localSrc) return localSrc;
   }
-  return url;
+  // Safe backward compatibility for any saved records referencing .webp/.jpeg/.png under /assets/generated/
+  if (/^\/assets\/generated\/.+\.(webp|jpeg|png|jpg)$/i.test(cleaned)) {
+    return cleaned.replace(/\.(webp|jpeg|png)$/i, '.jpg');
+  }
+  // Map stale /src/assets/images/ or hashed /assets/ paths referencing known active filenames
+  if (/^\/(src\/assets\/images|assets)\//.test(cleaned)) {
+    if (cleaned.includes('kiosk_kosong_servis_info')) return kioskKosongServisInfoImg;
+    if (cleaned.includes('kiosk_kosong_pameran_popup')) return kioskKosongPameranPopupImg;
+    if (cleaned.includes('kiosk_kosong_agro_segar')) return kioskKosongAgroSegarImg;
+    if (cleaned.includes('kiosk_kosong_retail_fnb')) return kioskKosongRetailFnbImg;
+    if (cleaned.includes('avatar_belia_aisyah')) return avatarBeliaAisyahImg;
+    if (cleaned.includes('avatar_belia_faizul')) return avatarBeliaFaizulImg;
+    if (cleaned.includes('avatar_belia_daniel')) return avatarBeliaDanielImg;
+    if (cleaned.includes('avatar_belia_mei')) return avatarBeliaMeiImg;
+    if (cleaned.includes('avatar_mentor_harun')) return avatarMentorHarunImg;
+    if (cleaned.includes('avatar_mentor_salma')) return avatarMentorSalmaImg;
+    if (cleaned.includes('portrait_mentor_khairul')) return portraitMentorKhairulImg;
+    if (cleaned.includes('portrait_mentor_norazila')) return portraitMentorNorazilaImg;
+    if (cleaned.includes('portrait_mentor_zulkarnain')) return portraitMentorZulkarnainImg;
+    if (cleaned.includes('portrait_mentor_farah')) return portraitMentorFarahImg;
+    if (cleaned.includes('portrait_mentor_shahril')) return portraitMentorShahrilImg;
+    if (cleaned.includes('b2b_kopi_sangai')) return b2bKopiSangaiImg;
+    if (cleaned.includes('b2b_batik_seragam')) return b2bBatikSeragamImg;
+    if (cleaned.includes('clean_bazar_komuniti')) return cleanBazarKomunitiImg;
+    if (cleaned.includes('clean_mentor_session')) return cleanMentorSessionImg;
+    if (cleaned.includes('clean_kopi_nissem')) return cleanKopiNissemImg;
+    if (cleaned.includes('clean_batik_canting')) return cleanBatikCantingImg;
+    if (cleaned.includes('clean_madu_kelulut')) return cleanMaduKelulutImg;
+    if (cleaned.includes('clean_sambal_pes')) return cleanSambalPesImg;
+    if (cleaned.includes('clean_kraf_artisan')) return cleanKrafArtisanImg;
+    if (cleaned.includes('unique_portrait_belia_m')) return uniquePortraitBeliaMImg;
+    if (cleaned.includes('unique_portrait_belia_f')) return uniquePortraitBeliaFImg;
+  }
+  return cleaned;
 }
 
 export const isLegacyProductSlotImage = (url?: string): boolean => {

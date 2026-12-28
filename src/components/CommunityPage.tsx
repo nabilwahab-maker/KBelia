@@ -589,9 +589,9 @@ export const CommunityPage: React.FC<CommunityPageProps> = ({
         <div className="space-y-3">
           {/* Compact Featured Topic Card */}
           <article
-            style={{ '--stagger': 0 } as React.CSSProperties}
+            style={{ '--stagger': 0, '--kbelia-sheen-duration': '12s' } as React.CSSProperties}
             onClick={() => setSelectedPostId(featuredPost.id)}
-            className="animate-dashboard-card group relative rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 hover:border-slate-300 dark:hover:border-zinc-500 overflow-hidden shadow-2xs transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md cursor-pointer"
+            className="animate-dashboard-card kbelia-motion-sheen-card group relative rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 hover:border-slate-300 dark:hover:border-zinc-500 overflow-hidden shadow-2xs transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md cursor-pointer"
           >
             <div className="p-3.5 sm:p-4 space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">

@@ -177,7 +177,7 @@ export const ImageDropzone: React.FC<ImageDropzoneProps> = ({
             alt={isEn ? 'Image preview' : 'Pratonton Imej'}
             width={640}
             height={360}
-            decoding="async"
+            loading="eager" decoding="sync"
             className="w-full h-full object-cover group-hover:scale-102 transition-transform duration-300"
           />
           <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">

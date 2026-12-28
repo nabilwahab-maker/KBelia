@@ -453,8 +453,20 @@ export const CapsuleGrid: React.FC<CapsuleGridProps> = ({
                         onSelectSlot(slot);
                       }
                     }}
-                    className={`p-3.5 sm:px-5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 cursor-pointer transition-colors hover:bg-slate-50/80 dark:hover:bg-zinc-800/40 ${
-                      myBooking ? 'bg-emerald-50/40 dark:bg-emerald-950/20' : ''
+                    style={
+                      isAvailable && !myBooking
+                        ? ({
+                            '--kbelia-sheen-delay': `${(slot.code?.charCodeAt(0) || 0) % 5 * 1.4}s`,
+                            '--kbelia-sheen-duration': '10.5s'
+                          } as React.CSSProperties)
+                        : undefined
+                    }
+                    className={`relative p-3.5 sm:px-5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 cursor-pointer transition-colors hover:bg-slate-50/80 dark:hover:bg-zinc-800/40 ${
+                      myBooking
+                        ? 'kbelia-motion-active-edge bg-emerald-50/40 dark:bg-emerald-950/20'
+                        : isAvailable
+                          ? 'kbelia-motion-sheen-card kbelia-motion-sheen-emerald'
+                          : ''
                     }`}
                   >
                     <div className="flex items-center gap-3.5 min-w-0 flex-1">

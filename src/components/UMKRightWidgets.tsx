@@ -33,7 +33,7 @@ export const UMKRightWidgets: React.FC<UMKRightWidgetsProps> = ({
       {/* 1. PENGUMUMAN RASMI (ALERT BOX) */}
       <div
         style={{ '--stagger': 1 } as React.CSSProperties}
-        className="animate-dashboard-card bg-white dark:bg-slate-800 rounded-2xl border border-slate-300 dark:border-slate-600 p-5 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md w-full min-w-0 overflow-hidden"
+        className="animate-dashboard-card kbelia-motion-active-edge bg-white dark:bg-slate-800 rounded-2xl border border-slate-300 dark:border-slate-600 p-5 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md w-full min-w-0 overflow-hidden"
       >
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2.5 text-sm font-bold text-black dark:text-white">

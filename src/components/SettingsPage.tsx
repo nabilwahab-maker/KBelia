@@ -982,9 +982,10 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
           {/* Profile Identity & Avatar Card */}
           <div
             style={{ '--stagger': 0 } as React.CSSProperties}
-            className={`animate-dashboard-card p-5 rounded-2xl border shadow-2xs space-y-4 transition-colors ${roleTheme.surfaceClass}`}
+            className={`animate-dashboard-card relative overflow-hidden p-5 rounded-2xl border shadow-2xs space-y-4 transition-colors ${roleTheme.surfaceClass}`}
           >
-            <div className="flex flex-col items-center text-center space-y-3">
+            <div className="kbelia-motion-aurora-drift" aria-hidden="true" />
+            <div className="relative z-10 flex flex-col items-center text-center space-y-3">
               <div className="relative">
                 <div
                   className={`w-24 h-24 rounded-full overflow-hidden border-2 ring-4 ring-black/[0.04] dark:ring-white/[0.05] ${roleTheme.dividerClass} ${roleTheme.surfaceMutedClass} flex items-center justify-center`}
@@ -1003,7 +1004,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
                       alt={settingsFullName || (isEn ? 'Profile Avatar' : 'Avatar Profil')}
                       width={96}
                       height={96}
-                      decoding="async"
+                      loading="eager" decoding="sync"
                       className="w-full h-full object-cover object-top aspect-square"
                     />
                   ) : (
@@ -1086,7 +1087,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
 
             {/* Integrated Profile Completeness Bar (Youth Only) */}
             {isYouth && (
-              <div className={`pt-4 border-t ${roleTheme.dividerClass} space-y-2.5`}>
+              <div className={`relative z-10 pt-4 border-t ${roleTheme.dividerClass} space-y-2.5`}>
                 <PortalLinearProgress
                   value={completeness.percent}
                   role={dashboardRole}
@@ -1439,7 +1440,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
                                 src={resolvedDraftBanner}
                                 alt={isEn ? bannerPreviewMeta.altEn : bannerPreviewMeta.altMs}
                                 referrerPolicy="no-referrer"
-                                decoding="async"
+                                loading="eager" decoding="sync"
                                 onError={() => setBannerPreviewError(true)}
                                 className="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-[1.01] transition-transform duration-300"
                               />
@@ -1822,7 +1823,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ myBusiness, onRefres
                         alt={isEn ? 'Business Logo' : 'Logo Perniagaan'}
                         width={64}
                         height={64}
-                        decoding="async"
+                        loading="eager" decoding="sync"
                         className="w-full h-full object-contain p-1 aspect-square"
                       />
                     ) : (

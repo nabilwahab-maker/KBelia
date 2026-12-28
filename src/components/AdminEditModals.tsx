@@ -1731,7 +1731,7 @@ export const ManageBusinessProductsModal: React.FC<ManageBusinessProductsModalPr
                       alt={prod.name}
                       width={80}
                       height={80}
-                      decoding="async"
+                      loading="eager" decoding="sync"
                       className={`w-20 h-20 rounded-xl object-cover border shrink-0 ${adminTheme.dividerClass}`}
                     />
                     <div className="min-w-0">

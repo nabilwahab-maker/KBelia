@@ -250,7 +250,8 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
             aria-label={isEn ? 'Featured Business Spotlight' : 'Sorotan Perniagaan Pilihan'}
             onMouseEnter={() => setIsSpotlightPaused(true)}
             onMouseLeave={() => setIsSpotlightPaused(false)}
-            className={`rounded-2xl border overflow-hidden shadow-2xs transition-colors ${roleTheme.surfaceClass}`}
+            style={{ '--kbelia-sheen-duration': '12s' } as React.CSSProperties}
+            className={`kbelia-motion-sheen-card rounded-2xl border overflow-hidden shadow-2xs transition-colors ${roleTheme.surfaceClass}`}
           >
             <div className="relative">
               <AnimatePresence mode="wait">
@@ -689,7 +690,7 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
                           alt={biz.ownerName || displayBiz.businessName}
                           width={88}
                           height={88}
-                          decoding="async"
+                          loading="eager" decoding="sync"
                           className="w-20 h-20 sm:w-22 sm:h-22 rounded-xl object-cover object-top shrink-0 border border-slate-200 dark:border-zinc-700 bg-slate-100 dark:bg-zinc-800"
                         />
 

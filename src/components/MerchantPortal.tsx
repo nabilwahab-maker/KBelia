@@ -146,16 +146,18 @@ const ProductRowThumbnail: React.FC<{ src?: string; alt: string; compact?: boole
   alt,
   compact = false
 }) => {
-  const [hasError, setHasError] = useState(false);
+  const [failedStage, setFailedStage] = useState<0 | 1 | 2>(0);
 
   React.useEffect(() => {
-    setHasError(false);
+    setFailedStage(0);
   }, [src]);
 
-  const resolvedSrc = src ? resolveMediaUrl(src) : '';
+  const primarySrc = src ? resolveMediaUrl(src) : '';
+  const fallbackSrc = resolveMediaUrl(DEFAULT_PRODUCT_IMAGE);
+  const resolvedSrc = failedStage === 0 && primarySrc ? primarySrc : fallbackSrc;
   const sizeClass = compact ? 'w-20 h-20 rounded-xl' : 'w-24 h-24 rounded-xl';
 
-  if (!resolvedSrc || hasError) {
+  if (!resolvedSrc || failedStage >= 2) {
     return (
       <div className={`${sizeClass} bg-slate-100 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 flex items-center justify-center shrink-0 text-black/40 dark:text-white/40`}>
         <ShoppingBag className={compact ? 'w-4 h-4' : 'w-6 h-6'} />
@@ -169,9 +171,10 @@ const ProductRowThumbnail: React.FC<{ src?: string; alt: string; compact?: boole
       alt={alt}
       width={compact ? 80 : 96}
       height={compact ? 80 : 96}
-      decoding="async"
+      loading="eager"
+      decoding="sync"
       referrerPolicy="no-referrer"
-      onError={() => setHasError(true)}
+      onError={() => setFailedStage((prev) => (prev === 0 && primarySrc && primarySrc !== fallbackSrc ? 1 : 2))}
       className={`${sizeClass} object-cover bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 shrink-0`}
     />
   );
@@ -3260,7 +3263,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                                       alt={dispActiveProduct.name}
                                       width={640}
                                       height={208}
-                                      decoding="async"
+                                      loading="eager" decoding="sync"
                                       referrerPolicy="no-referrer"
                                       className="w-full h-52 object-cover"
                                     />
@@ -3570,7 +3573,7 @@ export const MerchantPortal: React.FC<MerchantPortalProps> = ({
                                 alt={dispActiveProduct.name}
                                 width={640}
                                 height={208}
-                                decoding="async"
+                                loading="eager" decoding="sync"
                                 referrerPolicy="no-referrer"
                                 className="w-full h-52 object-cover"
                               />

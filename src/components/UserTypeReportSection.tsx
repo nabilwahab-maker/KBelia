@@ -460,8 +460,9 @@ export const UserTypeReportSection: React.FC<UserTypeReportSectionProps> = ({
   return (
     <section className={`relative overflow-hidden rounded-2xl border backdrop-blur-xs transition-colors ${adminTheme.surfaceClass}`}>
       {/* Header */}
-      <div className={`px-4 py-4 sm:px-5 border-b ${adminTheme.dividerClass}`}>
-        <div className="flex items-center gap-2.5">
+      <div className={`relative overflow-hidden px-4 py-4 sm:px-5 border-b ${adminTheme.dividerClass}`}>
+        <div className="kbelia-motion-aurora-drift" aria-hidden="true" />
+        <div className="relative z-10 flex items-center gap-2.5">
           <CardHeaderSvgEmblem kind="roleReport" role="admin" className="w-8 h-8" />
           <h3 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-[#F5F2EC] tracking-tight">
             {isEn ? 'User Summary by Role' : 'Ringkasan Pengguna Mengikut Peranan'}

@@ -45,8 +45,14 @@ const MetricCell: React.FC<{
     <Tag
       type={item.onClick ? 'button' : undefined}
       onClick={item.onClick}
-      style={{ '--stagger': index } as React.CSSProperties}
-      className={`animate-dashboard-card group relative px-4 py-3.5 text-left transition-colors duration-200 flex flex-col justify-start gap-2 min-w-0 ${
+      style={
+        {
+          '--stagger': index,
+          '--kbelia-sheen-delay': `${index * 2.2}s`,
+          '--kbelia-sheen-duration': '11s'
+        } as React.CSSProperties
+      }
+      className={`animate-dashboard-card kbelia-motion-sheen-card group relative px-4 py-3.5 text-left transition-colors duration-200 flex flex-col justify-start gap-2 min-w-0 ${
         item.onClick
           ? 'cursor-pointer hover:bg-black/[0.025] dark:hover:bg-white/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-current'
           : ''

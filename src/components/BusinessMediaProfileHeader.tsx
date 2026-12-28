@@ -226,7 +226,7 @@ export const BusinessMediaProfileHeader: React.FC<BusinessMediaProfileHeaderProp
               alt={isEn ? 'Premises Banner' : 'Banner Premis'}
               width={960}
               height={208}
-              decoding="async"
+              loading="eager" decoding="sync"
               referrerPolicy="no-referrer"
               onError={() => setBannerImgError(true)}
               className="w-full h-full object-cover group-hover:scale-[1.01] transition-transform duration-300"
@@ -257,7 +257,9 @@ export const BusinessMediaProfileHeader: React.FC<BusinessMediaProfileHeaderProp
             </div>
           </>
         ) : (
-          <div className="flex flex-col items-center justify-center gap-1.5 pb-4 sm:pb-0">
+          <>
+            <div className="kbelia-motion-aurora-drift" aria-hidden="true" />
+            <div className="relative z-10 flex flex-col items-center justify-center gap-1.5 pb-4 sm:pb-0">
             <div className="w-10 h-10 rounded-xl bg-white dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 flex items-center justify-center text-slate-700 dark:text-stone-200 shadow-2xs">
               <ImageIcon className="w-5 h-5" />
             </div>
@@ -268,6 +270,7 @@ export const BusinessMediaProfileHeader: React.FC<BusinessMediaProfileHeaderProp
               {isEn ? 'Click or drag premises image here' : 'Klik atau seret gambar premis ke sini'}
             </span>
           </div>
+          </>
         )}
       </div>
 
@@ -314,7 +317,7 @@ export const BusinessMediaProfileHeader: React.FC<BusinessMediaProfileHeaderProp
                 alt={isEn ? 'Business Logo' : 'Logo Perniagaan'}
                 width={112}
                 height={112}
-                decoding="async"
+                loading="eager" decoding="sync"
                 referrerPolicy="no-referrer"
                 onError={() => setLogoImgError(true)}
                 className="w-full h-full object-cover"

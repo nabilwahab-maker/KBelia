@@ -693,7 +693,7 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
                       {item.isActive && (
                         <span
                           aria-hidden="true"
-                          className={`absolute left-1 top-1/2 -translate-y-1/2 w-1 h-5 rounded-full ${roleTheme.progressFillClass}`}
+                          className={`absolute left-1 top-1/2 -translate-y-1/2 w-1 h-5 rounded-full kbelia-motion-nav-glow ${roleTheme.progressFillClass}`}
                         />
                       )}
                       <div className="flex items-center gap-2.5 min-w-0">
@@ -731,7 +731,7 @@ export const UMKSidebar: React.FC<UMKSidebarProps> = ({
           {activeTab === 'settings' && (
             <span
               aria-hidden="true"
-              className={`absolute left-1 top-1/2 -translate-y-1/2 w-1 h-5 rounded-full ${roleTheme.progressFillClass}`}
+              className={`absolute left-1 top-1/2 -translate-y-1/2 w-1 h-5 rounded-full kbelia-motion-nav-glow ${roleTheme.progressFillClass}`}
             />
           )}
           <div className="flex items-center gap-2.5 min-w-0">

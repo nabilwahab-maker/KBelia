@@ -1097,7 +1097,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
               <section
                 aria-label={isEn ? 'Booked Kiosk' : 'Kiosk Ditempah'}
                 style={{ '--stagger': 0 } as React.CSSProperties}
-                className="animate-dashboard-card rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 p-5 sm:p-6 shadow-2xs transition-all hover:shadow-md"
+                className="animate-dashboard-card kbelia-motion-active-edge rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 p-5 sm:p-6 shadow-2xs transition-all hover:shadow-md"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-3.5 border-b border-slate-200 dark:border-zinc-700">
                   <div className="flex items-center gap-2 text-xs font-bold text-black/60 dark:text-white/65">
@@ -1167,6 +1167,84 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                     </span>
                   </div>
                 </div>
+
+                {/* 5-Step Kiosk Activation Timeline & Clear Next Step */}
+                {(() => {
+                  const isApproved = activeBooking.status === 'approved';
+                  const isSigned = Boolean(activeBooking.tenancySigned);
+                  const isActivated = isApproved && isSigned && activePaid;
+                  const steps = [
+                    { key: 'apply', label: isEn ? 'Submitted' : 'Mohon', done: true },
+                    { key: 'review', label: isEn ? 'Approval' : 'Semakan', done: isApproved },
+                    { key: 'sign', label: isEn ? 'Agreement' : 'Tandatangan', done: isApproved && isSigned },
+                    { key: 'pay', label: isEn ? 'Payment' : 'Bayaran', done: isApproved && isSigned && activePaid },
+                    { key: 'active', label: isEn ? 'Active' : 'Aktif', done: isActivated }
+                  ];
+                  const nextIdx = steps.findIndex((s) => !s.done);
+                  const hintText = isActivated
+                    ? isEn
+                      ? 'Your kiosk is active and ready for daily sales recording.'
+                      : 'Kiosk anda sudah aktif dan sedia untuk rekod jualan harian.'
+                    : !isApproved
+                    ? isEn
+                      ? 'Next step: Wait for secretariat approval of your application.'
+                      : 'Langkah seterusnya: Tunggu kelulusan urusetia bagi permohonan anda.'
+                    : !isSigned
+                    ? isEn
+                      ? 'Next step: Sign the digital tenancy agreement to unlock payment.'
+                      : 'Langkah seterusnya: Tandatangan perjanjian sewa digital untuk teruskan ke bayaran.'
+                    : isEn
+                    ? 'Next step: Complete your rental payment to activate this kiosk.'
+                    : 'Langkah seterusnya: Jelaskan bayaran sewa untuk mengaktifkan kiosk ini.';
+
+                  return (
+                    <div className="mt-3.5 rounded-xl bg-slate-50/90 dark:bg-zinc-800/60 border border-slate-200/80 dark:border-zinc-700/80 p-3 space-y-2">
+                      <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
+                        {steps.map((st, idx) => {
+                          const isCurrent = idx === nextIdx;
+                          return (
+                            <React.Fragment key={st.key}>
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                <span
+                                  className={`w-5 h-5 rounded-full text-[11px] font-extrabold inline-flex items-center justify-center border transition-colors ${
+                                    st.done
+                                      ? 'bg-emerald-600 text-white border-emerald-600'
+                                      : isCurrent
+                                      ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border-amber-500 ring-2 ring-amber-400/35'
+                                      : 'bg-white dark:bg-zinc-900 text-black/45 dark:text-white/45 border-slate-300 dark:border-zinc-600'
+                                  }`}
+                                >
+                                  {st.done ? <Check className="w-3 h-3 stroke-[3]" /> : idx + 1}
+                                </span>
+                                <span
+                                  className={`text-xs font-bold whitespace-nowrap ${
+                                    st.done
+                                      ? 'text-emerald-800 dark:text-emerald-300'
+                                      : isCurrent
+                                      ? 'text-amber-900 dark:text-amber-200'
+                                      : 'text-black/50 dark:text-white/50'
+                                  }`}
+                                >
+                                  {st.label}
+                                </span>
+                              </div>
+                              {idx < steps.length - 1 && (
+                                <div
+                                  className={`h-0.5 flex-1 min-w-[14px] rounded-full ${
+                                    st.done ? 'bg-emerald-500' : 'bg-slate-200 dark:bg-zinc-700'
+                                  }`}
+                                />
+                              )}
+                            </React.Fragment>
+                          );
+                        })}
+                      </div>
+                      <p className="text-xs font-semibold text-black/75 dark:text-white/80 leading-snug">
+                        {hintText}
+                      </p>
+                    </div>
+                  );
+                })()}
 
                 <div className="mt-4 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
                   <div className="flex flex-col sm:flex-row sm:items-center gap-4 min-w-0 flex-1">

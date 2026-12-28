@@ -25,7 +25,7 @@ import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { AcronymText } from './TypographyPrimitives';
 import { useModalDismiss } from '../hooks/useModalDismiss';
 import { CardHeaderSvgEmblem } from './PortalSvgArtwork';
-import { resolveMediaUrl } from '../utils/visualAssets';
+import { getCategoryFallbackImage, resolveMediaUrl } from '../utils/visualAssets';
 
 interface NewsPageProps {
   newsItems: PortalNews[];
@@ -38,10 +38,12 @@ const NewsImage: React.FC<{
   alt: string;
   className?: string;
 }> = ({ src, alt, className = 'w-full h-full object-cover' }) => {
-  const [failed, setFailed] = useState(false);
-  const resolvedSrc = src ? resolveMediaUrl(src) : '';
+  const [failedStage, setFailedStage] = useState<0 | 1 | 2>(0);
+  const primarySrc = src ? resolveMediaUrl(src) : '';
+  const fallbackSrc = getCategoryFallbackImage('business');
+  const resolvedSrc = failedStage === 0 && primarySrc ? primarySrc : fallbackSrc;
 
-  if (!resolvedSrc || failed) {
+  if (!resolvedSrc || failedStage >= 2) {
     return (
       <div className="w-full h-full bg-gradient-to-br from-slate-100 via-amber-50 to-slate-200 dark:from-zinc-900 dark:via-zinc-800 dark:to-zinc-900 flex items-center justify-center p-4">
         <Newspaper className="w-8 h-8 text-black/45 dark:text-white/45" />
@@ -55,9 +57,10 @@ const NewsImage: React.FC<{
       alt={alt}
       width={800}
       height={450}
-      decoding="async"
+      loading="eager"
+      decoding="sync"
       referrerPolicy="no-referrer"
-      onError={() => setFailed(true)}
+      onError={() => setFailedStage((prev) => (prev === 0 && primarySrc && primarySrc !== fallbackSrc ? 1 : 2))}
       className={className}
     />
   );
@@ -258,7 +261,7 @@ export const NewsPage: React.FC<NewsPageProps> = ({
                 <NewsImage
                   src={featuredArticle.imageUrl}
                   alt={featuredArticle.title}
-                  className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                  className="kbelia-motion-ken-burns-soft w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
                 />
               </div>
 

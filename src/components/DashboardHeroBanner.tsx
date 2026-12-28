@@ -156,6 +156,7 @@ export const DashboardHeroBanner: React.FC<DashboardHeroBannerProps> = ({
       >
         {role === 'belia' && (
           <>
+            <div className="kbelia-motion-aurora-drift" aria-hidden="true" />
             <div className="pointer-events-none absolute -top-16 -left-10 w-56 h-56 rounded-full bg-emerald-500/12 dark:bg-emerald-500/16 blur-3xl" aria-hidden="true" />
             <div className="pointer-events-none absolute -bottom-16 right-6 w-52 h-52 rounded-full bg-amber-400/14 dark:bg-[#E5B85C]/12 blur-3xl" aria-hidden="true" />
           </>
@@ -211,14 +212,15 @@ export const DashboardHeroBanner: React.FC<DashboardHeroBannerProps> = ({
   return (
     <div
       id={id}
-      className={`relative overflow-hidden rounded-2xl border shadow-sm min-h-[158px] sm:min-h-[176px] p-5 sm:p-6 flex items-center transition-all duration-300 ${bannerMeta.baseBgClass} ${bannerMeta.borderClass} ${className}`}
+      style={{ '--kbelia-sheen-duration': '14s' } as React.CSSProperties}
+      className={`kbelia-motion-sheen-card relative overflow-hidden rounded-2xl border shadow-sm min-h-[158px] sm:min-h-[176px] p-5 sm:p-6 flex items-center transition-all duration-300 ${bannerMeta.baseBgClass} ${bannerMeta.borderClass} ${className}`}
     >
       {/* Full-Width User Banner Photograph */}
       <img
         src={resolvedBannerUrl}
         alt={isMs ? bannerMeta.altMs : bannerMeta.altEn}
         referrerPolicy="no-referrer"
-        decoding="async"
+        loading="eager" decoding="sync"
         onError={() => setImgFailed(true)}
         className="pointer-events-none select-none absolute inset-0 w-full h-full object-cover object-center"
       />

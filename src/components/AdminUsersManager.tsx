@@ -524,7 +524,7 @@ export const AdminUsersManager: React.FC<AdminUsersManagerProps> = ({ onRefresh 
               alt={u.fullName}
               width={28}
               height={28}
-              decoding="async"
+              loading="eager" decoding="sync"
               className={`w-7 h-7 rounded-lg object-cover object-top border shrink-0 ${adminTheme.dividerClass}`}
             />
             <div className="min-w-0">
@@ -819,7 +819,7 @@ export const AdminUsersManager: React.FC<AdminUsersManagerProps> = ({ onRefresh 
                   alt={u.fullName}
                   width={44}
                   height={44}
-                  decoding="async"
+                  loading="eager" decoding="sync"
                   className={`w-11 h-11 rounded-xl object-cover object-top border shrink-0 ${adminTheme.dividerClass}`}
                 />
                 <div className="min-w-0 flex-1 space-y-1">
@@ -875,7 +875,7 @@ export const AdminUsersManager: React.FC<AdminUsersManagerProps> = ({ onRefresh 
                       alt={selectedUser.fullName}
                       width={56}
                       height={56}
-                      decoding="async"
+                      loading="eager" decoding="sync"
                       className={`w-14 h-14 rounded-xl object-cover object-top border ${adminTheme.dividerClass}`}
                     />
                   }
@@ -1014,7 +1014,7 @@ export const AdminUsersManager: React.FC<AdminUsersManagerProps> = ({ onRefresh 
                   alt={selectedUser.fullName}
                   width={48}
                   height={48}
-                  decoding="async"
+                  loading="eager" decoding="sync"
                   className={`w-12 h-12 rounded-xl object-cover object-top border ${adminTheme.dividerClass}`}
                 />
               }

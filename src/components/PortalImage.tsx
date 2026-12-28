@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Building2, Calendar, Award, Store, Megaphone, User } from 'lucide-react';
-import { resolveMediaUrl, subscribePortalMediaCache } from '../utils/visualAssets';
+import { getCategoryFallbackImage, resolveMediaUrl, subscribePortalMediaCache } from '../utils/visualAssets';
 
 interface PortalImageProps {
   src?: string;
@@ -27,16 +27,15 @@ export const PortalImage: React.FC<PortalImageProps> = ({
   alt,
   className = 'w-full h-full object-cover',
   fallbackType = 'kiosk',
-  fallbackLabel,
   aspectRatio,
   width,
   height,
 }) => {
-  const [hasError, setHasError] = useState(false);
+  const [failedStage, setFailedStage] = useState<0 | 1 | 2>(0);
   const [mediaRevision, setMediaRevision] = useState(0);
 
   useEffect(() => {
-    setHasError(false);
+    setFailedStage(0);
   }, [src]);
 
   useEffect(() => {
@@ -46,7 +45,9 @@ export const PortalImage: React.FC<PortalImageProps> = ({
   }, []);
 
   void mediaRevision;
-  const resolvedSrc = src ? resolveMediaUrl(src) : '';
+  const primarySrc = src ? resolveMediaUrl(src) : '';
+  const fallbackSrc = getCategoryFallbackImage(fallbackType);
+  const displaySrc = failedStage === 0 && primarySrc ? primarySrc : fallbackSrc;
 
   const resolvedAspectRatio =
     aspectRatio ?? (width && height ? undefined : DEFAULT_ASPECT_RATIOS[fallbackType]);
@@ -55,7 +56,7 @@ export const PortalImage: React.FC<PortalImageProps> = ({
     ? { aspectRatio: resolvedAspectRatio }
     : undefined;
 
-  if (!resolvedSrc || hasError) {
+  if (!displaySrc || failedStage >= 2) {
     const Icon =
       fallbackType === 'program'
         ? Award
@@ -83,15 +84,21 @@ export const PortalImage: React.FC<PortalImageProps> = ({
 
   return (
     <img
-      src={resolvedSrc}
+      src={displaySrc}
       alt={alt}
       width={width}
       height={height}
       style={sizeStyle}
-      decoding="async"
+      loading="eager"
+      decoding="sync"
       draggable={false}
       referrerPolicy="no-referrer"
-      onError={() => setHasError(true)}
+      onError={() => {
+        setFailedStage((prev) => {
+          if (prev === 0 && primarySrc && primarySrc !== fallbackSrc) return 1;
+          return 2;
+        });
+      }}
       className={className}
     />
   );

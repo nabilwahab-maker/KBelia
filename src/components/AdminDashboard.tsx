@@ -3153,7 +3153,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       alt={biz.businessName}
                       width={80}
                       height={80}
-                      decoding="async"
+                      loading="eager" decoding="sync"
                       className={`w-20 h-20 rounded-xl object-cover object-top border shrink-0 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}
                     />
                     <div className="min-w-0 flex-1 space-y-1">
@@ -3209,7 +3209,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                               alt={selectedBusiness.businessName}
                               width={96}
                               height={96}
-                              decoding="async"
+                              loading="eager" decoding="sync"
                               className={`w-24 h-24 rounded-xl object-cover object-top border ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}
                             />
                           }
@@ -4421,7 +4421,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         alt={m.name}
                         width={48}
                         height={48}
-                        decoding="async"
+                        loading="eager" decoding="sync"
                         className={`w-12 h-12 rounded-xl object-cover object-top border shrink-0 ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}
                       />
                       <div className="min-w-0 flex-1 space-y-1">
@@ -4475,7 +4475,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                 alt={displayMentor.name}
                                 width={56}
                                 height={56}
-                                decoding="async"
+                                loading="eager" decoding="sync"
                                 className={`w-14 h-14 rounded-xl object-cover object-top border ${adminTheme.surfaceMutedClass} ${adminTheme.dividerClass}`}
                               />
                             }

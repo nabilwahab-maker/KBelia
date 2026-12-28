@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { 
+  Bookmark,
   Calendar, 
   Clock, 
   Store, 
@@ -31,6 +32,7 @@ import { AcronymText } from './TypographyPrimitives';
 import { Tooltip } from './MotionPrimitives';
 import { localizeEventDisplay, localizeEventCategory, localizeDistrict } from '../utils/i18nHelpers';
 import { useModalDismiss } from '../hooks/useModalDismiss';
+import { useBookmarks } from '../hooks/useBookmarks';
 import { CardHeaderSvgEmblem } from './PortalSvgArtwork';
 import { LivingNumber } from './LivingNumber';
 import { PortalLinearProgress } from './PortalProgressBar';
@@ -105,8 +107,10 @@ export const EventsSection: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [selectedDistrict, setSelectedDistrict] = useState<string>('all');
   const [availabilityFilter, setAvailabilityFilter] = useState<'all' | 'available' | 'full' | 'ended'>('all');
+  const [showSavedOnly, setShowSavedOnly] = useState(false);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [sortBy, setSortBy] = useState<string>(DEFAULT_SORT_VALUE);
+  const { bookmarks, isBookmarked, toggleBookmark } = useBookmarks(user?.uid);
   const [bookedEvents, setBookedEvents] = useState<string[]>(() => {
     if (!user?.uid) return [];
     return loadLocalEventBookings(user.uid)
@@ -214,6 +218,18 @@ export const EventsSection: React.FC = () => {
     [events, language]
   );
 
+  const savedEventCount = localizedEvents.filter((evt) => bookmarks.events.includes(evt.id)).length;
+
+  const handleToggleEventBookmark = (evt: YouthEvent) => {
+    const added = toggleBookmark('events', evt.id);
+    showToast(
+      added
+        ? isEn ? 'Saved to your bookmarks' : 'Disimpan ke senarai'
+        : isEn ? 'Removed from bookmarks' : 'Dibuang daripada simpanan',
+      'success'
+    );
+  };
+
   const filteredEvents = sortRecords(
     localizedEvents.filter((evt, idx) => {
       const rawEvt = events[idx] || evt;
@@ -222,6 +238,7 @@ export const EventsSection: React.FC = () => {
       const ended = isEventEnded(rawEvt.date || evt.date);
       const full = !ended && remaining <= 0;
 
+      if (showSavedOnly && !bookmarks.events.includes(evt.id)) return false;
       const matchCat = selectedCategory === 'all' || evt.category === selectedCategory;
       const matchDist = selectedDistrict === 'all' || evt.district === selectedDistrict;
       const matchAvailability =
@@ -266,6 +283,7 @@ export const EventsSection: React.FC = () => {
     selectedCategory,
     selectedDistrict,
     availabilityFilter,
+    showSavedOnly,
     sortBy,
     filteredEvents.length
   ]);
@@ -274,6 +292,7 @@ export const EventsSection: React.FC = () => {
     (selectedCategory !== 'all' ? 1 : 0) +
     (selectedDistrict !== 'all' ? 1 : 0) +
     (availabilityFilter !== 'all' ? 1 : 0) +
+    (showSavedOnly ? 1 : 0) +
     (sortBy !== DEFAULT_SORT_VALUE ? 1 : 0);
 
   // Compute Main Featured Event (nearest open event still accepting stall bookings) & 3 nearest upcoming highlights
@@ -338,8 +357,8 @@ export const EventsSection: React.FC = () => {
           <div className="space-y-3">
             {/* 1. Compact Horizontal Featured Event */}
             <div
-              style={{ '--stagger': 0 } as React.CSSProperties}
-              className="animate-dashboard-card group relative rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 hover:border-blue-400/80 dark:hover:border-blue-500/70 shadow-2xs overflow-hidden transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md"
+              style={{ '--stagger': 0, '--kbelia-sheen-duration': '11.5s' } as React.CSSProperties}
+              className="animate-dashboard-card kbelia-motion-sheen-card kbelia-motion-sheen-emerald group relative rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 hover:border-blue-400/80 dark:hover:border-blue-500/70 shadow-2xs overflow-hidden transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md"
             >
               <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
                 {/* Medium Thumbnail Left */}
@@ -363,7 +382,7 @@ export const EventsSection: React.FC = () => {
                       <span className="text-black/30 dark:text-white/30" aria-hidden="true">·</span>
                       <span className="tabular-nums text-black/70 dark:text-white/75">{featuredEvent.date}</span>
                       <span className="text-black/30 dark:text-white/30" aria-hidden="true">·</span>
-                      <span className={
+                      <span className={`inline-flex items-center gap-1.5 ${
                         isFeaturedBooked
                           ? 'text-emerald-700 dark:text-emerald-400'
                           : featuredEnded
@@ -371,7 +390,13 @@ export const EventsSection: React.FC = () => {
                           : featuredFull
                           ? 'text-rose-700 dark:text-rose-400'
                           : 'text-emerald-700 dark:text-emerald-400'
-                      }>
+                      }`}>
+                        {!isFeaturedBooked && !featuredEnded && !featuredFull && (
+                          <span
+                            className="kbelia-motion-live-ring w-1.5 h-1.5 rounded-full bg-current shrink-0"
+                            aria-hidden="true"
+                          />
+                        )}
                         {isFeaturedBooked
                           ? (isEn ? 'Booked' : 'Ditempah')
                           : featuredEnded
@@ -659,12 +684,29 @@ export const EventsSection: React.FC = () => {
             setSelectedCategory('all');
             setSelectedDistrict('all');
             setAvailabilityFilter('all');
+            setShowSavedOnly(false);
             setSortBy(DEFAULT_SORT_VALUE);
           }}
           sortOptions={sortOptions}
           sortValue={sortBy}
           onSortChange={setSortBy}
           sortLabel={isEn ? 'Sort By' : 'Susun Mengikut'}
+          rightSlot={
+            <button
+              type="button"
+              onClick={() => setShowSavedOnly((prev) => !prev)}
+              aria-pressed={showSavedOnly}
+              className={`min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-bold border inline-flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer ${
+                showSavedOnly
+                  ? 'bg-emerald-600 text-white border-emerald-600 shadow-2xs'
+                  : 'bg-white dark:bg-zinc-900 text-slate-700 dark:text-zinc-200 border-slate-200 dark:border-zinc-700 hover:bg-slate-50 dark:hover:bg-zinc-800'
+              }`}
+            >
+              <Bookmark className={`w-3.5 h-3.5 shrink-0 ${showSavedOnly ? 'fill-current' : ''}`} />
+              <span>{isEn ? 'Saved' : 'Disimpan'}</span>
+              <span className="tabular-nums">({savedEventCount})</span>
+            </button>
+          }
           filterContent={
             <>
               <div>
@@ -730,7 +772,13 @@ export const EventsSection: React.FC = () => {
           <div className="text-center py-12 px-4">
             <Calendar className="w-10 h-10 text-black/35 dark:text-white/35 mx-auto mb-3" />
             <p className="text-sm font-bold text-black dark:text-white">
-              {isEn ? 'No events match your filter' : 'Tiada acara sepadan ditemui'}
+              {showSavedOnly
+                ? isEn
+                  ? 'No saved events yet'
+                  : 'Tiada acara yang disimpan lagi'
+                : isEn
+                ? 'No events match your filter'
+                : 'Tiada acara sepadan ditemui'}
             </p>
           </div>
         ) : (
@@ -795,6 +843,23 @@ export const EventsSection: React.FC = () => {
                     </div>
 
                     <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                      <button
+                        type="button"
+                        onClick={() => handleToggleEventBookmark(evt)}
+                        aria-label={
+                          isBookmarked('events', evt.id)
+                            ? isEn ? 'Remove bookmark' : 'Buang simpanan'
+                            : isEn ? 'Save event' : 'Simpan acara'
+                        }
+                        aria-pressed={isBookmarked('events', evt.id)}
+                        className={`w-9 h-9 rounded-xl border inline-flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
+                          isBookmarked('events', evt.id)
+                            ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-400'
+                            : 'bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-700 text-slate-500 dark:text-zinc-400 hover:text-emerald-600 dark:hover:text-emerald-400'
+                        }`}
+                      >
+                        <Bookmark className={`w-4 h-4 ${isBookmarked('events', evt.id) ? 'fill-current' : ''}`} />
+                      </button>
                       <button
                         type="button"
                         onClick={() => !bookingBlocked && handleBookBooth(evt)}

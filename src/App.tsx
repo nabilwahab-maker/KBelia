@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, Suspense, lazy } from 'react';
 import { MotionConfig } from 'motion/react';
 import { TooltipGroupProvider } from './components/MotionPrimitives';
 import { 
@@ -97,40 +97,43 @@ import { UMKSidebar } from './components/UMKSidebar';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { UMKHomeFeed } from './components/UMKHomeFeed';
 import { UMKRightWidgets } from './components/UMKRightWidgets';
-import { CapsuleGrid } from './components/CapsuleGrid';
-import { DirectorySection } from './components/DirectorySection';
-import { ProgramsSection } from './components/ProgramsSection';
-import { EventsSection } from './components/EventsSection';
-import { B2BMarketSection } from './components/B2BMarketSection';
-import { MerchantPortal } from './components/MerchantPortal';
-import { MentorPortal } from './components/MentorPortal';
-import { AdminDashboard } from './components/AdminDashboard';
-import { NewsPage } from './components/NewsPage';
-import { CommunityPage } from './components/CommunityPage';
 import { DashboardBannerHeader } from './components/DashboardBannerHeader';
 import { PageSkeleton } from './components/PageSkeleton';
-import { SettingsPage } from './components/SettingsPage';
 import { LoginPage } from './components/LoginPage';
 import { RegisterPage } from './components/RegisterPage';
 import { LandingPage } from './components/LandingPage';
-import { KioskBookingPage, KioskPageView } from './components/KioskBookingPage';
+import type { KioskPageView } from './components/KioskBookingPage';
 import { getRoleTheme } from './utils/roleTheme';
-import { CapsuleTenantDetailModal } from './components/CapsuleTenantDetailModal';
-import { BusinessDetailModal } from './components/BusinessDetailModal';
-import { GrantModal } from './components/GrantModal';
-import { OfferLetterModal } from './components/OfferLetterModal';
 import { LoginModal } from './components/LoginModal';
-import { DigitalTenancyAgreementModal } from './components/DigitalTenancyAgreementModal';
-import { PublicVerificationModal } from './components/PublicVerificationModal';
-import { PrintFallbackModal } from './components/PrintFallbackModal';
-import { ApplicationStatusDocumentsModal } from './components/ApplicationStatusDocumentsModal';
-import { KioskCashflowModal } from './components/KioskCashflowModal';
-import { MicroLearningAcademyModal } from './components/MicroLearningAcademyModal';
-import { MentorshipPage } from './components/MentorshipPage';
-import { KioskMaintenanceModal } from './components/KioskMaintenanceModal';
 import { isBookingPaid } from './components/KioskOnlinePaymentPanel';
-import { YouthB2BNetworkModal } from './components/YouthB2BNetworkModal';
-import { YouthEventsCalendarModal } from './components/YouthEventsCalendarModal';
+
+const CapsuleGrid = lazy(() => import('./components/CapsuleGrid').then((m) => ({ default: m.CapsuleGrid })));
+const DirectorySection = lazy(() => import('./components/DirectorySection').then((m) => ({ default: m.DirectorySection })));
+const ProgramsSection = lazy(() => import('./components/ProgramsSection').then((m) => ({ default: m.ProgramsSection })));
+const EventsSection = lazy(() => import('./components/EventsSection').then((m) => ({ default: m.EventsSection })));
+const B2BMarketSection = lazy(() => import('./components/B2BMarketSection').then((m) => ({ default: m.B2BMarketSection })));
+const MerchantPortal = lazy(() => import('./components/MerchantPortal').then((m) => ({ default: m.MerchantPortal })));
+const MentorPortal = lazy(() => import('./components/MentorPortal').then((m) => ({ default: m.MentorPortal })));
+const AdminDashboard = lazy(() => import('./components/AdminDashboard').then((m) => ({ default: m.AdminDashboard })));
+const NewsPage = lazy(() => import('./components/NewsPage').then((m) => ({ default: m.NewsPage })));
+const CommunityPage = lazy(() => import('./components/CommunityPage').then((m) => ({ default: m.CommunityPage })));
+const SettingsPage = lazy(() => import('./components/SettingsPage').then((m) => ({ default: m.SettingsPage })));
+const KioskBookingPage = lazy(() => import('./components/KioskBookingPage').then((m) => ({ default: m.KioskBookingPage })));
+const MentorshipPage = lazy(() => import('./components/MentorshipPage').then((m) => ({ default: m.MentorshipPage })));
+
+const CapsuleTenantDetailModal = lazy(() => import('./components/CapsuleTenantDetailModal').then((m) => ({ default: m.CapsuleTenantDetailModal })));
+const BusinessDetailModal = lazy(() => import('./components/BusinessDetailModal').then((m) => ({ default: m.BusinessDetailModal })));
+const GrantModal = lazy(() => import('./components/GrantModal').then((m) => ({ default: m.GrantModal })));
+const OfferLetterModal = lazy(() => import('./components/OfferLetterModal').then((m) => ({ default: m.OfferLetterModal })));
+const DigitalTenancyAgreementModal = lazy(() => import('./components/DigitalTenancyAgreementModal').then((m) => ({ default: m.DigitalTenancyAgreementModal })));
+const PublicVerificationModal = lazy(() => import('./components/PublicVerificationModal').then((m) => ({ default: m.PublicVerificationModal })));
+const ApplicationStatusDocumentsModal = lazy(() => import('./components/ApplicationStatusDocumentsModal').then((m) => ({ default: m.ApplicationStatusDocumentsModal })));
+const KioskCashflowModal = lazy(() => import('./components/KioskCashflowModal').then((m) => ({ default: m.KioskCashflowModal })));
+const MicroLearningAcademyModal = lazy(() => import('./components/MicroLearningAcademyModal').then((m) => ({ default: m.MicroLearningAcademyModal })));
+const KioskMaintenanceModal = lazy(() => import('./components/KioskMaintenanceModal').then((m) => ({ default: m.KioskMaintenanceModal })));
+const YouthB2BNetworkModal = lazy(() => import('./components/YouthB2BNetworkModal').then((m) => ({ default: m.YouthB2BNetworkModal })));
+const YouthEventsCalendarModal = lazy(() => import('./components/YouthEventsCalendarModal').then((m) => ({ default: m.YouthEventsCalendarModal })));
+import { PrintFallbackModal } from './components/PrintFallbackModal';
 import { SessionTimeoutModal } from './components/SessionTimeoutModal';
 import { ToastContainer, showToast } from './components/ToastNotification';
 import { TopProgressBar, triggerTopNavigationProgress } from './components/TopProgressBar';
@@ -597,10 +600,14 @@ function MainApp() {
     return true;
   };
 
-  // Helper to normalize legacy /public/assets paths into /assets
+  // Helper to normalize legacy /public/assets paths and pre-revert .webp extensions into active /assets/generated/*.jpg
   const normalizeAsset = (url?: string, fallback = '') => {
     if (!url) return fallback;
-    return url.replace('/public/assets/generated', '/assets/generated');
+    const cleaned = url.replace('/public/assets/generated', '/assets/generated');
+    if (/^\/assets\/generated\/.+\.(webp|jpeg|png)$/i.test(cleaned)) {
+      return cleaned.replace(/\.(webp|jpeg|png)$/i, '.jpg');
+    }
+    return cleaned;
   };
 
   // 0. Portal Global Settings Listener (Firestore + DemoSync + Cross-Tab)
@@ -2334,6 +2341,19 @@ function MainApp() {
             active={isPageSkeletonVisible}
             transitionKey={`${skeletonTransitionKey}:${activeTab}:${adminSubTab}:${mentorSubTab}:${merchantSubTab}`}
           >
+          <Suspense
+            fallback={
+              <div className="space-y-4 py-2 animate-pulse" aria-busy="true">
+                <div className="h-28 rounded-2xl bg-slate-200/70 dark:bg-zinc-800/70" />
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="h-24 rounded-2xl bg-slate-200/60 dark:bg-zinc-800/60" />
+                  <div className="h-24 rounded-2xl bg-slate-200/60 dark:bg-zinc-800/60" />
+                  <div className="h-24 rounded-2xl bg-slate-200/60 dark:bg-zinc-800/60" />
+                </div>
+                <div className="h-64 rounded-2xl bg-slate-200/50 dark:bg-zinc-800/50" />
+              </div>
+            }
+          >
           {/* Tab Route Content: Home View strictly routed by role */}
           {activeTab === 'home' && (
             <>
@@ -2949,6 +2969,7 @@ function MainApp() {
               />
             </div>
           )}
+          </Suspense>
           </PageSkeleton>
           </div>
         </main>
@@ -2976,144 +2997,159 @@ function MainApp() {
         }}
       />
 
-      {/* Global Modals */}
-      {/* Capsule Tenant & Premises Details Modal */}
-      <CapsuleTenantDetailModal
-        isOpen={isTenantDetailModalOpen}
-        onClose={() => setIsTenantDetailModalOpen(false)}
-        slot={selectedSlotForTenantDetail}
-        businesses={businesses}
-        products={products}
-        onSelectBusiness={(biz) => {
-          setSelectedBusinessForDetail(biz);
-          setIsBusinessDetailModalOpen(true);
-        }}
-        onApplySlot={(slot) => {
-          setIsTenantDetailModalOpen(false);
-          handleOpenBookingForSlot(slot);
-        }}
-      />
+      {/* Global Modals (lazy-loaded & mounted only when opened) */}
+      <Suspense fallback={null}>
+        {isTenantDetailModalOpen && (
+          <CapsuleTenantDetailModal
+            isOpen={isTenantDetailModalOpen}
+            onClose={() => setIsTenantDetailModalOpen(false)}
+            slot={selectedSlotForTenantDetail}
+            businesses={businesses}
+            products={products}
+            onSelectBusiness={(biz) => {
+              setSelectedBusinessForDetail(biz);
+              setIsBusinessDetailModalOpen(true);
+            }}
+            onApplySlot={(slot) => {
+              setIsTenantDetailModalOpen(false);
+              handleOpenBookingForSlot(slot);
+            }}
+          />
+        )}
 
-      <BusinessDetailModal
-        isOpen={isBusinessDetailModalOpen}
-        onClose={() => setIsBusinessDetailModalOpen(false)}
-        business={selectedBusinessForDetail}
-        products={products.filter(p => selectedBusinessForDetail && p.businessId === selectedBusinessForDetail.id)}
-      />
+        {isBusinessDetailModalOpen && (
+          <BusinessDetailModal
+            isOpen={isBusinessDetailModalOpen}
+            onClose={() => setIsBusinessDetailModalOpen(false)}
+            business={selectedBusinessForDetail}
+            products={products.filter(p => selectedBusinessForDetail && p.businessId === selectedBusinessForDetail.id)}
+          />
+        )}
 
-      <GrantModal
-        isOpen={isGrantModalOpen}
-        onClose={handleCloseGrantModal}
-        initialProgramTitle={selectedGrantTitle}
-        initialGrantAmount={selectedGrantAmount}
-        programs={programs}
-        portalSettings={portalSettings}
-        myBusiness={myBusiness}
-        existingGrants={myYouthGrants}
-        onGoToBusinessProfile={() => {
-          handleCloseGrantModal();
-          setMerchantSubTab('profile');
-          navigateWithSkeleton('merchant', 'profile');
-        }}
-        onSuccess={() => {
-          triggerRefresh();
-          handleCloseGrantModal();
-        }}
-      />
+        {isGrantModalOpen && (
+          <GrantModal
+            isOpen={isGrantModalOpen}
+            onClose={handleCloseGrantModal}
+            initialProgramTitle={selectedGrantTitle}
+            initialGrantAmount={selectedGrantAmount}
+            programs={programs}
+            portalSettings={portalSettings}
+            myBusiness={myBusiness}
+            existingGrants={myYouthGrants}
+            onGoToBusinessProfile={() => {
+              handleCloseGrantModal();
+              setMerchantSubTab('profile');
+              navigateWithSkeleton('merchant', 'profile');
+            }}
+            onSuccess={() => {
+              triggerRefresh();
+              handleCloseGrantModal();
+            }}
+          />
+        )}
 
-      <OfferLetterModal
-        isOpen={isOfferLetterOpen}
-        booking={selectedBookingForOffer}
-        slots={enrichedSlots}
-        onClose={() => setIsOfferLetterOpen(false)}
-        onOpenVerification={(refCode) => {
-          if (refCode) setVerificationRefCode(refCode);
-          setIsVerificationModalOpen(true);
-        }}
-      />
+        {isOfferLetterOpen && (
+          <OfferLetterModal
+            isOpen={isOfferLetterOpen}
+            booking={selectedBookingForOffer}
+            slots={enrichedSlots}
+            onClose={() => setIsOfferLetterOpen(false)}
+            onOpenVerification={(refCode) => {
+              if (refCode) setVerificationRefCode(refCode);
+              setIsVerificationModalOpen(true);
+            }}
+          />
+        )}
 
-      {/* 5. Tenancy Agreement Modal */}
-      {selectedBookingForTenancy && (
-        <DigitalTenancyAgreementModal
-          isOpen={isTenancyModalOpen}
-          booking={selectedBookingForTenancy}
-          slots={enrichedSlots}
-          onClose={() => setIsTenancyModalOpen(false)}
-          onAgreementSigned={() => triggerRefresh()}
-        />
-      )}
+        {isTenancyModalOpen && selectedBookingForTenancy && (
+          <DigitalTenancyAgreementModal
+            isOpen={isTenancyModalOpen}
+            booking={selectedBookingForTenancy}
+            slots={enrichedSlots}
+            onClose={() => setIsTenancyModalOpen(false)}
+            onAgreementSigned={() => triggerRefresh()}
+          />
+        )}
 
-      {/* 6. Public QR Verification Modal */}
-      <PublicVerificationModal
-        isOpen={isVerificationModalOpen}
-        defaultRefCode={verificationRefCode}
-        bookings={bookings}
-        businesses={businesses}
-        grantApplications={grantApplications}
-        grantEndorsements={grantEndorsements}
-        onClose={() => setIsVerificationModalOpen(false)}
-      />
+        {isVerificationModalOpen && (
+          <PublicVerificationModal
+            isOpen={isVerificationModalOpen}
+            defaultRefCode={verificationRefCode}
+            bookings={bookings}
+            businesses={businesses}
+            grantApplications={grantApplications}
+            grantEndorsements={grantEndorsements}
+            onClose={() => setIsVerificationModalOpen(false)}
+          />
+        )}
 
-      {/* 7. Application Status & Official Documents Modal */}
-      <ApplicationStatusDocumentsModal
-        isOpen={isStatusDocumentsModalOpen}
-        onClose={() => setIsStatusDocumentsModalOpen(false)}
-        userBooking={myBookings.find(b => b.status === 'pending' || b.status === 'approved') || null}
-        grantApplications={grantApplications.filter(g => g.applicantId === user?.uid || (user?.email && g.applicantEmail.toLowerCase() === user.email.toLowerCase()))}
-        mentorshipRegistrations={mentorshipRegistrations.filter(r => r.applicantId === user?.uid || (user?.email && r.entrepreneurEmail?.toLowerCase() === user.email.toLowerCase()))}
-        onOpenBooking={handleOpenNewBooking}
-        onOpenGrantModal={handleOpenGrantModal}
-        onOpenMentorship={() => {
-          setIsStatusDocumentsModalOpen(false);
-          if (isYouth) navigateWithSkeleton('mentorship');
-        }}
-        onOpenVerification={(refCode) => {
-          const fallbackRef = myBookings[0]
-            ? `KBN-${myBookings[0].slotCode}-${new Date(myBookings[0].createdAt || Date.now()).getFullYear()}-8819`
-            : `REG-${new Date().getFullYear()}-BELIA`;
-          setVerificationRefCode(refCode || fallbackRef);
-          setIsVerificationModalOpen(true);
-        }}
-        onCancelMentorship={(regId) => {
-          const target = mentorshipRegistrations.find(r => r.id === regId);
-          if (target) handleUpdateMentorshipRegistration({ ...target, status: 'cancelled' });
-        }}
-      />
+        {isStatusDocumentsModalOpen && (
+          <ApplicationStatusDocumentsModal
+            isOpen={isStatusDocumentsModalOpen}
+            onClose={() => setIsStatusDocumentsModalOpen(false)}
+            userBooking={myBookings.find(b => b.status === 'pending' || b.status === 'approved') || null}
+            grantApplications={grantApplications.filter(g => g.applicantId === user?.uid || (user?.email && g.applicantEmail.toLowerCase() === user.email.toLowerCase()))}
+            mentorshipRegistrations={mentorshipRegistrations.filter(r => r.applicantId === user?.uid || (user?.email && r.entrepreneurEmail?.toLowerCase() === user.email.toLowerCase()))}
+            onOpenBooking={handleOpenNewBooking}
+            onOpenGrantModal={handleOpenGrantModal}
+            onOpenMentorship={() => {
+              setIsStatusDocumentsModalOpen(false);
+              if (isYouth) navigateWithSkeleton('mentorship');
+            }}
+            onOpenVerification={(refCode) => {
+              const fallbackRef = myBookings[0]
+                ? `KBN-${myBookings[0].slotCode}-${new Date(myBookings[0].createdAt || Date.now()).getFullYear()}-8819`
+                : `REG-${new Date().getFullYear()}-BELIA`;
+              setVerificationRefCode(refCode || fallbackRef);
+              setIsVerificationModalOpen(true);
+            }}
+            onCancelMentorship={(regId) => {
+              const target = mentorshipRegistrations.find(r => r.id === regId);
+              if (target) handleUpdateMentorshipRegistration({ ...target, status: 'cancelled' });
+            }}
+          />
+        )}
 
-      {/* 7b. Kiosk Cashflow & DuitNow QR Modal */}
-      <KioskCashflowModal
-        isOpen={isCashflowModalOpen}
-        onClose={() => setIsCashflowModalOpen(false)}
-        kioskName={myBookings[0]?.slotName || (language === 'en' ? 'K-Belia Modular Kiosk' : 'Kiosk Modular K-Belia')}
-        businessName={myBusiness?.businessName || userProfile?.businessName || (language === 'en' ? 'Your Business' : 'Perniagaan Anda')}
-      />
+        {isCashflowModalOpen && (
+          <KioskCashflowModal
+            isOpen={isCashflowModalOpen}
+            onClose={() => setIsCashflowModalOpen(false)}
+            kioskName={myBookings[0]?.slotName || (language === 'en' ? 'K-Belia Modular Kiosk' : 'Kiosk Modular K-Belia')}
+            businessName={myBusiness?.businessName || userProfile?.businessName || (language === 'en' ? 'Your Business' : 'Perniagaan Anda')}
+          />
+        )}
 
-      {/* 8. Micro-Learning Academy Modal */}
-      <MicroLearningAcademyModal
-        isOpen={isAcademyModalOpen}
-        onClose={() => setIsAcademyModalOpen(false)}
-      />
+        {isAcademyModalOpen && (
+          <MicroLearningAcademyModal
+            isOpen={isAcademyModalOpen}
+            onClose={() => setIsAcademyModalOpen(false)}
+          />
+        )}
 
-      {/* 10. Kiosk Maintenance Modal */}
-      <KioskMaintenanceModal
-        isOpen={isMaintenanceModalOpen}
-        isEligible={!isYouth || Boolean(eligibleReportBooking)}
-        defaultSlotCode={eligibleReportBooking?.slotCode || myBookings[0]?.slotCode || 'CAP-BCH-01'}
-        defaultKioskName={eligibleReportBooking?.slotName || myBookings[0]?.slotName || (language === 'en' ? 'K-Belia Modular Kiosk' : 'Kiosk Modular K-Belia')}
-        onClose={() => setIsMaintenanceModalOpen(false)}
-      />
+        {isMaintenanceModalOpen && (
+          <KioskMaintenanceModal
+            isOpen={isMaintenanceModalOpen}
+            isEligible={!isYouth || Boolean(eligibleReportBooking)}
+            defaultSlotCode={eligibleReportBooking?.slotCode || myBookings[0]?.slotCode || 'CAP-BCH-01'}
+            defaultKioskName={eligibleReportBooking?.slotName || myBookings[0]?.slotName || (language === 'en' ? 'K-Belia Modular Kiosk' : 'Kiosk Modular K-Belia')}
+            onClose={() => setIsMaintenanceModalOpen(false)}
+          />
+        )}
 
-      {/* 11. Youth B2B Matching Modal */}
-      <YouthB2BNetworkModal
-        isOpen={isB2BModalOpen}
-        onClose={() => setIsB2BModalOpen(false)}
-      />
+        {isB2BModalOpen && (
+          <YouthB2BNetworkModal
+            isOpen={isB2BModalOpen}
+            onClose={() => setIsB2BModalOpen(false)}
+          />
+        )}
 
-      {/* 12. Youth Events Calendar Modal */}
-      <YouthEventsCalendarModal
-        isOpen={isEventsModalOpen}
-        onClose={() => setIsEventsModalOpen(false)}
-      />
+        {isEventsModalOpen && (
+          <YouthEventsCalendarModal
+            isOpen={isEventsModalOpen}
+            onClose={() => setIsEventsModalOpen(false)}
+          />
+        )}
+      </Suspense>
 
       <LoginModal />
 

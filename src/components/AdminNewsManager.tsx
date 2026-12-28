@@ -458,7 +458,7 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
                   alt={disp.title}
                   width={36}
                   height={28}
-                  decoding="async"
+                  loading="eager" decoding="sync"
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-cover"
                 />
@@ -1031,7 +1031,7 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
                       alt={dispItem.title}
                       width={80}
                       height={80}
-                      decoding="async"
+                      loading="eager" decoding="sync"
                       referrerPolicy="no-referrer"
                       className="w-full h-full object-cover"
                     />
@@ -1159,7 +1159,7 @@ export const AdminNewsManager: React.FC<AdminNewsManagerProps> = ({
                         alt={dispSelected.title}
                         width={768}
                         height={224}
-                        decoding="async"
+                        loading="eager" decoding="sync"
                         referrerPolicy="no-referrer"
                         className="w-full h-full object-cover"
                       />

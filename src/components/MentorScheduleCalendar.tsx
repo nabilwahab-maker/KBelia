@@ -743,7 +743,7 @@ export const MentorScheduleCalendar: React.FC<MentorScheduleCalendarProps> = ({
                           alt={currentMentor.name}
                           width={28}
                           height={28}
-                          decoding="async"
+                          loading="eager" decoding="sync"
                           referrerPolicy="no-referrer"
                           className="w-7 h-7 rounded-full object-cover object-top ring-2 ring-[#1E40AF] bg-blue-900"
                         />
@@ -1061,7 +1061,7 @@ export const MentorScheduleCalendar: React.FC<MentorScheduleCalendarProps> = ({
                         <div
                           className={`mt-0.5 text-lg font-extrabold tabular-nums leading-tight ${
                             isTodayDay
-                              ? 'inline-flex items-center justify-center w-8 h-8 rounded-xl bg-[#1D4ED8] text-white dark:bg-[#3B82F6] dark:text-[#081226]'
+                              ? 'kbelia-motion-now-line inline-flex items-center justify-center w-8 h-8 rounded-xl bg-[#1D4ED8] text-white dark:bg-[#3B82F6] dark:text-[#081226]'
                               : isSelectedDay
                               ? mentorTheme.accentTextClass
                               : 'text-slate-900 dark:text-[#F1F5F9]'

@@ -115,7 +115,7 @@ export const BusinessDetailModal: React.FC<BusinessDetailModalProps> = ({
             alt={displayBusiness.businessName}
             width={768}
             height={192}
-            decoding="async"
+            loading="eager" decoding="sync"
             className="w-full h-full object-cover"
           />
           <Tooltip side="bottom" content={isEn ? 'Close' : 'Tutup'} className="absolute top-4 right-4 z-20">
@@ -150,7 +150,7 @@ export const BusinessDetailModal: React.FC<BusinessDetailModalProps> = ({
                   alt={displayBusiness.businessName}
                   width={112}
                   height={112}
-                  decoding="async"
+                  loading="eager" decoding="sync"
                   className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl border border-slate-300 dark:border-slate-600 shadow-xs object-cover object-top bg-white dark:bg-slate-900 shrink-0"
                 />
                 <div>
@@ -282,7 +282,7 @@ export const BusinessDetailModal: React.FC<BusinessDetailModalProps> = ({
                       alt={prod.name}
                       width={80}
                       height={80}
-                      decoding="async"
+                      loading="eager" decoding="sync"
                       className="w-20 h-20 rounded-lg object-cover bg-slate-100 dark:bg-slate-800 shrink-0"
                     />
                     <div className="flex-1 flex flex-col justify-between">

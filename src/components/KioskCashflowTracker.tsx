@@ -7,7 +7,8 @@ import {
   Search,
   Calendar,
   X,
-  Trash2
+  Trash2,
+  FileText
 } from 'lucide-react';
 import { KioskDailySale } from '../types';
 import { useAuth } from '../context/AuthContext';
@@ -25,6 +26,8 @@ import { showToast } from './ToastNotification';
 import { EditCashflowModal } from './EditCashflowModal';
 import { PaginationBar, usePagination } from './PaginationBar';
 import { exportSalesToExcel } from '../utils/excelExport';
+import { downloadHtmlAsPdf } from '../utils/pdfGenerator';
+import { escapeHtml } from '../utils/printUtils';
 import { DEFAULT_SORT_VALUE, buildStandardSortOptions, sortRecords } from '../utils/sortUtils';
 import { ModernDatePicker, addDaysIso, toLocalIsoDate } from './ModernDateTimePicker';
 import { useAnimatedMetric } from '../hooks/useMotion';
@@ -341,14 +344,169 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
       return;
     }
 
-    exportSalesToExcel(targetList, kioskName);
+    const periodLabel =
+      monthFilter && monthFilter !== 'Semua'
+        ? monthFilter
+        : isEn
+        ? 'All Recorded Dates'
+        : 'Semua Tarikh Rekod';
+
+    exportSalesToExcel(targetList, kioskName, {
+      language: isEn ? 'en' : 'ms',
+      periodLabel
+    });
     showToast({
       type: 'success',
       title: isEn ? 'Excel Export Successful' : 'Export Excel Berjaya',
       message: isEn
-        ? `${targetList.length} sales records downloaded as an .xlsx file.`
-        : `${targetList.length} rekod jualan telah dimuat turun sebagai fail .xlsx.`
+        ? `${targetList.length} sales records downloaded as a 2-sheet .xlsx report.`
+        : `${targetList.length} rekod jualan telah dimuat turun sebagai laporan .xlsx (2 helaian).`
     });
+  };
+
+  const handleExportSalesPdf = async () => {
+    const targetList =
+      selectedIds.length > 0
+        ? filteredSortedSales.filter((r) => selectedIds.includes(r.id))
+        : filteredSortedSales;
+
+    if (targetList.length === 0) {
+      showToast({
+        type: 'info',
+        title: isEn ? 'No Records to Export' : 'Tiada Rekod Untuk Dieksport',
+        message: isEn
+          ? 'The selected or filtered sales records list is empty.'
+          : 'Rekod jualan yang dipilih atau ditapis kosong.'
+      });
+      return;
+    }
+
+    const totalCash = targetList.reduce((acc, r) => acc + (Number(r.cashSales) || 0), 0);
+    const totalQr = targetList.reduce((acc, r) => acc + (Number(r.qrSales) || 0), 0);
+    const totalGross = totalCash + totalQr;
+    const totalExpenses = targetList.reduce((acc, r) => acc + (Number(r.expenses) || 0), 0);
+    const totalNet = totalGross - totalExpenses;
+    const periodLabel =
+      monthFilter && monthFilter !== 'Semua'
+        ? monthFilter
+        : isEn
+        ? 'All Recorded Dates'
+        : 'Semua Tarikh Rekod';
+    const generatedAt = new Date().toLocaleDateString(isEn ? 'en-MY' : 'ms-MY', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric'
+    });
+
+    const rowsHtml = targetList
+      .map((r, idx) => {
+        const cashVal = Number(r.cashSales) || 0;
+        const qrVal = Number(r.qrSales) || 0;
+        const expVal = Number(r.expenses) || 0;
+        const grossVal = cashVal + qrVal;
+        const netVal = grossVal - expVal;
+        const localizedNotes = localizeCashflowDisplay(r, language).notes || '-';
+        return `
+          <tr style="border-bottom:1px solid #E2E8F0;background:${idx % 2 === 1 ? '#F8FAFC' : '#FFFFFF'};">
+            <td style="padding:7px 8px;font-size:11px;text-align:center;color:#475569;">${idx + 1}</td>
+            <td style="padding:7px 8px;font-size:11px;white-space:nowrap;font-family:monospace;color:#0F172A;">${escapeHtml(r.date)}</td>
+            <td style="padding:7px 8px;font-size:11px;text-align:right;font-family:monospace;">${cashVal.toFixed(2)}</td>
+            <td style="padding:7px 8px;font-size:11px;text-align:right;font-family:monospace;">${qrVal.toFixed(2)}</td>
+            <td style="padding:7px 8px;font-size:11px;text-align:right;font-family:monospace;color:#B45309;">${expVal.toFixed(2)}</td>
+            <td style="padding:7px 8px;font-size:11px;text-align:right;font-family:monospace;font-weight:700;color:${netVal >= 0 ? '#0B6E52' : '#BE123C'};">${netVal.toFixed(2)}</td>
+            <td style="padding:7px 8px;font-size:11px;color:#334155;max-width:220px;">${escapeHtml(localizedNotes)}</td>
+          </tr>
+        `;
+      })
+      .join('');
+
+    const html = `
+      <div style="width:794px;box-sizing:border-box;padding:28px 32px;background:#FFFFFF;color:#0F172A;font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #0B6E52;padding-bottom:14px;margin-bottom:18px;">
+          <div>
+            <div style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#0B6E52;">Portal K-Belia Kelantan</div>
+            <h1 style="margin:4px 0 2px 0;font-size:20px;font-weight:800;color:#0F172A;">
+              ${isEn ? 'Sales & Cashflow Statement' : 'Penyata Jualan & Aliran Tunai'}
+            </h1>
+            <div style="font-size:12px;color:#475569;">${escapeHtml(kioskName || 'Kiosk K-Belia')}</div>
+          </div>
+          <div style="text-align:right;font-size:11px;color:#475569;line-height:1.5;">
+            <div><strong>${isEn ? 'Period:' : 'Tempoh:'}</strong> ${escapeHtml(periodLabel)}</div>
+            <div><strong>${isEn ? 'Records:' : 'Rekod:'}</strong> ${targetList.length}</div>
+            <div><strong>${isEn ? 'Generated:' : 'Tarikh Jana:'}</strong> ${escapeHtml(generatedAt)}</div>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px;">
+          <div style="border:1px solid #CBD5E1;border-radius:10px;padding:10px 12px;background:#F8FAFC;">
+            <div style="font-size:10px;font-weight:700;text-transform:uppercase;color:#64748B;">${isEn ? 'Gross Sales' : 'Jumlah Jualan'}</div>
+            <div style="font-size:15px;font-weight:800;font-family:monospace;margin-top:3px;color:#0F172A;">RM ${totalGross.toFixed(2)}</div>
+          </div>
+          <div style="border:1px solid #CBD5E1;border-radius:10px;padding:10px 12px;background:#F8FAFC;">
+            <div style="font-size:10px;font-weight:700;text-transform:uppercase;color:#64748B;">${isEn ? 'DuitNow QR' : 'Bayaran QR'}</div>
+            <div style="font-size:15px;font-weight:800;font-family:monospace;margin-top:3px;color:#0B6E52;">RM ${totalQr.toFixed(2)}</div>
+          </div>
+          <div style="border:1px solid #CBD5E1;border-radius:10px;padding:10px 12px;background:#F8FAFC;">
+            <div style="font-size:10px;font-weight:700;text-transform:uppercase;color:#64748B;">${isEn ? 'Expenses' : 'Perbelanjaan'}</div>
+            <div style="font-size:15px;font-weight:800;font-family:monospace;margin-top:3px;color:#B45309;">RM ${totalExpenses.toFixed(2)}</div>
+          </div>
+          <div style="border:1px solid #0B6E52;border-radius:10px;padding:10px 12px;background:#ECFDF5;">
+            <div style="font-size:10px;font-weight:700;text-transform:uppercase;color:#0B6E52;">${isEn ? 'Net Balance' : 'Baki Bersih'}</div>
+            <div style="font-size:15px;font-weight:800;font-family:monospace;margin-top:3px;color:${totalNet >= 0 ? '#065F46' : '#BE123C'};">RM ${totalNet.toFixed(2)}</div>
+          </div>
+        </div>
+
+        <table style="width:100%;border-collapse:collapse;border:1px solid #CBD5E1;">
+          <thead>
+            <tr style="background:#0B6E52;color:#FFFFFF;">
+              <th style="padding:8px;font-size:11px;text-align:center;">${isEn ? 'No' : 'Bil'}</th>
+              <th style="padding:8px;font-size:11px;text-align:left;">${isEn ? 'Date' : 'Tarikh'}</th>
+              <th style="padding:8px;font-size:11px;text-align:right;">${isEn ? 'Cash (RM)' : 'Tunai (RM)'}</th>
+              <th style="padding:8px;font-size:11px;text-align:right;">QR (RM)</th>
+              <th style="padding:8px;font-size:11px;text-align:right;">${isEn ? 'Expenses (RM)' : 'Belanja (RM)'}</th>
+              <th style="padding:8px;font-size:11px;text-align:right;">${isEn ? 'Net (RM)' : 'Bersih (RM)'}</th>
+              <th style="padding:8px;font-size:11px;text-align:left;">${isEn ? 'Notes' : 'Catatan'}</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rowsHtml}
+          </tbody>
+          <tfoot>
+            <tr style="background:#F1F5F9;border-top:2px solid #0F172A;font-weight:800;">
+              <td colspan="2" style="padding:8px;font-size:11px;">${isEn ? 'TOTAL' : 'JUMLAH'} (${targetList.length})</td>
+              <td style="padding:8px;font-size:11px;text-align:right;font-family:monospace;">${totalCash.toFixed(2)}</td>
+              <td style="padding:8px;font-size:11px;text-align:right;font-family:monospace;">${totalQr.toFixed(2)}</td>
+              <td style="padding:8px;font-size:11px;text-align:right;font-family:monospace;color:#B45309;">${totalExpenses.toFixed(2)}</td>
+              <td style="padding:8px;font-size:11px;text-align:right;font-family:monospace;color:${totalNet >= 0 ? '#065F46' : '#BE123C'};">${totalNet.toFixed(2)}</td>
+              <td style="padding:8px;font-size:11px;"></td>
+            </tr>
+          </tfoot>
+        </table>
+
+        <div style="margin-top:16px;padding-top:10px;border-top:1px solid #E2E8F0;font-size:10px;color:#64748B;display:flex;justify-content:space-between;">
+          <span>${isEn ? 'Generated from K-Belia Kelantan Youth Entrepreneur Portal' : 'Dijana melalui Portal Usahawan Belia Kelantan (K-Belia)'}</span>
+          <span>${escapeHtml(generatedAt)}</span>
+        </div>
+      </div>
+    `;
+
+    const fileName = `${isEn ? 'kbelia-cashflow-statement' : 'penyata-aliran-tunai-kbelia'}-${new Date().toISOString().slice(0, 10)}.pdf`;
+    const ok = await downloadHtmlAsPdf(html, fileName);
+    if (ok) {
+      showToast({
+        type: 'success',
+        title: isEn ? 'PDF Export Successful' : 'Eksport PDF Berjaya',
+        message: isEn
+          ? `${targetList.length} sales record(s) exported as a formatted PDF statement.`
+          : `${targetList.length} rekod jualan dieksport sebagai penyata PDF rasmi.`
+      });
+    } else {
+      showToast({
+        type: 'error',
+        title: isEn ? 'PDF Export Failed' : 'Gagal Eksport PDF',
+        message: isEn ? 'Unable to generate PDF statement right now.' : 'Tidak dapat menjana penyata PDF buat masa ini.'
+      });
+    }
   };
 
   const handleAddRecord = async (e: React.FormEvent) => {
@@ -461,13 +619,21 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
   const handleBulkExportSalesExcel = () => {
     const targetList = cashflowBulk.selectedItems;
     if (targetList.length === 0) return;
-    exportSalesToExcel(targetList, kioskName);
+    exportSalesToExcel(targetList, kioskName, {
+      language: isEn ? 'en' : 'ms',
+      periodLabel:
+        monthFilter && monthFilter !== 'Semua'
+          ? monthFilter
+          : isEn
+          ? 'All Recorded Dates'
+          : 'Semua Tarikh Rekod'
+    });
     showToast({
       type: 'success',
       title: isEn ? 'Excel Export Successful' : 'Export Excel Berjaya',
       message: isEn
-        ? `${targetList.length} sales records downloaded as an .xlsx file.`
-        : `${targetList.length} rekod jualan telah dimuat turun sebagai fail .xlsx.`
+        ? `${targetList.length} sales records downloaded as a 2-sheet .xlsx report.`
+        : `${targetList.length} rekod jualan telah dimuat turun sebagai laporan .xlsx (2 helaian).`
     });
   };
 
@@ -609,8 +775,9 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
       </div>
 
       {/* Ringkasan Kewangan Mendatar */}
-      <div className={`grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x rounded-2xl border transition-colors ${beliaTheme.surfaceClass} ${beliaTheme.dividerClass}`}>
-        <div className="p-4">
+      <div className={`relative overflow-hidden grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x rounded-2xl border transition-colors ${beliaTheme.surfaceClass} ${beliaTheme.dividerClass}`}>
+        <div className="kbelia-motion-aurora-drift" aria-hidden="true" />
+        <div className="relative z-10 p-4">
           <span className="text-xs font-medium text-slate-600 dark:text-stone-400 block mb-1">
             {isEn ? 'Total Sales' : 'Jumlah Jualan'}
           </span>
@@ -619,7 +786,7 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
           </span>
         </div>
 
-        <div className="p-4">
+        <div className="relative z-10 p-4">
           <span className="text-xs font-medium text-slate-600 dark:text-stone-400 block mb-1">
             {isEn ? 'Expenses' : 'Perbelanjaan'}
           </span>
@@ -628,7 +795,7 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
           </span>
         </div>
 
-        <div className="p-4">
+        <div className="relative z-10 p-4">
           <span className="text-xs font-medium text-slate-600 dark:text-stone-400 block mb-1">
             {isEn ? 'Net Balance' : 'Baki Positif'}
           </span>
@@ -637,7 +804,7 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
           </span>
         </div>
 
-        <div className="p-4">
+        <div className="relative z-10 p-4">
           <span className="text-xs font-medium text-slate-600 dark:text-stone-400 block mb-1">
             {isEn ? 'QR Payments' : 'Bayaran QR'}
           </span>
@@ -824,13 +991,22 @@ export const KioskCashflowTracker: React.FC<KioskCashflowTrackerProps> = ({
                 {
                   label:
                     selectedIds.length > 0
-                      ? `${isEn ? 'Export Excel' : 'Export Excel'} (${selectedIds.length})`
-                      : isEn
-                      ? 'Export Excel'
-                      : 'Export Excel',
+                      ? `Excel (${selectedIds.length})`
+                      : 'Excel',
                   icon: <Download className="w-3.5 h-3.5" />,
                   tone: 'secondary',
                   onClick: handleExportSales
+                },
+                {
+                  label:
+                    selectedIds.length > 0
+                      ? `PDF (${selectedIds.length})`
+                      : 'PDF',
+                  icon: <FileText className="w-3.5 h-3.5" />,
+                  tone: 'secondary',
+                  onClick: () => {
+                    void handleExportSalesPdf();
+                  }
                 }
               ]}
             />

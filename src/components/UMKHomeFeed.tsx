@@ -164,6 +164,7 @@ export const UMKHomeFeed: React.FC<UMKHomeFeedProps> = ({
         style={{ '--stagger': 0 } as React.CSSProperties}
         className="animate-dashboard-card bg-white/90 dark:bg-[#141D1A]/85 rounded-3xl p-6 sm:p-7 border border-[#E2DCCB] dark:border-[#24342D] relative overflow-hidden transition-all duration-300 flex flex-col md:flex-row md:items-center justify-between gap-4"
       >
+        <div className="kbelia-motion-aurora-drift" aria-hidden="true" />
         <div className="relative z-10 min-w-0">
           <h1 className="font-display text-fluid-portal font-black tracking-tight text-black dark:text-white leading-snug kbelia-trim">
             {t('welcome_greeting')} <span className={roleTheme.accentTextClass}>{displayName}</span>
@@ -177,6 +178,175 @@ export const UMKHomeFeed: React.FC<UMKHomeFeedProps> = ({
           <SectionMotifSvgArtwork variant="layarKolek" className="w-24 h-16 shrink-0 hidden sm:block self-end" />
         </div>
       </div>
+
+      {/* 1A. RINGKASAN TINDAKAN PANTAS (USAHAWAN BELIA) */}
+      {user && !isAdmin && !isMentor && (() => {
+        const isEn = language === 'en';
+        const isBookingPaid = userBooking?.paymentStatus === 'paid';
+        const needsSignature = Boolean(userBooking && userBooking.status === 'approved' && !userBooking.tenancySigned);
+        const needsPayment = Boolean(userBooking && userBooking.status === 'approved' && userBooking.tenancySigned && !isBookingPaid);
+        const isActiveTenant = Boolean(userBooking && userBooking.status === 'approved' && userBooking.tenancySigned && isBookingPaid);
+        const isGrantRevision = userGrant?.status === 'revision_required';
+        const isPendingBooking = userBooking?.status === 'pending';
+        const isPendingGrant = userGrant?.status === 'pending';
+
+        let toneClass = 'bg-emerald-50/90 dark:bg-emerald-950/35 border-emerald-200 dark:border-emerald-800/70';
+        let iconBgClass = 'bg-emerald-600 text-white';
+        let IconEl = CheckCircle2;
+        let label = isEn ? 'Quick Next Step' : 'Langkah Seterusnya';
+        let title = '';
+        let desc = '';
+        let primaryText = '';
+        let primaryAction = () => {};
+        let secondaryText = '';
+        let secondaryAction: (() => void) | null = null;
+
+        if (needsSignature && userBooking) {
+          toneClass = 'bg-amber-50/95 dark:bg-amber-950/35 border-amber-300 dark:border-amber-700/70';
+          iconBgClass = 'bg-amber-600 text-white';
+          IconEl = PenTool;
+          label = isEn ? 'Action Required' : 'Tindakan Diperlukan';
+          title = isEn
+            ? `Sign tenancy agreement for ${userBooking.slotCode}`
+            : `Tandatangan perjanjian sewa kiosk ${userBooking.slotCode}`;
+          desc = isEn
+            ? 'Your kiosk application is approved. Sign digitally to unlock payment and activation.'
+            : 'Permohonan kiosk anda telah lulus. Tandatangan secara digital untuk teruskan ke bayaran & pengaktifan.';
+          primaryText = isEn ? 'Sign Agreement' : 'Tandatangan Sekarang';
+          primaryAction = () => (onOpenTenancyAgreement ? onOpenTenancyAgreement(userBooking) : setActiveTab('academic'));
+          secondaryText = isEn ? 'Offer Letter' : 'Surat Tawaran';
+          secondaryAction = onViewOfferLetter ? () => onViewOfferLetter(userBooking) : null;
+        } else if (needsPayment && userBooking) {
+          toneClass = 'bg-blue-50/95 dark:bg-blue-950/35 border-blue-200 dark:border-blue-800/70';
+          iconBgClass = 'bg-blue-600 text-white';
+          IconEl = Coins;
+          label = isEn ? 'Final Step to Activate' : 'Langkah Akhir Pengaktifan';
+          title = isEn
+            ? `Complete rental payment for ${userBooking.slotCode}`
+            : `Selesaikan bayaran sewa kiosk ${userBooking.slotCode}`;
+          desc = isEn
+            ? 'Your agreement is signed. Settle payment to activate your kiosk & maintenance access.'
+            : 'Perjanjian telah ditandatangani. Jelaskan bayaran untuk mengaktifkan kiosk dan akses operasi.';
+          primaryText = isEn ? 'Pay Rental' : 'Bayar Sewa';
+          primaryAction = () => setActiveTab('academic');
+          secondaryText = isEn ? 'View Documents' : 'Lihat Dokumen';
+          secondaryAction = onOpenStatusDocuments ? () => onOpenStatusDocuments() : null;
+        } else if (isGrantRevision) {
+          toneClass = 'bg-amber-50/95 dark:bg-amber-950/35 border-amber-300 dark:border-amber-700/70';
+          iconBgClass = 'bg-amber-600 text-white';
+          IconEl = AlertCircle;
+          label = isEn ? 'Grant Revision Needed' : 'Semakan Geran Perlu Baiki';
+          title = isEn
+            ? 'Update & resubmit your grant application'
+            : 'Kemas kini & hantar semula permohonan geran';
+          desc = userGrant?.mentorFeedback
+            ? userGrant.mentorFeedback
+            : isEn
+            ? 'Your mentor requested updated details before endorsement.'
+            : 'Mentor meminta maklumat tambahan sebelum surat sokongan dikeluarkan.';
+          primaryText = isEn ? 'Update Grant' : 'Kemas Kini Geran';
+          primaryAction = () => setActiveTab('ceed');
+        } else if (isPendingBooking || isPendingGrant) {
+          toneClass = 'bg-slate-50/95 dark:bg-slate-800/85 border-slate-300 dark:border-slate-600';
+          iconBgClass = 'bg-slate-700 dark:bg-slate-600 text-white';
+          IconEl = Clock;
+          label = isEn ? 'In Progress' : 'Dalam Proses Semakan';
+          title =
+            isPendingBooking && isPendingGrant
+              ? isEn
+                ? 'Kiosk & grant applications are under review'
+                : 'Permohonan kiosk & geran sedang disemak'
+              : isPendingBooking
+              ? isEn
+                ? `Kiosk ${userBooking?.slotCode} is awaiting secretariat approval`
+                : `Permohonan kiosk ${userBooking?.slotCode} menunggu kelulusan`
+              : isEn
+              ? 'Grant application is awaiting mentor review'
+              : 'Permohonan geran menunggu semakan mentor';
+          desc = isEn
+            ? 'Meanwhile, keep your business profile complete and record daily sales.'
+            : 'Sementara menunggu, lengkapkan profil perniagaan atau rekod jualan harian anda.';
+          primaryText = isEn ? 'Check Status' : 'Semak Status';
+          primaryAction = () => (onOpenStatusDocuments ? onOpenStatusDocuments() : setActiveTab(isPendingBooking ? 'academic' : 'ceed'));
+          secondaryText = isEn ? 'Record Sales' : 'Rekod Jualan';
+          secondaryAction = onOpenCashflow ? () => onOpenCashflow() : null;
+        } else if (isActiveTenant && userBooking) {
+          toneClass = 'bg-emerald-50/90 dark:bg-emerald-950/35 border-emerald-200 dark:border-emerald-800/70';
+          iconBgClass = 'bg-emerald-700 text-white';
+          IconEl = TrendingUp;
+          label = isEn ? 'Active Kiosk Tenant' : 'Penyewa Kiosk Aktif';
+          title = isEn
+            ? `Kiosk ${userBooking.slotCode} is active — record today's sales`
+            : `Kiosk ${userBooking.slotCode} aktif — rekod jualan hari ini`;
+          desc = isEn
+            ? 'Keep your cashflow log updated to export clean PDF/Excel statements for grants.'
+            : 'Pastikan rekod jualan harian dikemas kini untuk eksport penyata PDF/Excel yang lengkap.';
+          primaryText = isEn ? 'Record Sales' : 'Rekod Jualan';
+          primaryAction = () => (onOpenCashflow ? onOpenCashflow() : setActiveTab('merchant'));
+          secondaryText = isEn ? 'Manage Kiosk' : 'Urus Kiosk';
+          secondaryAction = () => setActiveTab('academic');
+        } else {
+          toneClass = 'bg-white/95 dark:bg-[#141D1A]/85 border-[#E2DCCB] dark:border-[#24342D]';
+          iconBgClass = 'bg-[#0B6E52] text-white';
+          IconEl = Compass;
+          label = isEn ? 'Get Started' : 'Mula Pantas';
+          title = isEn
+            ? 'Ready to grow your Kelantan youth business?'
+            : 'Bersedia mulakan atau kembangkan perniagaan anda?';
+          desc = isEn
+            ? 'Apply for an available kiosk hub or explore active youth grants in one tap.'
+            : 'Mohon kiosk hab yang tersedia atau semak peluang geran belia aktif dengan pantas.';
+          primaryText = isEn ? 'Browse Kiosks' : 'Mohon Kiosk';
+          primaryAction = onOpenBooking;
+          secondaryText = isEn ? 'Explore Grants' : 'Semak Geran';
+          secondaryAction = () => setActiveTab('ceed');
+        }
+
+        return (
+          <div
+            role="region"
+            aria-label={isEn ? 'Next action summary' : 'Ringkasan tindakan pantas'}
+            className={`rounded-2xl border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 shadow-2xs transition-colors ${toneClass}`}
+          >
+            <div className="flex items-start gap-3 min-w-0">
+              <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 shadow-xs ${iconBgClass}`}>
+                <IconEl className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <span className="text-[11px] font-bold kbelia-small-caps text-black/65 dark:text-white/70 block">
+                  {label}
+                </span>
+                <h2 className="text-sm sm:text-base font-extrabold text-black dark:text-white leading-snug mt-0.5">
+                  {title}
+                </h2>
+                <p className="text-xs sm:text-sm text-black/70 dark:text-white/75 mt-0.5 leading-relaxed line-clamp-2">
+                  {desc}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0 w-full sm:w-auto">
+              {secondaryText && secondaryAction && (
+                <button
+                  type="button"
+                  onClick={secondaryAction}
+                  className={`${roleTheme.secondaryButtonClass} min-h-[44px] sm:min-h-[40px] flex-1 sm:flex-initial px-3.5 py-2 text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer`}
+                >
+                  <span>{secondaryText}</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={primaryAction}
+                className={`${roleTheme.primaryButtonClass} min-h-[44px] sm:min-h-[40px] flex-1 sm:flex-initial px-4 py-2 text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer`}
+              >
+                <span>{primaryText}</span>
+                <ArrowRight className="w-4 h-4 shrink-0" />
+              </button>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* 1B. WIDGET CUACA DAERAH KELANTAN & STATUS OPERASI */}
       <KelantanWeatherOpsWidget
@@ -806,7 +976,7 @@ export const UMKHomeFeed: React.FC<UMKHomeFeedProps> = ({
                     alt={biz.businessName}
                     width={96}
                     height={96}
-                    decoding="async"
+                    loading="eager" decoding="sync"
                     referrerPolicy="no-referrer"
                     className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl object-cover object-top border border-slate-300 dark:border-slate-600 shrink-0 group-hover:scale-105 transition-transform"
                   />

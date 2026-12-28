@@ -875,7 +875,10 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
           }
         }}
       >
-        <div className="rounded-2xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-2xs overflow-hidden">
+        <div
+          style={{ '--kbelia-sheen-duration': '11.5s' } as React.CSSProperties}
+          className="kbelia-motion-sheen-card rounded-2xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-2xs overflow-hidden"
+        >
           {spotlightMentor ? (
             <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
               <div
@@ -890,7 +893,7 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
                       alt={spotlightMentor.name}
                       width={256}
                       height={256}
-                      decoding="async"
+                      loading="eager" decoding="sync"
                       referrerPolicy="no-referrer"
                       onError={() =>
                         setBrokenAvatarIds((prev) => ({ ...prev, [spotlightMentor.id]: true }))
@@ -914,6 +917,7 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
                 <div className="space-y-1.5" aria-live="polite">
                   <div className="flex flex-wrap items-center gap-1.5 text-xs kbelia-small-caps">
                     <span id="mentor-spotlight-heading" className={`inline-flex items-center gap-1.5 ${roleTheme.accentTextClass}`}>
+                      <span className="kbelia-motion-live-ring w-1.5 h-1.5 rounded-full bg-current shrink-0" aria-hidden="true" />
                       <GraduationCap className="w-3.5 h-3.5 shrink-0" />
                       <span>{isEn ? 'Mentor Spotlight' : 'Tumpuan Mentor'}</span>
                     </span>
@@ -1431,7 +1435,7 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
                                 alt={localizedMentor.name}
                                 width={256}
                                 height={256}
-                                decoding="async"
+                                loading="eager" decoding="sync"
                                 referrerPolicy="no-referrer"
                                 onError={() =>
                                   setBrokenAvatarIds((prev) => ({ ...prev, [mentor.id]: true }))
@@ -1563,7 +1567,7 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
                               alt={localizedMentor.name}
                               width={72}
                               height={72}
-                              decoding="async"
+                              loading="eager" decoding="sync"
                               referrerPolicy="no-referrer"
                               onError={() =>
                                 setBrokenAvatarIds((prev) => ({ ...prev, [mentor.id]: true }))
@@ -1699,7 +1703,7 @@ export const MentorshipPage: React.FC<MentorshipPageProps> = ({
                     alt={localizedDetailMentor.name}
                     width={352}
                     height={352}
-                    decoding="async"
+                    loading="eager" decoding="sync"
                     referrerPolicy="no-referrer"
                     onError={() =>
                       setBrokenAvatarIds((prev) => ({ ...prev, [detailMentor.id]: true }))

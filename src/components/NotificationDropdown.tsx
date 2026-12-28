@@ -612,9 +612,13 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({
           className="kbelia-hit-target relative p-2 sm:p-2.5 rounded-xl text-black/70 hover:text-black hover:bg-slate-50 dark:text-white/75 dark:hover:text-white dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-600 transition-all duration-200 cursor-pointer shadow-2xs group interactive-press hover:border-blue-400/70"
           aria-label={isEn ? 'Notification Center' : 'Pusat Notifikasi'}
         >
-          <Bell className="w-4 h-4 transition-transform duration-200 group-hover:scale-110 hover-bell-icon" />
+          <Bell
+            className={`w-4 h-4 transition-transform duration-200 group-hover:scale-110 hover-bell-icon${
+              unreadCount > 0 ? ' kbelia-motion-bell-idle' : ''
+            }`}
+          />
           {unreadCount > 0 && (
-            <span className="absolute -top-1 -right-1 min-w-[1.25rem] h-5 px-1 rounded-full bg-rose-600 text-white text-[0.8125rem] font-extrabold flex items-center justify-center tabular-nums ring-2 ring-white dark:ring-slate-900 dark:bg-rose-600">
+            <span className="kbelia-motion-badge-ring absolute -top-1 -right-1 min-w-[1.25rem] h-5 px-1 rounded-full bg-rose-600 text-white text-[0.8125rem] font-extrabold flex items-center justify-center tabular-nums ring-2 ring-white dark:ring-slate-900 dark:bg-rose-600">
               {unreadCount > 9 ? '9+' : unreadCount}
             </span>
           )}

@@ -315,7 +315,10 @@ export const WorkspaceHeaderCard: React.FC<WorkspaceHeaderCardProps> = ({
 
   return (
     <div className={`relative z-20 rounded-2xl border backdrop-blur-xs overflow-visible transition-colors ${theme.surfaceClass}`}>
-      <div className="p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div
+        style={{ '--kbelia-sheen-duration': '13s' } as React.CSSProperties}
+        className={`kbelia-motion-sheen-card p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${hasBottomStrip ? 'rounded-t-2xl' : 'rounded-2xl'}`}
+      >
         <div className="flex items-start sm:items-center gap-2.5 min-w-0">
           {icon && <div className={`shrink-0 mt-0.5 sm:mt-0 ${theme.accentTextClass}`}>{icon}</div>}
           <div className="min-w-0">

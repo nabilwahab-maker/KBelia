@@ -97,6 +97,7 @@ export const KBeliaLogo: React.FC<KBeliaLogoProps> = ({
         <path
           d="M32.3 33.4L36.2 38.9L32.3 44.4L28.4 38.9L32.3 33.4Z"
           fill={`url(#kb-gold-${gradId})`}
+          className="kbelia-motion-logo-gold"
         />
       </svg>
 

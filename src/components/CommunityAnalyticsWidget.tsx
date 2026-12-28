@@ -153,8 +153,9 @@ export const CommunityAnalyticsWidget: React.FC<CommunityAnalyticsWidgetProps> =
   return (
     <div className="rounded-2xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 p-6 md:p-8 shadow-2xs w-full min-w-0 transition-colors">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-300 dark:border-slate-600">
-        <div className="flex items-center gap-3.5 min-w-0">
+      <div className="relative overflow-hidden rounded-xl -m-2 p-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-300 dark:border-slate-600">
+        <div className="kbelia-motion-aurora-drift" aria-hidden="true" />
+        <div className="relative z-10 flex items-center gap-3.5 min-w-0">
           <CardHeaderSvgEmblem kind="communityImpact" role="belia" className="w-11 h-11" />
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2 mb-1">
@@ -169,7 +170,7 @@ export const CommunityAnalyticsWidget: React.FC<CommunityAnalyticsWidgetProps> =
         </div>
 
         {/* Chart View Toggle */}
-        <div className="flex items-center gap-1 p-1 bg-slate-50 dark:bg-slate-900 rounded-xl self-start sm:self-auto border border-slate-300 dark:border-slate-600">
+        <div className="relative z-10 flex items-center gap-1 p-1 bg-slate-50 dark:bg-slate-900 rounded-xl self-start sm:self-auto border border-slate-300 dark:border-slate-600">
           <button
             type="button"
             onClick={() => setChartTab('growth')}

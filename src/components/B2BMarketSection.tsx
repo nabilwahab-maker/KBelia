@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   ArrowRight,
+  Bookmark,
   Building2,
   Calendar,
   MapPin,
@@ -37,6 +38,7 @@ import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
 import { AcronymText } from './TypographyPrimitives';
 import { localizeB2BDisplay, localizeDistrict } from '../utils/i18nHelpers';
 import { useModalDismiss } from '../hooks/useModalDismiss';
+import { useBookmarks } from '../hooks/useBookmarks';
 import { CardHeaderSvgEmblem } from './PortalSvgArtwork';
 
 const ITEMS_PER_PAGE = 6;
@@ -141,9 +143,11 @@ export const B2BMarketSection: React.FC<B2BMarketSectionProps> = ({ defaultBusin
 
   const [filterType, setFilterType] = useState<'all' | 'supply' | 'demand'>('all');
   const [filterDistrict, setFilterDistrict] = useState<string>('all');
+  const [showSavedOnly, setShowSavedOnly] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<string>(DEFAULT_SORT_VALUE);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const { bookmarks, isBookmarked, toggleBookmark } = useBookmarks(user?.uid);
   const [spotlightIndex, setSpotlightIndex] = useState<number>(0);
   const [isSpotlightPaused, setIsSpotlightPaused] = useState<boolean>(false);
   const [detailListing, setDetailListing] = useState<B2BListing | null>(null);
@@ -269,8 +273,23 @@ export const B2BMarketSection: React.FC<B2BMarketSectionProps> = ({ defaultBusin
     }
   );
 
+  const savedB2BCount = listings.filter((item) => bookmarks.b2b.includes(item.id)).length;
+
+  const handleToggleB2BBookmark = (e: React.MouseEvent, item: B2BListing) => {
+    e.stopPropagation();
+    const added = toggleBookmark('b2b', item.id);
+    showToast({
+      type: 'success',
+      title: added
+        ? isEn ? 'Saved to your bookmarks' : 'Disimpan ke senarai'
+        : isEn ? 'Removed from bookmarks' : 'Dibuang daripada simpanan',
+      message: localizeB2BDisplay(item, language).title
+    });
+  };
+
   const filteredListings = sortRecords(
     listings.filter((item) => {
+      if (showSavedOnly && !bookmarks.b2b.includes(item.id)) return false;
       const matchType = filterType === 'all' || item.type === filterType;
       const matchDist = filterDistrict === 'all' || item.district === filterDistrict;
       const q = searchQuery.trim().toLowerCase();
@@ -302,6 +321,7 @@ export const B2BMarketSection: React.FC<B2BMarketSectionProps> = ({ defaultBusin
     searchQuery,
     filterType,
     filterDistrict,
+    showSavedOnly,
     sortBy,
     filteredListings.length
   ]);
@@ -309,6 +329,7 @@ export const B2BMarketSection: React.FC<B2BMarketSectionProps> = ({ defaultBusin
   const activeFilterCount =
     (filterType !== 'all' ? 1 : 0) +
     (filterDistrict !== 'all' ? 1 : 0) +
+    (showSavedOnly ? 1 : 0) +
     (sortBy !== DEFAULT_SORT_VALUE ? 1 : 0);
 
   return (
@@ -359,8 +380,8 @@ export const B2BMarketSection: React.FC<B2BMarketSectionProps> = ({ defaultBusin
               setIsSpotlightPaused(false);
             }
           }}
-          style={{ '--stagger': 0 } as React.CSSProperties}
-          className="animate-dashboard-card rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 overflow-hidden shadow-2xs transition-all duration-300 hover:shadow-md"
+          style={{ '--stagger': 0, '--kbelia-sheen-duration': '10s' } as React.CSSProperties}
+          className="animate-dashboard-card kbelia-motion-sheen-card rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 overflow-hidden shadow-2xs transition-all duration-300 hover:shadow-md"
         >
           <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
             <div
@@ -481,6 +502,7 @@ export const B2BMarketSection: React.FC<B2BMarketSectionProps> = ({ defaultBusin
           onResetFilters={() => {
             setFilterType('all');
             setFilterDistrict('all');
+            setShowSavedOnly(false);
             setSortBy(DEFAULT_SORT_VALUE);
           }}
           sortOptions={sortOptions}
@@ -489,6 +511,22 @@ export const B2BMarketSection: React.FC<B2BMarketSectionProps> = ({ defaultBusin
           sortLabel={isEn ? 'Sort By' : 'Susun Mengikut'}
           viewMode={viewMode}
           onViewModeChange={setViewMode}
+          rightSlot={
+            <button
+              type="button"
+              onClick={() => setShowSavedOnly((prev) => !prev)}
+              aria-pressed={showSavedOnly}
+              className={`min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-bold border inline-flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer ${
+                showSavedOnly
+                  ? 'bg-emerald-600 text-white border-emerald-600 shadow-2xs'
+                  : 'bg-white dark:bg-zinc-900 text-slate-700 dark:text-zinc-200 border-slate-200 dark:border-zinc-700 hover:bg-slate-50 dark:hover:bg-zinc-800'
+              }`}
+            >
+              <Bookmark className={`w-3.5 h-3.5 shrink-0 ${showSavedOnly ? 'fill-current' : ''}`} />
+              <span>{isEn ? 'Saved' : 'Disimpan'}</span>
+              <span className="tabular-nums">({savedB2BCount})</span>
+            </button>
+          }
           filterContent={
             <>
               <div>
@@ -563,7 +601,13 @@ export const B2BMarketSection: React.FC<B2BMarketSectionProps> = ({ defaultBusin
           <div className="py-12 px-4 text-center">
             <Megaphone className="w-10 h-10 text-black/35 dark:text-white/35 mx-auto mb-3" />
             <p className="text-sm font-bold text-black dark:text-white">
-              {isEn ? 'No Ruang Niaga listings match your filter' : 'Tiada iklan Ruang Niaga sepadan dengan carian anda'}
+              {showSavedOnly
+                ? isEn
+                  ? 'No saved B2B listings yet'
+                  : 'Tiada iklan B2B yang disimpan lagi'
+                : isEn
+                ? 'No Ruang Niaga listings match your filter'
+                : 'Tiada iklan Ruang Niaga sepadan dengan carian anda'}
             </p>
             {(searchQuery.trim() !== '' || activeFilterCount > 0) && (
               <button
@@ -572,6 +616,7 @@ export const B2BMarketSection: React.FC<B2BMarketSectionProps> = ({ defaultBusin
                   setSearchQuery('');
                   setFilterType('all');
                   setFilterDistrict('all');
+                  setShowSavedOnly(false);
                   setSortBy(DEFAULT_SORT_VALUE);
                 }}
                 className={`mt-3 ${roleTheme.compactSecondaryButtonClass}`}
@@ -594,7 +639,7 @@ export const B2BMarketSection: React.FC<B2BMarketSectionProps> = ({ defaultBusin
                     className="animate-dashboard-card rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 hover:border-teal-500 dark:hover:border-zinc-500 hover:-translate-y-0.5 hover:shadow-md transition-all duration-300 flex flex-col justify-between overflow-hidden cursor-pointer group"
                   >
                     <div>
-                      <div className="h-36 sm:h-40 w-full bg-slate-100 dark:bg-zinc-800 border-b border-slate-100 dark:border-zinc-800 overflow-hidden">
+                      <div className="relative h-36 sm:h-40 w-full bg-slate-100 dark:bg-zinc-800 border-b border-slate-100 dark:border-zinc-800 overflow-hidden">
                         <PortalImage
                           src={resolveB2BImage(item)}
                           alt={displayItem.title}
@@ -602,6 +647,23 @@ export const B2BMarketSection: React.FC<B2BMarketSectionProps> = ({ defaultBusin
                           fallbackLabel={item.authorBusiness}
                           className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-200"
                         />
+                        <button
+                          type="button"
+                          onClick={(e) => handleToggleB2BBookmark(e, item)}
+                          aria-label={
+                            isBookmarked('b2b', item.id)
+                              ? isEn ? 'Remove bookmark' : 'Buang simpanan'
+                              : isEn ? 'Save listing' : 'Simpan iklan'
+                          }
+                          aria-pressed={isBookmarked('b2b', item.id)}
+                          className={`absolute top-2.5 right-2.5 w-9 h-9 rounded-full border backdrop-blur-xs shadow-xs flex items-center justify-center transition-colors cursor-pointer ${
+                            isBookmarked('b2b', item.id)
+                              ? 'bg-emerald-600 border-emerald-600 text-white'
+                              : 'bg-white/95 dark:bg-zinc-900/90 border-slate-200/80 dark:border-zinc-700 text-slate-700 dark:text-zinc-200 hover:text-emerald-600'
+                          }`}
+                        >
+                          <Bookmark className={`w-4 h-4 ${isBookmarked('b2b', item.id) ? 'fill-current' : ''}`} />
+                        </button>
                       </div>
 
                       <div className="p-3.5 pb-2.5">
@@ -728,9 +790,26 @@ export const B2BMarketSection: React.FC<B2BMarketSectionProps> = ({ defaultBusin
                     </div>
 
                     <div
-                      className="flex items-center justify-end gap-2.5 shrink-0 sm:pl-3"
+                      className="flex items-center justify-end gap-2 shrink-0 sm:pl-3"
                       onClick={(e) => e.stopPropagation()}
                     >
+                      <button
+                        type="button"
+                        onClick={(e) => handleToggleB2BBookmark(e, item)}
+                        aria-label={
+                          isBookmarked('b2b', item.id)
+                            ? isEn ? 'Remove bookmark' : 'Buang simpanan'
+                            : isEn ? 'Save listing' : 'Simpan iklan'
+                        }
+                        aria-pressed={isBookmarked('b2b', item.id)}
+                        className={`w-9 h-9 rounded-xl border inline-flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
+                          isBookmarked('b2b', item.id)
+                            ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-400'
+                            : 'bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-700 text-slate-500 dark:text-zinc-400 hover:text-emerald-600 dark:hover:text-emerald-400'
+                        }`}
+                      >
+                        <Bookmark className={`w-4 h-4 ${isBookmarked('b2b', item.id) ? 'fill-current' : ''}`} />
+                      </button>
                       <button
                         type="button"
                         onClick={() => setDetailListing(item)}

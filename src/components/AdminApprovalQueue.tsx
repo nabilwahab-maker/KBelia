@@ -1225,6 +1225,11 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
           >
             <Coins className="w-3.5 h-3.5" />
             <TabLabel text={isEn ? 'Grants' : 'Geran'} />
+            {auditSummary.pendingGrants > 0 && (
+              <span className="kbelia-motion-badge-ring min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold tabular-nums inline-flex items-center justify-center leading-none">
+                {auditSummary.pendingGrants}
+              </span>
+            )}
           </button>
 
           <button
@@ -1240,6 +1245,11 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
           >
             <Wrench className="w-3.5 h-3.5" />
             <TabLabel text={isEn ? 'Facility Issues' : 'Aduan Fasiliti'} />
+            {auditSummary.openTickets > 0 && (
+              <span className="kbelia-motion-badge-ring min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold tabular-nums inline-flex items-center justify-center leading-none">
+                {auditSummary.openTickets}
+              </span>
+            )}
           </button>
 
           <button
@@ -1277,8 +1287,8 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
           
           {/* Kolum 1: Permohonan Sewa Kiosk */}
           <div
-            style={{ '--stagger': 0 } as React.CSSProperties}
-            className={`animate-dashboard-card relative overflow-hidden min-w-0 rounded-2xl border p-4 sm:p-5 shadow-2xs flex flex-col justify-start h-full ${adminTheme.surfaceClass}`}
+            style={{ '--stagger': 0, '--kbelia-sheen-duration': '12s' } as React.CSSProperties}
+            className={`animate-dashboard-card ${auditSummary.pendingBookings > 0 ? 'kbelia-motion-sheen-card' : ''} relative overflow-hidden min-w-0 rounded-2xl border p-4 sm:p-5 shadow-2xs flex flex-col justify-start h-full ${adminTheme.surfaceClass}`}
           >
             <div>
               <div className={`flex items-center gap-2.5 pb-3 mb-2 border-b ${adminTheme.dividerClass}`}>
@@ -1367,8 +1377,8 @@ export const AdminApprovalQueue: React.FC<AdminApprovalQueueProps> = ({
 
           {/* Kolum 2: Permohonan Dana & Geran Belia */}
           <div
-            style={{ '--stagger': 1 } as React.CSSProperties}
-            className={`animate-dashboard-card relative overflow-hidden min-w-0 rounded-2xl border p-4 sm:p-5 shadow-2xs flex flex-col justify-start h-full ${adminTheme.surfaceClass}`}
+            style={{ '--stagger': 1, '--kbelia-sheen-duration': '13s' } as React.CSSProperties}
+            className={`animate-dashboard-card ${auditSummary.pendingGrants > 0 ? 'kbelia-motion-sheen-card' : ''} relative overflow-hidden min-w-0 rounded-2xl border p-4 sm:p-5 shadow-2xs flex flex-col justify-start h-full ${adminTheme.surfaceClass}`}
           >
             <div>
               <div className={`flex items-center gap-2.5 pb-3 mb-2 border-b ${adminTheme.dividerClass}`}>

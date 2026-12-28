@@ -49,19 +49,50 @@ export const exportProductsToExcel = (
 
 export const exportSalesToExcel = (
   records: KioskDailySale[],
-  kioskName?: string
+  kioskName?: string,
+  options?: { language?: 'ms' | 'en'; periodLabel?: string }
 ): void => {
-  const rows = records.map((r, index) => {
+  const isEn = options?.language === 'en';
+  const businessLabel = kioskName || 'Kiosk K-Belia';
+  const periodLabel = options?.periodLabel || (isEn ? 'All Recorded Dates' : 'Semua Tarikh Rekod');
+
+  let totalCash = 0;
+  let totalQr = 0;
+  let totalGross = 0;
+  let totalExpenses = 0;
+  let totalNet = 0;
+
+  const rows: Record<string, string | number>[] = records.map((r, index): Record<string, string | number> => {
     const cash = Number(r.cashSales) || 0;
     const qr = Number(r.qrSales) || 0;
     const expenses = Number(r.expenses) || 0;
     const gross = cash + qr;
     const net = gross - expenses;
 
+    totalCash += cash;
+    totalQr += qr;
+    totalGross += gross;
+    totalExpenses += expenses;
+    totalNet += net;
+
+    if (isEn) {
+      return {
+        No: index + 1,
+        Date: r.date || '-',
+        'Kiosk / Business': r.businessName || businessLabel,
+        'Cash Sales (RM)': Number(cash.toFixed(2)),
+        'DuitNow QR Sales (RM)': Number(qr.toFixed(2)),
+        'Total Gross Sales (RM)': Number(gross.toFixed(2)),
+        'Expenses (RM)': Number(expenses.toFixed(2)),
+        'Net Profit (RM)': Number(net.toFixed(2)),
+        Notes: r.notes?.trim() || '-'
+      };
+    }
+
     return {
       Bil: index + 1,
       Tarikh: r.date || '-',
-      'Kiosk & Perniagaan': r.businessName || kioskName || 'Kiosk K-Belia',
+      'Kiosk & Perniagaan': r.businessName || businessLabel,
       'Jualan Tunai (RM)': Number(cash.toFixed(2)),
       'Jualan DuitNow QR (RM)': Number(qr.toFixed(2)),
       'Jumlah Jualan Kasar (RM)': Number(gross.toFixed(2)),
@@ -70,6 +101,63 @@ export const exportSalesToExcel = (
       Catatan: r.notes?.trim() || '-'
     };
   });
+
+  if (records.length > 0) {
+    rows.push(
+      isEn
+        ? {
+            No: '',
+            Date: 'TOTAL',
+            'Kiosk / Business': `${records.length} record(s)`,
+            'Cash Sales (RM)': Number(totalCash.toFixed(2)),
+            'DuitNow QR Sales (RM)': Number(totalQr.toFixed(2)),
+            'Total Gross Sales (RM)': Number(totalGross.toFixed(2)),
+            'Expenses (RM)': Number(totalExpenses.toFixed(2)),
+            'Net Profit (RM)': Number(totalNet.toFixed(2)),
+            Notes: '-'
+          }
+        : {
+            Bil: '',
+            Tarikh: 'JUMLAH',
+            'Kiosk & Perniagaan': `${records.length} rekod`,
+            'Jualan Tunai (RM)': Number(totalCash.toFixed(2)),
+            'Jualan DuitNow QR (RM)': Number(totalQr.toFixed(2)),
+            'Jumlah Jualan Kasar (RM)': Number(totalGross.toFixed(2)),
+            'Kos & Belanja (RM)': Number(totalExpenses.toFixed(2)),
+            'Untung Bersih (RM)': Number(totalNet.toFixed(2)),
+            Catatan: '-'
+          }
+    );
+  }
+
+  const summaryRows = isEn
+    ? [
+        { Item: 'Report Title', Value: 'K-Belia Sales & Cashflow Statement' },
+        { Item: 'Kiosk / Business', Value: businessLabel },
+        { Item: 'Period', Value: periodLabel },
+        { Item: 'Generated Date', Value: formatSheetDate(new Date().toISOString()) },
+        { Item: 'Total Records', Value: records.length },
+        { Item: 'Total Cash Sales (RM)', Value: Number(totalCash.toFixed(2)) },
+        { Item: 'Total DuitNow QR Sales (RM)', Value: Number(totalQr.toFixed(2)) },
+        { Item: 'Total Gross Sales (RM)', Value: Number(totalGross.toFixed(2)) },
+        { Item: 'Total Expenses (RM)', Value: Number(totalExpenses.toFixed(2)) },
+        { Item: 'Net Profit / Balance (RM)', Value: Number(totalNet.toFixed(2)) }
+      ]
+    : [
+        { Perkara: 'Tajuk Laporan', Nilai: 'Penyata Jualan & Aliran Tunai K-Belia' },
+        { Perkara: 'Kiosk & Perniagaan', Nilai: businessLabel },
+        { Perkara: 'Tempoh Rekod', Nilai: periodLabel },
+        { Perkara: 'Tarikh Jana', Nilai: formatSheetDate(new Date().toISOString()) },
+        { Perkara: 'Jumlah Rekod', Nilai: records.length },
+        { Perkara: 'Jumlah Jualan Tunai (RM)', Nilai: Number(totalCash.toFixed(2)) },
+        { Perkara: 'Jumlah Jualan DuitNow QR (RM)', Nilai: Number(totalQr.toFixed(2)) },
+        { Perkara: 'Jumlah Jualan Kasar (RM)', Nilai: Number(totalGross.toFixed(2)) },
+        { Perkara: 'Jumlah Kos & Belanja (RM)', Nilai: Number(totalExpenses.toFixed(2)) },
+        { Perkara: 'Baki / Untung Bersih (RM)', Nilai: Number(totalNet.toFixed(2)) }
+      ];
+
+  const summarySheet = XLSX.utils.json_to_sheet(summaryRows);
+  summarySheet['!cols'] = [{ wch: 30 }, { wch: 40 }];
 
   const worksheet = XLSX.utils.json_to_sheet(rows);
   worksheet['!cols'] = [
@@ -85,8 +173,12 @@ export const exportSalesToExcel = (
   ];
 
   const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, worksheet, 'Rekod Jualan');
-  XLSX.writeFile(workbook, `rekod-jualan-kbelia-${todaySlug()}.xlsx`);
+  XLSX.utils.book_append_sheet(workbook, summarySheet, isEn ? 'Summary' : 'Ringkasan');
+  XLSX.utils.book_append_sheet(workbook, worksheet, isEn ? 'Sales Records' : 'Rekod Jualan');
+  XLSX.writeFile(
+    workbook,
+    `${isEn ? 'kbelia-cashflow-report' : 'penyata-aliran-tunai-kbelia'}-${todaySlug()}.xlsx`
+  );
 };
 
 export const exportMentorReportToExcel = (params: {

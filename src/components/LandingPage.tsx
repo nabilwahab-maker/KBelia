@@ -30,7 +30,8 @@ import {
   cleanKopiNissemImg,
   cleanKrafArtisanImg,
   cleanMaduKelulutImg,
-  DEFAULT_KIOSK_IMAGE
+  DEFAULT_KIOSK_IMAGE,
+  resolveMediaUrl
 } from '../utils/visualAssets';
 import cleanRuncitGayaHidupImg from '../assets/images/clean_runcit_gaya_hidup_1797764984196.jpg';
 const heroArtisanImg = cleanKrafArtisanImg;
@@ -716,34 +717,20 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                           key={slide.id}
                           className="relative w-full h-full shrink-0 overflow-hidden"
                         >
-                          {!failedImages[`hero-${slide.id}`] ? (
-                            <img
-                              src={slide.imageUrl}
-                              alt={slide.title}
-                              width={1280}
-                              height={540}
-                              decoding="async"
-                              draggable={false}
-                              referrerPolicy="no-referrer"
-                              onError={() => markImageFailed(`hero-${slide.id}`)}
-                              className={`w-full h-full object-cover object-center ${
-                                index === currentSlide ? 'animate-hero-ken-burns' : ''
-                              }`}
-                            />
-                          ) : (
-                            <div
-                              className={`w-full h-full flex items-center justify-center p-8 ${
-                                isEditorialDark
-                                  ? 'bg-gradient-to-br from-[#14362B] via-[#1C2A24] to-[#3B2E17] text-[#F4F1EA]'
-                                  : 'bg-gradient-to-br from-[#E6F2EC] via-[#F7F5F0] to-[#F3E9D2] text-[#16221D]'
-                              }`}
-                            >
-                              <div className="text-center space-y-2">
-                                <KBeliaLogo size="xl" tone={isEditorialDark ? 'onDark' : 'onLight'} />
-                                <p className={`text-sm ${surfaceTextMuted}`}>{slide.title}</p>
-                              </div>
-                            </div>
-                          )}
+                          <img
+                            src={failedImages[`hero-${slide.id}`] ? communityHubImg : (resolveMediaUrl(slide.imageUrl) || communityHubImg)}
+                            alt={slide.title}
+                            width={1280}
+                            height={540}
+                            loading="eager"
+                            decoding="sync"
+                            draggable={false}
+                            referrerPolicy="no-referrer"
+                            onError={() => markImageFailed(`hero-${slide.id}`)}
+                            className={`w-full h-full object-cover object-center ${
+                              index === currentSlide ? 'animate-hero-ken-burns' : ''
+                            }`}
+                          />
                           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B100E]/18 via-transparent to-transparent" />
                         </div>
                       ))}
@@ -955,24 +942,17 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     isEditorialDark ? 'bg-[#18211E]' : 'bg-[#EAE6DC]'
                   }`}
                 >
-                  {!failedImages[`rib-${item.id}`] ? (
-                    <img
-                      src={item.img}
-                      alt={item.title}
-                      width={480}
-                      height={300}
-                      decoding="async"
-                      referrerPolicy="no-referrer"
-                      onError={() => markImageFailed(`rib-${item.id}`)}
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <div
-                      className={`w-full h-full bg-gradient-to-br ${
-                        isEditorialDark ? 'from-emerald-900/60 to-amber-900/40' : 'from-[#DCECE4] to-[#EFE4CC]'
-                      }`}
-                    />
-                  )}
+                  <img
+                    src={failedImages[`rib-${item.id}`] ? communityHubImg : (resolveMediaUrl(item.img) || communityHubImg)}
+                    alt={item.title}
+                    width={480}
+                    height={300}
+                    loading="eager"
+                    decoding="sync"
+                    referrerPolicy="no-referrer"
+                    onError={() => markImageFailed(`rib-${item.id}`)}
+                    className="w-full h-full object-cover"
+                  />
                 </div>
                 <div className="pt-2.5 px-0.5 space-y-1">
                   <div className={`text-xs ${surfaceTextMuted}`}>{item.meta}</div>
@@ -1025,24 +1005,17 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   isEditorialDark ? 'bg-[#18211E]' : 'bg-[#EAE6DC]'
                 }`}
               >
-                {!failedImages['story-hub'] ? (
-                  <img
-                    src={communityHubImg}
-                    alt={isBM ? 'Suasana hab kiosk usahawan belia Kelantan' : 'Kelantan youth entrepreneur kiosk hub'}
-                    width={800}
-                    height={500}
-                    decoding="async"
-                    referrerPolicy="no-referrer"
-                    onError={() => markImageFailed('story-hub')}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <div
-                    className={`w-full h-full bg-gradient-to-br ${
-                      isEditorialDark ? 'from-[#16382C] to-[#322714]' : 'from-[#DCECE4] to-[#EFE4CC]'
-                    }`}
-                  />
-                )}
+                <img
+                  src={failedImages['story-hub'] ? DEFAULT_KIOSK_IMAGE : (resolveMediaUrl(communityHubImg) || DEFAULT_KIOSK_IMAGE)}
+                  alt={isBM ? 'Suasana hab kiosk usahawan belia Kelantan' : 'Kelantan youth entrepreneur kiosk hub'}
+                  width={800}
+                  height={500}
+                  loading="eager"
+                  decoding="sync"
+                  referrerPolicy="no-referrer"
+                  onError={() => markImageFailed('story-hub')}
+                  className="w-full h-full object-cover"
+                />
               </div>
             </RevealBlock>
 
@@ -1109,12 +1082,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   }`}
                 >
                   <img
-                    src={sector.img}
+                    src={failedImages[`sec-${sector.id}`] ? communityHubImg : (resolveMediaUrl(sector.img) || communityHubImg)}
                     alt={sector.title}
                     width={640}
                     height={400}
-                    decoding="async"
+                    loading="eager"
+                    decoding="sync"
                     referrerPolicy="no-referrer"
+                    onError={() => markImageFailed(`sec-${sector.id}`)}
                     className="w-full h-full object-cover"
                   />
                 </div>

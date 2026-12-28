@@ -1880,6 +1880,327 @@ html.dark .kbelia-progress-shimmer::after {
   transform: translate3d(-50%, -6px, 0) scale(1);
 }
 
+/* Unified Corporate Continuous Motion Layer (Additive-Only, GPU-Composited) */
+@keyframes kbeliaMotionLogoGold {
+  0%, 72%, 100% {
+    opacity: 1;
+    filter: brightness(1) drop-shadow(0 0 0 rgba(201, 141, 38, 0));
+  }
+  84% {
+    opacity: 1;
+    filter: brightness(1.22) drop-shadow(0 0 4px rgba(243, 206, 122, 0.72));
+  }
+  92% {
+    opacity: 1;
+    filter: brightness(1.06) drop-shadow(0 0 1px rgba(243, 206, 122, 0.3));
+  }
+}
+
+@keyframes kbeliaMotionNavGlow {
+  0%, 100% {
+    opacity: 0.85;
+    transform: translateY(-50%) scaleY(1);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-50%) scaleY(1.12);
+    filter: brightness(1.18);
+  }
+}
+
+@keyframes kbeliaMotionNavGlowTop {
+  0%, 100% {
+    opacity: 0.82;
+    transform: translateX(-50%) scaleX(1);
+  }
+  50% {
+    opacity: 1;
+    transform: translateX(-50%) scaleX(1.18);
+    filter: brightness(1.18);
+  }
+}
+
+@keyframes kbeliaMotionBellIdle {
+  0%, 82%, 100% {
+    transform: rotate(0deg);
+  }
+  85% {
+    transform: rotate(10deg);
+  }
+  88% {
+    transform: rotate(-9deg);
+  }
+  91% {
+    transform: rotate(6deg);
+  }
+  94% {
+    transform: rotate(-4deg);
+  }
+  97% {
+    transform: rotate(2deg);
+  }
+}
+
+@keyframes kbeliaMotionBadgeRing {
+  0% {
+    transform: scale(1);
+    opacity: 0.58;
+  }
+  75%, 100% {
+    transform: scale(1.62);
+    opacity: 0;
+  }
+}
+
+@keyframes kbeliaMotionAuroraDrift {
+  0% {
+    transform: translate3d(-4%, -2%, 0) scale(1);
+    opacity: 0.65;
+  }
+  50% {
+    transform: translate3d(5%, 3%, 0) scale(1.08);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate3d(-4%, -2%, 0) scale(1);
+    opacity: 0.65;
+  }
+}
+
+@keyframes kbeliaMotionSheenSweep {
+  0%, 58% {
+    transform: translate3d(-130%, 0, 0) skewX(-18deg);
+    opacity: 0;
+  }
+  64% {
+    opacity: 1;
+  }
+  84% {
+    transform: translate3d(260%, 0, 0) skewX(-18deg);
+    opacity: 0.85;
+  }
+  90%, 100% {
+    transform: translate3d(260%, 0, 0) skewX(-18deg);
+    opacity: 0;
+  }
+}
+
+@keyframes kbeliaMotionActiveEdge {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+    opacity: 0.2;
+  }
+  20%, 80% {
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate3d(220%, 0, 0);
+    opacity: 0.2;
+  }
+}
+
+@keyframes kbeliaMotionKenBurnsSoft {
+  0%, 100% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale(1.045) translate3d(-0.6%, -0.4%, 0);
+  }
+}
+
+@keyframes kbeliaMotionLiveRing {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.55;
+  }
+  70% {
+    opacity: 0.14;
+  }
+  100% {
+    transform: scale(1.55);
+    opacity: 0;
+  }
+}
+
+@keyframes kbeliaMotionNowLine {
+  0%, 100% {
+    opacity: 0.78;
+    filter: brightness(1);
+  }
+  50% {
+    opacity: 1;
+    filter: brightness(1.22);
+  }
+}
+
+.kbelia-motion-logo-gold {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: kbeliaMotionLogoGold 9s ease-in-out infinite;
+  will-change: filter, opacity;
+}
+
+.kbelia-motion-nav-glow {
+  animation: kbeliaMotionNavGlow 4.5s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.kbelia-motion-nav-glow-top {
+  animation: kbeliaMotionNavGlowTop 4.5s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.kbelia-motion-bell-idle {
+  transform-origin: 50% 18%;
+  animation: kbeliaMotionBellIdle 7.8s ease-in-out infinite;
+  will-change: transform;
+}
+
+:where(.kbelia-motion-badge-ring) {
+  position: relative;
+}
+
+.kbelia-motion-badge-ring::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: 9999px;
+  border: 2px solid rgba(225, 29, 72, 0.68);
+  pointer-events: none;
+  opacity: 0;
+  animation: kbeliaMotionBadgeRing 2.6s cubic-bezier(0.22, 0.61, 0.36, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.kbelia-motion-aurora-drift {
+  pointer-events: none;
+  position: absolute;
+  inset: -18%;
+  border-radius: 9999px;
+  background:
+    radial-gradient(circle at 22% 38%, rgba(16, 185, 129, 0.14), transparent 52%),
+    radial-gradient(circle at 76% 62%, rgba(201, 141, 38, 0.11), transparent 50%);
+  filter: blur(22px);
+  animation: kbeliaMotionAuroraDrift 14s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.dark .kbelia-motion-aurora-drift {
+  background:
+    radial-gradient(circle at 22% 38%, rgba(16, 185, 129, 0.18), transparent 52%),
+    radial-gradient(circle at 76% 62%, rgba(243, 206, 122, 0.1), transparent 50%);
+}
+
+:where(.kbelia-motion-sheen-card) {
+  position: relative;
+}
+
+.kbelia-motion-sheen-card {
+  overflow: hidden;
+}
+
+.kbelia-motion-sheen-card::after {
+  content: '';
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: 0;
+  width: 38%;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.34) 50%,
+    transparent 100%
+  );
+  transform: translate3d(-130%, 0, 0) skewX(-18deg);
+  animation: kbeliaMotionSheenSweep var(--kbelia-sheen-duration, 10s) cubic-bezier(0.35, 0, 0.25, 1) infinite;
+  animation-delay: var(--kbelia-sheen-delay, 0s);
+  will-change: transform, opacity;
+  z-index: 1;
+}
+
+.dark .kbelia-motion-sheen-card::after {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(167, 243, 208, 0.085) 45%,
+    rgba(255, 255, 255, 0.09) 55%,
+    transparent 100%
+  );
+}
+
+.kbelia-motion-sheen-emerald::after {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(16, 185, 129, 0.14) 50%,
+    transparent 100%
+  );
+}
+
+.dark .kbelia-motion-sheen-emerald::after {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(52, 211, 153, 0.12) 50%,
+    transparent 100%
+  );
+}
+
+:where(.kbelia-motion-active-edge) {
+  position: relative;
+}
+
+.kbelia-motion-active-edge {
+  overflow: hidden;
+}
+
+.kbelia-motion-active-edge::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 45%;
+  height: 2px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(16, 185, 129, 0.85) 50%,
+    transparent 100%
+  );
+  animation: kbeliaMotionActiveEdge 6.5s ease-in-out infinite;
+  will-change: transform, opacity;
+  z-index: 2;
+}
+
+.kbelia-motion-ken-burns-soft {
+  animation: kbeliaMotionKenBurnsSoft 18s ease-in-out infinite;
+  will-change: transform;
+}
+
+:where(.kbelia-motion-live-ring) {
+  position: relative;
+}
+
+.kbelia-motion-live-ring::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: 9999px;
+  border: 1.5px solid currentColor;
+  pointer-events: none;
+  opacity: 0;
+  animation: kbeliaMotionLiveRing 2.8s cubic-bezier(0.22, 0.61, 0.36, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.kbelia-motion-now-line {
+  animation: kbeliaMotionNowLine 3.6s ease-in-out infinite;
+  will-change: opacity, filter;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -1922,7 +2243,14 @@ html.dark .kbelia-progress-shimmer::after {
   .kbelia-living-num-subtle,
   .kbelia-hub-pulse-ring,
   .kbelia-hub-marker--selected .kbelia-hub-pin-wrap,
-  .kbelia-hub-marker--selected .kbelia-hub-pin-shadow {
+  .kbelia-hub-marker--selected .kbelia-hub-pin-shadow,
+  .kbelia-motion-logo-gold,
+  .kbelia-motion-nav-glow,
+  .kbelia-motion-nav-glow-top,
+  .kbelia-motion-bell-idle,
+  .kbelia-motion-aurora-drift,
+  .kbelia-motion-ken-burns-soft,
+  .kbelia-motion-now-line {
     animation: none !important;
   }
 
@@ -1988,7 +2316,11 @@ html.dark .kbelia-progress-shimmer::after {
   .kbelia-ambient-sheen-soft::after,
   .kbelia-progress-shimmer::after,
   .kbelia-progress-flow::after,
-  .kbelia-live-dot::before {
+  .kbelia-live-dot::before,
+  .kbelia-motion-badge-ring::after,
+  .kbelia-motion-sheen-card::after,
+  .kbelia-motion-active-edge::before,
+  .kbelia-motion-live-ring::after {
     animation: none;
     display: none;
   }

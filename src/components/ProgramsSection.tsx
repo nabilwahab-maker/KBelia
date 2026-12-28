@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   Award,
   ArrowRight,
+  Bookmark,
   Building2,
   Calendar,
   CheckCircle2,
@@ -46,6 +47,7 @@ import {
   localizeProgramDisplay
 } from '../utils/i18nHelpers';
 import { useModalDismiss } from '../hooks/useModalDismiss';
+import { useBookmarks } from '../hooks/useBookmarks';
 import { CardHeaderSvgEmblem, EmptyStateSvgArtwork, SectionMotifSvgArtwork } from './PortalSvgArtwork';
 import { LivingNumber } from './LivingNumber';
 
@@ -89,9 +91,11 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
   const [activeSection, setActiveSection] = useState<'grants' | 'programs' | 'my_grants'>('grants');
   const [selectedCategory, setSelectedCategory] = useState<string>('Semua');
   const [featuredFilter, setFeaturedFilter] = useState<'all' | 'featured'>('all');
+  const [showSavedOnly, setShowSavedOnly] = useState(false);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [sortBy, setSortBy] = useState<string>(DEFAULT_SORT_VALUE);
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
+  const { bookmarks, isBookmarked, toggleBookmark } = useBookmarks(user?.uid);
   const [activeNotice, setActiveNotice] = useState<string | null>(null);
   const [cancellingGrantId, setCancellingGrantId] = useState<string | null>(null);
   const [editingRevisionGrantId, setEditingRevisionGrantId] = useState<string | null>(null);
@@ -187,10 +191,29 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
     ? localizeProgramDisplay(spotlightProgram, language)
     : null;
 
+  const savedSectionCount = useMemo(
+    () => sectionPrograms.filter((p) => p && bookmarks.grants.includes(p.id)).length,
+    [sectionPrograms, bookmarks.grants]
+  );
+
+  const handleToggleProgramBookmark = (e: React.MouseEvent, prog: YouthProgram) => {
+    e.stopPropagation();
+    const added = toggleBookmark('grants', prog.id);
+    showToast(
+      added
+        ? isEn ? 'Saved to your bookmarks' : 'Disimpan ke senarai'
+        : isEn ? 'Removed from bookmarks' : 'Dibuang daripada simpanan',
+      'success'
+    );
+  };
+
   const filteredPrograms = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     const matched = sectionPrograms.filter((p) => {
       if (!p) return false;
+      if (showSavedOnly && !bookmarks.grants.includes(p.id)) {
+        return false;
+      }
       if (activeSection === 'programs' && selectedCategory !== 'Semua' && p.category !== selectedCategory) {
         return false;
       }
@@ -227,13 +250,14 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
         return null;
       }
     });
-  }, [sectionPrograms, activeSection, selectedCategory, featuredFilter, searchQuery, sortBy, language]);
+  }, [sectionPrograms, activeSection, selectedCategory, featuredFilter, showSavedOnly, bookmarks.grants, searchQuery, sortBy, language]);
 
   const pagination = usePagination(filteredPrograms, ITEMS_PER_PAGE, [
     activeSection,
     searchQuery,
     selectedCategory,
     featuredFilter,
+    showSavedOnly,
     sortBy,
     filteredPrograms.length
   ]);
@@ -241,11 +265,13 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
   const activeFilterCount =
     (activeSection === 'programs' && selectedCategory !== 'Semua' ? 1 : 0) +
     (featuredFilter !== 'all' ? 1 : 0) +
+    (showSavedOnly ? 1 : 0) +
     (sortBy !== DEFAULT_SORT_VALUE ? 1 : 0);
 
   const handleResetFilters = () => {
     setSelectedCategory('Semua');
     setFeaturedFilter('all');
+    setShowSavedOnly(false);
     setSortBy(DEFAULT_SORT_VALUE);
   };
 
@@ -254,6 +280,7 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
     setActiveSection(nextSection);
     setSelectedCategory('Semua');
     setFeaturedFilter('all');
+    setShowSavedOnly(false);
     if (nextSection === 'programs' && sortBy === 'amount_desc') {
       setSortBy(DEFAULT_SORT_VALUE);
     }
@@ -906,37 +933,80 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
                     </div>
 
                     {/* 4-Step Compact Stepper */}
-                    <div className="flex items-center flex-wrap sm:flex-nowrap gap-2 sm:gap-3 pt-1">
-                      {steps.map((st, idx) => (
-                        <React.Fragment key={st.key}>
-                          <div className="flex items-center gap-1.5 shrink-0">
-                            <span
-                              className={`w-6 h-6 rounded-full text-xs font-extrabold inline-flex items-center justify-center border ${
-                                st.done
-                                  ? 'bg-emerald-700 text-white border-emerald-700'
-                                  : 'bg-slate-100 dark:bg-zinc-800 text-black/80 dark:text-white/80 border-slate-300 dark:border-zinc-600'
-                              }`}
-                            >
-                              {st.done ? <Check className="w-3.5 h-3.5 stroke-[3]" /> : idx + 1}
-                            </span>
-                            <span
-                              className={`text-xs font-bold whitespace-nowrap ${
-                                st.done ? 'text-black dark:text-white' : 'text-black/55 dark:text-white/55'
-                              }`}
-                            >
-                              {st.label}
-                            </span>
+                    {(() => {
+                      const nextIdx = grant.status === 'rejected' ? -1 : steps.findIndex((s) => !s.done);
+                      const hintText = isDisbursed
+                        ? isEn
+                          ? 'Completed: Grant funds have been disbursed.'
+                          : 'Selesai: Dana geran telah disalurkan.'
+                        : grant.status === 'rejected'
+                        ? isEn
+                          ? 'Application was not approved. You may check officer notes or apply for another program.'
+                          : 'Permohonan tidak diluluskan. Anda boleh semak catatan pegawai atau mohon program lain.'
+                        : needsRevision
+                        ? isEn
+                          ? 'Next step: Update the requested details below and resubmit.'
+                          : 'Langkah seterusnya: Kemas kini maklumat di bawah dan hantar semula.'
+                        : grant.status === 'approved'
+                        ? isEn
+                          ? 'Next step: Approved — awaiting fund disbursement reference.'
+                          : 'Langkah seterusnya: Telah diluluskan — menunggu rujukan agihan dana.'
+                        : !grant.mentorEndorsed
+                        ? isEn
+                          ? 'Next step: Awaiting business mentor review and endorsement.'
+                          : 'Langkah seterusnya: Menunggu semakan dan sokongan mentor perniagaan.'
+                        : isEn
+                        ? 'Next step: Mentor endorsed — awaiting final secretariat approval.'
+                        : 'Langkah seterusnya: Disokong mentor — menunggu kelulusan akhir urusetia.';
+
+                      return (
+                        <div className="rounded-xl bg-slate-50/90 dark:bg-zinc-800/60 border border-slate-200/80 dark:border-zinc-700/80 p-3 space-y-2">
+                          <div className="flex items-center gap-2 sm:gap-3 overflow-x-auto pb-0.5">
+                            {steps.map((st, idx) => {
+                              const isCurrent = idx === nextIdx;
+                              return (
+                                <React.Fragment key={st.key}>
+                                  <div className="flex items-center gap-1.5 shrink-0">
+                                    <span
+                                      className={`w-6 h-6 rounded-full text-xs font-extrabold inline-flex items-center justify-center border transition-colors ${
+                                        st.done
+                                          ? 'bg-emerald-700 text-white border-emerald-700'
+                                          : isCurrent
+                                          ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border-amber-500 ring-2 ring-amber-400/35'
+                                          : 'bg-white dark:bg-zinc-900 text-black/55 dark:text-white/55 border-slate-300 dark:border-zinc-600'
+                                      }`}
+                                    >
+                                      {st.done ? <Check className="w-3.5 h-3.5 stroke-[3]" /> : idx + 1}
+                                    </span>
+                                    <span
+                                      className={`text-xs font-bold whitespace-nowrap ${
+                                        st.done
+                                          ? 'text-emerald-800 dark:text-emerald-300'
+                                          : isCurrent
+                                          ? 'text-amber-900 dark:text-amber-200'
+                                          : 'text-black/55 dark:text-white/55'
+                                      }`}
+                                    >
+                                      {st.label}
+                                    </span>
+                                  </div>
+                                  {idx < steps.length - 1 && (
+                                    <div
+                                      className={`h-0.5 flex-1 min-w-[16px] rounded-full ${
+                                        st.done ? 'bg-emerald-500' : 'bg-slate-200 dark:bg-zinc-700'
+                                      }`}
+                                    />
+                                  )}
+                                </React.Fragment>
+                              );
+                            })}
                           </div>
-                          {idx < steps.length - 1 && (
-                            <div
-                              className={`hidden sm:block h-0.5 flex-1 min-w-[16px] rounded-full ${
-                                st.done ? 'bg-emerald-500' : 'bg-slate-200 dark:bg-zinc-700'
-                              }`}
-                            />
-                          )}
-                        </React.Fragment>
-                      ))}
-                    </div>
+                          <p className="text-xs font-semibold text-black/75 dark:text-white/80 leading-snug">
+                            {hintText}
+                          </p>
+                        </div>
+                      );
+                    })()}
 
                     {/* Rujukan Agihan Dana */}
                     {isDisbursed && grant.disbursementRef && (
@@ -1127,8 +1197,8 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
       {activeSection !== 'my_grants' && spotlightProgram && displaySpotlight && (
         <section
           aria-label={isEn ? 'Featured Spotlight' : 'Sorotan Pilihan Utama'}
-          style={{ '--stagger': 1 } as React.CSSProperties}
-          className={`animate-dashboard-card rounded-2xl border overflow-hidden shadow-2xs transition-all duration-300 hover:shadow-md ${roleTheme.surfaceClass}`}
+          style={{ '--stagger': 1, '--kbelia-sheen-duration': '11s' } as React.CSSProperties}
+          className={`animate-dashboard-card kbelia-motion-sheen-card rounded-2xl border overflow-hidden shadow-2xs transition-all duration-300 hover:shadow-md ${roleTheme.surfaceClass}`}
         >
           <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
             <div
@@ -1237,16 +1307,32 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
           viewMode={viewMode}
           onViewModeChange={setViewMode}
           rightSlot={
-            isAdminView && onAddProgram ? (
+            <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={onAddProgram}
-                className={`min-h-[38px] ${roleTheme.compactPrimaryButtonClass}`}
+                onClick={() => setShowSavedOnly((prev) => !prev)}
+                aria-pressed={showSavedOnly}
+                className={`min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-bold border inline-flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer ${
+                  showSavedOnly
+                    ? 'bg-emerald-600 text-white border-emerald-600 shadow-2xs'
+                    : 'bg-white dark:bg-zinc-900 text-slate-700 dark:text-zinc-200 border-slate-200 dark:border-zinc-700 hover:bg-slate-50 dark:hover:bg-zinc-800'
+                }`}
               >
-                <Award className="w-4 h-4" />
-                <span>{isEn ? 'Add' : 'Tambah'}</span>
+                <Bookmark className={`w-3.5 h-3.5 shrink-0 ${showSavedOnly ? 'fill-current' : ''}`} />
+                <span>{isEn ? 'Saved' : 'Disimpan'}</span>
+                <span className="tabular-nums">({savedSectionCount})</span>
               </button>
-            ) : undefined
+              {isAdminView && onAddProgram && (
+                <button
+                  type="button"
+                  onClick={onAddProgram}
+                  className={`min-h-[38px] ${roleTheme.compactPrimaryButtonClass}`}
+                >
+                  <Award className="w-4 h-4" />
+                  <span>{isEn ? 'Add' : 'Tambah'}</span>
+                </button>
+              )}
+            </div>
           }
           filterContent={
             <>
@@ -1309,7 +1395,11 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
               role={getDashboardRole(isAdmin, isMentor)}
             />
             <p className="text-sm font-bold text-black dark:text-white">
-              {searchQuery || activeFilterCount > 0
+              {showSavedOnly
+                ? isEn
+                  ? 'No saved items in this section yet.'
+                  : 'Tiada item yang disimpan dalam bahagian ini lagi.'
+                : searchQuery || activeFilterCount > 0
                 ? activeSection === 'grants'
                   ? isEn
                     ? 'No grant schemes match your current search or filters.'
@@ -1412,6 +1502,23 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
                     >
                       <button
                         type="button"
+                        onClick={(e) => handleToggleProgramBookmark(e, prog)}
+                        aria-label={
+                          isBookmarked('grants', prog.id)
+                            ? isEn ? 'Remove bookmark' : 'Buang simpanan'
+                            : isEn ? 'Save bookmark' : 'Simpan item'
+                        }
+                        aria-pressed={isBookmarked('grants', prog.id)}
+                        className={`w-9 h-9 rounded-xl border inline-flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
+                          isBookmarked('grants', prog.id)
+                            ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-400'
+                            : 'bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-700 text-slate-500 dark:text-zinc-400 hover:text-emerald-600 dark:hover:text-emerald-400'
+                        }`}
+                      >
+                        <Bookmark className={`w-4 h-4 ${isBookmarked('grants', prog.id) ? 'fill-current' : ''}`} />
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => setDetailProgram(prog)}
                         className={`px-3 py-2 text-xs ${roleTheme.compactSecondaryButtonClass}`}
                       >
@@ -1438,7 +1545,7 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
                     className="animate-dashboard-card rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 hover:border-blue-400 dark:hover:border-zinc-500 hover:-translate-y-0.5 hover:shadow-md transition-all duration-300 flex flex-col justify-between overflow-hidden cursor-pointer group"
                   >
                     <div>
-                      <div className="h-36 sm:h-40 w-full bg-slate-100 dark:bg-zinc-800 border-b border-slate-100 dark:border-zinc-800 overflow-hidden">
+                      <div className="relative h-36 sm:h-40 w-full bg-slate-100 dark:bg-zinc-800 border-b border-slate-100 dark:border-zinc-800 overflow-hidden">
                         <PortalImage
                           src={resolveProgramImage(prog)}
                           alt={displayProg.title}
@@ -1446,6 +1553,23 @@ export const ProgramsSection: React.FC<ProgramsSectionProps> = ({
                           fallbackLabel={displayCat}
                           className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-200"
                         />
+                        <button
+                          type="button"
+                          onClick={(e) => handleToggleProgramBookmark(e, prog)}
+                          aria-label={
+                            isBookmarked('grants', prog.id)
+                              ? isEn ? 'Remove bookmark' : 'Buang simpanan'
+                              : isEn ? 'Save bookmark' : 'Simpan item'
+                          }
+                          aria-pressed={isBookmarked('grants', prog.id)}
+                          className={`absolute top-2.5 right-2.5 w-9 h-9 rounded-full border backdrop-blur-xs shadow-xs flex items-center justify-center transition-colors cursor-pointer ${
+                            isBookmarked('grants', prog.id)
+                              ? 'bg-emerald-600 border-emerald-600 text-white'
+                              : 'bg-white/95 dark:bg-zinc-900/90 border-slate-200/80 dark:border-zinc-700 text-slate-700 dark:text-zinc-200 hover:text-emerald-600'
+                          }`}
+                        >
+                          <Bookmark className={`w-4 h-4 ${isBookmarked('grants', prog.id) ? 'fill-current' : ''}`} />
+                        </button>
                       </div>
 
                       <div className="p-3.5 pb-2.5">

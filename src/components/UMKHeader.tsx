@@ -22,7 +22,9 @@ import {
   Newspaper,
   MessagesSquare,
   MapPin,
-  ChevronDown
+  ChevronDown,
+  Compass,
+  ArrowRight
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
@@ -145,6 +147,19 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
     }
   }, [isSearchOpen]);
 
+  useEffect(() => {
+    const handleGlobalKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setIsSearchOpen(true);
+      } else if (e.key === 'Escape' && isSearchOpen) {
+        setIsSearchOpen(false);
+      }
+    };
+    document.addEventListener('keydown', handleGlobalKeyDown);
+    return () => document.removeEventListener('keydown', handleGlobalKeyDown);
+  }, [isSearchOpen]);
+
   const isEn = language === 'en';
   const searchResults = useMemo(() => {
     const q = globalSearch.trim().toLowerCase();
@@ -199,8 +214,122 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
           desc: isEn ? 'Update mentor profile & expertise details' : 'Kemas kini profil & maklumat kepakaran mentor'
         }
       ].filter(item => item.label.toLowerCase().includes(q) || item.desc.toLowerCase().includes(q));
-      return { matchedSlots: [], matchedBiz: [], matchedProg: [], mentorQuickLinks, totalCount: mentorQuickLinks.length };
+      return { matchedSlots: [], matchedBiz: [], matchedProg: [], mentorQuickLinks, youthQuickLinks: [], totalCount: mentorQuickLinks.length };
     }
+
+    const allYouthQuickLinks: {
+      id: string;
+      label: string;
+      desc: string;
+      keywords: string;
+      run: () => void;
+    }[] = [
+      {
+        id: 'kiosk',
+        label: isEn ? 'Kiosk Booking & Status' : 'Tempahan & Status Kiosk',
+        desc: isEn ? 'Hub map, available units & rental payment' : 'Peta hab, unit tersedia & bayaran sewa',
+        keywords: 'kiosk tempah sewa peta hab bayaran agreement perjanjian surat tawaran hub book rent',
+        run: () => {
+          setActiveTab('academic');
+          onSelectKioskView?.('browse');
+        }
+      },
+      {
+        id: 'cashflow',
+        label: isEn ? 'Daily Sales & Cashflow' : 'Buku Tunai & Jualan Harian',
+        desc: isEn ? 'Record sales, expenses & export PDF/Excel' : 'Rekod jualan, belanja & eksport PDF/Excel',
+        keywords: 'aliran tunai jualan buku tunai duitnow qr belanja untung penyata pdf excel cashflow sales',
+        run: () => {
+          setActiveTab('merchant');
+          onSelectMerchantSubTab?.('cashflow');
+        }
+      },
+      {
+        id: 'grants',
+        label: isEn ? 'Programs & Grants' : 'Program & Geran Belia',
+        desc: isEn ? 'Explore funding & track grant approval' : 'Teroka dana & semak status permohonan geran',
+        keywords: 'geran dana program bantuan permohonan grant funding',
+        run: () => setActiveTab('ceed')
+      },
+      {
+        id: 'documents',
+        label: isEn ? 'Documents Vault' : 'Peti Dokumen & Surat',
+        desc: isEn ? 'Offer letters, agreements & official QR' : 'Surat tawaran, perjanjian & pengesahan QR',
+        keywords: 'dokumen surat tawaran perjanjian resit qr documents vault offer receipt',
+        run: () => {
+          setActiveTab('merchant');
+          onSelectMerchantSubTab?.('vault');
+        }
+      },
+      {
+        id: 'maintenance',
+        label: isEn ? 'Kiosk Maintenance Reports' : 'Aduan Kerosakan Kiosk',
+        desc: isEn ? 'Submit or track facility repair requests' : 'Hantar atau pantau status laporan kerosakan',
+        keywords: 'aduan kerosakan baik pulih penyelenggaraan fasiliti maintenance issue report repair',
+        run: () => {
+          setActiveTab('academic');
+          onSelectKioskView?.('maintenance');
+        }
+      },
+      {
+        id: 'b2b',
+        label: isEn ? 'B2B & Supplier Network' : 'Rangkaian Pembekal & B2B',
+        desc: isEn ? 'Supplier offers & sourcing requests' : 'Tawaran pembekal & permintaan bahan mentah',
+        keywords: 'b2b pembekal bahan mentah borong supplier market',
+        run: () => setActiveTab('b2b')
+      },
+      {
+        id: 'directory',
+        label: isEn ? 'Entrepreneur Directory' : 'Direktori Usahawan',
+        desc: isEn ? 'Discover verified local youth businesses' : 'Teroka perniagaan belia Kelantan berdaftar',
+        keywords: 'direktori usahawan perniagaan ssm kedai directory business',
+        run: () => setActiveTab('hepa')
+      },
+      {
+        id: 'events',
+        label: isEn ? 'Events & Carnivals' : 'Acara & Karnival',
+        desc: isEn ? 'Workshops, booths & upcoming programs' : 'Bengkel, tapak jualan & aktiviti terkini',
+        keywords: 'acara karnival bengkel tapak event workshop booth',
+        run: () => setActiveTab('events')
+      },
+      {
+        id: 'mentorship',
+        label: isEn ? 'Mentorship Clinic' : 'Klinik Mentor & Bimbingan',
+        desc: isEn ? 'Book advisory sessions with mentors' : 'Tempah sesi bimbingan bersama mentor',
+        keywords: 'mentor bimbingan klinik nasihat sesi advisory clinic',
+        run: () => setActiveTab('mentorship')
+      },
+      {
+        id: 'news',
+        label: isEn ? 'News & Announcements' : 'Berita & Pengumuman',
+        desc: isEn ? 'Latest official updates from secretariat' : 'Hebahan rasmi & berita terkini urusetia',
+        keywords: 'berita pengumuman hebahan news announcement',
+        run: () => setActiveTab('news')
+      },
+      {
+        id: 'community',
+        label: isEn ? 'Youth Community Forum' : 'Forum Komuniti Usahawan',
+        desc: isEn ? 'Questions, tips & peer discussions' : 'Soal jawab, tip & perkongsian usahawan',
+        keywords: 'komuniti forum soalan bincang community discussion',
+        run: () => setActiveTab('community')
+      },
+      {
+        id: 'settings',
+        label: isEn ? 'Profile & Settings' : 'Profil & Tetapan Akaun',
+        desc: isEn ? 'Update business details, theme & language' : 'Kemas kini maklumat, tema & bahasa portal',
+        keywords: 'tetapan profil akaun bahasa tema settings profile language theme',
+        run: () => setActiveTab('settings')
+      }
+    ];
+
+    const youthQuickLinks = !isAdmin
+      ? allYouthQuickLinks.filter(
+          (item) =>
+            item.label.toLowerCase().includes(q) ||
+            item.desc.toLowerCase().includes(q) ||
+            item.keywords.includes(q)
+        ).slice(0, 4)
+      : [];
 
     const matchedSlots = (slots || []).filter(s => {
       const disp = localizeSlotDisplay(s, language);
@@ -236,9 +365,9 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
       );
     }).slice(0, 3);
 
-    const totalCount = matchedSlots.length + matchedBiz.length + matchedProg.length;
-    return { matchedSlots, matchedBiz, matchedProg, mentorQuickLinks: [], totalCount };
-  }, [globalSearch, slots, businesses, programs, isMentor, isEn, language]);
+    const totalCount = youthQuickLinks.length + matchedSlots.length + matchedBiz.length + matchedProg.length;
+    return { matchedSlots, matchedBiz, matchedProg, mentorQuickLinks: [], youthQuickLinks, totalCount };
+  }, [globalSearch, slots, businesses, programs, isMentor, isAdmin, isEn, language, setActiveTab, onSelectKioskView, onSelectMerchantSubTab]);
 
   const displayName =
     userProfile?.fullName ||
@@ -549,6 +678,8 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                     if (searchResults.mentorQuickLinks.length > 0) {
                       setActiveTab('mentor');
                       onSelectMentorSubTab?.(searchResults.mentorQuickLinks[0].id);
+                    } else if (searchResults.youthQuickLinks.length > 0) {
+                      searchResults.youthQuickLinks[0].run();
                     } else if (searchResults.matchedSlots.length > 0) {
                       const slot = searchResults.matchedSlots[0];
                       if (isYouth && onSelectSlot) onSelectSlot(slot);
@@ -627,6 +758,39 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                                       {item.desc}
                                     </span>
                                   </div>
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        {searchResults.youthQuickLinks.length > 0 && (
+                          <div>
+                            <div className="text-[0.8125rem] kbelia-small-caps text-black dark:text-white/80 px-2 mb-1 flex items-center gap-1.5">
+                              <Compass className="w-3.5 h-3.5" />
+                              <span>{isEn ? 'Quick Jump' : 'Lompat Terus'}</span>
+                            </div>
+                            <div className="space-y-1">
+                              {searchResults.youthQuickLinks.map(item => (
+                                <button
+                                  key={item.id}
+                                  type="button"
+                                  onClick={() => {
+                                    item.run();
+                                    setIsSearchOpen(false);
+                                    setGlobalSearch('');
+                                  }}
+                                  className="w-full min-h-[44px] p-2.5 text-left rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center justify-between gap-2 transition-colors cursor-pointer"
+                                >
+                                  <div className="min-w-0">
+                                    <span className="font-bold text-sm text-black dark:text-white block truncate">
+                                      {item.label}
+                                    </span>
+                                    <span className="text-[0.8125rem] text-black/70 dark:text-white/75 block truncate">
+                                      {item.desc}
+                                    </span>
+                                  </div>
+                                  <ArrowRight className="w-4 h-4 shrink-0 text-black/45 dark:text-white/50" />
                                 </button>
                               ))}
                             </div>
@@ -757,14 +921,41 @@ export const UMKHeader: React.FC<UMKHeaderProps> = ({
                     )}
                   </div>
                 ) : (
-                  <div className="py-2.5 px-2 text-[0.8125rem] text-black/75 dark:text-white/80">
-                    {isMentor
-                      ? isEn
-                        ? 'Search Mentor Portal modules such as sessions, endorsements, log, or profile.'
-                        : 'Taip modul Portal Mentor seperti sesi, perakuan, log atau profil.'
-                      : isEn
-                      ? 'Type a kiosk name, entrepreneur business, or grant for quick search.'
-                      : 'Taip nama kiosk, produk usahawan, atau geran untuk carian pantas.'}
+                  <div className="py-2 px-1 space-y-2.5">
+                    <p className="px-1.5 text-[0.8125rem] text-black/75 dark:text-white/80">
+                      {isMentor
+                        ? isEn
+                          ? 'Search Mentor Portal modules such as sessions, endorsements, log, or profile.'
+                          : 'Taip modul Portal Mentor seperti sesi, perakuan, log atau profil.'
+                        : isEn
+                        ? 'Search kiosks, businesses, grants, or jump directly (Ctrl+K).'
+                        : 'Cari kiosk, perniagaan, geran atau lompat terus ke halaman (Ctrl+K).'}
+                    </p>
+                    {!isMentor && !isAdmin && (
+                      <div className="flex flex-wrap gap-1.5 px-1">
+                        {[
+                          { label: isEn ? 'Kiosk' : 'Kiosk', action: () => { setActiveTab('academic'); onSelectKioskView?.('browse'); } },
+                          { label: isEn ? 'Cashflow' : 'Buku Tunai', action: () => { setActiveTab('merchant'); onSelectMerchantSubTab?.('cashflow'); } },
+                          { label: isEn ? 'Grants' : 'Geran', action: () => setActiveTab('ceed') },
+                          { label: isEn ? 'Documents' : 'Dokumen', action: () => { setActiveTab('merchant'); onSelectMerchantSubTab?.('vault'); } },
+                          { label: isEn ? 'Mentors' : 'Mentor', action: () => setActiveTab('mentorship') },
+                          { label: 'B2B', action: () => setActiveTab('b2b') }
+                        ].map((chip) => (
+                          <button
+                            key={chip.label}
+                            type="button"
+                            onClick={() => {
+                              chip.action();
+                              setIsSearchOpen(false);
+                              setGlobalSearch('');
+                            }}
+                            className="min-h-[36px] px-3 py-1 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-700/80 text-black dark:text-white hover:bg-emerald-100 dark:hover:bg-emerald-950/70 transition-colors cursor-pointer"
+                          >
+                            {chip.label}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
