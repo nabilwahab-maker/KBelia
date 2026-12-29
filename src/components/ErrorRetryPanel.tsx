@@ -70,7 +70,18 @@ export const ErrorRetryPanel: React.FC<ErrorRetryPanelProps> = ({
 interface AppErrorBoundaryState {
   hasError: boolean;
   errorMessage: string;
+  isChunkError: boolean;
 }
+
+const isChunkLoadError = (error: unknown): boolean => {
+  const msg = error instanceof Error ? error.message : String(error || '');
+  return (
+    msg.includes('Failed to fetch dynamically imported module') ||
+    msg.includes('Importing a module script failed') ||
+    msg.includes('Loading chunk') ||
+    msg.includes('error loading dynamically imported module')
+  );
+};
 
 export class AppErrorBoundary extends React.Component<
   { children: React.ReactNode },
@@ -78,19 +89,24 @@ export class AppErrorBoundary extends React.Component<
 > {
   constructor(props: { children: React.ReactNode }) {
     super(props);
-    this.state = { hasError: false, errorMessage: '' };
+    this.state = { hasError: false, errorMessage: '', isChunkError: false };
   }
 
   static getDerivedStateFromError(error: unknown): AppErrorBoundaryState {
     const isMs = typeof document !== 'undefined' && document.documentElement.lang === 'ms';
+    const chunkErr = isChunkLoadError(error);
     return {
       hasError: true,
-      errorMessage:
-        error instanceof Error
-          ? error.message
-          : isMs
-          ? 'Ralat paparan tidak dijangka berlaku. Sila cuba muat semula halaman.'
-          : 'An unexpected display error occurred. Please try reloading the page.',
+      isChunkError: chunkErr,
+      errorMessage: chunkErr
+        ? isMs
+          ? 'Halaman ini gagal dimuat turun buat sementara waktu (kemungkinan pelayan baru dikemas kini). Sila muat semula halaman.'
+          : 'This page failed to load temporarily (likely after a server update). Please reload the page.'
+        : error instanceof Error
+        ? error.message
+        : isMs
+        ? 'Ralat paparan tidak dijangka berlaku. Sila cuba muat semula halaman.'
+        : 'An unexpected display error occurred. Please try reloading the page.',
     };
   }
 
@@ -99,7 +115,11 @@ export class AppErrorBoundary extends React.Component<
   }
 
   handleRetry = () => {
-    this.setState({ hasError: false, errorMessage: '' });
+    if (this.state.isChunkError) {
+      window.location.reload();
+      return;
+    }
+    this.setState({ hasError: false, errorMessage: '', isChunkError: false });
   };
 
   handleHardReload = () => {

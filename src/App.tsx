@@ -107,32 +107,80 @@ import { getRoleTheme } from './utils/roleTheme';
 import { LoginModal } from './components/LoginModal';
 import { isBookingPaid } from './components/KioskOnlinePaymentPanel';
 
-const CapsuleGrid = lazy(() => import('./components/CapsuleGrid').then((m) => ({ default: m.CapsuleGrid })));
-const DirectorySection = lazy(() => import('./components/DirectorySection').then((m) => ({ default: m.DirectorySection })));
-const ProgramsSection = lazy(() => import('./components/ProgramsSection').then((m) => ({ default: m.ProgramsSection })));
-const EventsSection = lazy(() => import('./components/EventsSection').then((m) => ({ default: m.EventsSection })));
-const B2BMarketSection = lazy(() => import('./components/B2BMarketSection').then((m) => ({ default: m.B2BMarketSection })));
-const MerchantPortal = lazy(() => import('./components/MerchantPortal').then((m) => ({ default: m.MerchantPortal })));
-const MentorPortal = lazy(() => import('./components/MentorPortal').then((m) => ({ default: m.MentorPortal })));
-const AdminDashboard = lazy(() => import('./components/AdminDashboard').then((m) => ({ default: m.AdminDashboard })));
-const NewsPage = lazy(() => import('./components/NewsPage').then((m) => ({ default: m.NewsPage })));
-const CommunityPage = lazy(() => import('./components/CommunityPage').then((m) => ({ default: m.CommunityPage })));
-const SettingsPage = lazy(() => import('./components/SettingsPage').then((m) => ({ default: m.SettingsPage })));
-const KioskBookingPage = lazy(() => import('./components/KioskBookingPage').then((m) => ({ default: m.KioskBookingPage })));
-const MentorshipPage = lazy(() => import('./components/MentorshipPage').then((m) => ({ default: m.MentorshipPage })));
+const isDynamicImportError = (error: unknown): boolean => {
+  const msg = error instanceof Error ? error.message : String(error || '');
+  return (
+    msg.includes('Failed to fetch dynamically imported module') ||
+    msg.includes('Importing a module script failed') ||
+    msg.includes('Loading chunk') ||
+    msg.includes('error loading dynamically imported module')
+  );
+};
 
-const CapsuleTenantDetailModal = lazy(() => import('./components/CapsuleTenantDetailModal').then((m) => ({ default: m.CapsuleTenantDetailModal })));
-const BusinessDetailModal = lazy(() => import('./components/BusinessDetailModal').then((m) => ({ default: m.BusinessDetailModal })));
-const GrantModal = lazy(() => import('./components/GrantModal').then((m) => ({ default: m.GrantModal })));
-const OfferLetterModal = lazy(() => import('./components/OfferLetterModal').then((m) => ({ default: m.OfferLetterModal })));
-const DigitalTenancyAgreementModal = lazy(() => import('./components/DigitalTenancyAgreementModal').then((m) => ({ default: m.DigitalTenancyAgreementModal })));
-const PublicVerificationModal = lazy(() => import('./components/PublicVerificationModal').then((m) => ({ default: m.PublicVerificationModal })));
-const ApplicationStatusDocumentsModal = lazy(() => import('./components/ApplicationStatusDocumentsModal').then((m) => ({ default: m.ApplicationStatusDocumentsModal })));
-const KioskCashflowModal = lazy(() => import('./components/KioskCashflowModal').then((m) => ({ default: m.KioskCashflowModal })));
-const MicroLearningAcademyModal = lazy(() => import('./components/MicroLearningAcademyModal').then((m) => ({ default: m.MicroLearningAcademyModal })));
-const KioskMaintenanceModal = lazy(() => import('./components/KioskMaintenanceModal').then((m) => ({ default: m.KioskMaintenanceModal })));
-const YouthB2BNetworkModal = lazy(() => import('./components/YouthB2BNetworkModal').then((m) => ({ default: m.YouthB2BNetworkModal })));
-const YouthEventsCalendarModal = lazy(() => import('./components/YouthEventsCalendarModal').then((m) => ({ default: m.YouthEventsCalendarModal })));
+const lazyWithRetry = <T extends React.ComponentType<any>>(
+  factory: () => Promise<{ default: T }>
+) =>
+  lazy(async () => {
+    const retryDelays = [250, 700];
+    let lastError: unknown;
+    for (let attempt = 0; attempt <= retryDelays.length; attempt++) {
+      try {
+        return await factory();
+      } catch (error) {
+        lastError = error;
+        if (!isDynamicImportError(error)) {
+          throw error;
+        }
+        if (attempt < retryDelays.length) {
+          await new Promise((resolve) => setTimeout(resolve, retryDelays[attempt]));
+        }
+      }
+    }
+
+    // One-shot safe reload if dev server restarted or chunk hash went stale
+    if (typeof window !== 'undefined') {
+      try {
+        const key = 'kbelia_chunk_reload_at';
+        const lastReload = Number(sessionStorage.getItem(key) || '0');
+        if (!lastReload || Date.now() - lastReload > 15000) {
+          sessionStorage.setItem(key, String(Date.now()));
+          window.location.reload();
+          return new Promise<{ default: T }>(() => {});
+        }
+      } catch {
+        // Ignore sessionStorage restrictions
+      }
+    }
+
+    throw lastError;
+  });
+
+const CapsuleGrid = lazyWithRetry(() => import('./components/CapsuleGrid').then((m) => ({ default: m.CapsuleGrid })));
+const DirectorySection = lazyWithRetry(() => import('./components/DirectorySection').then((m) => ({ default: m.DirectorySection })));
+const ProgramsSection = lazyWithRetry(() => import('./components/ProgramsSection').then((m) => ({ default: m.ProgramsSection })));
+const EventsSection = lazyWithRetry(() => import('./components/EventsSection').then((m) => ({ default: m.EventsSection })));
+const B2BMarketSection = lazyWithRetry(() => import('./components/B2BMarketSection').then((m) => ({ default: m.B2BMarketSection })));
+const MerchantPortal = lazyWithRetry(() => import('./components/MerchantPortal').then((m) => ({ default: m.MerchantPortal })));
+const MentorPortal = lazyWithRetry(() => import('./components/MentorPortal').then((m) => ({ default: m.MentorPortal })));
+const AdminDashboard = lazyWithRetry(() => import('./components/AdminDashboard').then((m) => ({ default: m.AdminDashboard })));
+const NewsPage = lazyWithRetry(() => import('./components/NewsPage').then((m) => ({ default: m.NewsPage })));
+const CommunityPage = lazyWithRetry(() => import('./components/CommunityPage').then((m) => ({ default: m.CommunityPage })));
+const SettingsPage = lazyWithRetry(() => import('./components/SettingsPage').then((m) => ({ default: m.SettingsPage })));
+const KioskBookingPage = lazyWithRetry(() => import('./components/KioskBookingPage').then((m) => ({ default: m.KioskBookingPage })));
+const MentorshipPage = lazyWithRetry(() => import('./components/MentorshipPage').then((m) => ({ default: m.MentorshipPage })));
+
+const CapsuleTenantDetailModal = lazyWithRetry(() => import('./components/CapsuleTenantDetailModal').then((m) => ({ default: m.CapsuleTenantDetailModal })));
+const BusinessDetailModal = lazyWithRetry(() => import('./components/BusinessDetailModal').then((m) => ({ default: m.BusinessDetailModal })));
+const GrantModal = lazyWithRetry(() => import('./components/GrantModal').then((m) => ({ default: m.GrantModal })));
+const OfferLetterModal = lazyWithRetry(() => import('./components/OfferLetterModal').then((m) => ({ default: m.OfferLetterModal })));
+const DigitalTenancyAgreementModal = lazyWithRetry(() => import('./components/DigitalTenancyAgreementModal').then((m) => ({ default: m.DigitalTenancyAgreementModal })));
+const PublicVerificationModal = lazyWithRetry(() => import('./components/PublicVerificationModal').then((m) => ({ default: m.PublicVerificationModal })));
+const ApplicationStatusDocumentsModal = lazyWithRetry(() => import('./components/ApplicationStatusDocumentsModal').then((m) => ({ default: m.ApplicationStatusDocumentsModal })));
+const KioskCashflowModal = lazyWithRetry(() => import('./components/KioskCashflowModal').then((m) => ({ default: m.KioskCashflowModal })));
+const MicroLearningAcademyModal = lazyWithRetry(() => import('./components/MicroLearningAcademyModal').then((m) => ({ default: m.MicroLearningAcademyModal })));
+const KioskMaintenanceModal = lazyWithRetry(() => import('./components/KioskMaintenanceModal').then((m) => ({ default: m.KioskMaintenanceModal })));
+const YouthB2BNetworkModal = lazyWithRetry(() => import('./components/YouthB2BNetworkModal').then((m) => ({ default: m.YouthB2BNetworkModal })));
+const YouthEventsCalendarModal = lazyWithRetry(() => import('./components/YouthEventsCalendarModal').then((m) => ({ default: m.YouthEventsCalendarModal })));
 import { PrintFallbackModal } from './components/PrintFallbackModal';
 import { SessionTimeoutModal } from './components/SessionTimeoutModal';
 import { ToastContainer, showToast } from './components/ToastNotification';

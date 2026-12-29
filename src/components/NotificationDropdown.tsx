@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Bell, Inbox } from 'lucide-react';
+import { Inbox } from 'lucide-react';
 import {
   BusinessListing,
   CapsuleBooking,
@@ -601,27 +601,57 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({
     }
   };
 
+  const badgeCutoutRingClass = isOpen
+    ? 'ring-amber-50 dark:ring-slate-700'
+    : 'ring-slate-50 group-hover:ring-slate-100 dark:ring-slate-800 dark:group-hover:ring-slate-700';
+
   return (
     <div className="relative">
-      {/* Bell Button */}
+      {/* Bell Button (matching sibling Search & Theme square border shape + overlapping red badge) */}
       <Tooltip side="bottom" content={isEn ? 'Notifications' : 'Pemberitahuan'} disabled={isOpen}>
         <button
           type="button"
           id="kbelia-notifications-bell-btn"
           onClick={() => setIsOpen(!isOpen)}
-          className="kbelia-hit-target relative p-2 sm:p-2.5 rounded-xl text-black/70 hover:text-black hover:bg-slate-50 dark:text-white/75 dark:hover:text-white dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-600 transition-all duration-200 cursor-pointer shadow-2xs group interactive-press hover:border-blue-400/70"
+          className={`kbelia-hit-target relative w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center border transition-all duration-200 cursor-pointer shadow-2xs group focus:outline-none interactive-press hover:scale-105 ${
+            isOpen
+              ? 'bg-amber-50 text-black border-amber-300 dark:bg-slate-700 dark:text-white dark:border-amber-500/50'
+              : 'bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-black/70 hover:text-black dark:text-white/75 dark:hover:text-white border-slate-300 dark:border-slate-600'
+          }`}
           aria-label={isEn ? 'Notification Center' : 'Pusat Notifikasi'}
         >
-          <Bell
-            className={`w-4 h-4 transition-transform duration-200 group-hover:scale-110 hover-bell-icon${
-              unreadCount > 0 ? ' kbelia-motion-bell-idle' : ''
+          <span
+            className={`relative inline-flex items-center justify-center w-[18px] h-[18px] sm:w-5 sm:h-5 ${
+              unreadCount > 0 ? '-translate-x-0.5 translate-y-0.5' : ''
             }`}
-          />
-          {unreadCount > 0 && (
-            <span className="kbelia-motion-badge-ring absolute -top-1 -right-1 min-w-[1.25rem] h-5 px-1 rounded-full bg-rose-600 text-white text-[0.8125rem] font-extrabold flex items-center justify-center tabular-nums ring-2 ring-white dark:ring-slate-900 dark:bg-rose-600">
-              {unreadCount > 9 ? '9+' : unreadCount}
-            </span>
-          )}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+              className={`w-[18px] h-[18px] sm:w-5 sm:h-5 transition-transform duration-200 group-hover:scale-105 hover-bell-icon${
+                unreadCount > 0 ? ' kbelia-motion-bell-idle' : ''
+              }`}
+            >
+              <path d="M18 8.5a6 6 0 0 0-12 0c0 5-2 7-2.6 7.8a.6.6 0 0 0 .5 1.2h16.2a.6.6 0 0 0 .5-1.2C20 15.5 18 13.5 18 8.5Z" />
+              <path d="M9.6 17.5a2.4 2.4 0 0 0 4.8 0" />
+            </svg>
+            {unreadCount > 0 && (
+              <span
+                className={`kbelia-motion-badge-ring absolute -top-1.5 ${
+                  unreadCount > 9
+                    ? '-right-2 min-w-[20px] px-1'
+                    : '-right-1.5 min-w-[16px] px-0.5'
+                } h-4 rounded-full bg-[#E1002D] text-white text-[10px] font-bold leading-none tracking-tight flex items-center justify-center tabular-nums ring-2 ${badgeCutoutRingClass}`}
+              >
+                {unreadCount > 9 ? '9+' : unreadCount}
+              </span>
+            )}
+          </span>
         </button>
       </Tooltip>
 

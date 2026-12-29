@@ -11,8 +11,9 @@ import {
   X,
   Sun,
   Moon,
-  Compass,
-  Camera
+  MessageCircle,
+  Camera,
+  Menu
 } from 'lucide-react';
 import { UMKTab } from './UMKHeader';
 import { CapsuleSlot, BusinessListing, YouthProgram } from '../types';
@@ -75,9 +76,20 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
   const [currentSlide, setCurrentSlide] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [legalModalType, setLegalModalType] = useState<'privacy' | 'terms' | null>(null);
   useModalDismiss(Boolean(legalModalType), () => setLegalModalType(null));
+  useModalDismiss(mobileMenuOpen, () => setMobileMenuOpen(false));
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [mobileMenuOpen]);
 
   // Smooth GPU-composited 3D cursor parallax for Hero without React re-renders
   const heroSectionRef = useRef<HTMLElement | null>(null);
@@ -370,52 +382,114 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         },
       ];
 
-  // Core benefits (general, concise, natural formal language)
+  // Core benefits (general, concise, zero numbers)
   const storyChapters = isBM
     ? [
         {
-          num: '01',
+          id: 'kiosk',
           title: 'Kiosk Belia Bersubsidi',
           body: 'Akses tapak perniagaan moden di lokasi strategik seluruh Negeri Kelantan dengan kadar sewa berpatutan.',
         },
         {
-          num: '02',
+          id: 'mentor',
           title: 'Bimbingan Mentor Rasmi',
           body: 'Tempah sesi bimbingan percuma bersama panel mentor bertauliah bagi perancangan operasi, harga dan pemasaran.',
         },
         {
-          num: '03',
+          id: 'profil',
           title: 'Profil & Kad Digital Perniagaan',
           body: 'Daftar profil perniagaan secara rasmi serta urus maklumat produk, jualan, dan tempahan secara dalam talian.',
         },
         {
-          num: '04',
+          id: 'geran',
           title: 'Geran Belia & Rekod Jualan',
           body: 'Semak kelayakan geran, kemukakan permohonan pembiayaan dan pantau jualan harian dalam satu portal.',
         },
       ]
     : [
         {
-          num: '01',
+          id: 'kiosk',
           title: 'Subsidized Youth Kiosks',
           body: 'Access modern retail spaces at strategic locations across Kelantan with subsidized rental rates.',
         },
         {
-          num: '02',
+          id: 'mentor',
           title: 'Official Mentor Advisory',
           body: 'Schedule complimentary advisory sessions with certified mentors for operations, pricing, and marketing.',
         },
         {
-          num: '03',
+          id: 'profil',
           title: 'Business Profile & Digital Card',
           body: 'Register your official business profile and manage your products, sales, and bookings seamlessly online.',
         },
         {
-          num: '04',
+          id: 'geran',
           title: 'Youth Grants & Sales Records',
           body: 'Check grant eligibility, submit funding applications, and monitor daily sales in one portal.',
         },
       ];
+
+  const generalPillars = isBM
+    ? [
+        {
+          id: 'pillar-negeri',
+          title: 'Seluruh Kelantan',
+          subtitle: 'Rangkaian hab niaga negeri',
+          onClick: () => document.getElementById('inisiatif')?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+        },
+        {
+          id: 'pillar-geran',
+          title: 'Geran Belia',
+          subtitle: 'Laluan bantuan modal',
+          onClick: () => document.getElementById('daftar')?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+        },
+        {
+          id: 'pillar-mentor',
+          title: 'Mentor Rasmi',
+          subtitle: 'Bimbingan perniagaan',
+          onClick: () => document.getElementById('sektor')?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+        },
+        {
+          id: 'pillar-digital',
+          title: 'Profil Digital',
+          subtitle: 'Urus niaga dalam talian',
+          onClick: () => navigateToPage('register'),
+        },
+      ]
+    : [
+        {
+          id: 'pillar-negeri',
+          title: 'Across Kelantan',
+          subtitle: 'State youth hub network',
+          onClick: () => document.getElementById('inisiatif')?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+        },
+        {
+          id: 'pillar-geran',
+          title: 'Youth Grants',
+          subtitle: 'Startup funding pathways',
+          onClick: () => document.getElementById('daftar')?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+        },
+        {
+          id: 'pillar-mentor',
+          title: 'Official Mentors',
+          subtitle: 'Business advisory support',
+          onClick: () => document.getElementById('sektor')?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+        },
+        {
+          id: 'pillar-digital',
+          title: 'Digital Profile',
+          subtitle: 'Manage operations online',
+          onClick: () => navigateToPage('register'),
+        },
+      ];
+
+  const handleNavAnchor = (sectionId: string) => {
+    setMobileMenuOpen(false);
+    const el = document.getElementById(sectionId);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
 
   // Local theme token classes matching Soft Warm Obsidian-Emerald+Gold vs Warm Ivory+Emerald
   const surfaceTextPrimary = isEditorialDark ? 'text-[#F4F1EA]' : 'text-[#16221D]';
@@ -489,73 +563,83 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             >
               {isBM ? 'Sektor & Produk' : 'Sectors & Products'}
             </a>
-          </nav>
-
-          {/* Zone 3: Theme Switcher, Language Switch & Primary Action */}
-          <div className="flex items-center justify-self-end gap-2.5 shrink-0">
-            <Tooltip
-              side="bottom"
-              content={
-                isEditorialDark
-                  ? isBM
-                    ? 'Tukar ke Suasana Cerah Hangat'
-                    : 'Switch to Warm Ivory'
-                  : isBM
-                    ? 'Tukar ke Suasana Gelap Lembut'
-                    : 'Switch to Soft Charcoal'
-              }
-            >
-              <button
-                id="landing-darkmode-toggle"
-                type="button"
-                onClick={toggleEditorialTone}
-                className={`kbelia-hit-target w-10 h-10 rounded-xl flex items-center justify-center border transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
-                  isEditorialDark
-                    ? 'bg-[#18221F] border-[#E5B85C]/20 text-[#E5B85C] hover:bg-[#1F2C28]'
-                    : 'bg-white border-[#0B6E52]/20 text-[#0B6E52] hover:bg-[#EDF5F1]'
-                }`}
-                aria-label={isBM ? 'Tukar suasana warna' : 'Switch color mood'}
-              >
-                {isEditorialDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-              </button>
-            </Tooltip>
-
-            <div
-              className={`flex items-center p-0.5 rounded-xl border text-xs font-semibold shrink-0 ${
-                isEditorialDark
-                  ? 'bg-[#18221F] border-[#E5B85C]/20'
-                  : 'bg-white border-[#0B6E52]/20'
+            <a
+              href="#daftar"
+              className={`inline-flex items-center leading-snug py-1.5 kbelia-link whitespace-nowrap shrink-0 transition-colors ${
+                isEditorialDark ? 'hover:text-[#F4F1EA]' : 'hover:text-[#16221D]'
               }`}
             >
-              <button
-                type="button"
-                onClick={() => setLanguage('ms')}
-                className={`px-2.5 py-1.5 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 kbelia-small-caps ${
-                  isBM
-                    ? 'bg-emerald-700 text-white'
-                    : `${surfaceTextMuted} ${isEditorialDark ? 'hover:text-white' : 'hover:text-slate-900'}`
+              {isBM ? 'Langkah Daftar' : 'How to Register'}
+            </a>
+          </nav>
+
+          {/* Zone 3: Desktop Controls & Mobile Menu Trigger */}
+          <div className="flex items-center justify-self-end gap-2.5 shrink-0">
+            <div className="hidden sm:flex items-center gap-2.5">
+              <Tooltip
+                side="bottom"
+                content={
+                  isEditorialDark
+                    ? isBM
+                      ? 'Tukar ke Suasana Cerah Hangat'
+                      : 'Switch to Warm Ivory'
+                    : isBM
+                      ? 'Tukar ke Suasana Gelap Lembut'
+                      : 'Switch to Soft Charcoal'
+                }
+              >
+                <button
+                  id="landing-darkmode-toggle"
+                  type="button"
+                  onClick={toggleEditorialTone}
+                  className={`kbelia-hit-target w-10 h-10 rounded-xl flex items-center justify-center border transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
+                    isEditorialDark
+                      ? 'bg-[#18221F] border-[#E5B85C]/20 text-[#E5B85C] hover:bg-[#1F2C28]'
+                      : 'bg-white border-[#0B6E52]/20 text-[#0B6E52] hover:bg-[#EDF5F1]'
+                  }`}
+                  aria-label={isBM ? 'Tukar suasana warna' : 'Switch color mood'}
+                >
+                  {isEditorialDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+                </button>
+              </Tooltip>
+
+              <div
+                className={`flex items-center p-0.5 rounded-xl border text-xs font-semibold shrink-0 ${
+                  isEditorialDark
+                    ? 'bg-[#18221F] border-[#E5B85C]/20'
+                    : 'bg-white border-[#0B6E52]/20'
                 }`}
               >
-                BM
-              </button>
-              <button
-                type="button"
-                onClick={() => setLanguage('en')}
-                className={`px-2.5 py-1.5 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 kbelia-small-caps ${
-                  !isBM
-                    ? 'bg-emerald-700 text-white'
-                    : `${surfaceTextMuted} ${isEditorialDark ? 'hover:text-white' : 'hover:text-slate-900'}`
-                }`}
-              >
-                EN
-              </button>
+                <button
+                  type="button"
+                  onClick={() => setLanguage('ms')}
+                  className={`px-2.5 py-1.5 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 kbelia-small-caps ${
+                    isBM
+                      ? 'bg-emerald-700 text-white'
+                      : `${surfaceTextMuted} ${isEditorialDark ? 'hover:text-white' : 'hover:text-slate-900'}`
+                  }`}
+                >
+                  BM
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLanguage('en')}
+                  className={`px-2.5 py-1.5 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 kbelia-small-caps ${
+                    !isBM
+                      ? 'bg-emerald-700 text-white'
+                      : `${surfaceTextMuted} ${isEditorialDark ? 'hover:text-white' : 'hover:text-slate-900'}`
+                  }`}
+                >
+                  EN
+                </button>
+              </div>
             </div>
 
             <button
               type="button"
               id="landing-login-btn"
               onClick={() => navigateToPage('login')}
-              className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${
+              className={`hidden md:inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${
                 isEditorialDark
                   ? 'bg-emerald-700 hover:bg-emerald-600 text-[#F4F1EA]'
                   : 'bg-[#0B6E52] hover:bg-[#085640] text-white'
@@ -564,9 +648,186 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <LogIn className="w-3.5 h-3.5" />
               <span>{isBM ? 'Log Masuk' : 'Sign In'}</span>
             </button>
+
+            <button
+              type="button"
+              id="landing-mobile-menu-btn"
+              onClick={() => setMobileMenuOpen(prev => !prev)}
+              aria-expanded={mobileMenuOpen}
+              aria-controls="landing-mobile-drawer"
+              aria-label={
+                mobileMenuOpen
+                  ? isBM
+                    ? 'Tutup menu navigasi'
+                    : 'Close navigation menu'
+                  : isBM
+                    ? 'Buka menu navigasi'
+                    : 'Open navigation menu'
+              }
+              className={`md:hidden kbelia-hit-target w-10 h-10 rounded-xl flex items-center justify-center border transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
+                isEditorialDark
+                  ? 'bg-[#18221F] border-[#E5B85C]/20 text-[#F4F1EA] hover:bg-[#1F2C28]'
+                  : 'bg-white border-[#0B6E52]/20 text-[#16221D] hover:bg-[#EDF5F1]'
+              }`}
+            >
+              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
           </div>
         </div>
       </header>
+
+      {/* Mobile Navigation Drawer */}
+      {mobileMenuOpen && (
+        <div
+          className="fixed inset-0 z-50 md:hidden flex flex-col"
+          role="dialog"
+          aria-modal="true"
+          aria-label={isBM ? 'Menu navigasi mudah alih' : 'Mobile navigation menu'}
+        >
+          <div
+            className="absolute inset-0 bg-black/50 backdrop-blur-xs"
+            onClick={() => setMobileMenuOpen(false)}
+          />
+          <div
+            id="landing-mobile-drawer"
+            className={`relative w-full border-b shadow-2xl px-5 pt-4 pb-6 space-y-5 ${
+              isEditorialDark
+                ? 'bg-[#101614] border-[#E5B85C]/20 text-[#F4F1EA]'
+                : 'bg-[#F7F5F0] border-[#0B6E52]/15 text-[#16221D]'
+            }`}
+          >
+            <div className={`flex items-center justify-between pb-3 border-b ${hairlineBorder}`}>
+              <KBeliaLogo size="md" tone={isEditorialDark ? 'onDark' : 'onLight'} />
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(false)}
+                aria-label={isBM ? 'Tutup menu' : 'Close menu'}
+                className={`kbelia-hit-target w-10 h-10 rounded-xl border flex items-center justify-center cursor-pointer ${hairlineBorderStrong}`}
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <nav className={`flex flex-col divide-y ${isEditorialDark ? 'divide-white/10' : 'divide-[#0B6E52]/12'}`}>
+              <button
+                type="button"
+                onClick={() => handleNavAnchor('hero')}
+                className="py-3.5 text-left text-base font-semibold flex items-center justify-between cursor-pointer"
+              >
+                <span>{isBM ? 'Utama' : 'Home'}</span>
+                <ChevronRight className={`w-4 h-4 ${surfaceTextMuted}`} />
+              </button>
+              <button
+                type="button"
+                onClick={() => handleNavAnchor('inisiatif')}
+                className="py-3.5 text-left text-base font-semibold flex items-center justify-between cursor-pointer"
+              >
+                <span>{isBM ? 'Kemudahan' : 'Facilities'}</span>
+                <ChevronRight className={`w-4 h-4 ${surfaceTextMuted}`} />
+              </button>
+              <button
+                type="button"
+                onClick={() => handleNavAnchor('sektor')}
+                className="py-3.5 text-left text-base font-semibold flex items-center justify-between cursor-pointer"
+              >
+                <span>{isBM ? 'Sektor & Produk' : 'Sectors & Products'}</span>
+                <ChevronRight className={`w-4 h-4 ${surfaceTextMuted}`} />
+              </button>
+              <button
+                type="button"
+                onClick={() => handleNavAnchor('daftar')}
+                className="py-3.5 text-left text-base font-semibold flex items-center justify-between cursor-pointer"
+              >
+                <span>{isBM ? 'Langkah Daftar' : 'How to Register'}</span>
+                <ChevronRight className={`w-4 h-4 ${surfaceTextMuted}`} />
+              </button>
+            </nav>
+
+            <div className={`flex items-center justify-between gap-3 pt-2 border-t ${hairlineBorder}`}>
+              <div
+                className={`flex items-center p-0.5 rounded-xl border text-xs font-semibold ${
+                  isEditorialDark
+                    ? 'bg-[#18221F] border-[#E5B85C]/20'
+                    : 'bg-white border-[#0B6E52]/20'
+                }`}
+              >
+                <button
+                  type="button"
+                  onClick={() => setLanguage('ms')}
+                  className={`px-3 py-2 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                    isBM ? 'bg-emerald-700 text-white' : surfaceTextMuted
+                  }`}
+                >
+                  BM
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLanguage('en')}
+                  className={`px-3 py-2 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                    !isBM ? 'bg-emerald-700 text-white' : surfaceTextMuted
+                  }`}
+                >
+                  EN
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={toggleEditorialTone}
+                className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs font-semibold cursor-pointer ${
+                  isEditorialDark
+                    ? 'bg-[#18221F] border-[#E5B85C]/20 text-[#E5B85C]'
+                    : 'bg-white border-[#0B6E52]/20 text-[#0B6E52]'
+                }`}
+              >
+                {isEditorialDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+                <span>
+                  {isEditorialDark
+                    ? isBM
+                      ? 'Mod Cerah'
+                      : 'Light Mode'
+                    : isBM
+                      ? 'Mod Gelap'
+                      : 'Dark Mode'}
+                </span>
+              </button>
+            </div>
+
+            <div className="flex flex-col gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  navigateToPage('register');
+                }}
+                className={`w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl text-sm font-bold cursor-pointer ${
+                  isEditorialDark
+                    ? 'bg-[#E5B85C] text-[#111916]'
+                    : 'bg-[#0B6E52] text-white'
+                }`}
+              >
+                <span>{isBM ? 'Daftar Akaun Usahawan' : 'Register Entrepreneur Account'}</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  navigateToPage('login');
+                }}
+                className={`w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold border cursor-pointer ${
+                  isEditorialDark
+                    ? 'border-[#E5B85C]/25 text-[#F4F1EA] hover:bg-white/5'
+                    : 'border-[#0B6E52]/25 text-[#16221D] hover:bg-white/70'
+                }`}
+              >
+                <LogIn className="w-4 h-4" />
+                <span>{isBM ? 'Log Masuk' : 'Sign In'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ================================================================= */}
       {/* 2. ASYMMETRICAL EDITORIAL HERO (STAGGER + HEADLINE STALL + 3D)    */}
@@ -576,14 +837,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         ref={heroSectionRef}
         onPointerMove={handleHeroPointerMove}
         onPointerLeave={handleHeroPointerLeave}
-        className="relative overflow-hidden pt-16 pb-20 sm:pt-24 sm:pb-28 lg:pb-32"
+        className="relative overflow-hidden pt-12 pb-16 sm:pt-16 sm:pb-24 lg:pb-28"
       >
         <div className="hero-parallax-backdrop pointer-events-none absolute inset-0" aria-hidden="true">
           <HeroLuxuryWaveBackdrop isDark={isEditorialDark} />
         </div>
 
         <div className="relative z-10 max-w-[1380px] w-full mx-auto px-5 sm:px-8 lg:px-12">
-          <div className="flex flex-col gap-12 lg:gap-16">
+          <div className="flex flex-col gap-10 lg:gap-12">
             {/* Top Centered Editorial Narrative (Preserved 100%) + Wide-Screen Flanking Editorial Wings */}
             <div className="relative w-full flex items-center justify-center">
               {/* Left Editorial Wing (Visible only on wide screens xl+) */}
@@ -632,12 +893,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 />
               </p>
 
-              <div className="landing-stagger-cta flex flex-wrap items-center justify-center gap-4 pt-2">
+              <div className="landing-stagger-cta flex flex-wrap items-center justify-center gap-3.5 pt-1">
                 <button
                   type="button"
                   id="landing-register-nav-btn"
                   onClick={() => navigateToPage('register')}
-                  className={`inline-flex items-center gap-3 px-8 py-4 sm:px-10 sm:py-[1.125rem] rounded-2xl text-base sm:text-[1.0625rem] font-bold tracking-tight transition-all cursor-pointer whitespace-nowrap shrink-0 interactive-press ${
+                  className={`inline-flex items-center gap-3 px-7 py-3.5 sm:px-9 sm:py-4 rounded-2xl text-base sm:text-[1.025rem] font-bold tracking-tight transition-all cursor-pointer whitespace-nowrap shrink-0 interactive-press ${
                     isEditorialDark
                       ? 'bg-[#E5B85C] hover:bg-[#F0CA7A] text-[#111916] shadow-[0_18px_40px_-14px_rgba(229,184,92,0.52)]'
                       : 'bg-[#0B6E52] hover:bg-[#085640] text-white shadow-[0_18px_40px_-14px_rgba(11,110,82,0.4)]'
@@ -645,6 +906,18 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 >
                   <span>{isBM ? 'Daftar Akaun Usahawan' : 'Register Entrepreneur Account'}</span>
                   <ArrowRight className="w-5 h-5" />
+                </button>
+                <button
+                  type="button"
+                  id="landing-view-facilities-btn"
+                  onClick={() => handleNavAnchor('inisiatif')}
+                  className={`inline-flex items-center gap-2 px-6 py-3.5 sm:px-7 sm:py-4 rounded-2xl text-base sm:text-[1rem] font-semibold border transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
+                    isEditorialDark
+                      ? 'border-[#E5B85C]/30 text-[#F4F1EA] hover:bg-white/[0.06]'
+                      : 'border-[#0B6E52]/25 text-[#16221D] hover:bg-[#0B6E52]/[0.05]'
+                  }`}
+                >
+                  <span>{isBM ? 'Lihat Kemudahan' : 'View Facilities'}</span>
                 </button>
               </div>
 
@@ -789,7 +1062,20 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     </p>
                   </div>
 
-                  <div className="flex items-center justify-end gap-5 shrink-0 pt-1 md:pt-0">
+                  <div className="flex flex-wrap items-center justify-between md:justify-end gap-5 shrink-0 pt-1 md:pt-0">
+                    <button
+                      type="button"
+                      onClick={activeSlide.onAction}
+                      className={`inline-flex items-center gap-1.5 text-sm font-semibold whitespace-nowrap shrink-0 kbelia-link cursor-pointer transition-colors ${
+                        isEditorialDark
+                          ? 'text-[#E5B85C] hover:text-[#F0CA7A]'
+                          : 'text-[#0B6E52] hover:text-[#085640]'
+                      }`}
+                    >
+                      <span>{activeSlide.ctaText}</span>
+                      <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                    </button>
+
                     <div className="flex items-center gap-2.5">
                       {heroSlides.map((slide, idx) => (
                         <button
@@ -814,103 +1100,43 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               </div>
             </div>
 
-            {/* Full-Width General Pathway Strip (Hairline-Divided, Zero Numbers, Interactive Anchors) */}
+            {/* Full-Width General Core Pillars Strip (Unboxed, Hairline-Divided, Zero Numbers) */}
             <div
-              className={`w-full rounded-2xl border overflow-hidden transition-colors ${
-                isEditorialDark
-                  ? 'border-[#E5B85C]/16 bg-[#131C19]/72'
-                  : 'border-[#0B6E52]/14 bg-[#FAF8F3]/85'
-              }`}
+              id="teras"
+              className={`w-full border-y transition-colors ${hairlineBorderStrong}`}
             >
-              <div
-                className={`grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x ${
-                  isEditorialDark ? 'divide-white/10' : 'divide-[#0B6E52]/12'
-                }`}
-              >
-                <button
-                  type="button"
-                  onClick={() => {
-                    document.getElementById('inisiatif')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                  }}
-                  className={`group text-left p-6 sm:p-7 flex items-start justify-between gap-4 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset ${
-                    isEditorialDark
-                      ? 'hover:bg-white/[0.04] focus-visible:ring-[#E5B85C]/50'
-                      : 'hover:bg-[#0B6E52]/[0.04] focus-visible:ring-[#0B6E52]/40'
-                  }`}
-                >
-                  <div className="space-y-1.5 min-w-0">
-                    <h3 className={`font-display text-base font-bold leading-snug ${surfaceTextPrimary}`}>
-                      {isBM ? 'Kiosk Perniagaan Belia' : 'Youth Business Kiosks'}
-                    </h3>
-                    <p className={`text-[0.84rem] leading-[1.65] kbelia-prose ${surfaceTextMuted}`}>
-                      {isBM
-                        ? 'Ruang niaga fizikal bersubsidi yang strategik bagi memulakan operasi setempat.'
-                        : 'Subsidized physical business spaces for launching local operations.'}
-                    </p>
-                  </div>
-                  <ArrowRight
-                    className={`w-4 h-4 shrink-0 mt-1 transition-transform duration-200 group-hover:translate-x-1 ${
-                      isEditorialDark ? 'text-[#E5B85C]' : 'text-[#0B6E52]'
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+                {generalPillars.map((pillar, idx) => (
+                  <button
+                    key={pillar.id}
+                    type="button"
+                    onClick={pillar.onClick}
+                    className={`group text-left py-6 px-5 lg:px-6 flex items-center justify-between gap-3 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset ${hairlineBorderStrong} ${
+                      idx > 0 ? 'border-t sm:border-t-0' : ''
+                    } ${idx >= 2 ? 'sm:border-t lg:border-t-0' : ''} ${
+                      idx % 2 === 1 ? 'sm:border-l' : ''
+                    } ${idx > 0 ? 'lg:border-l' : ''} ${
+                      isEditorialDark
+                        ? 'hover:bg-white/[0.03] focus-visible:ring-[#E5B85C]/50'
+                        : 'hover:bg-[#0B6E52]/[0.03] focus-visible:ring-[#0B6E52]/40'
                     }`}
-                    aria-hidden="true"
-                  />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => navigateToPage('register')}
-                  className={`group text-left p-6 sm:p-7 flex items-start justify-between gap-4 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset ${
-                    isEditorialDark
-                      ? 'hover:bg-white/[0.04] focus-visible:ring-[#E5B85C]/50'
-                      : 'hover:bg-[#0B6E52]/[0.04] focus-visible:ring-[#0B6E52]/40'
-                  }`}
-                >
-                  <div className="space-y-1.5 min-w-0">
-                    <h3 className={`font-display text-base font-bold leading-snug ${surfaceTextPrimary}`}>
-                      {isBM ? 'Skim Geran & Pembiayaan' : 'Grant & Funding Schemes'}
-                    </h3>
-                    <p className={`text-[0.84rem] leading-[1.65] kbelia-prose ${surfaceTextMuted}`}>
-                      {isBM
-                        ? 'Laluan permohonan geran modal perniagaan yang tersusun serta telus.'
-                        : 'Structured and transparent pathways for youth business capital grants.'}
-                    </p>
-                  </div>
-                  <ArrowRight
-                    className={`w-4 h-4 shrink-0 mt-1 transition-transform duration-200 group-hover:translate-x-1 ${
-                      isEditorialDark ? 'text-[#E5B85C]' : 'text-[#0B6E52]'
-                    }`}
-                    aria-hidden="true"
-                  />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    document.getElementById('sektor')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                  }}
-                  className={`group text-left p-6 sm:p-7 flex items-start justify-between gap-4 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset ${
-                    isEditorialDark
-                      ? 'hover:bg-white/[0.04] focus-visible:ring-[#E5B85C]/50'
-                      : 'hover:bg-[#0B6E52]/[0.04] focus-visible:ring-[#0B6E52]/40'
-                  }`}
-                >
-                  <div className="space-y-1.5 min-w-0">
-                    <h3 className={`font-display text-base font-bold leading-snug ${surfaceTextPrimary}`}>
-                      {isBM ? 'Bimbingan Mentor Industri' : 'Industry Mentor Advisory'}
-                    </h3>
-                    <p className={`text-[0.84rem] leading-[1.65] kbelia-prose ${surfaceTextMuted}`}>
-                      {isBM
-                        ? 'Sesi tunjuk ajar praktikal bersama barisan mentor berpengalaman negeri.'
-                        : 'Practical coaching sessions with experienced state industry mentors.'}
-                    </p>
-                  </div>
-                  <ArrowRight
-                    className={`w-4 h-4 shrink-0 mt-1 transition-transform duration-200 group-hover:translate-x-1 ${
-                      isEditorialDark ? 'text-[#E5B85C]' : 'text-[#0B6E52]'
-                    }`}
-                    aria-hidden="true"
-                  />
-                </button>
+                  >
+                    <div className="space-y-1 min-w-0">
+                      <div className={`font-display text-lg font-bold leading-snug ${surfaceTextPrimary}`}>
+                        {pillar.title}
+                      </div>
+                      <div className={`text-sm leading-relaxed ${surfaceTextMuted}`}>
+                        {pillar.subtitle}
+                      </div>
+                    </div>
+                    <ArrowRight
+                      className={`w-4 h-4 shrink-0 opacity-60 transition-all duration-200 group-hover:opacity-100 group-hover:translate-x-1 ${
+                        isEditorialDark ? 'text-[#E5B85C]' : 'text-[#0B6E52]'
+                      }`}
+                      aria-hidden="true"
+                    />
+                  </button>
+                ))}
               </div>
             </div>
           </div>
@@ -1019,22 +1245,28 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               </div>
             </RevealBlock>
 
-            {/* Right Flowing Editorial List (7 columns, unboxed & purely informational) */}
+            {/* Right Flowing Editorial List (7 columns, unboxed hairline dividers, zero numbers) */}
             <RevealBlock delayMs={80} className="lg:col-span-7">
-              <div className="space-y-4">
+              <div
+                className={`border-y divide-y ${
+                  isEditorialDark
+                    ? 'border-[#E5B85C]/16 divide-[#E5B85C]/14'
+                    : 'border-[#0B6E52]/14 divide-[#0B6E52]/12'
+                }`}
+              >
                 {storyChapters.map(chapter => (
                   <article
-                    key={chapter.num}
-                    className={`py-7 sm:py-8 px-5 sm:px-7 rounded-2xl transition-colors duration-200 space-y-2.5 ${
+                    key={chapter.id}
+                    className={`py-7 sm:py-8 px-2 sm:px-4 transition-colors duration-200 space-y-2 ${
                       isEditorialDark
-                        ? 'bg-[#151F1C]/48 hover:bg-[#192521]/78'
-                        : 'bg-[#FAF8F3]/75 hover:bg-white/95 shadow-[0_6px_26px_-18px_rgba(16,42,33,0.12)]'
+                        ? 'hover:bg-white/[0.02]'
+                        : 'hover:bg-[#0B6E52]/[0.02]'
                     }`}
                   >
                     <h3 className={`font-display text-fluid-card font-bold leading-snug ${surfaceTextPrimary}`}>
                       {chapter.title}
                     </h3>
-                    <p className={`text-[0.95rem] sm:text-base leading-[1.75] kbelia-prose ${surfaceTextMuted}`}>
+                    <p className={`text-[0.95rem] sm:text-base leading-[1.75] kbelia-prose max-w-2xl ${surfaceTextMuted}`}>
                       <AcronymText text={chapter.body} />
                     </p>
                   </article>
@@ -1070,43 +1302,48 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <SectionMotifSvgArtwork variant="wauBulan" className="w-28 h-20 shrink-0 hidden md:block" />
           </RevealBlock>
 
-          <RevealBlock delayMs={80} className="grid grid-cols-1 md:grid-cols-2 gap-7">
-            {businessSectors.map(sector => (
-              <article
-                key={sector.id}
-                className={`rounded-2xl overflow-hidden flex flex-col ${cardSurface}`}
-              >
-                <div
-                  className={`aspect-[16/10] w-full overflow-hidden ${
-                    isEditorialDark ? 'bg-[#18211E]' : 'bg-[#EAE6DC]'
+          <RevealBlock delayMs={80} className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-stretch">
+            {businessSectors.map((sector, index) => {
+              const isWideCard = index === 0 || index === 3;
+              return (
+                <article
+                  key={sector.id}
+                  className={`rounded-2xl overflow-hidden flex flex-col ${cardSurface} ${
+                    isWideCard ? 'lg:col-span-7' : 'lg:col-span-5'
                   }`}
                 >
-                  <img
-                    src={failedImages[`sec-${sector.id}`] ? communityHubImg : (resolveMediaUrl(sector.img) || communityHubImg)}
-                    alt={sector.title}
-                    width={640}
-                    height={400}
-                    loading="eager"
-                    decoding="sync"
-                    referrerPolicy="no-referrer"
-                    onError={() => markImageFailed(`sec-${sector.id}`)}
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-
-                <div className="p-7 sm:p-8 space-y-2.5">
-                  <div className={`text-xs font-semibold ${isEditorialDark ? 'text-[#E5B85C]' : 'text-[#8B5E14]'}`}>
-                    {sector.category}
+                  <div
+                    className={`w-full overflow-hidden flex-1 min-h-[220px] sm:min-h-[250px] lg:min-h-[280px] ${
+                      isEditorialDark ? 'bg-[#18211E]' : 'bg-[#EAE6DC]'
+                    }`}
+                  >
+                    <img
+                      src={failedImages[`sec-${sector.id}`] ? communityHubImg : (resolveMediaUrl(sector.img) || communityHubImg)}
+                      alt={sector.title}
+                      width={640}
+                      height={400}
+                      loading="eager"
+                      decoding="sync"
+                      referrerPolicy="no-referrer"
+                      onError={() => markImageFailed(`sec-${sector.id}`)}
+                      className="w-full h-full object-cover"
+                    />
                   </div>
-                  <h3 className={`font-display text-xl sm:text-2xl font-bold leading-snug ${surfaceTextPrimary}`}>
-                    {sector.title}
-                  </h3>
-                  <p className={`text-sm sm:text-[0.95rem] leading-[1.72] kbelia-prose ${surfaceTextMuted}`}>
-                    {sector.description}
-                  </p>
-                </div>
-              </article>
-            ))}
+
+                  <div className="p-7 sm:p-8 space-y-2.5 shrink-0">
+                    <div className={`text-xs font-semibold ${isEditorialDark ? 'text-[#E5B85C]' : 'text-[#8B5E14]'}`}>
+                      {sector.category}
+                    </div>
+                    <h3 className={`font-display text-xl sm:text-2xl font-bold leading-snug ${surfaceTextPrimary}`}>
+                      {sector.title}
+                    </h3>
+                    <p className={`text-sm sm:text-[0.95rem] leading-[1.72] kbelia-prose ${surfaceTextMuted}`}>
+                      {sector.description}
+                    </p>
+                  </div>
+                </article>
+              );
+            })}
           </RevealBlock>
         </div>
       </section>
@@ -1114,7 +1351,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       {/* ================================================================= */}
       {/* 7. SIMPLE JOURNEY & INVITATION CTA                                */}
       {/* ================================================================= */}
-      <section className="py-20 sm:py-28 lg:py-32">
+      <section id="daftar" className="py-20 sm:py-28 lg:py-32">
         <div className="max-w-[1380px] w-full mx-auto px-5 sm:px-8 lg:px-12">
           <RevealBlock className={`rounded-3xl p-8 sm:p-14 lg:p-16 ${softAccentWash} space-y-12`}>
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
@@ -1167,8 +1404,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               </div>
             </div>
 
-            {/* Clean 3-Moment Journey Strip (Unboxed Info Only, No Numbers) */}
-            <div className="pt-4 grid grid-cols-1 md:grid-cols-3 gap-8">
+            {/* Clean 3-Moment Journey Strip (Unboxed, Hairline Top Rule, Zero Numbers) */}
+            <div className={`pt-8 border-t ${hairlineBorderStrong} grid grid-cols-1 md:grid-cols-3 gap-8`}>
               <div className="space-y-2 kbelia-narrow-col">
                 <div className={`text-sm font-semibold ${isEditorialDark ? 'text-emerald-400' : 'text-[#0B6E52]'}`}>
                   {isBM ? 'Pendaftaran Akaun' : 'Account Registration'}
@@ -1254,6 +1491,16 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   }`}
                 >
                   {isBM ? 'Sektor & Produk' : 'Sectors & Products'}
+                </a>
+              </li>
+              <li>
+                <a
+                  href="#daftar"
+                  className={`kbelia-link transition-colors ${
+                    isEditorialDark ? 'hover:text-[#F4F1EA]' : 'hover:text-[#16221D]'
+                  }`}
+                >
+                  {isBM ? 'Langkah Daftar' : 'How to Register'}
                 </a>
               </li>
               <li>
@@ -1358,7 +1605,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   isEditorialDark ? 'hover:text-emerald-400' : 'hover:text-[#0B6E52]'
                 } transition-colors`}
               >
-                <Compass className="w-4 h-4" />
+                <MessageCircle className="w-4 h-4" />
               </a>
             </div>
           </div>

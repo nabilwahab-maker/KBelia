@@ -2056,8 +2056,10 @@ html.dark .kbelia-progress-shimmer::after {
   will-change: transform;
 }
 
-:where(.kbelia-motion-badge-ring) {
-  position: relative;
+@layer components {
+  .kbelia-motion-badge-ring {
+    position: relative;
+  }
 }
 
 .kbelia-motion-badge-ring::after {
