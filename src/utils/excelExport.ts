@@ -231,3 +231,134 @@ export const exportMentorReportToExcel = (params: {
   XLSX.writeFile(workbook, `laporan-mentor-${safeSlug}-${todaySlug()}.xlsx`);
 };
 
+export interface KioskExportRecord {
+  refCode: string;
+  title: string;
+  subtext: string;
+  location: string;
+  typeLabel: string;
+  dateLabel: string;
+  statusLabel: string;
+  paymentStatusLabel?: string;
+  paymentReference?: string;
+  amountRM?: number;
+  durationMonths?: number;
+  nextStepHint?: string;
+}
+
+export const exportKioskRecordsToExcel = (
+  records: KioskExportRecord[],
+  options?: { language?: 'ms' | 'en'; filterSummary?: string; userName?: string }
+): void => {
+  const isEn = options?.language === 'en';
+  const generatedAt = formatSheetDate(new Date().toISOString());
+  const filterSummary =
+    options?.filterSummary?.trim() || (isEn ? 'All active records' : 'Semua rekod aktif');
+
+  let totalAmount = 0;
+  let totalBookings = 0;
+  let totalReports = 0;
+  let totalPaid = 0;
+
+  const detailRows = records.map((rec, index) => {
+    const amount = Number(rec.amountRM || 0);
+    if (amount > 0) totalAmount += amount;
+    if (rec.durationMonths) totalBookings += 1;
+    else totalReports += 1;
+    if (
+      rec.paymentStatusLabel &&
+      (rec.paymentStatusLabel.toLowerCase().includes('lunas') ||
+        rec.paymentStatusLabel.toLowerCase().includes('paid'))
+    ) {
+      totalPaid += 1;
+    }
+
+    if (isEn) {
+      return {
+        No: index + 1,
+        Reference: rec.refCode || '-',
+        Subject: rec.title || '-',
+        Details: rec.subtext || '-',
+        Location: rec.location || '-',
+        Type: rec.typeLabel || '-',
+        Date: rec.dateLabel || '-',
+        'Duration (Months)': rec.durationMonths ? rec.durationMonths : '-',
+        'Monthly Rent (RM)': amount > 0 ? Number(amount.toFixed(2)) : '-',
+        'Payment Status': rec.paymentStatusLabel || '-',
+        'Payment Ref': rec.paymentReference || '-',
+        Status: rec.statusLabel || '-',
+        'Next Step': rec.nextStepHint || '-'
+      };
+    }
+
+    return {
+      Bil: index + 1,
+      'No. Rujukan': rec.refCode || '-',
+      Perkara: rec.title || '-',
+      Butiran: rec.subtext || '-',
+      Lokasi: rec.location || '-',
+      Jenis: rec.typeLabel || '-',
+      Tarikh: rec.dateLabel || '-',
+      'Tempoh (Bulan)': rec.durationMonths ? rec.durationMonths : '-',
+      'Sewa Bulanan (RM)': amount > 0 ? Number(amount.toFixed(2)) : '-',
+      'Status Bayaran': rec.paymentStatusLabel || '-',
+      'Rujukan Bayaran': rec.paymentReference || '-',
+      Status: rec.statusLabel || '-',
+      'Langkah Seterusnya': rec.nextStepHint || '-'
+    };
+  });
+
+  const summaryRows = isEn
+    ? [
+        { Item: 'Report Title', Value: 'K-Belia Kiosk Bookings, Payments & Reports Summary' },
+        { Item: 'Generated For', Value: options?.userName || 'K-Belia User' },
+        { Item: 'Generated Date', Value: generatedAt },
+        { Item: 'Active Filter', Value: filterSummary },
+        { Item: 'Total Exported Records', Value: records.length },
+        { Item: 'Kiosk Applications', Value: totalBookings },
+        { Item: 'Facility Reports', Value: totalReports },
+        { Item: 'Paid Applications', Value: totalPaid },
+        { Item: 'Total Monthly Rent Listed (RM)', Value: Number(totalAmount.toFixed(2)) }
+      ]
+    : [
+        { Perkara: 'Tajuk Laporan', Nilai: 'Ringkasan Tempahan, Bayaran & Aduan Kiosk K-Belia' },
+        { Perkara: 'Dijana Untuk', Nilai: options?.userName || 'Pengguna K-Belia' },
+        { Perkara: 'Tarikh Jana', Nilai: generatedAt },
+        { Perkara: 'Penapis Aktif', Nilai: filterSummary },
+        { Perkara: 'Jumlah Rekod Dieksport', Nilai: records.length },
+        { Perkara: 'Permohonan Kiosk', Nilai: totalBookings },
+        { Perkara: 'Aduan Fasiliti', Nilai: totalReports },
+        { Perkara: 'Permohonan Sudah Dibayar', Nilai: totalPaid },
+        { Perkara: 'Jumlah Sewa Bulanan Disenaraikan (RM)', Nilai: Number(totalAmount.toFixed(2)) }
+      ];
+
+  const workbook = XLSX.utils.book_new();
+  const summarySheet = XLSX.utils.json_to_sheet(summaryRows);
+  summarySheet['!cols'] = [{ wch: 36 }, { wch: 44 }];
+  XLSX.utils.book_append_sheet(workbook, summarySheet, isEn ? 'Summary' : 'Ringkasan');
+
+  const detailSheet = XLSX.utils.json_to_sheet(detailRows);
+  detailSheet['!cols'] = [
+    { wch: 6 },
+    { wch: 15 },
+    { wch: 24 },
+    { wch: 32 },
+    { wch: 24 },
+    { wch: 14 },
+    { wch: 14 },
+    { wch: 16 },
+    { wch: 18 },
+    { wch: 18 },
+    { wch: 22 },
+    { wch: 16 },
+    { wch: 28 }
+  ];
+  XLSX.utils.book_append_sheet(workbook, detailSheet, isEn ? 'Kiosk Records' : 'Rekod Kiosk');
+
+  XLSX.writeFile(
+    workbook,
+    `${isEn ? 'kbelia-kiosk-records' : 'rekod-tempahan-kiosk-kbelia'}-${todaySlug()}.xlsx`
+  );
+};
+
+

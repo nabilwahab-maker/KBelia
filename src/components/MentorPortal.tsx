@@ -655,11 +655,6 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
   const [grantReviewTierFilter, setGrantReviewTierFilter] = useState<'all' | 'RM3,000' | 'RM5,000' | 'RM10,000'>('all');
   const [grantReviewSortPreset, setGrantReviewSortPreset] = useState<string>(DEFAULT_SORT_VALUE);
   const [showEndorsementTemplates, setShowEndorsementTemplates] = useState(false);
-  const [newEndorsementMenteeName, setNewEndorsementMenteeName] = useState('');
-  const [newEndorsementBusinessName, setNewEndorsementBusinessName] = useState('');
-  const [newEndorsementCategory, setNewEndorsementCategory] = useState('Makanan & Minuman (F&B)');
-  const [newEndorsementDistrict, setNewEndorsementDistrict] = useState<KelantanDistrict>('Kota Bharu');
-  const [newEndorsementGrantType, setNewEndorsementGrantType] = useState<'RM3,000' | 'RM5,000' | 'RM10,000'>('RM3,000');
   const [newEndorsementJustification, setNewEndorsementJustification] = useState('');
   const [newEndorsementReadiness, setNewEndorsementReadiness] = useState('');
   const [isEndorsementConfirmed, setIsEndorsementConfirmed] = useState(false);
@@ -1090,6 +1085,32 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
   const pendingMentorGrants = activeYouthGrants.filter(
     g => (g.status === 'pending' || g.status === 'revision_required') && !g.mentorEndorsed
   );
+  const getGrantEndorsementMatch = (target: {
+    applicantId?: string;
+    name?: string;
+    businessName?: string;
+  }) => {
+    const targetName = (target.name || '').trim().toLowerCase();
+    const targetBiz = (target.businessName || '').trim().toLowerCase();
+    const matchesTarget = (g: GrantApplication) =>
+      Boolean(target.applicantId && g.applicantId && g.applicantId === target.applicantId) ||
+      Boolean(targetBiz && (g.businessName || '').trim().toLowerCase() === targetBiz) ||
+      Boolean(targetName && (g.applicantName || '').trim().toLowerCase() === targetName);
+
+    const pendingGrant =
+      activeYouthGrants.find(g => g.status === 'pending' && !g.mentorEndorsed && matchesTarget(g)) || null;
+    if (pendingGrant) return { state: 'pending' as const, grant: pendingGrant };
+
+    const revisionGrant =
+      activeYouthGrants.find(g => g.status === 'revision_required' && !g.mentorEndorsed && matchesTarget(g)) || null;
+    if (revisionGrant) return { state: 'revision_required' as const, grant: revisionGrant };
+
+    const endorsedGrant =
+      activeYouthGrants.find(g => Boolean(g.mentorEndorsed) && matchesTarget(g)) || null;
+    if (endorsedGrant) return { state: 'endorsed' as const, grant: endorsedGrant };
+
+    return { state: 'none' as const, grant: null };
+  };
   const uniqueGrantReviewDistricts = Array.from(
     new Set(pendingMentorGrants.map(g => g.district).filter(Boolean))
   ).sort() as KelantanDistrict[];
@@ -1446,20 +1467,44 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
   );
 
   const openEndorseGrantModal = (grant: GrantApplication) => {
-    const rawAmount = (grant.grantAmount || grant.amount || 'RM3,000').replace(/\s+/g, '');
-    const grantTier: 'RM3,000' | 'RM5,000' | 'RM10,000' =
-      rawAmount.includes('10,000') || rawAmount.includes('10000')
-        ? 'RM10,000'
-        : rawAmount.includes('5,000') || rawAmount.includes('5000')
-        ? 'RM5,000'
-        : 'RM3,000';
+    if (!grant || !grant.id) {
+      triggerToast(
+        isEn
+          ? 'Please select a valid youth grant application.'
+          : 'Sila pilih permohonan geran belia yang sah.',
+        'warning'
+      );
+      return;
+    }
+    if (grant.mentorEndorsed) {
+      triggerToast(
+        isEn
+          ? 'This grant application has already been endorsed.'
+          : 'Permohonan geran ini sudah pun disokong.',
+        'info'
+      );
+      return;
+    }
+    if (grant.status === 'revision_required') {
+      triggerToast(
+        isEn
+          ? 'Awaiting youth revision before mentor endorsement can be issued.'
+          : 'Menunggu belia mengemas kini permohonan terlebih dahulu sebelum perakuan boleh dibuat.',
+        'warning'
+      );
+      return;
+    }
+    if (grant.status !== 'pending') {
+      triggerToast(
+        isEn
+          ? 'Only pending grant applications submitted by youth can be endorsed.'
+          : 'Hanya permohonan geran belia berstatus Menunggu Semakan boleh disokong.',
+        'warning'
+      );
+      return;
+    }
 
     setActiveEndorsementGrantId(grant.id);
-    setNewEndorsementMenteeName(grant.applicantName || '');
-    setNewEndorsementBusinessName(grant.businessName || '');
-    setNewEndorsementCategory(grant.businessCategory || 'Makanan & Minuman (F&B)');
-    setNewEndorsementDistrict((grant.district as KelantanDistrict) || 'Kota Bharu');
-    setNewEndorsementGrantType(grantTier);
     setNewEndorsementJustification('');
     setNewEndorsementReadiness('');
     setShowEndorsementTemplates(false);
@@ -1512,14 +1557,42 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
     }
   };
 
-  // Issue New Grant Endorsement
+  // Issue Grant Endorsement (strictly linked to a real pending youth grant application)
   const handleCreateGrantEndorsement = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newEndorsementMenteeName || !newEndorsementBusinessName || !newEndorsementJustification) {
+    const linkedGrant = activeEndorsementGrant;
+    if (!linkedGrant || !linkedGrant.id) {
       triggerToast(
         isEn
-          ? 'Please enter the entrepreneur name, business name, and endorsement justification.'
-          : 'Sila lengkapkan nama usahawan, nama perniagaan dan ulasan justifikasi perakuan.',
+          ? 'Endorsement must be linked to a real grant application submitted by youth.'
+          : 'Perakuan wajib dipautkan kepada permohonan geran sebenar yang dihantar oleh belia.',
+        'error'
+      );
+      return;
+    }
+    if (linkedGrant.mentorEndorsed) {
+      triggerToast(
+        isEn
+          ? 'This grant application has already been endorsed.'
+          : 'Permohonan geran ini sudah pun mempunyai perakuan mentor.',
+        'warning'
+      );
+      return;
+    }
+    if (linkedGrant.status !== 'pending') {
+      triggerToast(
+        isEn
+          ? 'Only pending grant applications can be endorsed.'
+          : 'Hanya permohonan geran berstatus Menunggu Semakan boleh diberi perakuan.',
+        'warning'
+      );
+      return;
+    }
+    if (!newEndorsementJustification.trim()) {
+      triggerToast(
+        isEn
+          ? 'Please enter the endorsement justification.'
+          : 'Sila lengkapkan ulasan justifikasi perakuan.',
         'error'
       );
       return;
@@ -1534,41 +1607,39 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
       return;
     }
 
-    const linkedGrant = activeEndorsementGrant;
     const matchedMentee = mentorRegistrations.find(
       r =>
-        (linkedGrant?.applicantId && r.applicantId === linkedGrant.applicantId) ||
-        r.entrepreneurName.toLowerCase() === newEndorsementMenteeName.trim().toLowerCase() ||
-        r.businessName.toLowerCase() === newEndorsementBusinessName.trim().toLowerCase()
+        (linkedGrant.applicantId && r.applicantId === linkedGrant.applicantId) ||
+        r.entrepreneurName.toLowerCase() === (linkedGrant.applicantName || '').trim().toLowerCase() ||
+        r.businessName.toLowerCase() === (linkedGrant.businessName || '').trim().toLowerCase()
     );
 
     const currentYear = new Date().getFullYear();
     const uniqueCode = `PERAKUAN-KBELIA-${currentYear}-${Math.floor(1000 + Math.random() * 9000)}`;
-    const defaultProgramTitle = newEndorsementGrantType === 'RM3,000'
-      ? 'Geran Permulaan Usahawan Belia Kelantan (RM3,000)'
-      : newEndorsementGrantType === 'RM5,000'
-      ? 'Geran Pemangkin Usahawan Belia Kelantan (RM5,000)'
-      : 'Dana Pertumbuhan & Eksport Digital (RM10,000)';
+    const applicantName = (linkedGrant.applicantName || '').trim();
+    const businessName = (linkedGrant.businessName || '').trim();
+    const lockedAmount = (linkedGrant.grantAmount || linkedGrant.amount || '').trim();
+    const lockedProgramTitle = (linkedGrant.programTitle || '').trim();
 
     const newEndorsement: GrantEndorsementLetter = {
       id: `end-${Date.now()}`,
       endorsementCode: uniqueCode,
-      ...(linkedGrant?.id ? { grantApplicationId: linkedGrant.id } : {}),
+      grantApplicationId: linkedGrant.id,
       mentorId: currentMentor.id,
       mentorName: currentMentor.name,
       mentorAgency: currentMentor.agency,
       mentorDesignation: currentMentor.title,
-      menteeId: linkedGrant?.applicantId || matchedMentee?.applicantId || `mentee-${Date.now()}`,
-      menteeName: newEndorsementMenteeName,
-      menteePhone: linkedGrant?.applicantPhone || matchedMentee?.entrepreneurPhone || '',
-      businessName: newEndorsementBusinessName,
-      businessCategory: newEndorsementCategory,
-      district: newEndorsementDistrict,
-      recommendedAmount: linkedGrant?.grantAmount || newEndorsementGrantType,
-      grantProgramTitle: linkedGrant?.programTitle || defaultProgramTitle,
-      justification: newEndorsementJustification,
+      menteeId: linkedGrant.applicantId || matchedMentee?.applicantId || '',
+      menteeName: applicantName,
+      menteePhone: linkedGrant.applicantPhone || matchedMentee?.entrepreneurPhone || '',
+      businessName,
+      businessCategory: linkedGrant.businessCategory || 'Makanan & Minuman (F&B)',
+      district: (linkedGrant.district as KelantanDistrict) || 'Kota Bharu',
+      recommendedAmount: lockedAmount,
+      grantProgramTitle: lockedProgramTitle,
+      justification: newEndorsementJustification.trim(),
       businessReadinessRemark:
-        newEndorsementReadiness ||
+        newEndorsementReadiness.trim() ||
         (isEn
           ? 'Professionally assessed during Entrepreneur Hub mentoring session.'
           : 'Telah dinilai secara profesional dalam sesi bimbingan mentor Hab Usahawan.'),
@@ -1576,31 +1647,41 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
       status: 'active'
     };
 
-    saveEndorsements([newEndorsement, ...endorsements]);
-    await saveGrantEndorsementRecord(newEndorsement).catch(console.error);
-
-    if (linkedGrant) {
-      try {
-        await endorseGrantApplicationRecord(
-          linkedGrant.id,
-          newEndorsement,
-          newEndorsementJustification,
-          linkedGrant
-        );
-      } catch (err) {
-        console.error('Failed to update grant endorsement status:', err);
-      }
+    try {
+      await saveGrantEndorsementRecord(newEndorsement);
+    } catch (err) {
+      console.error('Failed to save grant endorsement:', err);
+      triggerToast(
+        isEn
+          ? 'Failed to save endorsement. Verify the grant application is still pending.'
+          : 'Gagal menyimpan perakuan. Pastikan permohonan geran masih berstatus Menunggu Semakan.',
+        'error'
+      );
+      return;
     }
 
-    const targetYouthId = linkedGrant?.applicantId || matchedMentee?.applicantId;
+    saveEndorsements([newEndorsement, ...endorsements]);
+
+    try {
+      await endorseGrantApplicationRecord(
+        linkedGrant.id,
+        newEndorsement,
+        newEndorsement.justification,
+        linkedGrant
+      );
+    } catch (err) {
+      console.error('Failed to update grant endorsement status:', err);
+    }
+
+    const targetYouthId = linkedGrant.applicantId || matchedMentee?.applicantId;
     if (targetYouthId) {
       emitAdminOrMentorNotification({
         title: isEn
           ? `Mentor Support Approved (${newEndorsement.recommendedAmount})`
           : `Sokongan Mentor Diluluskan (${newEndorsement.recommendedAmount})`,
         message: isEn
-          ? `${currentMentor.name} confirmed support & generated an Endorsement Letter (${uniqueCode}) for ${newEndorsementBusinessName}. Application is now ready for Admin approval.`
-          : `${currentMentor.name} telah mengesahkan sokongan & menjana Surat Perakuan (${uniqueCode}) bagi ${newEndorsementBusinessName}. Permohonan kini sedia untuk kelulusan Pentadbir.`,
+          ? `${currentMentor.name} confirmed support & generated an Endorsement Letter (${uniqueCode}) for ${businessName}. Application is now ready for Admin approval.`
+          : `${currentMentor.name} telah mengesahkan sokongan & menjana Surat Perakuan (${uniqueCode}) bagi ${businessName}. Permohonan kini sedia untuk kelulusan Pentadbir.`,
         type: 'grant',
         senderRole: 'mentor',
         targetRole: 'youth',
@@ -1612,8 +1693,8 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
 
     emitAdminOrMentorNotification({
       title: isEn
-        ? `Grant Endorsed by Mentor: ${newEndorsementBusinessName}`
-        : `Geran Disokong Mentor: ${newEndorsementBusinessName}`,
+        ? `Grant Endorsed by Mentor: ${businessName}`
+        : `Geran Disokong Mentor: ${businessName}`,
       message: isEn
         ? `${currentMentor.name} endorsed ${newEndorsement.grantProgramTitle} (${uniqueCode}). Ready for final Admin review and approval.`
         : `${currentMentor.name} telah menyokong permohonan ${newEndorsement.grantProgramTitle} (${uniqueCode}). Sedia untuk semakan & kelulusan akhir Pentadbir.`,
@@ -1639,8 +1720,6 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
     );
 
     // Reset form
-    setNewEndorsementMenteeName('');
-    setNewEndorsementBusinessName('');
     setNewEndorsementJustification('');
     setNewEndorsementReadiness('');
     setIsEndorsementConfirmed(false);
@@ -3014,17 +3093,6 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
               <div className="flex items-center gap-3">
                 <button
                   type="button"
-                  onClick={() => {
-                    setActiveEndorsementGrantId(null);
-                    setIsNewEndorsementModalOpen(true);
-                  }}
-                  className={`text-xs font-semibold inline-flex items-center gap-1 hover:underline cursor-pointer ${mentorTheme.accentTextClass}`}
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>{isEn ? 'Issue Endorsement' : 'Syor Sokongan'}</span>
-                </button>
-                <button
-                  type="button"
                   onClick={() => handleSubTabChange('endorsements')}
                   className={`text-xs font-semibold inline-flex items-center gap-1 hover:underline cursor-pointer ${mentorTheme.accentTextClass}`}
                 >
@@ -3208,6 +3276,11 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                     <tbody className={`divide-y ${mentorTheme.dividerClass} text-sm`}>
                       {overviewPagination.paginatedItems.map((mentee) => {
                         const hasEndorsement = mentorEndorsements.some(e => e.menteeName.toLowerCase() === mentee.entrepreneurName.toLowerCase());
+                        const grantMatch = getGrantEndorsementMatch({
+                          applicantId: mentee.applicantId,
+                          name: mentee.entrepreneurName,
+                          businessName: mentee.businessName
+                        });
                         const menteeBiz = businesses.find(
                           b =>
                             (mentee.applicantId && b.ownerId === mentee.applicantId) ||
@@ -3259,17 +3332,29 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                             </td>
                             <td className="py-3.5 px-4 whitespace-nowrap">
                               <div className={`text-[0.8125rem] font-semibold ${
-                                hasEndorsement
+                                hasEndorsement || grantMatch.state === 'endorsed'
                                   ? 'text-emerald-600 dark:text-emerald-400'
+                                  : grantMatch.state === 'pending'
+                                  ? 'text-amber-600 dark:text-amber-400'
+                                  : grantMatch.state === 'revision_required'
+                                  ? 'text-rose-600 dark:text-rose-400'
                                   : 'text-slate-500 dark:text-slate-400'
                               }`}>
-                                {hasEndorsement
+                                {hasEndorsement || grantMatch.state === 'endorsed'
                                   ? isEn
                                     ? 'Verified Endorsement'
                                     : 'Sokongan Disahkan'
+                                  : grantMatch.state === 'pending'
+                                  ? isEn
+                                    ? 'Grant Pending Review'
+                                    : 'Ada Permohonan Geran'
+                                  : grantMatch.state === 'revision_required'
+                                  ? isEn
+                                    ? 'Awaiting Youth Revision'
+                                    : 'Menunggu Baiki Belia'
                                   : isEn
-                                  ? 'Not Yet Endorsed'
-                                  : 'Belum Disokong'}
+                                  ? 'No Grant Application'
+                                  : 'Tiada Permohonan Geran'}
                               </div>
                               <div className="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400 mt-0.5">
                                 {readinessPassed === 4
@@ -3311,16 +3396,15 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                                       handleSubTabChange('sessions');
                                     }
                                   },
-                                  {
-                                    label: isEn ? 'Endorse' : 'Syor Sokongan',
-                                    tone: 'secondary',
-                                    onClick: () => {
-                                      setNewEndorsementMenteeName(mentee.entrepreneurName);
-                                      setNewEndorsementBusinessName(mentee.businessName);
-                                      setNewEndorsementDistrict(mentee.district);
-                                      setIsNewEndorsementModalOpen(true);
-                                    }
-                                  }
+                                  ...(grantMatch.state === 'pending' && grantMatch.grant
+                                    ? [
+                                        {
+                                          label: isEn ? 'Review & Endorse' : 'Semak & Sokong',
+                                          tone: 'secondary' as const,
+                                          onClick: () => openEndorseGrantModal(grantMatch.grant!)
+                                        }
+                                      ]
+                                    : [])
                                 ]}
                                 onEdit={() => handleOpenNotesModal(mentee)}
                                 editLabel={
@@ -3722,18 +3806,23 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                                     : activeSession.status === 'confirmed'
                                     ? [{ label: isEn ? 'Mark Completed' : 'Tandakan Selesai', icon: <CheckCircle2 className="w-3.5 h-3.5" />, tone: 'primary' as const, onClick: () => handleStatusChange(activeSession, 'completed') }]
                                     : []),
-                                  {
-                                    label: isEn ? 'Grant Support' : 'Sokongan Geran',
-                                    icon: <Award className="w-3.5 h-3.5" />,
-                                    tone: 'secondary',
-                                    onClick: () => {
-                                      setActiveEndorsementGrantId(null);
-                                      setNewEndorsementMenteeName(activeSession.entrepreneurName);
-                                      setNewEndorsementBusinessName(activeSession.businessName);
-                                      setNewEndorsementDistrict(activeSession.district);
-                                      setIsNewEndorsementModalOpen(true);
-                                    }
-                                  }
+                                  ...(() => {
+                                    const sessionGrant = getGrantEndorsementMatch({
+                                      applicantId: activeSession.applicantId,
+                                      name: activeSession.entrepreneurName,
+                                      businessName: activeSession.businessName
+                                    });
+                                    return sessionGrant.state === 'pending' && sessionGrant.grant
+                                      ? [
+                                          {
+                                            label: isEn ? 'Review & Endorse' : 'Semak & Sokong',
+                                            icon: <Award className="w-3.5 h-3.5" />,
+                                            tone: 'secondary' as const,
+                                            onClick: () => openEndorseGrantModal(sessionGrant.grant!)
+                                          }
+                                        ]
+                                      : [];
+                                  })()
                                 ]}
                                 onEdit={() => handleOpenNotesModal(activeSession)}
                                 editLabel={activeSession.mentorActionPlan ? (isEn ? 'Update Notes' : 'Kemaskini Nota') : (isEn ? 'Add Notes' : 'Tambah Nota')}
@@ -3948,18 +4037,23 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                                     }
                                   ]
                                 : []),
-                              {
-                                label: isEn ? 'Grant Support' : 'Sokongan Geran',
-                                icon: <Award className="w-3.5 h-3.5" />,
-                                tone: 'secondary',
-                                onClick: () => {
-                                  setActiveEndorsementGrantId(null);
-                                  setNewEndorsementMenteeName(activeSession.entrepreneurName);
-                                  setNewEndorsementBusinessName(activeSession.businessName);
-                                  setNewEndorsementDistrict(activeSession.district);
-                                  setIsNewEndorsementModalOpen(true);
-                                }
-                              }
+                              ...(() => {
+                                const sessionGrant = getGrantEndorsementMatch({
+                                  applicantId: activeSession.applicantId,
+                                  name: activeSession.entrepreneurName,
+                                  businessName: activeSession.businessName
+                                });
+                                return sessionGrant.state === 'pending' && sessionGrant.grant
+                                  ? [
+                                      {
+                                        label: isEn ? 'Review & Endorse' : 'Semak & Sokong',
+                                        icon: <Award className="w-3.5 h-3.5" />,
+                                        tone: 'secondary' as const,
+                                        onClick: () => openEndorseGrantModal(sessionGrant.grant!)
+                                      }
+                                    ]
+                                  : [];
+                              })()
                             ]}
                             onEdit={() => handleOpenNotesModal(activeSession)}
                             editLabel={
@@ -5093,59 +5187,77 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                         >
                           {isEn ? 'Save Check' : 'Simpan Semakan'}
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            saveMenteeGrantCheck(true);
-                            const summaryText = isEn
-                              ? `Mentor Review (${readyCount === 4 ? 'All criteria met' : `${readyCount} criteria met`}): ${
-                                  draftGrantCheck.hasSsm ? 'Valid SSM' : 'SSM incomplete'
-                                }, ${
-                                  draftGrantCheck.hasSalesRecord ? 'sales records available' : 'sales records incomplete'
-                                }, ${
-                                  draftGrantCheck.attendedSession ? 'attended coaching session' : 'session not attended yet'
-                                }, ${
-                                  draftGrantCheck.productReady ? 'market-ready product' : 'product in preparation'
-                                }.${draftGrantCheck.notes ? ` Notes: ${draftGrantCheck.notes}` : ''}`
-                              : `Semakan Mentor (${readyCount === 4 ? 'Semua syarat lengkap' : `${readyCount} syarat dipenuhi`}): ${
-                                  draftGrantCheck.hasSsm ? 'Ada SSM' : 'SSM belum lengkap'
-                                }, ${
-                                  draftGrantCheck.hasSalesRecord ? 'ada rekod jualan' : 'rekod jualan belum lengkap'
-                                }, ${
-                                  draftGrantCheck.attendedSession ? 'hadir sesi bimbingan' : 'belum hadir sesi'
-                                }, ${
-                                  draftGrantCheck.productReady ? 'produk siap dijual' : 'produk dalam penyediaan'
-                                }.${draftGrantCheck.notes ? ` Catatan: ${draftGrantCheck.notes}` : ''}`;
+                        {(() => {
+                          const checkGrantMatch = getGrantEndorsementMatch({
+                            name: activeCheckMentee.menteeName,
+                            businessName: activeCheckMentee.businessName
+                          });
+                          if (checkGrantMatch.state === 'pending' && checkGrantMatch.grant) {
+                            return (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  saveMenteeGrantCheck(true);
+                                  const summaryText = isEn
+                                    ? `Mentor Review (${readyCount === 4 ? 'All criteria met' : `${readyCount} criteria met`}): ${
+                                        draftGrantCheck.hasSsm ? 'Valid SSM' : 'SSM incomplete'
+                                      }, ${
+                                        draftGrantCheck.hasSalesRecord ? 'sales records available' : 'sales records incomplete'
+                                      }, ${
+                                        draftGrantCheck.attendedSession ? 'attended coaching session' : 'session not attended yet'
+                                      }, ${
+                                        draftGrantCheck.productReady ? 'market-ready product' : 'product in preparation'
+                                      }.${draftGrantCheck.notes ? ` Notes: ${draftGrantCheck.notes}` : ''}`
+                                    : `Semakan Mentor (${readyCount === 4 ? 'Semua syarat lengkap' : `${readyCount} syarat dipenuhi`}): ${
+                                        draftGrantCheck.hasSsm ? 'Ada SSM' : 'SSM belum lengkap'
+                                      }, ${
+                                        draftGrantCheck.hasSalesRecord ? 'ada rekod jualan' : 'rekod jualan belum lengkap'
+                                      }, ${
+                                        draftGrantCheck.attendedSession ? 'hadir sesi bimbingan' : 'belum hadir sesi'
+                                      }, ${
+                                        draftGrantCheck.productReady ? 'produk siap dijual' : 'produk dalam penyediaan'
+                                      }.${draftGrantCheck.notes ? ` Catatan: ${draftGrantCheck.notes}` : ''}`;
 
-                            const matchedPendingGrant = pendingMentorGrants.find(
-                              (g) =>
-                                (g.businessName || '').trim().toLowerCase() === activeCheckMentee.businessName.trim().toLowerCase() ||
-                                (g.applicantName || '').trim().toLowerCase() === activeCheckMentee.menteeName.trim().toLowerCase()
+                                  openEndorseGrantModal(checkGrantMatch.grant!);
+                                  setNewEndorsementReadiness(summaryText);
+                                  setEndorsementSubTab('pending_endorsement');
+                                  setSelectedPendingGrantId(checkGrantMatch.grant!.id);
+                                  handleSubTabChange('endorsements');
+                                }}
+                                className={`px-4 py-2 text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer ${mentorTheme.primaryButtonClass}`}
+                              >
+                                <Award className="w-4 h-4" />
+                                <span>{isEn ? 'Review & Endorse' : 'Semak & Sokong'}</span>
+                              </button>
                             );
-
-                            if (matchedPendingGrant) {
-                              openEndorseGrantModal(matchedPendingGrant);
-                              setNewEndorsementReadiness(summaryText);
-                              setEndorsementSubTab('pending_endorsement');
-                              setSelectedPendingGrantId(matchedPendingGrant.id);
-                              handleSubTabChange('endorsements');
-                            } else {
-                              setActiveEndorsementGrantId(null);
-                              setNewEndorsementMenteeName(activeCheckMentee.menteeName);
-                              setNewEndorsementBusinessName(activeCheckMentee.businessName);
-                              setNewEndorsementCategory(activeCheckMentee.category || 'Makanan & Minuman (F&B)');
-                              setNewEndorsementDistrict(activeCheckMentee.district || 'Kota Bharu');
-                              setNewEndorsementReadiness(summaryText);
-                              setEndorsementSubTab('endorsed');
-                              handleSubTabChange('endorsements');
-                              setIsNewEndorsementModalOpen(true);
-                            }
-                          }}
-                          className={`px-4 py-2 text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer ${mentorTheme.primaryButtonClass}`}
-                        >
-                          <Award className="w-4 h-4" />
-                          <span>{isEn ? 'Endorse' : 'Beri Sokongan'}</span>
-                        </button>
+                          }
+                          if (checkGrantMatch.state === 'revision_required') {
+                            return (
+                              <span className="px-3 py-2 rounded-xl text-xs font-semibold border border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-800/60 dark:bg-rose-950/30 dark:text-rose-300 inline-flex items-center gap-1.5">
+                                <Clock className="w-3.5 h-3.5" />
+                                <span>{isEn ? 'Awaiting Youth Revision' : 'Menunggu Kemaskini Belia'}</span>
+                              </span>
+                            );
+                          }
+                          if (checkGrantMatch.state === 'endorsed') {
+                            return (
+                              <span className="px-3 py-2 rounded-xl text-xs font-semibold border border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800/60 dark:bg-emerald-950/30 dark:text-emerald-300 inline-flex items-center gap-1.5">
+                                <CheckCircle2 className="w-3.5 h-3.5" />
+                                <span>{isEn ? 'Already Endorsed' : 'Sudah Disokong'}</span>
+                              </span>
+                            );
+                          }
+                          return (
+                            <span className={`px-3 py-2 rounded-xl text-xs font-medium border text-slate-500 dark:text-slate-400 inline-flex items-center gap-1.5 ${mentorTheme.surfaceMutedClass} ${mentorTheme.dividerClass}`}>
+                              <Lock className="w-3.5 h-3.5" />
+                              <span>
+                                {isEn
+                                  ? 'No pending youth grant application'
+                                  : 'Tiada permohonan geran menunggu semakan'}
+                              </span>
+                            </span>
+                          );
+                        })()}
                       </div>
                     </div>
                   </div>
@@ -5300,19 +5412,6 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                 setEndorsementSubTab(id as 'pending_endorsement' | 'endorsed');
                 setMobileEndorsementOpen(false);
               }}
-              rightActions={
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveEndorsementGrantId(null);
-                    setIsNewEndorsementModalOpen(true);
-                  }}
-                  className={`px-4 py-2 text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 shrink-0 ${mentorTheme.primaryButtonClass}`}
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>{isEn ? 'Add Endorsement' : 'Tambah Perakuan'}</span>
-                </button>
-              }
               searchValue={endorsementSubTab === 'pending_endorsement' ? grantReviewSearch : endorsementsSearch}
               onSearchChange={(val) => {
                 if (endorsementSubTab === 'pending_endorsement') setGrantReviewSearch(val);
@@ -5468,6 +5567,15 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
               }
             />
 
+            <div className="px-4 py-3 rounded-2xl border border-blue-200/80 bg-blue-50/75 dark:border-blue-800/60 dark:bg-blue-950/30 flex items-start gap-2.5 text-xs sm:text-[0.8125rem] text-blue-900 dark:text-blue-200 leading-relaxed">
+              <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5 text-[#1D4ED8] dark:text-blue-300" />
+              <span>
+                {isEn
+                  ? 'Official Workflow: Only Admins publish grant programs. Youth apply first, Mentors can only endorse pending applications submitted by youth, and Admins approve after Mentor endorsement.'
+                  : 'Aliran Rasmi: Hanya Pentadbir membuka program geran. Belia memohon dahulu, Mentor hanya boleh memberi perakuan ke atas permohonan belia berstatus Menunggu Semakan, dan Pentadbir meluluskan selepas perakuan Mentor.'}
+              </span>
+            </div>
+
             {endorsementSubTab === 'pending_endorsement' ? (
               filteredYouthGrants.length === 0 ? (
                 <div className={`rounded-2xl border backdrop-blur-xs py-12 px-6 text-center space-y-2.5 ${mentorTheme.surfaceClass}`}>
@@ -5618,14 +5726,21 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                                 </>
                               }
                               actions={
-                                <button
-                                  type="button"
-                                  onClick={() => openEndorseGrantModal(activePendingGrant)}
-                                  className={`px-3.5 py-2 text-xs font-semibold inline-flex items-center gap-1.5 ${mentorTheme.primaryButtonClass}`}
-                                >
-                                  <Award className="w-3.5 h-3.5" />
-                                  <span>{isEn ? 'Confirm Support' : 'Sahkan Sokongan'}</span>
-                                </button>
+                                activePendingGrant.status === 'revision_required' ? (
+                                  <span className="px-3 py-1.5 rounded-xl text-xs font-semibold border border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-800/60 dark:bg-rose-950/30 dark:text-rose-300 inline-flex items-center gap-1.5">
+                                    <Clock className="w-3.5 h-3.5" />
+                                    <span>{isEn ? 'Awaiting Revision' : 'Menunggu Baiki Belia'}</span>
+                                  </span>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={() => openEndorseGrantModal(activePendingGrant)}
+                                    className={`px-3.5 py-2 text-xs font-semibold inline-flex items-center gap-1.5 ${mentorTheme.primaryButtonClass}`}
+                                  >
+                                    <Award className="w-3.5 h-3.5" />
+                                    <span>{isEn ? 'Confirm Support' : 'Sahkan Sokongan'}</span>
+                                  </button>
+                                )
                               }
                             />
                             <div className="p-4 sm:p-5 space-y-4">
@@ -5772,14 +5887,21 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                             </>
                           }
                           actions={
-                            <button
-                              type="button"
-                              onClick={() => openEndorseGrantModal(activePendingGrant)}
-                              className={`px-3.5 py-2 text-xs font-semibold inline-flex items-center gap-1.5 ${mentorTheme.primaryButtonClass}`}
-                            >
-                              <Award className="w-3.5 h-3.5" />
-                              <span>{isEn ? 'Confirm Support' : 'Sahkan Sokongan'}</span>
-                            </button>
+                            activePendingGrant.status === 'revision_required' ? (
+                              <span className="px-3 py-1.5 rounded-xl text-xs font-semibold border border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-800/60 dark:bg-rose-950/30 dark:text-rose-300 inline-flex items-center gap-1.5">
+                                <Clock className="w-3.5 h-3.5" />
+                                <span>{isEn ? 'Awaiting Revision' : 'Menunggu Baiki Belia'}</span>
+                              </span>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => openEndorseGrantModal(activePendingGrant)}
+                                className={`px-3.5 py-2 text-xs font-semibold inline-flex items-center gap-1.5 ${mentorTheme.primaryButtonClass}`}
+                              >
+                                <Award className="w-3.5 h-3.5" />
+                                <span>{isEn ? 'Confirm Support' : 'Sahkan Sokongan'}</span>
+                              </button>
+                            )
                           }
                         />
 
@@ -5910,14 +6032,25 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
                               <RotateCcw className="w-3.5 h-3.5" />
                               <span>{isEn ? 'Request Revision' : 'Minta Baiki'}</span>
                             </button>
-                            <button
-                              type="button"
-                              onClick={() => openEndorseGrantModal(activePendingGrant)}
-                              className={`px-4 py-2 text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 ${mentorTheme.primaryButtonClass}`}
-                            >
-                              <Award className="w-4 h-4" />
-                              <span>{isEn ? 'Confirm Endorsement & Generate Letter' : 'Sahkan Sokongan & Jana Surat'}</span>
-                            </button>
+                            {activePendingGrant.status === 'revision_required' ? (
+                              <span className="px-3.5 py-2 rounded-xl text-xs font-semibold border border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-800/60 dark:bg-rose-950/30 dark:text-rose-300 inline-flex items-center gap-1.5">
+                                <Clock className="w-3.5 h-3.5" />
+                                <span>
+                                  {isEn
+                                    ? 'Waiting for youth to resubmit revision before endorsing'
+                                    : 'Menunggu belia hantar semula pembetulan sebelum boleh disokong'}
+                                </span>
+                              </span>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => openEndorseGrantModal(activePendingGrant)}
+                                className={`px-4 py-2 text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 ${mentorTheme.primaryButtonClass}`}
+                              >
+                                <Award className="w-4 h-4" />
+                                <span>{isEn ? 'Confirm Endorsement & Generate Letter' : 'Sahkan Sokongan & Jana Surat'}</span>
+                              </button>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -7912,275 +8045,174 @@ export const MentorPortal: React.FC<MentorPortalProps> = ({
               </button>
             </div>
 
-            <form onSubmit={handleCreateGrantEndorsement} className="px-6 sm:px-7 pb-6 pt-4 space-y-3.5">
-              {activeEndorsementGrant && (
-                <div className="p-3 rounded-xl border border-blue-200 bg-blue-50/75 dark:border-blue-800/60 dark:bg-blue-950/35 space-y-1.5">
-                  <div className="flex items-center justify-between gap-2 text-xs">
-                    <span className="inline-flex items-center gap-1.5 font-semibold text-[#1D4ED8] dark:text-blue-300">
-                      <Lock className="w-3.5 h-3.5 shrink-0" />
-                      <span>{isEn ? 'Linked Grant (Locked)' : 'Geran Berpaut (Dikunci)'}</span>
-                    </span>
-                    <span className="font-mono font-bold tabular-nums text-[#1D4ED8] dark:text-blue-300">
-                      {activeEndorsementGrant.grantAmount || newEndorsementGrantType}
-                    </span>
-                  </div>
-                  <p className="text-sm font-semibold text-slate-900 dark:text-[#F1F6FA]">
-                    {activeEndorsementGrant.programTitle}
-                  </p>
-                  {activeEndorsementGrant.fundPurpose && (
-                    <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-2">
-                      {isEn ? 'Applicant purpose:' : 'Tujuan dana:'} {activeEndorsementGrant.fundPurpose}
-                    </p>
-                  )}
-                </div>
-              )}
-
-              {menteeDirectory.length > 0 && !activeEndorsementGrant && (
-                <div>
-                  <label className="block text-sm font-semibold text-slate-800 dark:text-slate-200 mb-1">
-                    {isEn ? 'Select Youth (Quick Fill)' : 'Pilih Belia (Isi Pantas)'}
-                  </label>
-                  <select
-                    defaultValue=""
-                    onChange={(e) => {
-                      const picked = menteeDirectory.find((m) => m.key === e.target.value);
-                      if (!picked) return;
-                      setNewEndorsementMenteeName(picked.menteeName);
-                      setNewEndorsementBusinessName(picked.businessName);
-                      if (picked.category) setNewEndorsementCategory(picked.category);
-                      if (picked.district) setNewEndorsementDistrict(picked.district);
-                    }}
-                    className={`w-full px-3 py-2 rounded-xl text-sm cursor-pointer ${mentorTheme.inputClass}`}
-                  >
-                    <option value="">{isEn ? '-- Select a mentee --' : '-- Pilih belia seliaan --'}</option>
-                    {menteeDirectory.map((m) => (
-                      <option key={m.key} value={m.key}>
-                        {m.menteeName} — {m.businessName} ({localizeDistrict(m.district, language)})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200 mb-1">
-                    {isEn ? 'Applicant Name *' : 'Nama Pemohon *'}
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={newEndorsementMenteeName}
-                    onChange={(e) => setNewEndorsementMenteeName(e.target.value)}
-                    placeholder={isEn ? 'Full name' : 'Nama penuh'}
-                    className={`w-full px-3 py-2 rounded-xl text-sm ${mentorTheme.inputClass}`}
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200 mb-1">
-                    {isEn ? 'Business Name *' : 'Nama Perniagaan *'}
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={newEndorsementBusinessName}
-                    onChange={(e) => setNewEndorsementBusinessName(e.target.value)}
-                    placeholder={isEn ? 'Business name' : 'Nama perniagaan'}
-                    className={`w-full px-3 py-2 rounded-xl text-sm ${mentorTheme.inputClass}`}
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200 mb-1">
-                    {isEn ? 'Category' : 'Kategori'}
-                  </label>
-                  <select
-                    value={newEndorsementCategory}
-                    onChange={(e) => setNewEndorsementCategory(e.target.value)}
-                    className={`w-full px-3 py-2 rounded-xl text-sm ${mentorTheme.inputClass}`}
-                  >
-                    <option value="Makanan & Minuman (F&B)">{localizeBusinessCategory('Makanan & Minuman (F&B)', language)}</option>
-                    <option value="Fesyen, Batik & Kraf Kelantan">{localizeBusinessCategory('Fesyen, Batik & Kraf Kelantan', language)}</option>
-                    <option value="Teknologi & Servis Digital">{localizeBusinessCategory('Teknologi & Servis Digital', language)}</option>
-                    <option value="Kecantikan & Kesihatan">{localizeBusinessCategory('Kecantikan & Kesihatan', language)}</option>
-                    <option value="Pertanian & Agrotek">{localizeBusinessCategory('Pertanian & Agrotek', language)}</option>
-                    <option value="Runcit & Gaya Hidup">{localizeBusinessCategory('Runcit & Gaya Hidup', language)}</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200 mb-1">
-                    {isEn ? 'District' : 'Daerah'}
-                  </label>
-                  <select
-                    value={newEndorsementDistrict}
-                    onChange={(e) => setNewEndorsementDistrict(e.target.value as any)}
-                    className={`w-full px-3 py-2 rounded-xl text-sm ${mentorTheme.inputClass}`}
-                  >
-                    <option value="Kota Bharu">Kota Bharu</option>
-                    <option value="Bachok">Bachok</option>
-                    <option value="Pasir Mas">Pasir Mas</option>
-                    <option value="Tumpat">Tumpat</option>
-                    <option value="Tanah Merah">Tanah Merah</option>
-                    <option value="Machang">Machang</option>
-                    <option value="Pasir Puteh">Pasir Puteh</option>
-                    <option value="Kuala Krai">Kuala Krai</option>
-                    <option value="Gua Musang">Gua Musang</option>
-                    <option value="Jeli">Jeli</option>
-                  </select>
-                </div>
-              </div>
-
-              {!activeEndorsementGrant && (
-                <div>
-                  <label className="block text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200 mb-1">
-                    {isEn ? 'Grant Assistance Type' : 'Jenis Geran Bantuan'}
-                  </label>
-                  <div className="grid grid-cols-3 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setNewEndorsementGrantType('RM3,000')}
-                      className={`p-2.5 rounded-xl border text-center transition-all cursor-pointer ${
-                        newEndorsementGrantType === 'RM3,000'
-                          ? mentorTheme.activeNavClass
-                          : mentorTheme.secondaryButtonClass
-                      }`}
-                    >
-                      <div className="text-[0.8125rem] kbelia-small-caps font-semibold">{isEn ? 'Startup Grant' : 'Geran Permulaan'}</div>
-                      <div className="text-sm font-black">RM3,000</div>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setNewEndorsementGrantType('RM5,000')}
-                      className={`p-2.5 rounded-xl border text-center transition-all cursor-pointer ${
-                        newEndorsementGrantType === 'RM5,000'
-                          ? mentorTheme.activeNavClass
-                          : mentorTheme.secondaryButtonClass
-                      }`}
-                    >
-                      <div className="text-[0.8125rem] kbelia-small-caps font-semibold">{isEn ? 'Catalyst Grant' : 'Geran Pemangkin'}</div>
-                      <div className="text-sm font-black">RM5,000</div>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setNewEndorsementGrantType('RM10,000')}
-                      className={`p-2.5 rounded-xl border text-center transition-all cursor-pointer ${
-                        newEndorsementGrantType === 'RM10,000'
-                          ? mentorTheme.activeNavClass
-                          : mentorTheme.secondaryButtonClass
-                      }`}
-                    >
-                      <div className="text-[0.8125rem] kbelia-small-caps font-semibold">{isEn ? 'Growth Fund' : 'Dana Pertumbuhan'}</div>
-                      <div className="text-sm font-black">RM10,000</div>
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between gap-2">
-                  <label className="block text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200">
-                    {isEn ? 'Endorsement Justification *' : 'Justifikasi Sokongan *'}
-                  </label>
-                  <div className="flex items-center gap-2.5">
-                    <button
-                      type="button"
-                      onClick={() => setShowEndorsementTemplates((prev) => !prev)}
-                      className={`text-xs font-semibold hover:underline cursor-pointer ${mentorTheme.accentTextClass}`}
-                    >
-                      {showEndorsementTemplates
-                        ? (isEn ? 'Hide templates' : 'Tutup templat')
-                        : (isEn ? 'Quick templates' : 'Isi pantas')}
-                    </button>
-                    <span className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400">
-                      {newEndorsementJustification.length} {isEn ? 'chars' : 'aksara'}
-                    </span>
-                  </div>
-                </div>
-                {showEndorsementTemplates && (
-                  <div className="flex flex-wrap items-center gap-1.5 pb-1">
-                    {endorsementTemplates.map((tpl) => (
-                      <button
-                        key={tpl.id}
-                        type="button"
-                        onClick={() => {
-                          if (!activeEndorsementGrant) setNewEndorsementCategory(tpl.category);
-                          setNewEndorsementJustification(tpl.justification);
-                          setNewEndorsementReadiness(tpl.readiness);
-                          setShowEndorsementTemplates(false);
-                        }}
-                        className={`px-2.5 py-1 text-xs font-semibold cursor-pointer whitespace-nowrap ${mentorTheme.secondaryButtonClass}`}
-                      >
-                        {tpl.label}
-                      </button>
-                    ))}
-                  </div>
-                )}
-                <textarea
-                  required
-                  rows={3}
-                  value={newEndorsementJustification}
-                  onChange={(e) => setNewEndorsementJustification(e.target.value)}
-                  placeholder={isEn ? 'Write a brief, clear endorsement justification...' : 'Tulis ulasan sokongan ringkas dan tepat...'}
-                  className={`w-full p-2.5 rounded-xl text-sm leading-relaxed font-sans ${mentorTheme.inputClass}`}
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200 mb-1">
-                  {isEn ? 'Readiness Remarks (Optional)' : 'Catatan Kesediaan (Pilihan)'}
-                </label>
-                <input
-                  type="text"
-                  value={newEndorsementReadiness}
-                  onChange={(e) => setNewEndorsementReadiness(e.target.value)}
-                  placeholder={isEn ? 'e.g. Active operations & orderly sales ledger' : 'cth. Operasi aktif & rekod jualan teratur'}
-                  className={`w-full px-3 py-2 rounded-xl text-sm ${mentorTheme.inputClass}`}
-                />
-              </div>
-
-              <div className={`p-3 rounded-xl border ${mentorTheme.surfaceMutedClass} ${mentorTheme.dividerClass}`}>
-                <label className="flex items-start gap-2.5 text-xs sm:text-sm text-slate-700 dark:text-slate-200 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={isEndorsementConfirmed}
-                    onChange={(e) => setIsEndorsementConfirmed(e.target.checked)}
-                    className="mt-0.5 rounded w-4 h-4 accent-[#1D4ED8] dark:accent-[#3B82F6] cursor-pointer shrink-0"
-                  />
-                  <span className="leading-snug">
-                    {isEn
-                      ? 'I confirm the business documents have been reviewed and this endorsement is issued with integrity.'
-                      : 'Saya mengesahkan semakan dokumen telah dibuat dan sokongan ini dikeluarkan dengan penuh integriti.'}
-                  </span>
-                </label>
-              </div>
-
-              <div className={`pt-3 border-t flex items-center justify-end gap-2 ${mentorTheme.dividerClass}`}>
+            {!activeEndorsementGrant || activeEndorsementGrant.status !== 'pending' || activeEndorsementGrant.mentorEndorsed ? (
+              <div className="px-6 sm:px-7 py-8 text-center space-y-3">
+                <Lock className="w-8 h-8 text-slate-400 dark:text-slate-500 mx-auto" />
+                <p className="text-sm font-semibold text-slate-900 dark:text-[#F1F6FA]">
+                  {isEn
+                    ? 'A valid pending grant application is required.'
+                    : 'Permohonan geran belia berstatus Menunggu Semakan diperlukan.'}
+                </p>
+                <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+                  {isEn
+                    ? 'Mentors cannot issue standalone grants or endorsements. Select a pending application submitted by a youth entrepreneur under an Admin grant program.'
+                    : 'Mentor tidak boleh mengeluarkan geran atau perakuan secara berasingan. Sila pilih permohonan sebenar yang dihantar belia di bawah program geran Pentadbir.'}
+                </p>
                 <button
                   type="button"
                   onClick={() => {
                     setIsNewEndorsementModalOpen(false);
                     setActiveEndorsementGrantId(null);
-                    setShowEndorsementTemplates(false);
                   }}
                   className={`px-4 py-2 text-sm font-semibold cursor-pointer ${mentorTheme.secondaryButtonClass}`}
                 >
-                  {isEn ? 'Cancel' : 'Batal'}
-                </button>
-                <button
-                  type="submit"
-                  className={`px-5 py-2.5 text-sm font-bold shadow-xs flex items-center gap-1.5 cursor-pointer ${mentorTheme.primaryButtonClass}`}
-                >
-                  <Award className="w-4 h-4" />
-                  <span>{isEn ? 'Generate Endorsement' : 'Jana Perakuan'}</span>
+                  {isEn ? 'Close' : 'Tutup'}
                 </button>
               </div>
-            </form>
+            ) : (
+              <form onSubmit={handleCreateGrantEndorsement} className="px-6 sm:px-7 pb-6 pt-4 space-y-3.5">
+                <div className="p-3.5 rounded-2xl border border-blue-200 bg-blue-50/75 dark:border-blue-800/60 dark:bg-blue-950/35 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="inline-flex items-center gap-1.5 font-semibold text-[#1D4ED8] dark:text-blue-300">
+                      <Lock className="w-3.5 h-3.5 shrink-0" />
+                      <span>{isEn ? 'Youth Grant Application (Locked by System)' : 'Permohonan Geran Belia (Dikunci Sistem)'}</span>
+                    </span>
+                    <span className="font-mono font-bold tabular-nums text-[#1D4ED8] dark:text-blue-300">
+                      {activeEndorsementGrant.grantAmount || activeEndorsementGrant.amount || '-'}
+                    </span>
+                  </div>
+                  <p className="text-sm font-bold text-slate-900 dark:text-[#F1F6FA]">
+                    {activeEndorsementGrant.programTitle}
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-blue-200/70 dark:border-blue-800/50 text-xs">
+                    <div>
+                      <span className="text-slate-500 dark:text-slate-400 block">{isEn ? 'Applicant' : 'Pemohon'}</span>
+                      <span className="font-semibold text-slate-900 dark:text-[#F1F6FA]">{activeEndorsementGrant.applicantName}</span>
+                    </div>
+                    <div>
+                      <span className="text-slate-500 dark:text-slate-400 block">{isEn ? 'Business' : 'Perniagaan'}</span>
+                      <span className="font-semibold text-slate-900 dark:text-[#F1F6FA]">{activeEndorsementGrant.businessName}</span>
+                    </div>
+                    <div>
+                      <span className="text-slate-500 dark:text-slate-400 block">{isEn ? 'Category' : 'Kategori'}</span>
+                      <span className="font-medium text-slate-800 dark:text-slate-200">
+                        {localizeBusinessCategory(activeEndorsementGrant.businessCategory || 'Makanan & Minuman (F&B)', language)}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-slate-500 dark:text-slate-400 block">{isEn ? 'District' : 'Daerah'}</span>
+                      <span className="font-medium text-slate-800 dark:text-slate-200">
+                        {localizeDistrict(activeEndorsementGrant.district || 'Kota Bharu', language)}
+                      </span>
+                    </div>
+                  </div>
+                  {activeEndorsementGrant.fundPurpose && (
+                    <p className="text-xs text-slate-700 dark:text-slate-300 pt-1.5 border-t border-blue-200/70 dark:border-blue-800/50">
+                      <span className="font-semibold">{isEn ? 'Applicant purpose:' : 'Tujuan dana:'}</span>{' '}
+                      {activeEndorsementGrant.fundPurpose}
+                    </p>
+                  )}
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="block text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200">
+                      {isEn ? 'Endorsement Justification *' : 'Justifikasi Sokongan *'}
+                    </label>
+                    <div className="flex items-center gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => setShowEndorsementTemplates((prev) => !prev)}
+                        className={`text-xs font-semibold hover:underline cursor-pointer ${mentorTheme.accentTextClass}`}
+                      >
+                        {showEndorsementTemplates
+                          ? (isEn ? 'Hide templates' : 'Tutup templat')
+                          : (isEn ? 'Quick templates' : 'Isi pantas')}
+                      </button>
+                      <span className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400">
+                        {newEndorsementJustification.length} {isEn ? 'chars' : 'aksara'}
+                      </span>
+                    </div>
+                  </div>
+                  {showEndorsementTemplates && (
+                    <div className="flex flex-wrap items-center gap-1.5 pb-1">
+                      {endorsementTemplates.map((tpl) => (
+                        <button
+                          key={tpl.id}
+                          type="button"
+                          onClick={() => {
+                            setNewEndorsementJustification(tpl.justification);
+                            setNewEndorsementReadiness(tpl.readiness);
+                            setShowEndorsementTemplates(false);
+                          }}
+                          className={`px-2.5 py-1 text-xs font-semibold cursor-pointer whitespace-nowrap ${mentorTheme.secondaryButtonClass}`}
+                        >
+                          {tpl.label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  <textarea
+                    required
+                    rows={3}
+                    value={newEndorsementJustification}
+                    onChange={(e) => setNewEndorsementJustification(e.target.value)}
+                    placeholder={isEn ? 'Write a brief, clear endorsement justification...' : 'Tulis ulasan sokongan ringkas dan tepat...'}
+                    className={`w-full p-2.5 rounded-xl text-sm leading-relaxed font-sans ${mentorTheme.inputClass}`}
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200 mb-1">
+                    {isEn ? 'Readiness Remarks (Optional)' : 'Catatan Kesediaan (Pilihan)'}
+                  </label>
+                  <input
+                    type="text"
+                    value={newEndorsementReadiness}
+                    onChange={(e) => setNewEndorsementReadiness(e.target.value)}
+                    placeholder={isEn ? 'e.g. Active operations & orderly sales ledger' : 'cth. Operasi aktif & rekod jualan teratur'}
+                    className={`w-full px-3 py-2 rounded-xl text-sm ${mentorTheme.inputClass}`}
+                  />
+                </div>
+
+                <div className={`p-3 rounded-xl border ${mentorTheme.surfaceMutedClass} ${mentorTheme.dividerClass}`}>
+                  <label className="flex items-start gap-2.5 text-xs sm:text-sm text-slate-700 dark:text-slate-200 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={isEndorsementConfirmed}
+                      onChange={(e) => setIsEndorsementConfirmed(e.target.checked)}
+                      className="mt-0.5 rounded w-4 h-4 accent-[#1D4ED8] dark:accent-[#3B82F6] cursor-pointer shrink-0"
+                    />
+                    <span className="leading-snug">
+                      {isEn
+                        ? 'I confirm the business documents have been reviewed and this endorsement is issued with integrity.'
+                        : 'Saya mengesahkan semakan dokumen telah dibuat dan sokongan ini dikeluarkan dengan penuh integriti.'}
+                    </span>
+                  </label>
+                </div>
+
+                <div className={`pt-3 border-t flex items-center justify-end gap-2 ${mentorTheme.dividerClass}`}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsNewEndorsementModalOpen(false);
+                      setActiveEndorsementGrantId(null);
+                      setShowEndorsementTemplates(false);
+                    }}
+                    className={`px-4 py-2 text-sm font-semibold cursor-pointer ${mentorTheme.secondaryButtonClass}`}
+                  >
+                    {isEn ? 'Cancel' : 'Batal'}
+                  </button>
+                  <button
+                    type="submit"
+                    className={`px-5 py-2.5 text-sm font-bold shadow-xs flex items-center gap-1.5 cursor-pointer ${mentorTheme.primaryButtonClass}`}
+                  >
+                    <Award className="w-4 h-4" />
+                    <span>{isEn ? 'Confirm Endorsement' : 'Sahkan Perakuan'}</span>
+                  </button>
+                </div>
+              </form>
+            )}
           </div>
         </div>
       )}

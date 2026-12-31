@@ -1744,3 +1744,125 @@ export const copyToClipboard = async (text: string): Promise<boolean> => {
     return false;
   }
 };
+
+export interface KioskPrintSummaryItem {
+  refCode: string;
+  title: string;
+  location: string;
+  typeLabel: string;
+  dateLabel: string;
+  statusLabel: string;
+  paymentLabel?: string;
+  amountRM?: number;
+  nextStepHint?: string;
+}
+
+/**
+ * Generates a standalone bilingual official A4 landscape summary report for filtered kiosk records & payments.
+ */
+export const generateKioskRecordsSummaryHtml = (params: {
+  items: KioskPrintSummaryItem[];
+  language?: 'ms' | 'en';
+  userName?: string;
+  filterSummary?: string;
+  refCode?: string;
+}): string => {
+  const isEn = params.language === 'en';
+  const generatedDate = formatDisplayDate(new Date().toISOString(), isEn ? 'en' : 'ms');
+  const refCode = params.refCode || `KSK-SUM-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}`;
+  const filterText = params.filterSummary?.trim() || (isEn ? 'All active records' : 'Semua rekod aktif');
+  const totalRent = params.items.reduce((acc, item) => acc + (Number(item.amountRM) || 0), 0);
+
+  const tableRows = params.items.length > 0
+    ? params.items
+        .map(
+          (item, idx) => `
+            <tr>
+              <td style="text-align:center;">${idx + 1}</td>
+              <td style="font-family:monospace;font-weight:700;white-space:nowrap;">${escapeHtml(item.refCode)}</td>
+              <td>
+                <strong>${escapeHtml(item.title)}</strong>
+                ${item.nextStepHint ? `<div style="font-size:10px;color:#475569;margin-top:2px;">${escapeHtml(item.nextStepHint)}</div>` : ''}
+              </td>
+              <td>${escapeHtml(item.location)}</td>
+              <td style="white-space:nowrap;">${escapeHtml(item.typeLabel)}</td>
+              <td style="white-space:nowrap;">${escapeHtml(item.dateLabel)}</td>
+              <td style="text-align:right;font-family:monospace;white-space:nowrap;">
+                ${item.amountRM && item.amountRM > 0 ? `RM ${Number(item.amountRM).toFixed(2)}` : '-'}
+              </td>
+              <td style="white-space:nowrap;font-weight:700;">
+                ${escapeHtml(item.statusLabel)}
+                ${item.paymentLabel ? `<div style="font-size:10px;font-weight:600;color:#475569;">${escapeHtml(item.paymentLabel)}</div>` : ''}
+              </td>
+            </tr>
+          `
+        )
+        .join('')
+    : `<tr><td colspan="8" style="text-align:center;color:#64748B;padding:16px;">${isEn ? 'No records match the current filter.' : 'Tiada rekod sepadan dengan penapis semasa.'}</td></tr>`;
+
+  const bodyHtml = `
+    <div class="doc-banner">
+      <div class="exec-doc-kicker">${isEn ? 'KIOSK OPERATIONS & PAYMENT SUMMARY' : 'RINGKASAN OPERASI & BAYARAN KIOSK'}</div>
+      <div class="doc-banner-title">${isEn ? 'YOUTH KIOSK APPLICATIONS, PAYMENTS & REPORTS LIST' : 'SENARAI PERMOHONAN, BAYARAN & ADUAN KIOSK BELIA'}</div>
+      <div class="doc-banner-status">${escapeHtml(isEn ? `FILTER: ${filterText}` : `PENAPIS: ${filterText}`)}</div>
+    </div>
+
+    <div class="section-title">${isEn ? '1. Report Overview' : '1. Ringkasan Laporan'}</div>
+    <table class="info-table">
+      <tr>
+        <th>${isEn ? 'Prepared For' : 'Disediakan Untuk'}</th>
+        <td><strong>${escapeHtml(params.userName || (isEn ? 'K-Belia User' : 'Pengguna K-Belia'))}</strong></td>
+      </tr>
+      <tr>
+        <th>${isEn ? 'Total Records Listed' : 'Jumlah Rekod Disenaraikan'}</th>
+        <td><strong>${params.items.length} ${isEn ? 'record(s)' : 'rekod'}</strong></td>
+      </tr>
+      <tr>
+        <th>${isEn ? 'Total Monthly Rent Listed' : 'Jumlah Sewa Bulanan Disenaraikan'}</th>
+        <td><strong style="font-family:monospace;">RM ${totalRent.toFixed(2)}</strong></td>
+      </tr>
+    </table>
+
+    <div class="section-title">${isEn ? '2. Detailed Records' : '2. Perincian Rekod'}</div>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th style="width:36px;text-align:center;">${isEn ? 'No' : 'Bil'}</th>
+          <th>${isEn ? 'Reference' : 'Rujukan'}</th>
+          <th>${isEn ? 'Subject & Next Step' : 'Perkara & Langkah'}</th>
+          <th>${isEn ? 'Location' : 'Lokasi'}</th>
+          <th>${isEn ? 'Type' : 'Jenis'}</th>
+          <th>${isEn ? 'Date' : 'Tarikh'}</th>
+          <th style="text-align:right;">${isEn ? 'Rent (RM)' : 'Sewa (RM)'}</th>
+          <th>${isEn ? 'Status' : 'Status'}</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${tableRows}
+      </tbody>
+    </table>
+  `;
+
+  return buildOfficialLetterheadShell({
+    title: isEn ? `Kiosk Summary Report - ${refCode}` : `Ringkasan Rekod Kiosk - ${refCode}`,
+    toolbarLabel: isEn ? 'K-Belia Kiosk Records Summary' : 'Ringkasan Rekod Kiosk K-Belia',
+    badgeText: isEn ? 'Summary Report' : 'Ringkasan Rasmi',
+    agencyKicker: isEn ? 'KELANTAN YOUTH ENTREPRENEUR PORTAL · K-BELIA' : 'INISIATIF PEMERKASAAN USAHAWAN BELIA KELANTAN',
+    agencyHeading: isEn
+      ? 'KELANTAN YOUTH ENTREPRENEURSHIP PORTAL (K-Belia)'
+      : 'PORTAL PEMBANGUNAN USAHAWAN BELIA KELANTAN (K-Belia)',
+    agencySubheading: isEn
+      ? 'Modular Youth Kiosk Hub Secretariat, 15000 Kota Bharu, Kelantan'
+      : 'Urusetia Pengurusan Hab Kapsul Niaga Modular & Keusahawanan Belia, Kota Bharu, Kelantan',
+    refNumber: refCode,
+    issueDate: generatedDate,
+    statusText: isEn ? 'GENERATED' : 'DIJANA RASMI',
+    bodyHtml,
+    auditCode: refCode,
+    signatoryTitle: isEn ? 'YOUTH KIOSK HUB SECRETARIAT' : 'URUSETIA HAB KAPSUL NIAGA BELIA',
+    signatorySub: 'Portal Pembangunan Usahawan Belia Kelantan (K-Belia)',
+    sealText: isEn ? 'VERIFIED COPY' : 'SALINAN SAH',
+    orientation: 'landscape'
+  });
+};
+

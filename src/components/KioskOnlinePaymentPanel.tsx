@@ -8,13 +8,18 @@ import {
   Lock,
   AlertCircle,
   Loader2,
-  ArrowLeft
+  ArrowLeft,
+  Copy
 } from 'lucide-react';
 import { CapsuleBooking, KioskPaymentMethod } from '../types';
 import { QrCodeGraphic } from './QrCodeGraphic';
 import { AcronymText, TabLabel } from './TypographyPrimitives';
 import { DirectionalStepPanel, usePasswordErrorShake } from './MotionPrimitives';
 import { useLanguage, SupportedLanguage } from '../context/LanguageContext';
+import { useAuth } from '../context/AuthContext';
+import { getDashboardRole, getRoleTheme } from '../utils/roleTheme';
+import { copyToClipboard } from '../utils/printUtils';
+import { showToast } from './ToastNotification';
 
 export interface OnlinePaymentResult {
   paymentMethod: KioskPaymentMethod;
@@ -96,10 +101,14 @@ export const KioskOnlinePaymentPanel: React.FC<KioskOnlinePaymentPanelProps> = (
   onConfirmPayment
 }) => {
   const { language } = useLanguage();
+  const { isAdmin, isMentor } = useAuth();
+  const role = getDashboardRole(isAdmin, isMentor);
+  const roleTheme = getRoleTheme(role);
   const isEn = language === 'en';
   const [method, setMethod] = useState<KioskPaymentMethod>('fpx');
   const [selectedBank, setSelectedBank] = useState<string>(FPX_BANKS[0].name);
   const [qrConfirmed, setQrConfirmed] = useState(false);
+  const [copiedQrRef, setCopiedQrRef] = useState(false);
 
   const [cardNumber, setCardNumber] = useState('');
   const [cardHolder, setCardHolder] = useState('');
@@ -110,10 +119,48 @@ export const KioskOnlinePaymentPanel: React.FC<KioskOnlinePaymentPanelProps> = (
   const [validationError, setValidationError] = useState<string | null>(null);
   const cvvShake = usePasswordErrorShake();
 
+  const accentSelectedBankClass =
+    role === 'admin'
+      ? 'border-[#9A5628] dark:border-[#D98A4E] bg-[#F5EFE6]/80 dark:bg-[#2A231C]/60 ring-1 ring-[#9A5628]/20'
+      : role === 'mentor'
+      ? 'border-[#1D4ED8] dark:border-[#60A5FA] bg-[#EEF4FA]/80 dark:bg-[#15212D]/60 ring-1 ring-[#1D4ED8]/20'
+      : 'border-[#0B6E52] dark:border-[#34D399] bg-[#EBF7F2]/85 dark:bg-[#13261F]/65 ring-1 ring-[#0B6E52]/20';
+
+  const accentCheckBgClass =
+    role === 'admin'
+      ? 'bg-[#9A5628] dark:bg-[#D98A4E] text-white dark:text-[#141312]'
+      : role === 'mentor'
+      ? 'bg-[#1D4ED8] dark:bg-[#3B82F6] text-white dark:text-[#081226]'
+      : 'bg-[#0B6E52] dark:bg-[#10B981] text-white dark:text-[#08120E]';
+
+  const accentCheckboxClass =
+    role === 'admin'
+      ? 'accent-[#9A5628] dark:accent-[#D98A4E]'
+      : role === 'mentor'
+      ? 'accent-[#1D4ED8] dark:accent-[#3B82F6]'
+      : 'accent-[#0B6E52] dark:accent-[#10B981]';
+
   const qrDraftRef = useMemo(() => {
     const cleanCode = (slotCode || 'KB').replace(/[^A-Za-z0-9]/g, '').toUpperCase() || 'KB';
     return `DNQR-${cleanCode}-${new Date().getFullYear()}`;
   }, [slotCode]);
+
+  const handleCopyQrRef = async () => {
+    const ok = await copyToClipboard(qrDraftRef);
+    if (ok) {
+      setCopiedQrRef(true);
+      showToast(
+        isEn ? `Reference ${qrDraftRef} copied.` : `Rujukan ${qrDraftRef} berjaya disalin.`,
+        'success'
+      );
+      window.setTimeout(() => setCopiedQrRef(false), 2000);
+    } else {
+      showToast(
+        isEn ? 'Unable to copy reference.' : 'Gagal menyalin rujukan.',
+        'error'
+      );
+    }
+  };
 
   const qrPayload = useMemo(
     () =>
@@ -121,12 +168,28 @@ export const KioskOnlinePaymentPanel: React.FC<KioskOnlinePaymentPanelProps> = (
     [slotCode, amount, qrDraftRef]
   );
 
+  const cardDigits = useMemo(() => cardNumber.replace(/\D/g, ''), [cardNumber]);
+  const isCardNumberValid = cardDigits.length === 15 || cardDigits.length === 16;
+  const isCardHolderValid = cardHolder.trim().length >= 3;
+  const isCardExpiryValid = useMemo(() => {
+    const match = cardExpiry.match(/^(\d{2})-(\d{2})$/);
+    if (!match) return false;
+    const m = Number(match[1]);
+    const y = 2000 + Number(match[2]);
+    const now = new Date();
+    return (
+      m >= 1 &&
+      m <= 12 &&
+      (y > now.getFullYear() || (y === now.getFullYear() && m >= now.getMonth() + 1))
+    );
+  }, [cardExpiry]);
+  const isCardCvvValid = /^\d{3,4}$/.test(cardCvv);
+
   const formattedCardBrand = useMemo(() => {
-    const digits = cardNumber.replace(/\D/g, '');
-    if (digits.startsWith('4')) return 'Visa';
-    if (/^(5[1-5]|2[2-7])/.test(digits)) return 'Mastercard';
+    if (cardDigits.startsWith('4')) return 'Visa';
+    if (/^(5[1-5]|2[2-7])/.test(cardDigits)) return 'Mastercard';
     return isEn ? 'Card' : 'Kad';
-  }, [cardNumber, isEn]);
+  }, [cardDigits, isEn]);
 
   const handleCardNumberChange = (raw: string) => {
     const digits = raw.replace(/\D/g, '').slice(0, 16);
@@ -278,7 +341,7 @@ export const KioskOnlinePaymentPanel: React.FC<KioskOnlinePaymentPanelProps> = (
             <span className="font-extrabold text-black dark:text-white">
               {isEn ? 'Total Amount Due' : 'Jumlah Perlu Dibayar'}
             </span>
-            <span className="text-lg font-black text-blue-700 dark:text-blue-400">
+            <span className={`text-lg font-black ${roleTheme.accentTextClass}`}>
               RM {formattedAmount}
             </span>
           </div>
@@ -331,7 +394,7 @@ export const KioskOnlinePaymentPanel: React.FC<KioskOnlinePaymentPanelProps> = (
                 setValidationError(null);
                 cvvShake.clearError();
               }}
-              className={`px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer ${
+              className={`min-h-[42px] px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer ${
                 active
                   ? `${primaryButtonClass} border-transparent font-bold shadow-xs`
                   : 'bg-slate-50 dark:bg-zinc-950 border-slate-200 dark:border-zinc-700 font-semibold text-black/80 dark:text-white/80 hover:border-slate-400'
@@ -373,7 +436,7 @@ export const KioskOnlinePaymentPanel: React.FC<KioskOnlinePaymentPanelProps> = (
                   }}
                   className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-2 ${
                     selected
-                      ? 'border-blue-600 dark:border-blue-500 bg-blue-50/70 dark:bg-blue-950/30 ring-1 ring-blue-600/20'
+                      ? accentSelectedBankClass
                       : 'border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 hover:border-slate-400'
                   }`}
                 >
@@ -388,7 +451,7 @@ export const KioskOnlinePaymentPanel: React.FC<KioskOnlinePaymentPanelProps> = (
                   <div
                     className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 ${
                       selected
-                        ? 'bg-blue-600 text-white'
+                        ? accentCheckBgClass
                         : 'border border-slate-300 dark:border-zinc-600'
                     }`}
                   >
@@ -426,12 +489,12 @@ export const KioskOnlinePaymentPanel: React.FC<KioskOnlinePaymentPanelProps> = (
                     : 'Bendahari Portal Usahawan Belia Kelantan'}
                 </span>
               </div>
-              <div className="grid grid-cols-2 gap-3 pt-2 border-t border-slate-200 dark:border-zinc-700 tabular-nums">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-200 dark:border-zinc-700 tabular-nums">
                 <div>
                   <span className="text-xs text-black/60 dark:text-white/65 block">
                     {isEn ? 'Payment Amount' : 'Jumlah Bayaran'}
                   </span>
-                  <span className="font-extrabold text-blue-700 dark:text-blue-400">
+                  <span className={`font-extrabold ${roleTheme.accentTextClass}`}>
                     RM {formattedAmount}
                   </span>
                 </div>
@@ -439,9 +502,32 @@ export const KioskOnlinePaymentPanel: React.FC<KioskOnlinePaymentPanelProps> = (
                   <span className="text-xs text-black/60 dark:text-white/65 block">
                     <AcronymText text={isEn ? 'QR Reference' : 'Rujukan QR'} />
                   </span>
-                  <span className="font-mono text-xs font-bold text-black dark:text-white">
-                    {qrDraftRef}
-                  </span>
+                  <div className="mt-0.5 flex flex-wrap items-center gap-2">
+                    <span className="font-mono text-xs font-bold text-black dark:text-white">
+                      {qrDraftRef}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleCopyQrRef}
+                      className={`px-2 py-1 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 border transition-colors cursor-pointer ${
+                        copiedQrRef
+                          ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300'
+                          : 'bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-700 text-black dark:text-white hover:bg-slate-100 dark:hover:bg-zinc-800'
+                      }`}
+                    >
+                      {copiedQrRef ? (
+                        <>
+                          <Check className="w-3 h-3" />
+                          <span>{isEn ? 'Copied' : 'Disalin'}</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3 h-3" />
+                          <span>{isEn ? 'Copy Ref' : 'Salin Rujukan'}</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
                 </div>
               </div>
               <p className="text-xs text-black/65 dark:text-white/70 leading-relaxed kbelia-prose">
@@ -464,7 +550,7 @@ export const KioskOnlinePaymentPanel: React.FC<KioskOnlinePaymentPanelProps> = (
                 setQrConfirmed(e.target.checked);
                 if (validationError) setValidationError(null);
               }}
-              className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-blue-600 cursor-pointer shrink-0"
+              className={`mt-0.5 h-4 w-4 rounded border-slate-300 cursor-pointer shrink-0 ${accentCheckboxClass}`}
             />
             <span className="text-xs sm:text-sm font-medium text-black dark:text-white leading-snug">
               {isEn ? (
@@ -493,32 +579,49 @@ export const KioskOnlinePaymentPanel: React.FC<KioskOnlinePaymentPanelProps> = (
                 {formattedCardBrand}
               </span>
             </div>
-            <input
-              type="text"
-              inputMode="numeric"
-              autoComplete="cc-number"
-              placeholder="4532 XXXX XXXX XXXX"
-              value={cardNumber}
-              onChange={(e) => handleCardNumberChange(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl text-sm font-mono tabular-nums bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 text-black dark:text-white placeholder:text-black/40 dark:placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-blue-500/25 focus:border-blue-600"
-            />
+            <div className="relative">
+              <input
+                type="text"
+                inputMode="numeric"
+                autoComplete="cc-number"
+                placeholder="4532 XXXX XXXX XXXX"
+                value={cardNumber}
+                onChange={(e) => handleCardNumberChange(e.target.value)}
+                className={`w-full pl-3.5 pr-9 py-2.5 rounded-xl text-sm font-mono tabular-nums focus:outline-none transition-colors ${roleTheme.inputClass}`}
+              />
+              {isCardNumberValid && (
+                <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              )}
+            </div>
+            {cardDigits.length > 0 && !isCardNumberValid && (
+              <p className="mt-1 text-[11px] text-amber-700 dark:text-amber-400 font-medium tabular-nums">
+                {isEn
+                  ? `${cardDigits.length}/16 digits entered`
+                  : `${cardDigits.length}/16 digit dimasukkan`}
+              </p>
+            )}
           </div>
 
           <div>
             <label className="text-xs kbelia-small-caps text-black/65 dark:text-white/70 block mb-1.5">
               {isEn ? 'Cardholder Name *' : 'Nama Pemegang Kad *'}
             </label>
-            <input
-              type="text"
-              autoComplete="cc-name"
-              placeholder={isEn ? 'NAME AS ON CARD' : 'NAMA SEPERTI PADA KAD'}
-              value={cardHolder}
-              onChange={(e) => {
-                setCardHolder(e.target.value);
-                if (validationError) setValidationError(null);
-              }}
-              className="w-full px-3.5 py-2.5 rounded-xl text-sm uppercase bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 text-black dark:text-white placeholder:text-black/40 dark:placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-blue-500/25 focus:border-blue-600"
-            />
+            <div className="relative">
+              <input
+                type="text"
+                autoComplete="cc-name"
+                placeholder={isEn ? 'NAME AS ON CARD' : 'NAMA SEPERTI PADA KAD'}
+                value={cardHolder}
+                onChange={(e) => {
+                  setCardHolder(e.target.value);
+                  if (validationError) setValidationError(null);
+                }}
+                className={`w-full pl-3.5 pr-9 py-2.5 rounded-xl text-sm uppercase focus:outline-none transition-colors ${roleTheme.inputClass}`}
+              />
+              {isCardHolderValid && (
+                <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              )}
+            </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
@@ -526,16 +629,26 @@ export const KioskOnlinePaymentPanel: React.FC<KioskOnlinePaymentPanelProps> = (
               <label className="text-xs kbelia-small-caps text-black/65 dark:text-white/70 block mb-1.5">
                 {isEn ? 'Expiry Date (MM-YY) *' : 'Tarikh Luput (BB-TT) *'}
               </label>
-              <input
-                type="text"
-                inputMode="numeric"
-                autoComplete="cc-exp"
-                placeholder={isEn ? 'MM-YY' : 'BB-TT'}
-                maxLength={5}
-                value={cardExpiry}
-                onChange={(e) => handleExpiryChange(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl text-sm font-mono tabular-nums bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 text-black dark:text-white placeholder:text-black/40 dark:placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-blue-500/25 focus:border-blue-600"
-              />
+              <div className="relative">
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="cc-exp"
+                  placeholder={isEn ? 'MM-YY' : 'BB-TT'}
+                  maxLength={5}
+                  value={cardExpiry}
+                  onChange={(e) => handleExpiryChange(e.target.value)}
+                  className={`w-full pl-3.5 pr-9 py-2.5 rounded-xl text-sm font-mono tabular-nums focus:outline-none transition-colors ${roleTheme.inputClass}`}
+                />
+                {isCardExpiryValid && (
+                  <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                )}
+              </div>
+              {cardExpiry.length === 5 && !isCardExpiryValid && (
+                <p className="mt-1 text-[11px] text-rose-600 dark:text-rose-400 font-medium">
+                  {isEn ? 'Invalid / expired date' : 'Tarikh tidak sah / tamat'}
+                </p>
+              )}
             </div>
             <div>
               <label className="text-xs kbelia-small-caps text-black/65 dark:text-white/70 block mb-1.5">
@@ -543,7 +656,7 @@ export const KioskOnlinePaymentPanel: React.FC<KioskOnlinePaymentPanelProps> = (
               </label>
               <div
                 key={cvvShake.shakeTick}
-                className={cvvShake.isShaking ? 'animate-password-shake' : ''}
+                className={`relative ${cvvShake.isShaking ? 'animate-password-shake' : ''}`}
               >
                 <input
                   type="password"
@@ -558,12 +671,15 @@ export const KioskOnlinePaymentPanel: React.FC<KioskOnlinePaymentPanelProps> = (
                     if (cvvShake.hasError) cvvShake.clearError();
                     if (validationError) setValidationError(null);
                   }}
-                  className={`w-full px-3.5 py-2.5 rounded-xl text-sm font-mono tabular-nums text-black dark:text-white placeholder:text-black/40 dark:placeholder:text-white/40 focus:outline-none focus:ring-2 border transition-colors ${
+                  className={`w-full pl-3.5 pr-9 py-2.5 rounded-xl text-sm font-mono tabular-nums focus:outline-none border transition-colors ${
                     cvvShake.hasError
-                      ? 'bg-rose-50/75 dark:bg-rose-950/35 border-rose-500 dark:border-rose-500 ring-2 ring-rose-500/25 focus:border-rose-600 focus:ring-rose-500/35'
-                      : 'bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-700 focus:ring-blue-500/25 focus:border-blue-600'
+                      ? 'bg-rose-50/75 dark:bg-rose-950/35 border-rose-500 dark:border-rose-500 ring-2 ring-rose-500/25 focus:border-rose-600 focus:ring-rose-500/35 text-black dark:text-white placeholder:text-black/40 dark:placeholder:text-white/40'
+                      : roleTheme.inputClass
                   }`}
                 />
+                {isCardCvvValid && !cvvShake.hasError && (
+                  <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                )}
               </div>
             </div>
           </div>
@@ -592,7 +708,7 @@ export const KioskOnlinePaymentPanel: React.FC<KioskOnlinePaymentPanelProps> = (
             type="button"
             disabled={isBusy}
             onClick={onBack}
-            className={`px-4 py-2.5 text-sm inline-flex items-center justify-center gap-1.5 disabled:opacity-50 ${
+            className={`min-h-[42px] px-4 py-2.5 text-sm inline-flex items-center justify-center gap-1.5 disabled:opacity-50 ${
               secondaryButtonClass ||
               'rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-black dark:text-white font-semibold hover:bg-slate-50 dark:hover:bg-zinc-800 cursor-pointer'
             }`}
@@ -604,7 +720,7 @@ export const KioskOnlinePaymentPanel: React.FC<KioskOnlinePaymentPanelProps> = (
         <button
           type="submit"
           disabled={isBusy}
-          className={`px-5 py-3 text-sm inline-flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed sm:flex-1 ${primaryButtonClass}`}
+          className={`min-h-[42px] px-5 py-2.5 text-sm inline-flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed sm:flex-1 ${primaryButtonClass}`}
         >
           {isBusy ? (
             <>

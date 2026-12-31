@@ -1756,6 +1756,9 @@ export async function saveMentorshipRegistrationRecord(reg: MentorshipRegistrati
 }
 
 export async function saveGrantEndorsementRecord(endorsement: GrantEndorsement) {
+  if (!endorsement.grantApplicationId || !endorsement.grantApplicationId.trim()) {
+    throw new Error('GRANT_APPLICATION_REQUIRED');
+  }
   const now = new Date().toISOString();
   const stamped: GrantEndorsement = {
     ...endorsement,

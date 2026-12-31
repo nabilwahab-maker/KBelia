@@ -229,13 +229,21 @@ export const ReferenceTableToolbar: React.FC<ReferenceTableToolbarProps> = ({
                 onClick={() => setIsFilterOpen((prev) => !prev)}
                 aria-expanded={isFilterOpen}
                 aria-label={filterTooltipLabel}
-                className={`kbelia-hit-target min-h-[38px] w-[38px] rounded-xl border inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors ${
+                className={`kbelia-hit-target min-h-[40px] px-3 rounded-xl border inline-flex items-center justify-center gap-1.5 text-[0.8125rem] font-semibold shrink-0 cursor-pointer transition-colors whitespace-nowrap ${
                   filterCount > 0
                     ? theme.activeFilter
                     : 'bg-white/75 dark:bg-white/5 border-slate-200/80 dark:border-white/12 text-slate-700 dark:text-stone-200 hover:bg-slate-100/80 dark:hover:bg-white/10'
                 }`}
               >
                 <SlidersHorizontal className="w-4 h-4 shrink-0" />
+                <span className="hidden sm:inline">{isEn ? 'Filter' : 'Tapis'}</span>
+                {filterCount > 0 && (
+                  <span
+                    className={`min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-bold inline-flex items-center justify-center tabular-nums text-white ${theme.closeBtn}`}
+                  >
+                    {filterCount}
+                  </span>
+                )}
               </button>
             </Tooltip>
 

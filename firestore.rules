@@ -988,7 +988,14 @@ service cloud.firestore {
         (isMentor() && existing().mentorId == getMentorId()) ||
         (isSignedIn() && 'menteeId' in existing() && existing().menteeId == request.auth.uid);
       allow create: if isSignedIn() && isValidId(endorsementId) && isValidGrantEndorsement(incoming()) && (
-        isAdmin() || (isMentor() && incoming().mentorId == getMentorId())
+        isAdmin() || (
+          isMentor() &&
+          incoming().mentorId == getMentorId() &&
+          'grantApplicationId' in incoming() &&
+          validStr(incoming().grantApplicationId, 128) &&
+          exists(/databases/$(database)/documents/grant_applications/$(incoming().grantApplicationId)) &&
+          get(/databases/$(database)/documents/grant_applications/$(incoming().grantApplicationId)).data.status == 'pending'
+        )
       );
       allow update: if isSignedIn() && isValidId(endorsementId) && isValidGrantEndorsement(incoming()) && (
         isAdmin() || (
@@ -996,7 +1003,7 @@ service cloud.firestore {
           existing().mentorId == getMentorId() &&
           incoming().mentorId == existing().mentorId &&
           incoming().diff(existing()).affectedKeys().hasOnly([
-            'status', 'justification', 'businessReadinessRemark', 'recommendedAmount', 'grantProgramTitle', 'updatedAt'
+            'status', 'justification', 'businessReadinessRemark', 'updatedAt'
           ])
         )
       );

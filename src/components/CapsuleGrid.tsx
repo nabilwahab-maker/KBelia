@@ -7,7 +7,8 @@ import {
   ArrowRight,
   Eye,
   ExternalLink,
-  SlidersHorizontal
+  SlidersHorizontal,
+  X
 } from 'lucide-react';
 import { CapsuleBooking, CapsuleSlot, KelantanDistrict, PortalSettings } from '../types';
 import { useLanguage } from '../context/LanguageContext';
@@ -96,7 +97,14 @@ export const CapsuleGrid: React.FC<CapsuleGridProps> = ({
   hideHeader = false
 }) => {
   const { user, isAdmin, isMentor } = useAuth();
-  const roleTheme = getRoleTheme(getDashboardRole(isAdmin, isMentor));
+  const dashboardRole = getDashboardRole(isAdmin, isMentor);
+  const roleTheme = getRoleTheme(dashboardRole);
+  const sliderAccentClass =
+    dashboardRole === 'admin'
+      ? 'accent-[#9A5628] dark:accent-[#D98A4E]'
+      : dashboardRole === 'mentor'
+      ? 'accent-[#1D4ED8] dark:accent-[#3B82F6]'
+      : 'accent-[#0B6E52] dark:accent-[#10B981]';
   const { language } = useLanguage();
   const isEn = language === 'en';
   const [internalHub, setInternalHub] = useState<string>('Semua');
@@ -350,7 +358,7 @@ export const CapsuleGrid: React.FC<CapsuleGridProps> = ({
                     value={maxBudget}
                     onChange={(e) => setMaxBudget(Number(e.target.value))}
                     aria-label={isEn ? 'Max Monthly Rent' : 'Had Bajet Sewa'}
-                    className="w-full h-1.5 bg-slate-200 dark:bg-zinc-700 rounded-lg appearance-none cursor-pointer accent-blue-600"
+                    className={`w-full h-1.5 bg-slate-200 dark:bg-zinc-700 rounded-lg appearance-none cursor-pointer ${sliderAccentClass}`}
                   />
                   <div className="flex justify-between text-[0.8125rem] text-black/65 dark:text-white/70 font-mono mt-1 tabular-nums">
                     <span>RM 100</span>
@@ -361,6 +369,74 @@ export const CapsuleGrid: React.FC<CapsuleGridProps> = ({
             </>
           }
         />
+
+        {(activeFilterCount > 0 || searchQuery.trim() !== '') && (
+          <div className="px-4 sm:px-5 py-2.5 bg-slate-50/75 dark:bg-zinc-950/50 border-b border-slate-200/80 dark:border-zinc-700/80 flex flex-wrap items-center gap-2">
+            {searchQuery.trim() !== '' && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 text-black dark:text-white hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer"
+              >
+                <span className="truncate max-w-[160px]">"{searchQuery.trim()}"</span>
+                <X className="w-3 h-3 opacity-70" />
+              </button>
+            )}
+            {selectedHub !== 'Semua' && (
+              <button
+                type="button"
+                onClick={() => handleSelectHubWithMapSync('Semua')}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 text-black dark:text-white hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer"
+              >
+                <span>{localizeHubLabel(selectedHub, isEn)}</span>
+                <X className="w-3 h-3 opacity-70" />
+              </button>
+            )}
+            {selectedStatus !== 'Semua' && (
+              <button
+                type="button"
+                onClick={() => setSelectedStatus('Semua')}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 text-black dark:text-white hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer"
+              >
+                <span>
+                  {selectedStatus === 'available'
+                    ? isEn ? 'Available' : 'Tersedia'
+                    : selectedStatus === 'occupied'
+                    ? isEn ? 'Occupied' : 'Disewa'
+                    : isEn ? 'Reserved' : 'Ditempah'}
+                </span>
+                <X className="w-3 h-3 opacity-70" />
+              </button>
+            )}
+            {maxBudget < 500 && (
+              <button
+                type="button"
+                onClick={() => setMaxBudget(500)}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 text-black dark:text-white hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer tabular-nums"
+              >
+                <span>≤ RM {maxBudget}</span>
+                <X className="w-3 h-3 opacity-70" />
+              </button>
+            )}
+            {sortBy !== DEFAULT_SORT_VALUE && (
+              <button
+                type="button"
+                onClick={() => setSortBy(DEFAULT_SORT_VALUE)}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 text-black dark:text-white hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer"
+              >
+                <span>{sortOptions.find((o) => o.value === sortBy)?.label || sortBy}</span>
+                <X className="w-3 h-3 opacity-70" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={handleResetAll}
+              className={`ml-auto text-xs font-bold hover:underline cursor-pointer ${roleTheme.accentTextClass}`}
+            >
+              {isEn ? 'Reset All' : 'Set Semula'}
+            </button>
+          </div>
+        )}
 
         {filteredSlots.length === 0 ? (
           <div className="text-center py-12 px-4">

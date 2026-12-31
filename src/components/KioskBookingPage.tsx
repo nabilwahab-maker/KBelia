@@ -33,7 +33,8 @@ import {
   CreditCard,
   Pencil,
   Trash2,
-  Lock
+  Lock,
+  Copy
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import {
@@ -87,8 +88,11 @@ import {
   formatDisplayDate,
   calculateOperationEndDate,
   openAndPrintDocument,
-  generateOfficialReceiptHtml
+  generateOfficialReceiptHtml,
+  generateKioskRecordsSummaryHtml,
+  copyToClipboard
 } from '../utils/printUtils';
+import { exportKioskRecordsToExcel } from '../utils/excelExport';
 import { downloadHtmlAsPdf } from '../utils/pdfGenerator';
 import {
   validateMyKad,
@@ -160,6 +164,18 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
   const isEn = language === 'en';
   const dashboardRole = getDashboardRole(isAdmin, isMentor);
   const roleTheme = getRoleTheme(dashboardRole);
+  const roleCheckboxAccentClass =
+    dashboardRole === 'admin'
+      ? 'accent-[#9A5628] dark:accent-[#D98A4E]'
+      : dashboardRole === 'mentor'
+      ? 'accent-[#1D4ED8] dark:accent-[#3B82F6]'
+      : 'accent-[#0B6E52] dark:accent-[#10B981]';
+  const roleHoverBorderClass =
+    dashboardRole === 'admin'
+      ? 'hover:border-[#9A5628]/60 dark:hover:border-[#D98A4E]/60'
+      : dashboardRole === 'mentor'
+      ? 'hover:border-[#1D4ED8]/60 dark:hover:border-[#60A5FA]/60'
+      : 'hover:border-[#0B6E52]/60 dark:hover:border-[#34D399]/60';
 
   const safeAllSlots = useMemo(() => slots || [], [slots]);
   const availableSlots = useMemo(
@@ -653,6 +669,146 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
     (recordTypeFilter !== 'all' ? 1 : 0) +
     (recordStatusFilter !== 'all' ? 1 : 0) +
     (recordSortBy !== 'date_desc' ? 1 : 0);
+
+  const getRecordNextStepHint = (item: KioskManageRecord): string => {
+    if (item.rawBooking) {
+      const b = item.rawBooking;
+      const paid = isBookingPaid(b);
+      if (b.status === 'rejected' || b.status === 'cancelled') {
+        return isEn ? 'Application closed' : 'Permohonan ditutup';
+      }
+      if (!paid && (b.status === 'pending' || b.status === 'approved')) {
+        return isEn ? 'Complete payment' : 'Lengkapkan bayaran';
+      }
+      if (b.status === 'pending') {
+        return isEn ? 'Awaiting approval' : 'Menunggu semakan';
+      }
+      if (b.status === 'approved' && !b.tenancySigned) {
+        return isEn ? 'Sign agreement' : 'Meterai perjanjian';
+      }
+      return isEn ? 'Ready for operation' : 'Sedia mula operasi';
+    }
+    if (item.rawTicket) {
+      if (item.rawTicket.status === 'resolved') {
+        return isEn ? 'Issue resolved' : 'Tindakan selesai';
+      }
+      if (item.rawTicket.status === 'in_progress') {
+        return isEn ? 'Maintenance ongoing' : 'Sedang dibaiki';
+      }
+      return isEn ? 'Queued for review' : 'Menunggu tindakan';
+    }
+    return '';
+  };
+
+  const activeFilterSummaryLabel = useMemo(() => {
+    const parts: string[] = [];
+    if (recordTypeFilter !== 'all') {
+      parts.push(
+        recordTypeFilter === 'aduan'
+          ? isEn ? 'Facility Reports' : 'Aduan Fasiliti'
+          : isEn ? 'Applications' : 'Permohonan'
+      );
+    }
+    if (recordStatusFilter !== 'all') {
+      parts.push(
+        recordStatusFilter === 'active'
+          ? isEn ? 'Active' : 'Aktif'
+          : recordStatusFilter === 'processing'
+          ? isEn ? 'In Review / Received' : 'Diproses / Diterima'
+          : isEn ? 'Closed' : 'Selesai / Batal'
+      );
+    }
+    if (recordSearch.trim()) {
+      parts.push(`"${recordSearch.trim()}"`);
+    }
+    return parts.length > 0 ? parts.join(' · ') : isEn ? 'All active records' : 'Semua rekod aktif';
+  }, [recordTypeFilter, recordStatusFilter, recordSearch, isEn]);
+
+  const handleCopyReference = async (refText: string) => {
+    const ok = await copyToClipboard(refText);
+    if (ok) {
+      showToast(
+        isEn ? `Reference ${refText} copied.` : `Rujukan ${refText} berjaya disalin.`,
+        'success'
+      );
+    } else {
+      showToast(
+        isEn ? 'Unable to copy reference.' : 'Gagal menyalin rujukan.',
+        'error'
+      );
+    }
+  };
+
+  const handleExportKioskExcel = () => {
+    if (filteredRecords.length === 0) return;
+    exportKioskRecordsToExcel(
+      filteredRecords.map((item) => {
+        const b = item.rawBooking;
+        const paid = b ? isBookingPaid(b) : false;
+        return {
+          refCode: item.refCode,
+          title: item.title,
+          subtext: item.subtext,
+          location: item.location,
+          typeLabel: item.typeLabel,
+          dateLabel: item.dateLabel,
+          statusLabel: item.statusLabel,
+          paymentStatusLabel: b
+            ? paid
+              ? isEn ? 'Paid' : 'Lunas'
+              : isEn ? 'Unpaid' : 'Belum Bayar'
+            : undefined,
+          paymentReference: b?.paymentReference || undefined,
+          amountRM: b ? Number(b.monthlyRate || 0) : undefined,
+          durationMonths: b?.durationMonths,
+          nextStepHint: getRecordNextStepHint(item)
+        };
+      }),
+      {
+        language: isEn ? 'en' : 'ms',
+        filterSummary: activeFilterSummaryLabel,
+        userName: userProfile?.fullName || user?.displayName || user?.email || undefined
+      }
+    );
+    showToast(
+      isEn
+        ? `Exported ${filteredRecords.length} record(s) to Excel.`
+        : `${filteredRecords.length} rekod berjaya dieksport ke Excel.`,
+      'success'
+    );
+  };
+
+  const handlePrintKioskSummary = () => {
+    if (filteredRecords.length === 0) return;
+    const html = generateKioskRecordsSummaryHtml({
+      items: filteredRecords.map((item) => {
+        const b = item.rawBooking;
+        const paid = b ? isBookingPaid(b) : false;
+        return {
+          refCode: item.refCode,
+          title: item.title,
+          location: item.location,
+          typeLabel: item.typeLabel,
+          dateLabel: item.dateLabel,
+          statusLabel: item.statusLabel,
+          paymentLabel: b
+            ? paid
+              ? isEn ? 'Paid' : 'Lunas'
+              : isEn ? 'Unpaid' : 'Belum Bayar'
+            : undefined,
+          amountRM: b ? Number(b.monthlyRate || 0) : undefined,
+          nextStepHint: getRecordNextStepHint(item)
+        };
+      }),
+      language: isEn ? 'en' : 'ms',
+      userName: userProfile?.fullName || user?.displayName || user?.email || undefined,
+      filterSummary: activeFilterSummaryLabel
+    });
+    void openAndPrintDocument(
+      html,
+      isEn ? 'KBelia_Kiosk_Summary' : 'Ringkasan_Rekod_Kiosk_KBelia'
+    );
+  };
 
   const toggleExpandedRecord = (id: string) => {
     setExpandedRecordIds((prev) =>
@@ -1644,7 +1800,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                           <div className="flex-1 min-w-0 w-full space-y-3">
                             <div>
                               <div className="flex items-center gap-2 text-xs font-semibold text-black/60 dark:text-white/65">
-                                <span className="font-mono font-bold text-blue-700 dark:text-blue-400">
+                                <span className={`font-mono font-bold ${roleTheme.accentTextClass}`}>
                                   {currentSlot.code}
                                 </span>
                                 <span aria-hidden="true">·</span>
@@ -1877,11 +2033,11 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                                 if (fieldErrors.businessName)
                                   setFieldErrors((prev) => ({ ...prev, businessName: '' }));
                               }}
-                              className={`w-full pl-4 pr-10 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-zinc-950 border ${
+                              className={`w-full pl-4 pr-10 py-2.5 rounded-xl text-sm font-medium focus:outline-none transition-all ${
                                 fieldErrors.businessName
-                                  ? 'border-rose-500 focus:ring-rose-500'
-                                  : 'border-slate-200 dark:border-zinc-700 focus:bg-white dark:focus:bg-zinc-900 focus:border-blue-600 focus:ring-blue-500/25'
-                              } text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 font-medium focus:outline-none focus:ring-2 transition-all`}
+                                  ? 'bg-slate-50 dark:bg-zinc-950 border border-rose-500 text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:ring-2 focus:ring-rose-500/30'
+                                  : roleTheme.inputClass
+                              }`}
                             />
                             {businessName.trim() && !fieldErrors.businessName && (
                               <CheckCircle2 className="w-4.5 h-4.5 text-emerald-600 dark:text-emerald-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -1902,7 +2058,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                           <select
                             value={businessCategory}
                             onChange={(e) => setBusinessCategory(e.target.value as BusinessCategory)}
-                            className="w-full px-4 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-700 text-black dark:text-white font-medium focus:bg-white dark:focus:bg-zinc-900 focus:outline-none focus:ring-2 focus:ring-blue-500/25 focus:border-blue-600 transition-all cursor-pointer"
+                            className={`w-full px-4 py-2.5 rounded-xl text-sm font-medium focus:outline-none transition-all cursor-pointer ${roleTheme.inputClass}`}
                           >
                             {CATEGORIES.map((c) => (
                               <option key={c} value={c}>
@@ -1926,11 +2082,11 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                                 setPhone(e.target.value);
                                 if (fieldErrors.phone) setFieldErrors((prev) => ({ ...prev, phone: '' }));
                               }}
-                              className={`w-full pl-4 pr-10 py-2.5 rounded-xl text-sm font-mono bg-slate-50 dark:bg-zinc-950 border ${
+                              className={`w-full pl-4 pr-10 py-2.5 rounded-xl text-sm font-mono focus:outline-none transition-all ${
                                 fieldErrors.phone
-                                  ? 'border-rose-500 focus:ring-rose-500'
-                                  : 'border-slate-200 dark:border-zinc-700 focus:bg-white dark:focus:bg-zinc-900 focus:border-blue-600 focus:ring-blue-500/25'
-                              } text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:outline-none focus:ring-2 transition-all`}
+                                  ? 'bg-slate-50 dark:bg-zinc-950 border border-rose-500 text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:ring-2 focus:ring-rose-500/30'
+                                  : roleTheme.inputClass
+                              }`}
                             />
                             {phone.trim() && validateMalaysianPhone(phone) && !fieldErrors.phone && (
                               <CheckCircle2 className="w-4.5 h-4.5 text-emerald-600 dark:text-emerald-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -1960,11 +2116,11 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                                 if (fieldErrors.icNumber)
                                   setFieldErrors((prev) => ({ ...prev, icNumber: '' }));
                               }}
-                              className={`w-full pl-4 pr-10 py-2.5 rounded-xl text-sm font-mono bg-slate-50 dark:bg-zinc-950 border ${
+                              className={`w-full pl-4 pr-10 py-2.5 rounded-xl text-sm font-mono focus:outline-none transition-all ${
                                 fieldErrors.icNumber
-                                  ? 'border-rose-500 focus:ring-rose-500'
-                                  : 'border-slate-200 dark:border-zinc-700 focus:bg-white dark:focus:bg-zinc-900 focus:border-blue-600 focus:ring-blue-500/25'
-                              } text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:outline-none focus:ring-2 transition-all`}
+                                  ? 'bg-slate-50 dark:bg-zinc-950 border border-rose-500 text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:ring-2 focus:ring-rose-500/30'
+                                  : roleTheme.inputClass
+                              }`}
                             />
                             {icNumber.trim() && validateMyKad(icNumber).isValid && !fieldErrors.icNumber && (
                               <CheckCircle2 className="w-4.5 h-4.5 text-emerald-600 dark:text-emerald-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -1990,7 +2146,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                           }
                           value={pitchNotes}
                           onChange={(e) => setPitchNotes(e.target.value)}
-                          className="w-full px-4 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-700 text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:bg-white dark:focus:bg-zinc-900 focus:border-blue-600 focus:ring-2 focus:ring-blue-500/25 focus:outline-none transition-all"
+                          className={`w-full px-4 py-2.5 rounded-xl text-sm focus:outline-none transition-all ${roleTheme.inputClass}`}
                         />
                       </div>
                     </div>
@@ -2041,12 +2197,12 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                         )}
                       </div>
 
-                      <label className="flex items-start gap-3 p-4 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-950 cursor-pointer hover:border-blue-500 transition-colors select-none">
+                      <label className={`flex items-start gap-3 p-4 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-950 cursor-pointer ${roleHoverBorderClass} transition-colors select-none`}>
                         <input
                           type="checkbox"
                           checked={pdpaConsent}
                           onChange={(e) => setPdpaConsent(e.target.checked)}
-                          className="mt-0.5 h-4.5 w-4.5 rounded border-slate-300 accent-blue-600 cursor-pointer shrink-0"
+                          className={`mt-0.5 h-4.5 w-4.5 rounded border-slate-300 cursor-pointer shrink-0 ${roleCheckboxAccentClass}`}
                         />
                         <span className="text-sm text-black dark:text-white leading-relaxed">
                           {isEn
@@ -2070,7 +2226,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                               : 'Lengkapkan bayaran komitmen bulan pertama untuk menghantar permohonan anda.'}
                           </p>
                         </div>
-                        <span className="text-sm font-extrabold text-blue-700 dark:text-blue-400 tabular-nums">
+                        <span className={`text-sm font-extrabold tabular-nums ${roleTheme.accentTextClass}`}>
                           RM {monthlyRate.toLocaleString('ms-MY', { minimumFractionDigits: 2 })}
                         </span>
                       </div>
@@ -2159,7 +2315,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                           <button
                             type="button"
                             onClick={() => onChangeView('browse')}
-                            className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline pt-1 inline-block cursor-pointer"
+                            className={`text-xs font-bold hover:underline pt-1 inline-block cursor-pointer ${roleTheme.accentTextClass}`}
                           >
                             {isEn ? 'Change on Kiosk Map' : 'Tukar di Peta Kiosk'}
                           </button>
@@ -2199,7 +2355,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                       </div>
 
                       <div className="pt-2.5 border-t border-slate-200 dark:border-zinc-700 flex items-center justify-between">
-                        <span className="font-extrabold text-blue-700 dark:text-blue-400">
+                        <span className={`font-extrabold ${roleTheme.accentTextClass}`}>
                           {step === 4
                             ? isEn
                               ? 'Total Payable Now'
@@ -2208,7 +2364,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                             ? 'First Month Commitment'
                             : 'Komitmen Bulan Pertama'}
                         </span>
-                        <span className="text-lg font-black text-blue-700 dark:text-blue-400">
+                        <span className={`text-lg font-black ${roleTheme.accentTextClass}`}>
                           RM {monthlyRate.toLocaleString('ms-MY', { minimumFractionDigits: 2 })}
                         </span>
                       </div>
@@ -3482,10 +3638,38 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
               ref={recordsTableRef}
               className="bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200 dark:border-zinc-700 overflow-visible shadow-2xs scroll-mt-4"
             >
-              <div className="px-5 py-4 border-b border-slate-200 dark:border-zinc-700">
-                <h2 className="text-base font-extrabold text-black dark:text-white tracking-tight">
-                  {isEn ? 'Reports & Applications' : 'Aduan & Permohonan'}
-                </h2>
+              <div className="px-5 py-4 border-b border-slate-200 dark:border-zinc-700 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-base font-extrabold text-black dark:text-white tracking-tight">
+                    {isEn ? 'Reports & Applications' : 'Aduan & Permohonan'}
+                  </h2>
+                  <p className="text-xs text-black/60 dark:text-white/65 mt-0.5 tabular-nums">
+                    {isEn
+                      ? `${filteredRecords.length} record(s) shown`
+                      : `${filteredRecords.length} rekod dipaparkan`}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={filteredRecords.length === 0}
+                    onClick={handlePrintKioskSummary}
+                    className={`min-h-[40px] ${roleTheme.compactSecondaryButtonClass}`}
+                  >
+                    <Printer className="w-4 h-4 shrink-0" />
+                    <span>{isEn ? 'Print Summary' : 'Cetak Ringkasan'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={filteredRecords.length === 0}
+                    onClick={handleExportKioskExcel}
+                    className={`min-h-[40px] ${roleTheme.compactPrimaryButtonClass}`}
+                  >
+                    <Download className="w-4 h-4 shrink-0" />
+                    <span>{isEn ? 'Export Excel' : 'Eksport Excel'}</span>
+                  </button>
+                </div>
               </div>
 
               <div className="px-5 py-3 border-b border-slate-200 dark:border-zinc-700 flex items-center justify-between gap-2.5 flex-wrap">
@@ -3496,8 +3680,8 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                     type="text"
                     value={recordSearch}
                     onChange={(e) => setRecordSearch(e.target.value)}
-                    placeholder={isEn ? 'Search records...' : 'Cari rekod...'}
-                    className="w-full pl-9 pr-8 py-2 rounded-xl text-sm bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-700 text-black dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:bg-white dark:focus:bg-zinc-900 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600 transition-all"
+                    placeholder={isEn ? 'Search reference, name or unit...' : 'Cari rujukan, nama atau unit...'}
+                    className={`w-full pl-9 pr-8 py-2 rounded-xl text-sm focus:outline-none transition-all ${roleTheme.inputClass}`}
                   />
                   {recordSearch && (
                     <button
@@ -3511,7 +3695,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                   )}
                 </div>
 
-                {/* Satu butang penapis di kanan */}
+                {/* Satu butang penapis berlabel di kanan */}
                 <div className="relative ml-auto shrink-0" ref={filterPopoverRef}>
                   <Tooltip
                     side="bottom"
@@ -3520,8 +3704,10 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                       activeFilterCount > 0
                         ? isEn
                           ? `Filter (${activeFilterCount} active)`
-                          : `Filter (${activeFilterCount} aktif)`
-                        : 'Filter'
+                          : `Tapis (${activeFilterCount} aktif)`
+                        : isEn
+                        ? 'Filter'
+                        : 'Tapis'
                     }
                   >
                     <button
@@ -3531,19 +3717,26 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                         activeFilterCount > 0
                           ? isEn
                             ? `Filter (${activeFilterCount} active)`
-                            : `Filter (${activeFilterCount} aktif)`
-                          : 'Filter'
+                            : `Tapis (${activeFilterCount} aktif)`
+                          : isEn
+                          ? 'Filter'
+                          : 'Tapis'
                       }
                       onClick={() => setIsFilterPopoverOpen((prev) => !prev)}
-                      className={`min-h-[38px] px-3 rounded-xl border inline-flex items-center justify-center gap-1.5 text-sm font-semibold transition-colors cursor-pointer ${
+                      className={`min-h-[40px] px-3 rounded-xl border inline-flex items-center justify-center gap-1.5 text-[0.8125rem] font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                         activeFilterCount > 0
                           ? roleTheme.activeMiniBtnClass
                           : 'bg-white dark:bg-zinc-950 border-slate-200 dark:border-zinc-700 text-black dark:text-white hover:bg-slate-50 dark:hover:bg-zinc-800'
                       }`}
                     >
                       <SlidersHorizontal className="w-4 h-4 shrink-0" />
+                      <span className="hidden sm:inline">{isEn ? 'Filter' : 'Tapis'}</span>
                       {activeFilterCount > 0 && (
-                        <span className="text-xs font-bold tabular-nums">{activeFilterCount}</span>
+                        <span
+                          className={`min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-bold inline-flex items-center justify-center tabular-nums ${roleTheme.badgeClass}`}
+                        >
+                          {activeFilterCount}
+                        </span>
                       )}
                     </button>
                   </Tooltip>
@@ -3641,6 +3834,77 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                 </div>
               </div>
 
+              {(activeFilterCount > 0 || recordSearch.trim() !== '') && (
+                <div className="px-5 py-2.5 bg-slate-50/75 dark:bg-zinc-950/50 border-b border-slate-200/80 dark:border-zinc-700/80 flex flex-wrap items-center gap-2">
+                  {recordSearch.trim() !== '' && (
+                    <button
+                      type="button"
+                      onClick={() => setRecordSearch('')}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 text-black dark:text-white hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer"
+                    >
+                      <span className="truncate max-w-[160px]">"{recordSearch.trim()}"</span>
+                      <X className="w-3 h-3 opacity-70" />
+                    </button>
+                  )}
+                  {recordTypeFilter !== 'all' && (
+                    <button
+                      type="button"
+                      onClick={() => setRecordTypeFilter('all')}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 text-black dark:text-white hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer"
+                    >
+                      <span>
+                        {recordTypeFilter === 'aduan'
+                          ? isEn ? 'Reports' : 'Aduan'
+                          : isEn ? 'Applications' : 'Permohonan'}
+                      </span>
+                      <X className="w-3 h-3 opacity-70" />
+                    </button>
+                  )}
+                  {recordStatusFilter !== 'all' && (
+                    <button
+                      type="button"
+                      onClick={() => setRecordStatusFilter('all')}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 text-black dark:text-white hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer"
+                    >
+                      <span>
+                        {recordStatusFilter === 'active'
+                          ? isEn ? 'Active' : 'Aktif'
+                          : recordStatusFilter === 'processing'
+                          ? isEn ? 'In Review / Received' : 'Diproses / Diterima'
+                          : isEn ? 'Resolved / Cancelled' : 'Selesai / Batal'}
+                      </span>
+                      <X className="w-3 h-3 opacity-70" />
+                    </button>
+                  )}
+                  {recordSortBy !== 'date_desc' && (
+                    <button
+                      type="button"
+                      onClick={() => setRecordSortBy('date_desc')}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 text-black dark:text-white hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer"
+                    >
+                      <span>
+                        {recordSortBy === 'date_asc'
+                          ? isEn ? 'Oldest First' : 'Tarikh Terlama'
+                          : isEn ? 'By Status' : 'Mengikut Status'}
+                      </span>
+                      <X className="w-3 h-3 opacity-70" />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRecordSearch('');
+                      setRecordTypeFilter('all');
+                      setRecordStatusFilter('all');
+                      setRecordSortBy('date_desc');
+                    }}
+                    className={`ml-auto text-xs font-bold hover:underline cursor-pointer ${roleTheme.accentTextClass}`}
+                  >
+                    {isEn ? 'Reset All' : 'Set Semula'}
+                  </button>
+                </div>
+              )}
+
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
@@ -3716,7 +3980,16 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                           (item.rawBooking!.status === 'pending' || item.rawBooking!.status === 'approved') &&
                           !isBookingPaid(item.rawBooking!);
 
-                        const rowExtraActions: RowActionItem[] = [];
+                        const rowExtraActions: RowActionItem[] = [
+                          {
+                            label: isEn ? 'Copy Reference' : 'Salin Rujukan',
+                            icon: <Copy className="w-3.5 h-3.5" />,
+                            onClick: () =>
+                              void handleCopyReference(
+                                item.rawBooking?.paymentReference || item.refCode
+                              )
+                          }
+                        ];
                         if (item.rawBooking) {
                           const bookingItem = item.rawBooking;
                           rowExtraActions.push({
@@ -3744,6 +4017,8 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                             });
                           }
                         }
+
+                        const nextStepHint = getRecordNextStepHint(item);
 
                         return (
                           <React.Fragment key={item.id}>
@@ -3774,11 +4049,18 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                                 {item.dateLabel}
                               </td>
                               <td className="py-3.5 px-4 whitespace-nowrap">
-                                <span
-                                  className={`inline-flex items-center px-2.5 py-0.5 rounded-lg border text-xs font-bold ${statusPillClass}`}
-                                >
-                                  {item.statusLabel}
-                                </span>
+                                <div className="flex flex-col items-start gap-1">
+                                  <span
+                                    className={`inline-flex items-center px-2.5 py-0.5 rounded-lg border text-xs font-bold ${statusPillClass}`}
+                                  >
+                                    {item.statusLabel}
+                                  </span>
+                                  {nextStepHint && (
+                                    <span className="text-[11px] font-medium text-black/55 dark:text-white/60">
+                                      {nextStepHint}
+                                    </span>
+                                  )}
+                                </div>
                               </td>
                               <td
                                 className="py-3.5 px-4 text-right whitespace-nowrap"
@@ -4764,13 +5046,25 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
               })()}
 
               {isBookingPaid(selectedReceiptBooking) ? (
-                <div className="p-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-xl flex items-center gap-2 text-black dark:text-white text-[0.8125rem] font-semibold">
-                  <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                  <span>
-                    {isEn
-                      ? `Transaction Status: Paid & Verified (${selectedReceiptBooking.paymentReference}).`
-                      : `Status Transaksi: Lunas & Sah (${selectedReceiptBooking.paymentReference}).`}
-                  </span>
+                <div className="p-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-xl flex flex-wrap items-center justify-between gap-2 text-black dark:text-white text-[0.8125rem] font-semibold">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                    <span className="truncate">
+                      {isEn
+                        ? `Paid & Verified (${selectedReceiptBooking.paymentReference})`
+                        : `Lunas & Sah (${selectedReceiptBooking.paymentReference})`}
+                    </span>
+                  </div>
+                  {selectedReceiptBooking.paymentReference && (
+                    <button
+                      type="button"
+                      onClick={() => void handleCopyReference(selectedReceiptBooking.paymentReference!)}
+                      className="px-2.5 py-1 rounded-lg text-xs font-bold inline-flex items-center gap-1 bg-white dark:bg-zinc-900 border border-emerald-300 dark:border-emerald-700 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100/60 dark:hover:bg-emerald-900/40 cursor-pointer shrink-0"
+                    >
+                      <Copy className="w-3 h-3" />
+                      <span>{isEn ? 'Copy Ref' : 'Salin Rujukan'}</span>
+                    </button>
+                  )}
                 </div>
               ) : (
                 <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-xl flex items-center justify-between gap-2 text-black dark:text-white text-[0.8125rem] font-semibold">
@@ -4790,7 +5084,7 @@ export const KioskBookingPage: React.FC<KioskBookingPageProps> = ({
                         setSelectedReceiptBooking(null);
                         setPaymentModalBooking(target);
                       }}
-                      className="text-xs font-extrabold text-blue-700 dark:text-blue-400 hover:underline whitespace-nowrap cursor-pointer"
+                      className={`text-xs font-extrabold hover:underline whitespace-nowrap cursor-pointer ${roleTheme.accentTextClass}`}
                     >
                       {isEn ? 'Pay Now' : 'Bayar Sekarang'}
                     </button>
